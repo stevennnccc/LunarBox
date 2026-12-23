@@ -7,6 +7,8 @@
   "build": { "command": "node tools/version.js" },
   // 網頁檔案由同一個服務提供；.assetsignore 列出不上傳的檔案
   "assets": { "directory": "./", "run_worker_first": ["/api/*"] },
+  // 伺服器把 data/*.js 當文字讀，再用編輯頁的解析器取出數值
+  "rules": [{ "type": "Text", "globs": ["**/data/*.js"], "fallthrough": true }],
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
 }

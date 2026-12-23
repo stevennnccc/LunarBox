@@ -2,8 +2,23 @@
 // 每個房間是一個 Room 物件，所有改動按次序處理，再即時傳給房內每部手機
 import { DurableObject } from 'cloudflare:workers';
 import '../js/room-rules.js';
+import '../js/pay-rules.js';
+import { parse, plain } from '../edit/source.js';
+import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
 const { newRoom, addPerson, apply, person } = globalThis.RoomRules;
+const table = parse('odds.js', odds),
+  pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
+// 每粒骰子是 0 至 5，六個結果機會一樣
+const dice = () => {
+  const out = [],
+    a = new Uint8Array(1);
+  while (out.length < 3) {
+    crypto.getRandomValues(a);
+    if (a[0] < 252) out.push(a[0] % 6);
+  }
+  return out;
+};
 const DAY = 864e5,
   KEEP = 14 * DAY, // 最後一次改動之後保留多久
   MAX_SOCKETS = 40,
@@ -166,7 +181,7 @@ export class Room extends DurableObject {
       if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', id: m.op?.id, msg: '你已經不在這個房間' });
       const id = m.op?.id;
       if (ops.includes(id)) return this.send(ws, { t: 'ok', id });
-      const err = apply(room, m.op, a.me, Date.now());
+      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, online: (who) => this.online().includes(who) });
       if (err) return this.send(ws, { t: 'no', id, msg: err });
       ops.push(id);
       if (ops.length > 1000) ops.splice(0, ops.length - 1000);

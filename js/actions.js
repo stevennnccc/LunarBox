@@ -6,7 +6,7 @@ let busy = 0,
   seen = '';
 const cur = () => {
   const h = location.hash.slice(1);
-  if (h === 'tally' && S.buy[0] == null) return 'dice';
+  if (h === 'tally' && (inRoom() ? !(NET.me in (NET.room.tb?.buy || {})) : S.buy[0] == null)) return 'dice';
   return Object.prototype.hasOwnProperty.call(V, h) ? h : 'home';
 };
 const keep = () => {
@@ -753,6 +753,11 @@ app.addEventListener('input', (e) => {
   } else if (d.den !== undefined || t.id === 'cap') {
     t.value = t.value.replace(/\D/g, '');
     const v = +t.value;
+    if (inRoom()) {
+      if (t.id === 'cap') TB.rule.cap = v;
+      else if (v) TB.rule.den[d.den] = v;
+      return;
+    }
     if (t.id === 'cap') S.cap = v;
     else if (v) {
       if (S.chip === S.den[d.den]) S.chip = v;
