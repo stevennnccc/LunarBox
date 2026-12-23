@@ -7,7 +7,9 @@ const Lang = (() => {
     keys = Object.keys(LANG).sort((a, b) => b.length - a.length),
     any = (L) => new RegExp(L.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') || '(?!)', 'g'),
     LONG = any(keys.filter((k) => k.length > 2)),
-    SHORT = new RegExp(`(?<![${CJK}])(?:${any(keys.filter((k) => k.length < 3)).source})(?![${CJK}])`, 'g');
+    SHORT = new RegExp(`(^|你|[^${CJK}])(${any(keys.filter((k) => k.length < 3)).source})(?=你|[^${CJK}]|$)`, 'g');
+  // 舊 iPhone 不支援 (?<=…) 和 Object.hasOwn，用了整個網頁都會打不開
+  const has = (k) => Object.prototype.hasOwnProperty.call(LANG, k);
   let seen = new Map(), // 換過的句子
     mark = '';
 
@@ -16,22 +18,24 @@ const Lang = (() => {
     const out = [],
       dig = (x) => {
         if (typeof x === 'string') {
-          if (x.length > 2 && ORAL.test(x) && !(x in LANG)) out.push(x);
+          if (x.length > 2 && ORAL.test(x) && !has(x)) out.push(x);
         } else if (x && typeof x === 'object') Object.values(x).forEach(dig);
       };
     dig([LOTS, LAIS, NEWS, EVT, BAN, IT, HORSE, ZOO, FDAY, NOBROOM, BILLSAY, GIFT, FINAL, EGG0, NOTICE, UPDATES]);
     return out.sort((a, b) => b.length - a.length);
   };
   const KEPT = kept();
+  // 格子和道具的名稱，長的先（「討利是」要在「利是」之前）
+  const PLACES = [...new Set([...C, ...MORE, ...IT].map((c) => c[0]))].filter((n) => !has(n)).sort((a, b) => b.length - a.length);
   const people = () => [...new Set([...S.names, ...(NET.room?.people || NET.guest || []).map((p) => p.name)])].filter((n) => n.length > 1);
 
   function t(s) {
     if (!on() || !/[\u3400-\u9fff]/.test(s)) return s;
     const [, a, x, z] = s.match(/^(\s*)([^]*?)(\s*)$/);
-    if (Object.hasOwn(LANG, x)) return a + LANG[x] + z;
+    if (has(x)) return a + LANG[x] + z;
     // 「……」整句是玩家寫的祝福。只有範本有對照，自己寫的不改
     const q = x.match(/^「([^「」]*)」$/);
-    if (q) return Object.hasOwn(LANG, q[1]) ? `${a}「${LANG[q[1]]}」${z}` : s;
+    if (q) return has(q[1]) ? `${a}「${LANG[q[1]]}」${z}` : s;
     const who = people(),
       m = who.join('\n');
     if (m !== mark) {
@@ -46,10 +50,7 @@ const Lang = (() => {
         return r;
       };
     let r = hide(hide(s, who), KEPT).replace(LONG, (k) => LANG[k]);
-    r = hide(
-      r,
-      [...C, ...MORE, ...IT].map((c) => c[0]).filter((n) => !Object.hasOwn(LANG, n)),
-    ).replace(SHORT, (k) => LANG[k]);
+    r = hide(r, PLACES).replace(SHORT, (_, a, k) => a + LANG[k]);
     r = r.replace(/[\ue000-\uf8ff]/g, (c) => hid[c.charCodeAt(0) - 0xe000] ?? c);
     if (seen.size > 3000) seen.clear();
     seen.set(s, r);

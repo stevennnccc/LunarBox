@@ -76,13 +76,19 @@ const snd = (() => {
   };
   const run = (a, g, d, v, ty) => a.forEach((f, i) => tone(f, i * g, d, v, ty));
   const F = {
-    shake(f = 1) {
-      for (let i = 0; i < 8 * f; i++) knock(i * 0.09, Math.min(1.3, f) * (0.55 + 0.3 * (i % 2)));
+    // f 是時間倍數，v 是輕重
+    shake(f = 1, v = 1) {
+      const g = v > 1.5 ? 0.06 : v < 0.6 ? 0.16 : 0.09; // 大力搖得密，細力搖得疏
+      for (let i = 0; i * g < 0.7 * f; i++) knock(i * g, v * (0.55 + 0.3 * (i % 2)));
     },
-    // f 是力度：愈大力，愈大聲，彈得愈久
-    roll(n = 2, f = 1) {
-      for (let i = 0; i < n; i++) [0.6, 0.96, 1.16].forEach((x, k) => knock(x * f + i * 0.09, Math.min(1.5, f) / (k + 1)));
-      if (f > 1.3) tone(90, 0.6 * f, 0.35, 0.4, 'sine', 40);
+    // 落地的時間跟 css 的 thy、thyh 一樣。大力先有一下掠過的風聲，每次落地都有低音
+    roll(n = 2, f = 1, v = 1) {
+      const big = v > 1.5,
+        at = (big ? [0.4, 0.66, 0.84] : [0.48, 0.77, 0.93]).map((x) => x * 1.25 * f);
+      for (let i = 0; i < n; i++) at.forEach((x, k) => knock(x + i * 0.09, v / (k + 1)));
+      if (!big) return;
+      hiss(0, 0.45, 900, 0.35, 0.7);
+      at.forEach((x, k) => tone(95, x, 0.4, 0.55 / (k + 1), 'sine', 34));
     },
     result() {
       tone(660, 0, 0.18, 0.15, 'triangle');

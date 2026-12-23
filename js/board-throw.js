@@ -26,6 +26,7 @@ const takeForce = () => {
       const p = now(),
         n = forceName(p);
       b.classList.add('hold');
+      b.classList.toggle('max', p >= 75);
       b.style.setProperty('--p', p + '%');
       if (n !== said) {
         said = n;
@@ -41,7 +42,7 @@ const takeForce = () => {
     const b = btn();
     if (said && b) {
       // 取消了：回復原來的字
-      b.classList.remove('hold');
+      b.classList.remove('hold', 'max');
       b.style.removeProperty('--p');
       b.querySelector('span').innerHTML = b.dataset.t || '擲骰';
     }
