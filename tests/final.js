@@ -129,7 +129,7 @@ const { chromium } = require('playwright'),
       [round, o],
     );
   let r = await to(6);
-  is('倒數十輪：每人派 200', [r.t, r.cash], ['收爐倒數', [1100, 1000, 900, 800]]);
+  is('倒數十輪：排得愈後派得愈多', [r.t, r.cash], ['收爐倒數', [1100, 1100, 1100, 1100]]);
   await p.screenshot({ path: 'fin_start.png' });
   r = await to(9);
   is('清倉拍賣選了一間未賣出的舖', r.t === '清倉拍賣' && r.sale >= 0);
@@ -140,8 +140,91 @@ const { chromium } = require('playwright'),
   is('拍賣完由原本的人擲骰', await p.evaluate(() => [S.board.ph, S.board.turn]), ['roll', 0]);
   r = await to(12);
   is('加碼：最後一名收 500', [r.t, r.cash], ['終局加碼', [900, 800, 700, 1100]]);
+  r = await to(12, { cash: [5000, 800, 700, 600] });
+  is('加碼：落後多，就收返差距的四成', r.cash, [5000, 800, 700, 2360]);
+  const won = new Set();
+  for (let k = 0; k < 40 && won.size < 2; k++) {
+    r = await to(13);
+    const w = r.cash[3] !== 600;
+    won.add(w);
+    if (r.t !== '首尾對決' || JSON.stringify(r.cash) !== JSON.stringify(w ? [750, 800, 700, 750] : [900, 800, 700, 600])) won.add('錯');
+  }
+  is('首尾對決：贏了平分現金，輸了沒有損失', [...won].sort(), [false, true]);
+  is('短終局沒有首尾對決', (await to(8, { max: 10 })).t, '終局加碼');
   r = await to(14, { pot: 120 });
   is('搶獎池：一個人贏晒', r.t === '全城搶獎池' && r.cash.reduce((a, x) => a + x) === 3000 + 620);
+  const dice = r.d.map((x) => +x.match(/擲出 (\d+)/)[1]);
+  is(
+    '搶獎池：前兩名擲兩粒，後兩名擲三粒',
+    dice.every((x, j) => (j < 2 ? x >= 2 && x <= 12 : x >= 3 && x <= 18)),
+  );
+
+  // 幫落後的人追上的全城大事
+  const news = async (fx, o = {}) =>
+    to(3, { decks: await p.evaluate((fx) => ({ c: [], g: [], n: [NEWS.findIndex((x) => x[2] === fx)] }), fx), ...o });
+  r = await news('robin', { cash: [4000, 800, 700, 600] });
+  is('劫富濟貧：畀兩成現金', r.cash, [3200, 800, 700, 1400]);
+  is('劫富濟貧：最少 200', (await news('robin')).cash, [700, 800, 700, 800]);
+  r = await news('draw');
+  is(
+    '大抽獎：一個人得 800',
+    r.cash.reduce((a, x) => a + x),
+    3800,
+  );
+  is(
+    '大抽獎：寫明各人有幾張籌',
+    r.d.map((x) => parseInt(x)),
+    [1, 2, 3, 4],
+  );
+  await news('lot');
+  is('政府配舖：最後一名得一間舖', await p.evaluate(() => Object.values(S.board.own)), [[3, 0, 0]]);
+  r = await news('lot', {
+    own: await p.evaluate(() => Object.fromEntries(C.map((x, c) => [c, [0, 0, 0]]).filter(([c]) => C[c][1] === 'p'))),
+  });
+  is('政府配舖：全部賣晒就派錢', r.cash, [900, 800, 700, 1000]);
+  await news('small', { own: { 1: [0, 0, 0], 8: [3, 0, 0] } });
+  is('撐小店：後一半人的租金雙倍', await p.evaluate(() => [rentMul(1), rentMul(8), mark(1), mark(8), S.board.low]), [
+    1,
+    2,
+    '',
+    '×2',
+    [0, 0, 1, 1],
+  ]);
+  is(
+    '已離開的人不當作最後一名',
+    await p.evaluate(() => {
+      Object.assign(S.board, { ids: ['a', 'b', 'c', 'd'], quit: ['d'], own: {}, cash: [900, 800, 700, 0] });
+      BD.on = true;
+      BD.me = 0;
+      const r = [ranks(), lagging()];
+      BD.on = false;
+      delete S.board.quit;
+      delete S.board.ids;
+      return r;
+    }),
+    [[0, 1, 2], [2]],
+  );
+  await news('small', { own: { 1: [0, 0, 0], 8: [3, 0, 0] } });
+  is(
+    '轉換座位之後，撐小店仍然跟住原本的人',
+    await p.evaluate(() => {
+      const t = bdTurn({ ...S.board, ids: [1, 2, 3, 4] }, 3);
+      return [t.low, t.own[8][0]];
+    }),
+    [[1, 0, 0, 1], 0],
+  );
+  is(
+    '補運的卡：落後的人收多些',
+    await p.evaluate(() => {
+      const x = LOTS.findIndex((x) => x[2].low);
+      return [900, 500].map((v) => {
+        Object.assign(S.board, { ph: 'card', card: ['c', x], turn: 0, own: {}, cash: [v, 800, 700, 600] });
+        card();
+        return S.board.cash[0] - v;
+      });
+    }),
+    [100, 500],
+  );
   r = await to(15);
   is('最後一輪', r.t, '最後一輪');
   await p.click('.crd [data-a=ev]');

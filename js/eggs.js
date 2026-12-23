@@ -49,7 +49,7 @@ function eggOk() {
   const i = Math.max(0, egSeat(B, x.f));
   B.egg = null;
   if (x.e === 'lai') B.cash[i] += 88;
-  else if (x.e === 'fire') S.names.forEach((_, j) => (B.cash[j] += 38));
+  else if (x.e === 'fire') seatsIn().forEach((j) => (B.cash[j] += 38));
   else {
     const e = egCard(x)[2];
     if (e.m) B.cash[i] += e.m;

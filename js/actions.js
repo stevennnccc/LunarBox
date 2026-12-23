@@ -470,8 +470,8 @@ const A = {
     const B = S.board,
       k = +d.i;
     B.msg = '';
-    B.sub = { 2: 'remote', 3: 'place', 4: 'beg' }[k] || '';
-    if (k === 3) {
+    B.sub = { 2: 'remote', 3: 'place', 4: 'beg', 8: 'taxi', 13: 'shut' }[k] || (k > 8 && k < 13 ? 'aim' + k : 'use' + k);
+    if (itMap(B)) {
       zoom = 1;
       camReset();
     }
@@ -480,10 +480,38 @@ const A = {
     S.board.sub = '';
     if (use(0, 4)) beg(0);
   },
+  // 確認使用：飛天波鞋、提神奶茶、大風吹
+  ituse(d) {
+    const k = +d.i;
+    S.board.sub = '';
+    if (itNo(0, k) || !use(0, k)) return;
+    k === 14 ? wind(0) : boost(0, k);
+  },
+  // 揀了一個人
+  aim(d) {
+    const B = S.board,
+      k = +B.sub.slice(3),
+      j = +d.i;
+    B.sub = '';
+    if (aimAt(0, k).includes(j) && use(0, k)) prank(k, 0, j);
+  },
   cell(d) {
     const B = S.board,
       c = +d.i;
     if (anim || drag) return 1;
+    // 的士和裝修圍板：撳錯格就留在原處，不會用掉道具
+    if (['taxi', 'shut'].includes(B.sub)) {
+      const go = B.sub === 'taxi',
+        k = go ? 8 : 13;
+      if (!(go ? taxiTo(0) : shutAt(0)).includes(c)) {
+        B.msg = go ? '呢格唔係你嘅舖，揀過第二格。' : '呢格而家冇租收，揀過第二格。';
+        return;
+      }
+      B.sub = B.msg = '';
+      if (use(0, k)) go ? taxi(0, c) : shutUp(0, c);
+      camHome();
+      return;
+    }
     if (B.sub === 'place') {
       if (use(0, 3)) block(0, c);
       B.sub = '';
@@ -756,6 +784,7 @@ app.addEventListener('input', (e) => {
   } else if (d.n && inRoom()) return;
   else if (d.n) S.names[d.n] = t.value.trim() || '第' + (+d.n + 1) + '位';
   else if (t.id === 'jn') S.me = t.value;
+  else if (t.id === 'rc') S.rc = t.value = t.value.replace(/\D/g, '');
   keep();
 });
 app.addEventListener('change', (e) => {

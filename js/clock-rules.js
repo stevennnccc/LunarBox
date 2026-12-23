@@ -27,7 +27,7 @@
           ? { ...ck }
           : { g: st.gid, t: '', k: '', sec: sec(st), used: 0, at: 0, add: 0, free: 0, mv: st.mv?.k || 0, more: st.more || 0 },
       t = turnOf(st),
-      k = `${t}/${st.dbl || 0}`,
+      k = `${t}/${st.dbl || 0}/${st.tea || 0}`,
       late = auto && c.t === t && left(c, now) <= 0; // 系統代行時擲到孖寶，不會再給時間
     if (c.at) c.used += Math.max(0, now - c.at);
     c.at = 0;
