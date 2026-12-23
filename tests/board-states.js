@@ -52,7 +52,8 @@ const { chromium } = require('playwright');
         [37, 0, 1],
         [34, 2, 2],
       ].forEach(([k, o, l]) => (own[k] = [o, l, 0]));
-      await set({ own, pos: [8, 3, 12, 24], ph: 'roll', turn: 0 });
+      // 系統隨機藏的彩蛋會蓋住之後的畫面，這裡不用
+      await set({ own, pos: [8, 3, 12, 24], ph: 'roll', turn: 0, eggs: [], egg: null });
       await p.waitForTimeout(300);
       await shot('a1');
       await p.click('.zm');
