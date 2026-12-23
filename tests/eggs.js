@@ -10,7 +10,7 @@ const ok = (n, x, more = '') => {
 };
 // 1. 規則：不用瀏覽器
 {
-  const { put, drop, find, fill, view, EACH } = globalThis.EggRules,
+  const { put, drop, find, fill, step, tell, room, EACH } = globalThis.EggRules,
     L = [],
     rnd = (n) => Math.floor(Math.random() * n),
     egg = (o) => ({ id: 'egg-aaaa', c: 5, a: '利是', w: '恭喜發財', e: 'lai', ...o });
@@ -26,19 +26,35 @@ const ok = (n, x, more = '') => {
   for (let i = 0; i < 9; i++) put(L, 4, egg({ id: 'egg-many-' + i }));
   ok('每人有上限', L.filter((x) => x.by === 4).length === EACH);
   L.length = 2;
-  const v = view(L, 2);
-  ok(
-    '別人看不到內容和位置',
-    v.mine.length === 0 && v.found.length === 0 && v.left === 2 && !/恭喜|福/.test(JSON.stringify(v)) && v.n[1] === 1,
-  );
+  const v = tell(Object.assign(room(), { pool: L }), 2);
+  ok('別人只看到每人藏了幾個', v.mine.length === 0 && !/恭喜|福|"c"/.test(JSON.stringify(v)) && v.n[1] === 1 && v.n[3] === 1);
   ok('自己找不到自己的', find(L, 6, 1, rnd) === null);
   ok('別人停低就找到', find(L, 6, 2, rnd)?.f === 2 && find(L, 6, 3, rnd) === null);
-  ok('找到後人人看到', view(L, 3).found[0].w === '恭喜發財');
   ok('找到後不可以改', put(L, 1, egg()) !== '');
   drop(L, 1, 'egg-long');
   ok('不可以刪別人的', L.length === 2);
   fill(L, 5, [{ a: '利是', w: '新年快樂', e: 'lai' }], rnd);
   ok('系統補夠，位置不重複', L.length === 5 && new Set(L.map((x) => x.c)).size === 5);
+  // 房間：一盤由開始到結束
+  const H = room(),
+    T = [{ a: '利是', w: '系統祝福', e: 'lai' }],
+    st = (o) => ({ ids: [1, 2], max: 10, ph: 'roll', ...o }),
+    go = (was, now) => (step(H, was, now, T, rnd), now);
+  put(H.pool, 1, egg({ id: 'egg-one', c: 5, w: '一號' }));
+  put(H.pool, 1, egg({ id: 'egg-two', c: 6, w: '二號' }));
+  const a = go(null, st({ egg: { w: '假的' } }));
+  ok('手機不可以自己造彩蛋', !a.egg && H.hunt.length === 3 && !H.pool.length);
+  ok('開局後，未找到的只有總數', tell(H, 2).open.length === 0 && tell(H, 2).all === 3 && tell(H, 1).mine.length === 0);
+  const b0 = go(a, st({ at: { k: 1, p: 2, c: 5 } }));
+  ok('停格由伺服器寫入彩蛋', b0.egg?.w === '一號' && b0.egg.f === 2 && tell(H, 1).open.length === 1);
+  const c0 = go(b0, st({ at: { k: 1, p: 2, c: 5 }, egg: b0.egg }));
+  ok('未按多謝之前保留', c0.egg?.w === '一號');
+  ok('完場全部揭曉', tell(H, 2, true).open.length === 3);
+  step(H, c0, null, T, rnd);
+  ok('中途結束，未找到的還給主人', H.pool.length === 1 && H.pool[0].w === '二號' && !H.hunt.length);
+  const d0 = go(null, st({}));
+  step(H, { ...d0, ph: 'over' }, null, T, rnd);
+  ok('完場之後要重新藏', !H.pool.length && !H.hunt.length);
 }
 (async () => {
   const b = await chromium.launch();
@@ -122,6 +138,8 @@ const ok = (n, x, more = '') => {
         await p.click('[data-a=egnew]');
         await p.click('[data-g=ok]');
       }
+      // 對話框收起後約十幾毫秒才重畫清單，要等它
+      await p.waitForFunction(() => !document.getElementById('egd'));
       ok(t + ' 藏滿', (await eggs()).length === 5 && (await p.locator('[data-a=egnew]').count()) === 0);
       await p.evaluate(() => {
         S.eggs.length = 1;
