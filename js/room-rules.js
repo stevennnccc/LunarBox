@@ -68,6 +68,8 @@
     dice: { n: 1, b: {}, last: null, open: 0, demo: null, hist: [] },
   });
   const total = (b) => Object.values(b || {}).reduce((a, x) => a + x, 0);
+  // 力度只給動畫用，不影響點數。-1 是普通
+  const force = (v) => (whole(v, 0, 100) ? v : -1);
   const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   const clearBets = (t) => GAMES.forEach((g) => (t[g].b = {}));
   // 檢查一注能不能下，回傳原因。兩個遊戲一起計，所以莊家一定賠得起
@@ -131,7 +133,7 @@
         return '';
       }
       if (!ctx.dice) return '';
-      G.demo = { i: (G.demo?.i || 0) + 1, n: G.n, by: t.bank, r: ctx.dice().map((x) => x + (g === 'dice' ? 1 : 0)) };
+      G.demo = { i: (G.demo?.i || 0) + 1, n: G.n, by: t.bank, pw: force(op.pw), r: ctx.dice().map((x) => x + (g === 'dice' ? 1 : 0)) };
       G.open = t.bank;
       return '';
     }
@@ -160,7 +162,7 @@
       }
       w[t.bank] = bank;
       t.chips[t.bank] += bank;
-      G.last = { n: G.n, r, w, b: G.b, bank: t.bank };
+      G.last = { n: G.n, pw: force(op.pw), r, w, b: G.b, bank: t.bank };
       if (G.hist) {
         G.hist.unshift([r[0] + r[1] + r[2], +(r[0] === r[1] && r[1] === r[2])]);
         G.hist.length = Math.min(20, G.hist.length);

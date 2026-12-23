@@ -76,8 +76,8 @@ const snd = (() => {
   };
   const run = (a, g, d, v, ty) => a.forEach((f, i) => tone(f, i * g, d, v, ty));
   const F = {
-    shake() {
-      for (let i = 0; i < 8; i++) knock(i * 0.09, 0.55 + 0.3 * (i % 2));
+    shake(f = 1) {
+      for (let i = 0; i < 8 * f; i++) knock(i * 0.09, Math.min(1.3, f) * (0.55 + 0.3 * (i % 2)));
     },
     // f 是力度：愈大力，愈大聲，彈得愈久
     roll(n = 2, f = 1) {

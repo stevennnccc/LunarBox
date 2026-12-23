@@ -295,14 +295,14 @@ function rolled(g) {
   busy = 1;
   document.getElementById('intro')?.close();
   app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-  const { r, w, b, bank, n } = NET.room.tb[g].last,
+  const { r, w, b, bank, n, pw } = NET.room.tb[g].last,
     me = w[NET.me] || 0,
     name = RoomRules.person(NET.room, bank)?.name || '';
   if (b[NET.me]) TB.last[g] = b[NET.me];
   TB.seen[g] = n - 1;
   TB.st[g] = [];
   TB.msg[g] = '';
-  showRoll(r, g, `莊家 ${E(name)}開骰`, told(g, r, me, NET.me in w, b[NET.me]), 1).then(() => {
+  showRoll(r, g, shook(name, pw, '開骰'), told(g, r, me, NET.me in w, b[NET.me]), 1, pw).then(() => {
     busy = 0;
     flush();
     draw();
@@ -310,11 +310,11 @@ function rolled(g) {
 }
 // 莊家試搖：每部手機都見到，不計輸贏
 function tried(g) {
-  const { r, by } = NET.room.tb[g].demo;
+  const { r, by, pw } = NET.room.tb[g].demo;
   busy = 1;
   document.getElementById('intro')?.close();
   app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-  showRoll(r, g, `莊家 ${E(RoomRules.person(NET.room, by)?.name || '')}試搖`, tolddemo(g, r), 1).then(() => {
+  showRoll(r, g, shook(RoomRules.person(NET.room, by)?.name || '', pw, '試搖'), tolddemo(g, r), 1, pw).then(() => {
     busy = 0;
     flush();
     draw();
@@ -623,15 +623,17 @@ const RA = {
       st.push(...Object.entries(b));
     }),
   try(d) {
+    const pw = takeForce();
     if (NET.st !== 'on') TB.msg[d.g] = '未連線，連線後才可以試搖';
-    else send({ k: 'try', g: d.g, n: look().tb[d.g].n });
+    else send({ k: 'try', g: d.g, n: look().tb[d.g].n, pw });
   },
   free(d) {
     send({ k: 'try', g: d.g, n: look().tb[d.g].n, skip: 1 });
   },
   roll(d) {
+    const pw = takeForce();
     if (NET.st !== 'on') TB.msg[d.g] = '未連線，連線後才可以開骰';
-    else send({ k: 'roll', g: d.g, n: look().tb[d.g].n });
+    else send({ k: 'roll', g: d.g, n: look().tb[d.g].n, pw });
   },
   next(d) {
     TB.seen[d.g] = NET.room.tb[d.g].last.n;

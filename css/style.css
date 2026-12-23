@@ -547,16 +547,27 @@ select {
   font-weight: 400;
   font-size: 13px;
 }
+/* 自己的注：格名下面一整條，不蓋住文字 */
 .mine {
-  position: absolute;
-  top: -6px;
-  right: -4px;
-  background: var(--gold);
-  color: #43050f;
-  border-radius: 20px;
-  padding: 0 9px;
+  align-self: stretch;
+  justify-self: stretch;
+  margin-top: 3px;
+  background: #c9302b;
+  color: #fff;
+  border-radius: 7px;
+  padding: 1px 3px;
   font-size: 15px;
-  line-height: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+.bets button.my,
+.felt button.my {
+  background: #ffe27a;
+  color: #43050f;
+  border-color: #c9302b;
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 1;
 }
 .oth {
   display: flex;
@@ -708,12 +719,12 @@ select {
   background: #fbf6ea;
   color: #3a070a;
   border-radius: 8px;
-  padding: 5px 2px;
+  padding: 4px 1px;
   flex-direction: column;
   gap: 2px;
   position: relative;
   line-height: 1.15;
-  border: 2px solid transparent;
+  border: 3px solid transparent;
   justify-content: center;
 }
 .felt button:disabled {
@@ -748,15 +759,6 @@ select {
   display: flex;
   gap: 3px;
 }
-.felt .mine {
-  top: -7px;
-  right: -3px;
-  font-size: 13px;
-  line-height: 20px;
-  padding: 0 6px;
-  z-index: 1;
-  border: 1px solid #fff;
-}
 .cmb {
   display: flex;
   gap: 6px;
@@ -771,6 +773,14 @@ select {
 .cmb .x2 {
   flex: 1;
   background: var(--gold);
+}
+.tag .mine {
+  margin-left: 8px;
+  padding: 2px 10px;
+}
+.felt .mine {
+  font-size: 14px;
+  border-radius: 5px;
 }
 .tag {
   margin: 8px 0 0;
@@ -5893,6 +5903,49 @@ html:has(#itfx) #cashin {
   display: none;
 }
 
+/* 開骰後：自己沒有中的注變淡，中的保留紅框 */
+.felt:has(.hit) button.my:not(.hit) {
+  opacity: 0.6;
+}
+@media (min-width: 1000px) {
+  .felt .mine,
+  .bets .mine {
+    font-size: 19px;
+  }
+  .bets .mine {
+    min-width: 60%;
+    justify-self: center;
+  }
+  .dots i {
+    font-size: 15px;
+    line-height: 22px;
+  }
+}
+.shake .cup {
+  animation-duration: calc(0.3s - 0.08s * var(--amp, 1));
+}
+/* 電腦版：格子很多，讓枱面自己捲動，右邊的籌碼和開骰掣永遠見到 */
+@media (min-width: 1000px) {
+  .pg-dice > .felt {
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #e0b43c #17513d;
+  }
+}
+/* 手機上很窄的格子：字細一點，盡量一行寫完 */
+@media (max-width: 999px) {
+  .g6 .mine,
+  .g7 .mine {
+    font-size: 13px;
+    padding: 1px 0;
+  }
+  .g6 .dots i,
+  .g7 .dots i {
+    font-size: 12px;
+    padding: 0 3px;
+  }
+}
 /* 行大運的骰面，和賭枱的開骰畫面同一款金框 */
 .thr.flat .fd .die {
   border: 5px solid #ffd23f;
