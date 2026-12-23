@@ -4,7 +4,16 @@ const ROOT = process.env.ROOT || 'http://127.0.0.1:8123',
   path = require('path');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '..'),
-  FILES = ['data/places.js', 'data/cards.js', 'data/odds.js', 'data/eggs.js', 'data/notice.js', 'css/style.css', 'README.md'],
+  FILES = [
+    'data/places.js',
+    'data/cards.js',
+    'data/festival.js',
+    'data/odds.js',
+    'data/eggs.js',
+    'data/notice.js',
+    'css/style.css',
+    'README.md',
+  ],
   disk = () => Object.fromEntries(FILES.map((f) => [f, fs.readFileSync(path.join(root, f), 'utf8')]));
 const err = [];
 const ok = (name, x, more = '') => {
@@ -230,6 +239,9 @@ function hub() {
     );
     await p.click('#undo');
     ok('復原', (await g.evaluate((i) => C[i][0], fire)) === '新名');
+    await p.click('#undo');
+    ok('全部復原後，狀態寫明沒有修改', (await p.textContent('#state')) === '沒有未 commit 的修改');
+    await p.fill(`[data-p="C.${fire}.0"]`, '新名');
     await p.click('#review');
     await p.click('#manual');
     await box(p, '自己貼到 GitHub');
@@ -240,6 +252,8 @@ function hub() {
     for (const [tab, sel, want] of [
       ['LAIS', '.crd', 'LAIS.0.1'],
       ['news', '[data-a=ev]', 'NEWS.0.0'],
+      ['fest', '.fday', 'FDAY.d1.w'],
+      ['fest', '[data-a=zoo][data-i="3"]', 'ZOO.3.1'],
       ['more', '[data-a=shop][data-i="1"]', 'IT.1.0'],
       ['odds', '[data-a=put][data-i="s15"]', 'SUM.6'],
       ['egg', '#en1', 'EGG0.1.n'],
@@ -260,7 +274,61 @@ function hub() {
     await p.context().close();
   }
 
-  // 4. 手機：修改和預覽輪流顯示，沒有橫向捲動
+  // 4. 節日：文字、大掃除、搶埋單、增加和刪除
+  {
+    const H = hub(),
+      was = disk(),
+      p = await open(H),
+      g = game(p);
+    await p.evaluate(() => localStorage.setItem('lunarbox-edit-token', 'github_pat_good'));
+    await p.click('[data-tab=fest]');
+    await p.fill('[data-p="FDAY.d2.w"]', '測試開年');
+    ok('預覽顯示節日', (await g.locator('.fday').textContent()).includes('測試開年'));
+    await p.fill('[data-p="ZOO.7.2"]', '測試能力');
+    ok('預覽顯示生肖', (await g.locator('.zt').first().textContent()).includes('測試能力'));
+    await p.screenshot({ path: 'e_fest.png' });
+    const fine = +(await p.inputValue('[data-amt=NOBROOM]')) + 11;
+    await p.fill('[data-amt=NOBROOM]', String(fine));
+    ok('預覽顯示年初一的大掃除', (await g.locator('.crd').textContent()).includes(String(fine)));
+    await p.fill('[data-p="BILLSAY.1"]', '測試埋單');
+    ok('預覽顯示搶埋單的話', (await g.locator('.crd').textContent()).includes('測試埋單'));
+    await p.fill('[data-amt="GIFT.0"]', '210');
+    ok('預覽顯示回禮', (await g.locator('.gf').textContent()).includes('+210'));
+    await p.screenshot({ path: 'e_gift.png' });
+    const n = await g.evaluate(() => GIFT.length);
+    await p.click('[data-do=add][data-i=GIFT]');
+    await p.selectOption(`[data-eff="GIFT.${n}"]`, 'item');
+    await p.locator(`[data-p="GIFT.${n}.0"]`).focus();
+    await p.click(`[data-do=del][data-i="GIFT.${n}"]`);
+    ok('刪除正在預覽的最後一份回禮', (await g.evaluate(() => GIFT.length)) === n && (await g.locator('.gf').count()) === 1);
+    // 改「大掃除」的金額，不可以弄丟年初一的記號
+    await p.click('[data-tab=LAIS]');
+    const i = await g.evaluate(() => LAIS.findIndex((x) => x[2].broom)),
+      last = await g.evaluate(() => LAIS.length);
+    await p.fill(`[data-amt="LAIS.${i}"]`, '190');
+    ok('大掃除保留年初一的記號', await g.evaluate((i) => LAIS[i][2].broom === 1 && LAIS[i][2].m === 190, i));
+    ok('大掃除不能刪除', !(await p.locator(`[data-do=del][data-i="LAIS.${i}"]`).count()));
+    await p.click('[data-do=add]');
+    await p.click(`[data-do=del][data-i="LAIS.${last}"]`);
+    ok('刪除正在預覽的最後一張利是', (await g.evaluate(() => LAIS.length)) === last && (await g.locator('.crd').count()) === 1);
+    await p.click('#review');
+    const L = await names(p);
+    ok('修改清單有名稱', L.length === 7 && L.every((x) => /[\u4e00-\u9fff]/.test(x)), L.join('｜'));
+    await p.click('#send');
+    await box(p, '已 Commit');
+    const f = H.now().files,
+      d = f['data/festival.js'].split('\n'),
+      o = was['data/festival.js'].split('\n');
+    ok(
+      '節日檔只改五行，註解和日期不變',
+      d.length === o.length && d.filter((x, i) => x !== o[i]).length === 5,
+      d.filter((x, i) => x !== o[i]).join('\n'),
+    );
+    ok('commit 訊息寫明節日', H.now().msg === 'content: update cards, festival', H.now().msg);
+    await p.context().close();
+  }
+
+  // 5. 手機：修改和預覽輪流顯示，沒有橫向捲動
   {
     const p = await open(hub(), { width: 390, height: 844 });
     await p.screenshot({ path: 'e_m1.png' });
