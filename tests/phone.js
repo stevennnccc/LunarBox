@@ -81,17 +81,6 @@ const { chromium } = require('playwright');
   await p.waitForSelector('#evd', { state: 'detached', timeout: 2000 }).catch(() => {}); // 對話框收起後下一刻才移除
   is('返回棋盤', (await p.locator('#evd').count()) === 0);
 
-  // 直排地名：上下留邊
-  const gap = await p.evaluate(() => {
-    const L = [...document.querySelectorAll('.lb.lv:not(.n4)')].map((e) => {
-      const a = e.getBoundingClientRect(),
-        t = e.querySelector('b').getBoundingClientRect();
-      return Math.min(t.top - a.top, a.bottom - t.bottom) / a.height;
-    });
-    return Math.min(...L);
-  });
-  is('直排地名不貼邊', gap > 0.06, gap);
-
   const cellW = (await box('.sq')).width;
   // 標準和大地圖都要逐格檢查
   for (const big of [0, 1]) {
@@ -114,19 +103,20 @@ const { chromium } = require('playwright');
           draw();
           clearTimeout(tm);
           const k = document.querySelector('.sq').getBoundingClientRect().width / 132;
-          for (const e of document.querySelectorAll('.sq, .lb')) {
-            const sq = e.matches('.sq'),
-              a = (sq ? e.querySelector('.in') : e).getBoundingClientRect();
-            if (!a.width) continue;
-            for (const t of e.querySelectorAll(sq ? '.in > svg, .in > b, .in > small' : 'b, svg, u, s')) {
+          for (const e of document.querySelectorAll('.sq')) {
+            const a = e.querySelector('.in').getBoundingClientRect();
+            for (const t of e.querySelectorAll('.in svg, .in .tkn, .in > b, .in u, .in > small')) {
               const g = document.createRange();
               g.selectNodeContents(t);
-              const q = (t.tagName === 'svg' ? t : g).getBoundingClientRect(),
+              const q = (t.matches('svg, .tkn') ? t : g).getBoundingClientRect(),
                 over = Math.max(a.left - q.left, q.right - a.right, a.top - q.top, q.bottom - a.bottom) / k;
               // 大字的行高比字本身高，所以容許多一點
-              if (q.width && over > (sq ? 2.5 : 4.5))
+              if (q.width && over > 1.5)
                 L.push(`${z ? '全圖' : '近看'} ${l} ${e.textContent.slice(0, 12)} ${t.tagName} ${over.toFixed(1)}`);
             }
+            // 全圖的地名要夠大：手機上最少 8 點幾，否則看不清楚
+            const px = parseFloat(getComputedStyle(e.querySelector('b')).fontSize);
+            if (z && px < 24) L.push(`全圖 ${e.textContent.slice(0, 8)} 字太細 ${px}`);
           }
         }
       return L;
@@ -194,7 +184,7 @@ const { chromium } = require('playwright');
       }, x);
       for (const t of await p.evaluate(
         scan,
-        '#app .card, #app .dock, #app .crd, #app .ply, #app .evw, #app .fbar, .toast, .sq, .lb, .ban, #itfx, #cashin',
+        '#app .card, #app .dock, #app .crd, #app .ply, #app .evw, #app .fbar, .toast, .sq, .ban, #itfx, #cashin',
       ))
         low.push(`${name}：${t}`);
     };
