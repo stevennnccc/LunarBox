@@ -416,7 +416,7 @@ const LV0 = {
 ${NET.err ? `<p class="hint win" role="alert">${E(NET.err)}</p>` : ''}${
       !make && NET.code && !g ? '<p role="status">正在找房間…</p>' : ''
     }${back.length ? `<h3>名單裡已經有你？點自己的名字</h3><div class="row wrap" style="margin-bottom:14px">${back.map((p) => `<button data-a="claim" data-i="${p.id}"><span class="av" style="border-color:#c9302b">${avp(p.av)}</span>${E(p.name)}</button>`).join('')}</div>` : ''}
-${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocomplete="off" maxlength="6" placeholder="例如：阿晴" value="${E(S.me)}"><h3>選一個頭像</h3>${faces}<button class="go" data-a="enter" ${NET.busy ? 'disabled' : ''}>${NET.busy ? '請等一等…' : make ? '開房' : '加入'}</button><p class="sm" style="margin:12px 0 0">請用暱稱。只供親友私下娛樂，網頁只記數，不處理付款。<a href="#rules">使用須知</a></p>` : ''}</section>`;
+${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocomplete="off" maxlength="6" placeholder="例如：Steven" value="${E(S.me)}"><h3>選一個頭像</h3>${faces}<button class="go" data-a="enter" ${NET.busy ? 'disabled' : ''}>${NET.busy ? '請等一等…' : make ? '開房' : '加入'}</button><p class="sm" style="margin:12px 0 0">請用暱稱。只供親友私下娛樂，網頁只記數，不處理付款。<a href="#rules">使用須知</a></p>` : ''}</section>`;
   },
 };
 // 測試模式：對手由電腦代替。只有自己按「跟電腦試玩」才會進入，回到首頁就結束，真房間不會有電腦
