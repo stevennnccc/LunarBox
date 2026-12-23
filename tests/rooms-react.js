@@ -108,9 +108,10 @@ require('./room-server')(8814, async ({ party, go, is }) => {
   );
   await turn.click('.crd [data-a=news]');
   await Promise.all(L.map((p) => p.waitForFunction(() => S.board.ph === 'roll')));
-  // 有些生肖開局就有道具，面板會高一點；這裡量度沒有道具的樣子
+  // 開局可能有道具或者可以起樓，面板會高一點；這裡量度最基本的樣子
   await turn.evaluate(() => {
     S.board.items[0] = [];
+    S.board.own = {};
     draw();
   });
   await turn.waitForTimeout(200);
