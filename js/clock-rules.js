@@ -1,0 +1,51 @@
+// 行大運的回合計時：純計算，手機和伺服器共用。真人房間以伺服器的為準
+// ck：g 哪一盤、t 哪個回合、k 哪一次擲骰、sec 時限、used 已用毫秒、at 由幾時開始計（0 是停了）、add 加時、free 動畫播完之前不計、ph 階段、pa 階段開始、ch 局勢上次改變
+(() => {
+  const OPTIONS = [30, 60, 90, 120, 180, 0], // 可以選的秒數，0 是不限時
+    DEFAULT = 60,
+    MORE = 30, // 每次擲骰可以加時一次
+    // 只等輪到的那個人。拍賣、搶埋單、娛樂場這些要等其他人，回合的時間會暫停
+    TURN = ['roll', 'buy', 'card', 'shop', 'land'],
+    sec = (st) => (OPTIONS.includes(st?.sec) ? st.sec : DEFAULT),
+    turnOf = (st) => `${st.gid}/${st.round}/${st.turn}`,
+    runs = (st) => TURN.includes(st?.ph) && !st.egg && !st.hold,
+    // 擲骰和行走動畫大約多久，這段時間不計
+    film = (mv) => 2600 + 280 * (mv?.path?.length || 0);
+  const left = (c, now) => (c.sec ? c.sec * 1000 + c.add - c.used - (c.at ? Math.max(0, now - c.at) : 0) : Infinity);
+  // 局勢或在線的人有變時叫一次，回傳新的 ck。live：有人在線；auto：這一步是系統代行；anim：要不要預留動畫時間
+  function step(ck, st, now, { live = true, auto = false, anim = true } = {}) {
+    const c =
+        ck?.g === st.gid
+          ? { ...ck }
+          : { g: st.gid, t: '', k: '', sec: sec(st), used: 0, at: 0, add: 0, free: 0, mv: st.mv?.k || 0, more: st.more || 0 },
+      t = turnOf(st),
+      k = `${t}/${st.dbl || 0}`,
+      late = auto && c.t === t && left(c, now) <= 0; // 系統代行時擲到孖寶，不會再給時間
+    if (c.at) c.used += Math.max(0, now - c.at);
+    c.at = 0;
+    if (c.k !== k) {
+      if (!late) c.used = c.add = 0;
+    } else if ((st.more || 0) !== c.more && !c.add) c.add = MORE * 1000;
+    if (c.sec !== sec(st)) c.used = c.add = 0; // 改了時限就由頭計過
+    Object.assign(c, { t, k, sec: sec(st), more: st.more || 0 });
+    if ((st.mv?.k || 0) !== c.mv) {
+      c.mv = st.mv?.k || 0;
+      if (anim) c.free = now + film(st.mv);
+    }
+    if (runs(st) && live) c.at = Math.max(now, c.free);
+    const ph = `${k}/${st.ph}/${st.hold ? 1 : 0}`;
+    if (c.ph !== ph) {
+      c.ph = ph;
+      c.pa = Math.max(now, c.free);
+    }
+    return c;
+  }
+  // 每部手機的時鐘未必準，所以連同伺服器的現在一起送，收到後換成自己的時間
+  const shift = ({ ck, now }, here) => {
+    const c = { ...ck },
+      d = here - now;
+    for (const f of ['at', 'free', 'pa', 'ch']) if (c[f]) c[f] += d;
+    return c;
+  };
+  globalThis.ClockRules = { OPTIONS, DEFAULT, MORE, sec, runs, left, step, shift };
+})();

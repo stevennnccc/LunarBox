@@ -29,6 +29,7 @@ const { chromium } = require('playwright');
             const s = JSON.parse(localStorage.getItem(K));
             Object.assign(s.board, o);
             localStorage.setItem(K, JSON.stringify(s));
+            Storage.prototype.setItem = () => {}; // 重新載入之前，電腦對手可能剛好行動，不要蓋過剛寫入的局面
           },
           [K, o],
         );

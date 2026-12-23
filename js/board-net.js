@@ -14,15 +14,13 @@ const BD = {
   ask: null, // 等伺服器擲骰：{fn 收到後做什麼, ph, turn, at}
   redo: null, // 鬥快的動作，被退回時再試一次
   t0: 0, // 局勢上次改變的時間
-  off: 0, // 找到彩蛋的人何時離線
+  off: 0, // 正在等的人何時離線
+  auto: 0, // 正在送出的一步由系統代行
   out: new Set(), // 開局前：不玩的人
   max: 15,
   big: 0,
   deal: true,
 };
-const IDLE = 60, // 在線但沒有動作，多少秒後代行
-  AWAY = 15, // 離線的人，多少秒後代行
-  LAST = 12; // 拍賣沒有人再出價，多少秒後成交
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
@@ -53,9 +51,9 @@ function bdTurn(st, k) {
   }
   for (const f of ['cas', 'race']) if (B[f]) for (const x of ['o', 'vs', 'rd', 'w']) B[f][x] = arr(B[f][x]);
   for (const h of B.hist || []) h.d = arr(h.d);
-  for (const e of [...(B.inc || []), ...(B.its || [])]) {
+  for (const e of [...(B.inc || []), ...(B.its || []), ...(B.potL || [])]) {
     e.i = ix(e.i);
-    e.j = ix(e.j);
+    if ('j' in e) e.j = ix(e.j);
   }
   return B;
 }
@@ -95,7 +93,7 @@ function bdLoad(bd) {
   BD.spec = !ids.includes(NET.me);
   BD.me = Math.max(0, ids.indexOf(NET.me));
   BD.rev = bd.rev;
-  BD.t0 = Date.now();
+  BD.t0 = CK?.ch || Date.now();
   const B = bdTurn(clean(bd.st), BD.me);
   for (const k of LOCAL) B[k] = old ? old[k] : { who: -1, view: -1, sub: '', msg: '', tab: 'rank', tr: null }[k];
   if (old && (old.turn !== B.turn || old.ph !== B.ph)) Object.assign(B, { sub: '', msg: '', tr: null });
@@ -118,6 +116,7 @@ function bdOff() {
   BD.own = null;
   BD.fly = '';
   BD.redo = BD.ask = null;
+  BD.auto = 0;
   colours();
 }
 // 每次畫畫面之前呼叫：進入棋盤頁就換入房間的棋局，離開就換回自己的
@@ -134,7 +133,7 @@ function bdSwap(h) {
 
 /* ---------- 送出和接收 ---------- */
 function bdPost(st) {
-  if (ws?.readyState === 1 && NET.st === 'on') ws.send(JSON.stringify({ t: 'bd', base: BD.rev, st }));
+  if (ws?.readyState === 1 && NET.st === 'on') ws.send(JSON.stringify({ t: 'bd', base: BD.rev, st, auto: BD.auto }));
 }
 function bdSync() {
   if (!BD.on || BD.spec || BD.fly || anim || NET.st !== 'on') return;
@@ -159,7 +158,7 @@ function bdAsk() {
   bdSync();
   if (BD.fly) return;
   q.at = Date.now();
-  if (ws?.readyState === 1 && NET.st === 'on') ws.send(JSON.stringify({ t: 'bdr', base: BD.rev }));
+  if (ws?.readyState === 1 && NET.st === 'on') ws.send(JSON.stringify({ t: 'bdr', base: BD.rev, auto: BD.auto }));
 }
 // 換成較新的局勢；有人剛擲骰就先播動畫
 function bdTake(bd) {
@@ -172,7 +171,7 @@ function bdTake(bd) {
   const k = S.board.mv?.k || 0;
   bdLoad(bd);
   const m = S.board.mv;
-  document.querySelector('#evd:not(.rks)')?.close();
+  document.querySelector('#evd:not(.rks):not([data-stay])')?.close();
   if (m && m.k > k && !document.hidden) play(m);
   else draw();
 }
@@ -200,6 +199,7 @@ function bdHear(m, live) {
     BD.last = BD.fly;
     BD.fly = '';
     BD.redo = null;
+    if (!BD.ask) BD.auto = 0;
     if (!m.bd.st) return draw();
     // 停在藏了彩蛋的格子時，伺服器會加上 egg
     if (m.bd.st.egg && !S.board.egg) {
@@ -221,9 +221,10 @@ function bdHear(m, live) {
   if (m.t === 'bdno') {
     // 版本沒有變即是已經擲了骰，不可以再改注，等結果就可以
     const redo = bd.rev > BD.rev && BD.redo,
-      ask = BD.ask;
+      ask = !BD.auto && BD.ask; // 代行太早被退回，就等倒數再來
     BD.fly = '';
     BD.redo = BD.ask = null;
+    BD.auto = 0;
     BD.fresh = false;
     if (anim) return;
     bdTake(bd);
@@ -251,11 +252,13 @@ function bdHear(m, live) {
   if (m.t === 'room' && !live) bdAsk(); // 斷線前問了，未收到回覆
 }
 
-/* ---------- 掛機和倒數 ---------- */
+/* ---------- 系統代行（倒數在 js/board-clock.js） ---------- */
 // 用最保守的選擇代行：擲骰、不買、不出價
-function bdAuto() {
+// auto 是 1：時間到，伺服器會核對；0：不限時，其他人按「幫佢行一步」
+function bdAuto(auto = 1) {
   const B = S.board,
     n = S.names[B.turn];
+  BD.auto = auto;
   if (B.egg) {
     eggOk();
     return upd();
@@ -280,55 +283,6 @@ function bdAuto() {
   else if (['cas2', 'race2'].includes(B.ph)) A.ccont();
   upd();
 }
-const bdWho = () => (S.board.egg ? Math.max(0, egSeat(S.board, S.board.egg.f)) : S.board.ph === 'offer' ? S.board.offer.j : S.board.turn);
-// 還有多少秒代行。沒有倒數就回傳 Infinity
-function bdLeft() {
-  const B = S.board,
-    gone = !bdLive(bdWho());
-  if (B.egg) {
-    // 離線由斷線那刻起計，否則彩蛋開了一會後，稍為斷一斷線就會即時被收起
-    BD.off = gone ? BD.off || Date.now() : 0;
-    if (B.hold) return Infinity;
-    return Math.min(15 - (Date.now() - BD.t0) / 1000, gone ? 5 - (Date.now() - BD.off) / 1000 : 15);
-  }
-  BD.off = 0;
-  if (B.hold || B.ph === 'over') return Infinity;
-  const max =
-    B.ph === 'auc' ? LAST : B.ph === 'bill' && !B.bill.s ? 2 : B.ph === 'bill' && B.bill.s === 1 ? 20 : gone ? (B.auto ? 3 : AWAY) : IDLE;
-  return max - (Date.now() - BD.t0) / 1000;
-}
-function bdTick() {
-  if (!BD.on || anim || BD.fly || NET.st !== 'on') return;
-  if (BD.ask) return Date.now() - BD.ask.at > 4000 && bdAsk();
-  const B = S.board,
-    left = bdLeft(),
-    e = document.getElementById('idle');
-  if (e) {
-    const h = bdIdle(left);
-    if (e.innerHTML !== h) e.innerHTML = h;
-  }
-  if (BD.spec) return;
-  // 幾部手機錯開半秒，由最先的一部代行
-  const seats = B.ids.filter((id) => NET.online.includes(id)),
-    rank = Math.max(0, seats.indexOf(NET.me));
-  if (left <= -rank * 0.6 && !document.querySelector('dialog')) bdAuto();
-}
-setInterval(bdTick, 400);
-function bdIdle(left) {
-  const B = S.board,
-    w = bdWho(),
-    s = Math.max(0, Math.ceil(left));
-  if (B.hold) return '<b>已暫停倒數</b><button data-a="hold">繼續</button>';
-  if (B.egg) return '';
-  if (B.ph === 'auc') return `<b>${B.auc.by < 0 ? '等人出價' : '一次…兩次…'}</b><span>${s} 秒後${B.auc.by < 0 ? '流拍' : '成交'}</span>`;
-  if (B.ph === 'bill' || B.ph === 'over') return '';
-  if (!bdLive(w)) return `<b>${E(S.names[w])}離線</b><span>${s} 秒後由系統代行</span><button data-a="hold">等佢</button>`;
-  if (left > 20) return '';
-  return w || BD.spec
-    ? `<b>${E(S.names[w])}未有動作</b><span>${s} 秒後由系統代行</span><button data-a="hold">等佢</button>`
-    : `<b>仲喺度嗎？</b><span>${s} 秒後由系統代行</span><button data-a="more">再畀時間我</button>`;
-}
-
 /* ---------- 開局前 ---------- */
 const bdSeats = () => NET.room.people.filter((p) => !BD.out.has(p.id));
 function lobby(L) {
@@ -341,14 +295,14 @@ function lobby(L) {
         `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，屬${ZOO[p.zoo][0]}` : ''}</small></button>`,
     )
     .join('')}</div><p class="sm">點一下可以剔走這盤不玩的人。未入房的親友，可以在<a href="#home">首頁</a>掃 QR code。</p>
-${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數、時間和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
   return boardView()
     .replace(
       '</header>',
-      `</header>${NET.st === 'on' ? '' : netBar()}${BD.spec ? '<div class="net off"><b>旁觀中</b><span>這盤已經開始，下一盤可以加入。</span></div>' : ''}<div class="net off idle" id="idle" role="status">${bdIdle(bdLeft())}</div>`,
+      `</header>${NET.st === 'on' ? '' : netBar()}${BD.spec ? '<div class="net off"><b>旁觀中</b><span>這盤已經開始，下一盤可以加入。</span></div>' : ''}`,
     )
     .replace(
       /<button class="ghost" data-a="again">重新開始<\/button>/,
@@ -357,10 +311,10 @@ function bdPage() {
 }
 
 /* ---------- 按鈕 ---------- */
-const VIEWS = ['tab', 'who', 'findme', 'zin', 'zout', 'zoom', 'ev', 'intro', 'sound', 'theme', 'unsub', 'cface', 'camt'],
-  ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'offer', 'offerx', 'hold', 'more', 'again', 'eggok'],
+const VIEWS = ['tab', 'who', 'findme', 'zin', 'zout', 'zoom', 'ev', 'intro', 'sound', 'theme', 'unsub', 'cface', 'camt', 'clock', 'guide'],
+  ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'offer', 'offerx', 'hold', 'more', 'sec', 'nudge', 'again', 'eggok'],
   LEAD = ['news', 'billok', 'ccont', 'cgo'],
-  RACE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'hold', 'more'];
+  RACE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'hold', 'more', 'sec'];
 // 房間版才不同的動作，其餘用 actions.js 的
 const BA = {
   bid(d) {
@@ -416,9 +370,6 @@ const BA = {
   },
   hold() {
     S.board.hold = S.board.hold ? 0 : 1;
-  },
-  more() {
-    S.board.more = (S.board.more || 0) + 1;
   },
   again() {
     if (S.board.ph !== 'over' && !sure2('again')) return;
@@ -488,6 +439,7 @@ function boardAction(a) {
     if (a === 'eggok' && !egMe(egSeat(B, B.egg?.f))) return 1;
     BD.redo = RACE.includes(a) ? [a, { ...d }] : null;
     if (B.turn === 0) B.auto = 0;
+    BD.auto = 0;
     return fn(d);
   };
 }

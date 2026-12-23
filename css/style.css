@@ -6040,3 +6040,268 @@ html:has(#itfx) #cashin {
     text-align: center;
   }
 }
+
+/* ---------- 行大運：頂部的倒數、獎池和規則 ---------- */
+.tbar {
+  position: sticky;
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  z-index: 8;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tbar button {
+  min-height: 48px;
+  padding: 4px 12px;
+  border: 2px solid #e0b43c;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #33070f;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#idle,
+#idle button {
+  display: block;
+  height: 100%;
+}
+#idle button:not([data-a='guide']) {
+  background: #ffd23f;
+}
+.tbar .ck {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  min-width: 0;
+  text-align: left;
+}
+.ck svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.ck span {
+  min-width: 0;
+  padding-bottom: 4px;
+  line-height: 1.15;
+}
+.ck small,
+.ck b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ck small {
+  font-size: 13px;
+  font-weight: 700;
+}
+.ck b {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.ck i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 6px;
+  background: #17614a;
+}
+.tbar .ck.low {
+  border-color: #fff;
+  background: #c1121f;
+  color: #fff;
+}
+.ck.low i {
+  background: #ffd23f;
+}
+.tbar .ck.stop {
+  background: #ffe08a;
+}
+.secs {
+  margin-bottom: 8px;
+}
+.secs button {
+  flex: 1 0 28%;
+}
+/* 規則 */
+#evd.guide {
+  padding-top: 0;
+}
+.gh {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -16px 6px;
+  padding: 10px 16px;
+  background: #fffaf0;
+  border-bottom: 2px solid #eac9c2;
+}
+#evd.guide .gh h2 {
+  font-size: 26px;
+}
+#evd .gd1,
+.gd1 {
+  margin: 0;
+  border-bottom: 2px solid #eac9c2;
+}
+#evd .gd1 summary,
+.gd1 summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 0;
+  font-size: 19px;
+  cursor: pointer;
+  list-style: none;
+}
+.gd1 summary::-webkit-details-marker {
+  display: none;
+}
+.gd1 summary::after {
+  content: '＋';
+  margin-left: auto;
+  font-weight: 700;
+}
+.gd1[open] summary::after {
+  content: '－';
+}
+.gd1 summary svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.gd1 > div {
+  padding-bottom: 14px;
+}
+.gd1 h3 {
+  margin: 16px 0 6px;
+  font-size: 17px;
+}
+.gd1 .big {
+  font-size: 20px;
+}
+.gl {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.gl li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gl svg {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+.gs,
+.gtm {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding-left: 24px;
+}
+.potn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: #ffe08a;
+  color: #33070f;
+}
+.potn svg {
+  width: 56px;
+  height: 56px;
+}
+.potn small,
+.potn b {
+  display: block;
+}
+#evd .potn small {
+  color: #33070f;
+  font-size: 15px;
+}
+.potn b {
+  font-size: 34px;
+  line-height: 1.1;
+}
+.ghs {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+}
+.ghs svg {
+  height: auto;
+  max-width: 22%;
+}
+.gz {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.gz > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 2px solid #eac9c2;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.gz > .on {
+  border-color: #e0b43c;
+  background: #ffe08a;
+  color: #33070f;
+}
+.gz b {
+  flex: none;
+  font-size: 22px;
+}
+.dh p {
+  margin: 2px 0 8px;
+}
+.gd1 .sm {
+  color: inherit;
+}
+/* 手機：多了一行，其他行收窄少少，一打開仍然見到整張棋盤 */
+@media (max-width: 599px) {
+  .wide .tbar {
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .wide .tbar button {
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 12px;
+  }
+  .wide .ck span {
+    padding-bottom: 5px;
+  }
+  .wide .evw button {
+    min-height: 40px;
+    padding-block: 2px;
+  }
+  .wide .ck b {
+    font-size: 17px;
+    line-height: 1;
+  }
+  .wide .ck small {
+    line-height: 1.1;
+  }
+  .wide > header {
+    margin-bottom: 3px;
+  }
+}

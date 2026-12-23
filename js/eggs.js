@@ -55,7 +55,7 @@ function eggOk() {
     if (e.m) B.cash[i] += e.m;
     if (e.free) B.free[i]++;
     if (e.item) {
-      if (!itGet(i, x.r % IT.length)) B.cash[i] += 100;
+      if (!itGet(i, x.r % IT.length)) B.cash[i] += RULE.card;
     }
   }
 }

@@ -31,6 +31,16 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       return p;
     };
   for (const p of P) await go(p, 'board');
+  // 系統隨機補的彩蛋會蓋住之後的卡，這裡不找：不告訴伺服器停在哪一格
+  for (const p of P)
+    await p.evaluate(() => {
+      const out = bdOut;
+      bdOut = () => {
+        const b = out();
+        delete b.at;
+        return b;
+      };
+    });
   await B.waitForSelector('[data-a=bstart]');
   is('開局前沒有電腦', (await B.textContent('#app')).includes('阿明'), false);
   await B.click('[data-a=zoo][data-i="4"]');
@@ -138,7 +148,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await T.evaluate(() => ws?.close());
   await other.waitForFunction(() => !bdLive(S.board.turn));
   await other.waitForTimeout(600);
-  is('顯示離線和倒數', (await other.textContent('#idle')).includes('離線'));
+  is('顯示離線和倒數', (await other.textContent('#tbar')).includes('離線'));
   await other.screenshot({ path: 'rb_away.png' });
   const before = await other.evaluate(() => BD.rev);
   // 未輪到的人也可以改聲音設定
@@ -146,13 +156,13 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await other.click('#snds [data-v=x]');
   await other.click('[data-a=hold]');
   await other.waitForFunction((r) => BD.rev > r, before);
-  await other.evaluate(() => (BD.t0 -= 60000));
+  await other.evaluate(() => ((BD.t0 -= 60000), (BD.off -= 60000)));
   await other.waitForTimeout(900);
   is('按「等佢」就不會代行', await other.evaluate(() => S.board.mv.k), await other.evaluate(() => NET.room.bd.st.mv.k));
   await other.locator('#idle [data-a=hold]').click();
   await other.waitForTimeout(500);
   const k = await other.evaluate(() => S.board.mv.k);
-  for (const p of P) if (p !== T) await p.evaluate(() => (BD.t0 -= 60000));
+  for (const p of P) if (p !== T) await p.evaluate(() => ((BD.t0 -= 60000), (BD.off -= 60000)));
   await other.waitForFunction((k) => S.board.mv.k > k, k);
   is('時間到就代行', true);
   await T.context().setOffline(false);
@@ -194,7 +204,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
     });
   const t0 = Date.now();
   let bad = 0;
-  while (Date.now() - t0 < 45000 && !(await A.evaluate(() => S.board.ph === 'over'))) {
+  while (Date.now() - t0 < 75000 && !(await A.evaluate(() => S.board.ph === 'over'))) {
     await A.waitForTimeout(250);
     if (await A.evaluate(() => S.board.cash.some((x) => x < 0 || !Number.isInteger(x)))) bad++;
   }
