@@ -33,6 +33,7 @@ function bdTurn(st, k) {
   for (const f of ROT) B[f] = arr(B[f]);
   B.turn = ix(B.turn);
   B.z = ix(B.z);
+  if (B.bby >= 0) B.bby = ix(B.bby);
   for (const c in B.own) B.own[c][0] = ix(B.own[c][0]);
   if (B.mv) B.mv.i = ix(B.mv.i);
   if (B.bill) {
@@ -49,7 +50,7 @@ function bdTurn(st, k) {
   }
   for (const f of ['cas', 'race']) if (B[f]) for (const x of ['o', 'vs', 'rd', 'w']) B[f][x] = arr(B[f][x]);
   for (const h of B.hist || []) h.d = arr(h.d);
-  for (const e of B.inc || []) {
+  for (const e of [...(B.inc || []), ...(B.its || [])]) {
     e.i = ix(e.i);
     e.j = ix(e.j);
   }

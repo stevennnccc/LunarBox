@@ -4,18 +4,18 @@ let incOf = 0, // 正在看哪一盤
   incT = 0,
   incL = [];
 const incDone = new Set(); // 行走時已經即場顯示過
-// 記一件事：i 收錢（或付錢）的人，j 對方，v 金額，y 種類，c 格號
-function inc(i, j, v, y, c) {
+// 記一件事：i 收錢（或付錢）的人，j 對方，v 金額，y 種類，c 格號，x 桃花雙倍
+function inc(i, j, v, y, c, x = 0) {
   const B = S.board;
   if (!v) return;
   B.incN = (B.incN || 0) + 1;
-  (B.inc ||= []).push({ n: B.incN, i, j, v, y, c });
+  (B.inc ||= []).push({ n: B.incN, i, j, v, y, c, x });
   if (B.inc.length > 16) B.inc.shift();
 }
-const incText = ({ i, j, y, c, v }) => {
+const incText = ({ i, j, y, c, v, x }) => {
   const me = !i && !BD.spec;
   if (y === 'go') return [me ? '經過起點！' : `${S.names[i]}經過起點`, '起點派錢'];
-  if (y === 'rent') return ['收租！', `${S.names[j]}停咗喺你間${C[c][0]}`];
+  if (y === 'rent') return [x ? `${IT[0][0]}開咗，收雙倍租！` : '收租！', `${S.names[j]}停咗喺你間${C[c][0]}`];
   return v > 0 ? ['收利是！', `${S.names[j]}畀你`] : ['派利是', `畀咗${S.names[j]}`];
 };
 // 每次重畫後：有新的錢就彈出來。畫面在背景時先留着，回來再顯示

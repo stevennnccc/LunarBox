@@ -1282,10 +1282,6 @@ select {
   width: 44px;
   height: 44px;
 }
-.blk3 svg {
-  width: 64px;
-  height: 64px;
-}
 .rnd {
   position: absolute;
   top: 10px;
@@ -1450,13 +1446,6 @@ select {
   display: block;
   font-weight: 400;
   font-size: 14px;
-}
-.itm {
-  padding: 4px 12px;
-}
-.itm svg {
-  width: 28px;
-  height: 28px;
 }
 .dockb .g6 button {
   flex-direction: column;
@@ -4882,4 +4871,224 @@ td:last-child {
 .solo small {
   font-size: 15px;
   font-weight: 500;
+}
+
+/* ---------- 行大運：道具 ---------- */
+.its {
+  display: grid;
+  gap: 6px;
+}
+.itc {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid #d4ab35;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #33070f;
+  text-align: left;
+  line-height: 1.25;
+}
+div.itc {
+  border-style: dashed;
+}
+.itc svg,
+.ith svg {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.itc .x,
+.rmt button {
+  min-width: 0;
+}
+.itc b {
+  font-size: 17px;
+}
+.itc small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+.itc u,
+.shop u {
+  flex: none;
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: #17614a;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.itc u.au,
+.shop u.au {
+  padding: 3px 9px;
+  background: #ece3d2;
+  color: #5b4636;
+  font-size: 13px;
+}
+.shop u:not(.au) {
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.shop button > span {
+  flex: 1;
+  min-width: 0;
+}
+/* 用之前的說明 */
+.ihd svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+.ihd button {
+  flex: none;
+}
+/* 掘路牌：在格子旁邊，不蓋住地名 */
+.sq q svg {
+  width: 32px;
+  height: 32px;
+  margin: -2px 4px 0 0;
+  vertical-align: middle;
+}
+.e-z q {
+  top: 4px !important;
+  left: 4px;
+}
+/* 未輪到自己：手上有什麼 */
+.ith {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 14px;
+}
+.ith > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.ith svg {
+  width: 24px;
+  height: 24px;
+}
+/* 遙控骰：每個步數寫明去哪裡、會怎樣 */
+.rmt {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.rmt button {
+  display: grid;
+  gap: 1px;
+  padding: 6px 2px;
+  line-height: 1.2;
+  text-align: center;
+}
+.rmt b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.rmt small {
+  font-size: 13px;
+  font-weight: 500;
+}
+/* 用了道具：在畫面頂，寫明對誰有什麼效果，點一下就收起 */
+#itfx {
+  position: fixed;
+  z-index: 61;
+  left: 50%;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  width: min(520px, 100vw - 16px);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 4px solid #d4ab35;
+  border-radius: 18px;
+  background: #fffaf0;
+  color: #33070f;
+  box-shadow: 0 10px 30px #0009;
+  text-align: left;
+  line-height: 1.3;
+  font-size: 15px;
+  font-weight: 500;
+  -webkit-touch-callout: none;
+}
+#itfx .ie {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#itfx .ie + .ie {
+  padding-top: 8px;
+  border-top: 2px dashed #d4ab35;
+}
+#itfx .ie > svg {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+#itfx .x {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#itfx .x > b {
+  display: block;
+  font-size: 19px;
+  font-weight: 900;
+}
+#itfx .x > small {
+  display: block;
+  font-size: 14px;
+}
+#itfx .iw {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+#itfx .iw > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px 2px 3px;
+  border-radius: 999px;
+  background: #ffe1dc;
+  color: #8e1a1c;
+}
+#itfx .iw > .ok {
+  background: #d9f0e2;
+  color: #0f5239;
+}
+#itfx .iw .tkn {
+  position: static;
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+#itfx .iw .tkn svg {
+  width: 24px;
+  height: 24px;
+}
+#itfx .iw strong {
+  font-size: 16px;
+  font-weight: 900;
+}
+html:has(#itfx) #cashin {
+  top: calc(10px + var(--ith, 0px) + env(safe-area-inset-top, 0px));
+}
+.ply .ihit {
+  box-shadow: 0 0 0 4px #2fa36f;
+}
+.ply .ihit.bad {
+  box-shadow: 0 0 0 4px #e2483d;
 }

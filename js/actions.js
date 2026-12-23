@@ -48,6 +48,7 @@ function draw() {
   music.sync();
   eggFx();
   moneyFx();
+  itemFx();
   if (BD.on) bdSync();
   bots();
   introAuto();
@@ -432,23 +433,22 @@ const A = {
     const B = S.board,
       k = +d.i;
     B.msg = '';
-    if (k === 4) {
-      use(0, 4);
-      beg(0);
-    } else {
-      B.sub = k === 2 ? 'remote' : 'place';
-      if (k === 3) {
-        zoom = 1;
-        camReset();
-      }
+    B.sub = { 2: 'remote', 3: 'place', 4: 'beg' }[k] || '';
+    if (k === 3) {
+      zoom = 1;
+      camReset();
     }
+  },
+  beg() {
+    S.board.sub = '';
+    if (use(0, 4)) beg(0);
   },
   cell(d) {
     const B = S.board,
       c = +d.i;
     if (anim || drag) return 1;
     if (B.sub === 'place') {
-      if (use(0, 3)) B.block = c;
+      if (use(0, 3)) block(0, c);
       B.sub = '';
       camHome();
       return;

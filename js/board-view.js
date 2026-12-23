@@ -87,7 +87,7 @@ const desc = {
 const deed = (c) => {
   const [n, k, v, g, a, b] = C[c],
     o = own(c);
-  return `<div class="deed"><span style="background:${GC[g] || '#5a5560'}">${sv(IC[a])}</span><div><b>${n}</b>${k === 'p' ? `<br>${b}，${v} 元${o ? `，${E(S.names[o[0]])}的${LV[o[1]]}${o[2] ? '（按揭中）' : ''}` : ''}` : k === 't' ? `<br>交通，${v} 元${o ? `，${E(S.names[o[0]])}的${o[2] ? '（按揭中）' : ''}` : ''}` : `<br>${k === 's' ? `經過或停低都派 ${goPay(0)}` : desc[k]}`}</div></div>${k === 'p' ? `<div class="rt">${LV.map((x, l) => `<span class="${o && o[1] === l ? 'on' : ''}">${x}<b>${baseRent(c, l)}</b></span>`).join('')}</div><small>起樓每層 ${bcost(c)}。同色有兩間就可以起樓，集齊而未起樓收雙倍租。</small>${canBuildNow(0).includes(c) && upTurn() ? upRow(c) : ''}` : k === 't' ? `<div class="rt">${[40, 80, 160, 300].map((x, l) => `<span>有 ${l + 1} 條<b>${x}</b></span>`).join('')}</div>` : ''}`;
+  return `<div class="deed"><span style="background:${GC[g] || '#5a5560'}">${sv(IC[a])}</span><div><b>${n}</b>${k === 'p' ? `<br>${b}，${v} 元${o ? `，${E(S.names[o[0]])}的${LV[o[1]]}${o[2] ? '（按揭中）' : ''}` : ''}` : k === 't' ? `<br>交通，${v} 元${o ? `，${E(S.names[o[0]])}的${o[2] ? '（按揭中）' : ''}` : ''}` : `<br>${k === 's' ? `經過或停低都派 ${goPay(0)}` : desc[k]}`}${c === S.board.block ? `<br><strong>有掘路牌${S.board.bby >= 0 ? `，${E(S.names[S.board.bby])}放的` : ''}。下個經過的人要停低。</strong>` : ''}</div></div>${k === 'p' ? `<div class="rt">${LV.map((x, l) => `<span class="${o && o[1] === l ? 'on' : ''}">${x}<b>${baseRent(c, l)}</b></span>`).join('')}</div><small>起樓每層 ${bcost(c)}。同色有兩間就可以起樓，集齊而未起樓收雙倍租。</small>${canBuildNow(0).includes(c) && upTurn() ? upRow(c) : ''}` : k === 't' ? `<div class="rt">${[40, 80, 160, 300].map((x, l) => `<span>有 ${l + 1} 條<b>${x}</b></span>`).join('')}</div>` : ''}`;
 };
 const stake = (c) => {
   const m = S.board.cash[0];
@@ -282,13 +282,11 @@ function dock(B) {
   if (['deal', 'news', 'card', 'auc', 'offer', 'bill'].includes(B.ph) || (['buy', 'land'].includes(B.ph) && me))
     return '<p class="sm">看看棋盤上的通知。</p>';
   if (!me)
-    return `<div class="row">${tkn(i)}<b class="x">${E(S.names[i])}${RB() ? (bdLive(i) ? DOING[B.ph] || '行動中' : '離線') : '行動中'}…</b></div>`;
+    return `<div class="row">${tkn(i)}<b class="x">${E(S.names[i])}${RB() ? (bdLive(i) ? DOING[B.ph] || '行動中' : '離線') : '行動中'}…</b></div>${itHint(B)}`;
   if (B.ph === 'shop')
-    return `<b>年宵花市，選一件道具</b><div class="shop">${IT.map(([n, a, , t], k) => `<button data-a="shop" data-i="${k}" ${B.cash[0] < shopv(k) ? 'disabled' : ''}>${sv(IC[a])}<span><b>${n} ${shopv(k)} 元</b><small>${t}</small></span></button>`).join('')}</div><button data-a="shop" data-i="-1">不買</button>`;
+    return `<b>年宵花市，選一件道具</b><div class="shop">${IT.map(([n, a, , t], k) => `<button data-a="shop" data-i="${k}" ${B.cash[0] < shopv(k) ? 'disabled' : ''}>${sv(IC[a])}<span><b>${n} ${shopv(k)} 元</b><small>${t}</small></span>${itTag(k)}</button>`).join('')}</div><button data-a="shop" data-i="-1">不買</button>`;
   const back = '<button data-a="unsub">返回</button>';
-  if (B.sub === 'remote')
-    return `<b>要走多少步？</b><div class="g6">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<button data-a="remote" data-i="${n}">${n}</button>`).join('')}${back}</div>`;
-  if (B.sub === 'place') return `<div class="row"><b class="x">點棋盤一格放掘路牌</b>${back}</div>`;
+  if (['remote', 'place', 'beg'].includes(B.sub)) return itSub(B, back);
   if (B.sub === 'man') {
     const m = mine(0).sort((a, b) => a - b);
     return `<div class="row"><b class="x">我的舖位，現金 ${f(B.cash[0])}</b>${back}</div>${
@@ -315,8 +313,7 @@ function dock(B) {
     }</div>
 <div class="row"><button data-a="tc" data-i="-50" aria-label="少補 50">−50</button><b class="x" style="text-align:center">${T.v ? `${T.v > 0 ? '我補' : '對方補'} ${f(T.v)}` : '不補錢'}</b><button data-a="tc" data-i="50" aria-label="多補 50">+50</button></div>${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<button class="go" data-a="deal" ${T.g.length + T.t.length ? '' : 'disabled'}>提出交易</button>`;
   }
-  const it = B.items[0];
-  return `${B.jail[0] ? '' : upCard(B)}${it.length ? `<div class="row wrap">${it.map((k, z) => `<button class="itm" data-a="item" data-i="${k}" ${k < 2 || (k === 2 && B.jail[0]) ? 'disabled' : ''}>${sv(IC[IT[k][1]])}${IT[k][0]}</button>`).join('')}</div>` : ''}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<div class="row"><button class="x" data-a="man">起樓／按揭</button><button class="x" data-a="trade">交易</button></div>${B.jail[0] ? `<div class="row"><button class="x" data-a="bail" ${B.cash[0] < 100 ? 'disabled' : ''}>付 100 離開</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}${rollBtn(B.jail[0] ? '擲孖寶離開差館' : B.dbl ? '孖寶，再擲一次' : '擲骰')}`;
+  return `${B.jail[0] ? '' : upCard(B)}${itRow(B)}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<div class="row"><button class="x" data-a="man">起樓／按揭</button><button class="x" data-a="trade">交易</button></div>${B.jail[0] ? `<div class="row"><button class="x" data-a="bail" ${B.cash[0] < 100 ? 'disabled' : ''}>付 100 離開</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}${rollBtn(B.jail[0] ? '擲孖寶離開差館' : B.dbl ? '孖寶，再擲一次' : '擲骰')}`;
 }
 const finHint = (n) => `<p class="fh">最後 ${finLen(n)} 輪係「收爐倒數」：租金愈嚟愈貴，仲有清倉拍賣同搶獎池。</p>`;
 // 終局提示：還有幾輪，以及現在有什麼加碼
@@ -483,7 +480,7 @@ ${
         })
         .join('')}</div>`
     : '<p>還沒有物業。</p>'
-}${B.items[i].length || B.free[i] ? `<small>道具：${[...B.items[i].map((k) => IT[k][0]), ...Array(B.free[i]).fill('保釋紙')].join('、')}</small>` : ''}`;
+}${B.items[i].length || B.free[i] ? `<h3>道具</h3><div class="its">${B.items[i].map((k) => `<div class="itc">${sv(IC[IT[k][1]])}<span class="x"><b>${IT[k][0]}</b><small>${IT[k][3]}</small></span>${itTag(k)}</div>`).join('')}${B.free[i] ? `<div class="itc">${sv(IC.籤)}<span class="x"><b>保釋紙${B.free[i] > 1 ? ` ×${B.free[i]}` : ''}</b><small>免費離開差館</small></span>${itTag(2)}</div>` : ''}</div>` : ''}`;
 }
 // 只有個別舖位受影響時才在格旁標 ×3；影響全部舖位的大事寫在地圖中間一次
 const mark = (c) => {
@@ -491,6 +488,7 @@ const mark = (c) => {
     x = S.board.fx;
   return [
     (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) ? '×' + rentMul(c) : '',
+    c === S.board.block ? sv(IC.掘路, '掘路牌') + '停低' : '',
     upTurn() && canBuildNow(0).includes(c) ? '可起' : '',
   ]
     .filter(Boolean)
@@ -532,9 +530,7 @@ ${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i
   )}<div class="mid3">${MID}<span class="d ttl3">行大運</span>${((t) => (t && !over ? `<span class="ban">${t}</span>` : ''))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}<span class="pile p1">${sv(IC.籤)}求籤</span><span class="pile p2">${sv(IC.利是)}利是</span>${eggCount(B)}</div></div>
 ${Object.keys(B.own)
   .map((c) => label(+c, B))
-  .join(
-    '',
-  )}${B.block >= 0 ? `<i class="pc blk3" style="left:${ctr(B.block)[0]}px;top:${ctr(B.block)[1] + 20}px">${sv(IC.掘路, '掘路')}</i>` : ''}
+  .join('')}
 ${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i ? '' : '<b class="you">你</b>'}</i>`).join('')}</div>
 <button class="zm" data-a="zoom" aria-pressed="${!!zoom}">${zoom ? '近看' : '全圖'}</button><div class="zb"><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">找我</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${B.toast && B.foc >= 0 && own(B.foc) && !pop(B) ? `<div class="bb" role="status">${HOUSE(own(B.foc)[1] || 1)}<span>${E(B.toast)}</span></div>` : ''}${pop(B)}</div>
 ${

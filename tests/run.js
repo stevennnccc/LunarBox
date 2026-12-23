@@ -28,6 +28,7 @@ const JOBS = [
   ['rooms-table'],
   ['rooms-board'],
   ['rooms-move'],
+  ['rooms-items'],
   ['final'],
   ['festival'],
   ['pwa'],

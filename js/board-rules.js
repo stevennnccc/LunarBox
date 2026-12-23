@@ -220,9 +220,10 @@ function turn(n, pw = -1) {
     one = B.fx === 'one' && !B.jail[i] && !n;
   Object.assign(B, { sub: '', view: -1, msg: '', foc: -1, toast: '', fl: [] });
   B.d = n ? [n - Math.max(1, n - 6), Math.max(1, n - 6)] : one ? [R(6) + 1] : [R(6) + 1, R(6) + 1];
+  if (n) itLog(2, 'use', i, -1, n, destOf(i, n));
   const two = !n && !one && B.d[0] === B.d[1],
     path = walk(i, two);
-  B.mv = { k: (B.mv?.k || 0) + 1, i, d: B.d, two: +two, from, path, pw };
+  B.mv = { k: (B.mv?.k || 0) + 1, i, d: B.d, two: +two, from, path, pw, rc: n || 0 };
   if (RB()) bdSync();
   return play(B.mv);
 }
@@ -267,6 +268,7 @@ function walk(i, two) {
     if (B.block === p) {
       B.block = -1;
       note('，遇上掘路要停低');
+      itLog(3, 'hit', B.bby ?? -1, i, s - k - 1, p);
       break;
     }
   }
@@ -274,7 +276,7 @@ function walk(i, two) {
   return path;
 }
 // 播放一次擲骰和行走。局勢已經是最後結果，這裡只是暫時把棋子放回路上
-async function play({ i, d, two, from, path, pw = -1 }) {
+async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
   const B = S.board,
     real = B.pos[i],
     foc = B.foc,
@@ -300,11 +302,14 @@ async function play({ i, d, two, from, path, pw = -1 }) {
   document.querySelector('.cbox')?.scrollIntoView({ block: 'nearest' });
   app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
   view();
+  // 擲骰之前用的道具，先給大家看清楚
+  await itNow((e) => e.y === 'use' && e.k > 1, 1300);
+  if (S.board !== B) return done();
   if (q())
     await showRoll(
       d,
       'dice',
-      `${tkn(i, 'big')}${E(S.names[i])}${pw < 0 ? '' : forceName(pw)}擲骰`,
+      `${tkn(i, 'big')}${E(S.names[i])}${rc ? `用${IT[2][0]}` : `${pw < 0 ? '' : forceName(pw)}擲骰`}`,
       `<b>${d.length > 1 ? d.join('＋') + '＝' : ''}${s} 點</b>${two ? '<strong class="up">孖寶！</strong>' : ''}`,
       0,
       pw,
@@ -330,6 +335,8 @@ async function play({ i, d, two, from, path, pw = -1 }) {
     if (S.board !== B) return done();
   }
   // 停低之後定一定，看清楚到了哪一格，才彈出下一張卡
+  await itNow((e) => e.y === 'hit', 900);
+  if (S.board !== B) return done();
   if (go) await wait(380);
   done();
   if (RB()) bdNext();
@@ -360,10 +367,13 @@ function land(i) {
     if (o[0] !== i) {
       let r = rent(p);
       if (!r) note(o[2] ? '，舖頭按揭中，不用付租' : '，停工免租');
-      else if (use(i, 1)) note('，風車擋了租金');
-      else {
+      else if (use(i, 1)) {
+        note('，風車擋了租金');
+        itLog(1, 'use', i, o[0], r, p);
+      } else {
         if (zo(i, '狗')) r = R10(r * 0.9);
-        if (use(o[0], 0)) {
+        const two = use(o[0], 0);
+        if (two) {
           r *= 2;
           note(`，${S.names[o[0]]}的桃花開了`);
         }
@@ -371,7 +381,8 @@ function land(i) {
         const x = pay(i, r, o[0]);
         B.paid[i] += x;
         B.earn[o[0]] += x;
-        inc(o[0], i, x, 'rent', p);
+        inc(o[0], i, x, 'rent', p, two);
+        if (two) itLog(0, 'use', o[0], i, x, p);
       }
     }
   } else if (k === 'c' || k === 'g') {
@@ -437,11 +448,9 @@ function card() {
   if (e.fix) pay(i, e.fix * mine(i).reduce((a, c) => a + own(c)[1], 0));
   if (e.free) B.free[i]++;
   if (e.item) {
-    if (B.items[i].length < 3) {
-      const z = R(5);
-      B.items[i].push(z);
-      note(`：${IT[z][0]}`);
-    } else B.cash[i] += 100;
+    const z = R(5);
+    if (itGet(i, z)) note(`：${IT[z][0]}`);
+    else B.cash[i] += 100;
   }
   if (e.up) {
     const c = mine(i)
@@ -616,10 +625,9 @@ function billWin(w) {
   if (e.m) B.cash[w] += e.m;
   if (e.free) B.free[w]++;
   if (e.item) {
-    if (B.items[w].length < 3) {
-      B.items[w].push(R(5));
-      b.it = B.items[w][B.items[w].length - 1];
-    } else B.cash[w] += 100;
+    const z = R(5);
+    if (itGet(w, z)) b.it = z;
+    else B.cash[w] += 100;
   }
 }
 let bt = 0;
@@ -671,21 +679,27 @@ function shop(k) {
     i = B.turn;
   if (k >= 0) {
     B.cash[i] -= shopv(k);
-    B.items[i].push(k);
+    itGet(i, k);
     note(`，買了${IT[k][0]}`);
   }
   end();
 }
 function beg(i) {
   const B = S.board,
-    t = S.names
-      .map((_, j) => j)
-      .filter((j) => j !== i)
-      .sort((a, b) => B.cash[b] - B.cash[a])[0],
-    x = Math.min(150, B.cash[t]);
+    t = begWho(i),
+    x = begSum(t);
   B.cash[t] -= x;
   B.cash[i] += x;
   say(`${S.names[i]}向${S.names[t]}討了 ${x} 利是`);
+  itLog(4, 'use', i, t, x, -1);
+}
+// 放掘路牌。全場只有一塊，bby 是放的人
+function block(i, c) {
+  const B = S.board;
+  B.block = c;
+  B.bby = i;
+  say(`${S.names[i]}在${C[c][0]}放了掘路牌`);
+  itLog(3, 'use', i, -1, 0, c);
 }
 function game() {
   const B = S.board,
@@ -751,10 +765,7 @@ function end() {
   if (fx === 'give') S.names.forEach((_, j) => (B.cash[j] += 200));
   if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * mine(j).reduce((a, c) => a + own(c)[1], 0)));
   if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mine(j).filter((c) => own(c)[2]).length));
-  if (fx === 'item')
-    S.names.forEach((_, j) => {
-      if (B.items[j].length < 3) B.items[j].push(R(5));
-    });
+  if (fx === 'item') S.names.forEach((_, j) => itGet(j, R(5)));
   if (fx === 'robin') pay(r[0], 200, r[r.length - 1]);
   // 終局大事即時結算的部分
   const fd = all('');
@@ -917,7 +928,7 @@ function bots() {
         if (use(i, 4)) beg(i);
         if (use(i, 3)) {
           const o = mine(i);
-          B.block = o.length ? o[R(o.length)] : (c + 30) % N;
+          block(i, o.length ? o[R(o.length)] : (c + 30) % N);
         }
         if (B.jail[i]) {
           if (B.free[i]) {
