@@ -34,11 +34,11 @@ export function attach(frame) {
     data: { ${NAMES.join(', ')} },
     icon: (k) => sv(IC[k] || ''),
     icons: Object.keys(IC),
-    maxEggs: EGP.length,
     draw, newBoard, clearBets, today,
     get S() { return S; },
     get board() { return S.board; },
     get moving() { return !!(anim || drag); },
+    still: eggStill,
     press(a) { if (!A[a]({})) draw(); },
     look(all) { zoom = all; pan = [0, 0]; zf[0] = zf[1] = 1; },
   })`);
@@ -47,7 +47,6 @@ export function attach(frame) {
 export const ready = () => !!G;
 export const icon = (k) => (G ? G.icon(k) : '');
 export const icons = () => (G ? G.icons : []);
-export const maxEggs = () => (G ? G.maxEggs : 6);
 
 // 遊戲用 const 宣告資料，不能換成新的，所以逐項改原來的陣列和物件
 function sync(to, from) {
@@ -66,7 +65,7 @@ let theme = 'light';
 export function push(data) {
   if (!G) return;
   for (const k of NAMES) if (data[k]) sync(G.data[k], data[k]);
-  G.S.eggs = data.EGG0.map((e) => ({ ...e }));
+  if (now.startsWith('egg:')) egg(now.slice(4));
   const root = win.document.documentElement;
   root.dataset.theme = theme;
   for (const [k, v] of Object.entries(data.THEME)) {
@@ -105,6 +104,12 @@ const setup = () => {
   G.S.board = null;
   go('board');
 };
+// 範本：當作有人剛剛搵到，直接顯示打開後的樣子
+function egg(i) {
+  const { n, ...t } = G.data.EGG0[Math.min(+i, G.data.EGG0.length - 1)];
+  board({ egg: { id: 'preview-' + i, by: 0, c: 6, f: 1, r: 0, ...t }, eggs: [] });
+  G.still('preview-' + i);
+}
 const bill = (t, g) => board({ ph: 'bill', bill: { v: 120, won: 0, s: 2, w: 0, t, g, it: -1 } });
 
 // 每種內容最適合在哪個畫面看
@@ -155,10 +160,7 @@ const SCENE = {
     G.S.buy[0] ??= G.S.chips[0] = 1000;
     go('dice');
   },
-  egg() {
-    setup();
-    G.S.ego = 1;
-  },
+  egg: (i) => egg(i),
   notice: () => go('rules'),
   theme: (k) => {
     theme = k;
@@ -176,7 +178,7 @@ export function show(scene, data) {
   G.S.day = 'auto';
   SCENE[k](i);
   push(data);
-  const target = { fday: '.fday', zoo: '.zoo', item: '.shop', horse: '.trk', egg: '.egf', notice: '#notice', odds: '.felt' }[k];
+  const target = { fday: '.fday', zoo: '.zoo', item: '.shop', horse: '.trk', notice: '#notice', odds: '.felt' }[k];
   if (target) win.document.querySelector(target)?.scrollIntoView({ block: 'center' });
   else win.scrollTo(0, 0);
 }
@@ -198,6 +200,7 @@ export function pick(el) {
   if (B?.ph === 'pick' && at('.zt') && el.closest('.zt').previousElementSibling?.querySelector('[data-a=zoo]') && G.S.zoo >= 0)
     return { tab: 'fest', focus: `ZOO.${G.S.zoo}.2` };
   if (B && (e = at('.crd'))) {
+    if (B.egg) return { tab: 'egg', focus: `EGG0.${B.egg.id.split('-')[1]}.w` };
     if (B.ph === 'bill' && B.bill.w >= 0) return { tab: 'fest', focus: at('.gf') ? `GIFT.${B.bill.g}.0` : `BILLSAY.${B.bill.t}` };
     if (B.ph === 'card' && B.day === 'd1' && B.card[0] === 'g' && G.data.LAIS[B.card[1]][2].broom)
       return { tab: 'fest', focus: 'NOBROOM.1' };
@@ -208,8 +211,7 @@ export function pick(el) {
     if (B.ph === 'auc') return { tab: 'map', focus: `C.${B.auc.c}.0` };
   }
   if ((e = at('[data-a=ev],.ban'))) return B ? { tab: 'news', focus: `NEWS.${B.hist?.[+(i(e) || 0)]?.n ?? B.news}.0` } : null;
-  if ((e = at('[data-a=egg],.egf,[data-a=ego]')))
-    return { tab: 'egg', focus: `EGG0.${i(e) || el.closest('.egr')?.querySelector('[data-eg]')?.dataset.eg || 0}.n` };
+  if (at('.egf')) return { tab: 'egg', focus: 'EGG0.0.w' };
   if ((e = at('[data-a=cell]'))) return { tab: 'map', focus: `C.${i(e)}.0` };
   if (at('.deed,.rt') && B?.view >= 0) return { tab: 'map', focus: `C.${B.view}.0` };
   if ((e = at('[data-a=shop]')) && +i(e) >= 0) return { tab: 'more', focus: `IT.${i(e)}.0` };

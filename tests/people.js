@@ -49,19 +49,6 @@ const { chromium } = require('playwright');
     await p.click('.crd [data-a=news]');
     await p.waitForTimeout(500);
     await shot('map');
-    const c0 = (await st()).board.cash[0];
-    for (const k of [0, 1, 2]) {
-      await p.click(`[data-a=egg][data-i="${k}"]`);
-      await p.waitForTimeout(700);
-      await shot('egg' + k);
-      await p.click('#evd [data-x]');
-      await p.waitForTimeout(150);
-    }
-    await p.click('[data-a=egg][data-i="1"]');
-    await p.waitForTimeout(150);
-    console.log(await p.textContent('#evd'));
-    await p.click('#evd [data-x]');
-    console.log('gain', (await st()).board.cash[0] - c0, '(expect 452)');
     await go('players');
     await p.locator('[data-a=del]:not([disabled])').last().click();
     const s = await st();

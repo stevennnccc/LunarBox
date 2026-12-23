@@ -132,6 +132,7 @@ const color = (p, label) =>
   `<label class="fd c" data-w="${p}"><span>${label}</span><input type="color" data-p="${p}" value="${full(get(p))}"><em></em></label>`;
 const full = (c) => (c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c);
 
+const EGGFX = { lai: '派利是', fire: '全場煙花', card: '抽利是卡' };
 const FORM = {
   map() {
     const zone = [
@@ -229,10 +230,14 @@ const FORM = {
         `<div class="item flat" data-s="odds">${num(`SUM.${g[0]}`, g.length > 2 ? '9 至 12' : g.join('、'), { max: 999, unit: '倍' })}</div>`,
     ).join('')}</div>`,
   egg: () =>
-    `<p class="warn">這些內容會公開在 GitHub，請不要寫親友的真實姓名、地址或資料。想用私人版本，可以在遊戲開局前的「自訂彩蛋」填，只會存在自己的手機。</p>${data.EGG0.map(
+    `<p class="warn">這些內容會公開在 GitHub，請不要寫親友的真實姓名、地址或資料。寫給親友的祝福，請在遊戲開局前的「藏彩蛋」填，只會留在自己的手機。</p><p class="lead">玩家藏彩蛋時可以選的範本。同一個類別可以有幾句，按「換一句」會輪流出現。第一個類別也用來補位：玩家藏得不夠時，系統會自動藏幾個。</p>${data.EGG0.map(
       (x, i) =>
-        `<div class="item flat" data-s="egg"><div class="fs">${txt(`EGG0.${i}.n`, '去哪裡拜年', { max: 8 })}${txt(`EGG0.${i}.w`, '一句祝福', { max: 24, cls: 'w' })}</div>${data.EGG0.length > 1 ? `<button class="del" data-do="del" data-i="EGG0.${i}">刪除</button>` : ''}</div>`,
-    ).join('')}${data.EGG0.length < pv.maxEggs() ? '<button class="add" data-do="add" data-i="EGG0">＋ 加一個彩蛋</button>' : ''}`,
+        `<div class="item" data-s="egg:${i}">${pic(`EGG0.${i}.a`)}<div class="fs">${txt(`EGG0.${i}.n`, '類別', { max: 6 })}<label class="fd" data-w="EGG0.${i}.e"><span>驚喜</span><select data-p="EGG0.${i}.e">${Object.entries(
+          EGGFX,
+        )
+          .map(([k, n]) => `<option value="${k}" ${k === x.e ? 'selected' : ''}>${n}</option>`)
+          .join('')}</select><em></em></label>${txt(`EGG0.${i}.w`, '祝福語', { max: 40, cls: 'w' })}</div>${del('EGG0', i)}</div>`,
+    ).join('')}<button class="add" data-do="add" data-i="EGG0">＋ 加一句</button>`,
   notice: () =>
     `<p class="lead">顯示在規則頁。Commit 時會同時更新 README 裡的同一段。</p>${data.NOTICE.map(
       (x, i) =>
@@ -314,12 +319,12 @@ const FIRST = {
   fest: 'fday:d1',
   more: 'item',
   odds: 'odds',
-  egg: 'egg',
+  egg: 'egg:0',
   notice: 'notice',
   theme: 'theme:light',
 };
 // 可以刪除的內容，刪除後預覽顯示旁邊那一項
-const NEXT = { LOTS: 'LOTS', LAIS: 'LAIS', BILLSAY: 'say', GIFT: 'gift' };
+const NEXT = { LOTS: 'LOTS', LAIS: 'LAIS', BILLSAY: 'say', GIFT: 'gift', EGG0: 'egg' };
 
 /* ---------- 修改清單 ---------- */
 const cut = (v) => {
@@ -339,14 +344,14 @@ function describe({ path, from, to }) {
         {
           LOTS: '求籤',
           LAIS: '利是',
-          EGG0: '彩蛋',
+          EGG0: '彩蛋範本',
           NOTICE: '使用須知',
           BILLSAY: '搶埋單的話',
           GIFT: '回禮',
           FIRE: '煙花匯演三倍租金',
           FOOD: '美食節三倍租金',
         }[k] || k,
-      show = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x[0] : x.n),
+      show = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x[0] : `${x.n}「${x.w}」`),
       less = from.filter((x) => !to.some((y) => same(x, y))).map(show),
       more = to.filter((x) => !from.some((y) => same(x, y))).map(show);
     return [
@@ -375,7 +380,7 @@ function describe({ path, from, to }) {
     HORSE: () => `${row(base.HORSE, '馬')}${['名稱', '顏色'][j]}`,
     ODDS: () => `賠率「${i}」`,
     SUM: () => `總和 ${sumGroup(i).join('、')} 的賠率`,
-    EGG0: () => `第 ${+i + 1} 個彩蛋`,
+    EGG0: () => `第 ${+i + 1} 個彩蛋範本${{ n: '類別', a: '圖案', w: '祝福語', e: '驚喜' }[j]}`,
     NOTICE: () => `使用須知第 ${+i + 1} 點`,
     THEME: () => `顏色「${THEMES[i.replace(/\d+$/, '')] || i}」${/0$/.test(i) ? '' : '（深色模式）'}`,
   }[k];
@@ -576,7 +581,7 @@ const NEW = {
   LAIS: () => ['利是', '寫下發生什麼事', { m: 100 }],
   BILLSAY: () => '新的一句',
   GIFT: () => ['回禮', '寫下收到什麼', { m: 100 }],
-  EGG0: () => ({ n: '新地點', w: '新年快樂！' }),
+  EGG0: () => ({ n: data.EGG0.at(-1)?.n || '拜年', a: '利是', w: '新年快樂！', e: 'lai' }),
   NOTICE: () => '新的一點',
 };
 const DO = {
@@ -718,7 +723,7 @@ const TITLE = {
   HORSE: 'horses',
   ODDS: 'odds',
   SUM: 'odds',
-  EGG0: 'easter eggs',
+  EGG0: 'egg templates',
   NOTICE: 'notice',
   THEME: 'colours',
 };
