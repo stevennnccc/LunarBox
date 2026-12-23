@@ -92,7 +92,20 @@ const TK = [
 IC.的 = TK[4][1];
 const sv = (s, l) => `<svg viewBox="0 0 32 32" ${l ? `role="img" aria-label="${l}"` : 'aria-hidden="true"'}>${s}</svg>`;
 // 中央海景：上面是香港的樂園和吊車，中間大橋，下面澳門
-const SCENE = (VB) => {
+// 棋盤中間用的版本：景物留出位置給大字、卡牌、彩蛋和按鈕，互相不遮住（位置見 css 的 .mid3）
+const MIDART = (win, fw) => `<path d="M-90-60h390v200H-90Z" fill="url(#sky)"/>${fw(-22, 30, 16, '#ffd45e')}${fw(232, 30, 16, '#ff8fa3')}
+<path d="M-90 112q50-20 90-14 40-22 80-8 40-20 80-4 40-10 140 14v40H-90Z" fill="#2b2350"/>
+${win(-70, 104, 24, 34, '#4a3a78')}${win(-42, 98, 18, 40, '#5a4488')}${win(-20, 106, 22, 32, '#3d3168')}${win(8, 100, 18, 38, '#6a4b90')}${win(30, 108, 24, 30, '#4a3a78')}
+<g transform="translate(86 97) scale(1.300)">${IC.城堡}</g>
+${win(136, 106, 20, 32, '#5a4488')}<circle cx="178" cy="118" r="15" fill="none" stroke="#fff" stroke-width="2"/><path d="M178 103v30m-15-15h30m-26-11 22 22m0-22-22 22" stroke="#fff" stroke-width=".8"/><path d="m178 118-8 20m8-20 8 20" stroke="#fff" stroke-width="2"/>${win(200, 100, 18, 38, '#4a3a78')}${win(222, 106, 26, 32, '#6a4b90')}${win(254, 98, 20, 40, '#3d3168')}
+<path d="M-90 137h390v132H-90Z" fill="url(#sea)"/><path d="M-74 160h22m-14 72h24m90 20h30m60-4h24m76-86h22m-8 74h26" stroke="#ffd98a" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+<g transform="translate(86 176) scale(.9)"><path d="M18 2v26" stroke="#3b1c12" stroke-width="2"/><path d="M17 0Q1 7 3 24l14-1Z" fill="#e0392f"/><path d="M20 3q15 6 16 21H20Z" fill="#c42a26"/><path d="M-4 27h46l-6 9H4Z" fill="#5a2c18"/></g>
+<path d="M62 262v-54m86 54v-54" stroke="#dfe3ea" stroke-width="4"/><path d="M62 211 26 235m36-24 36 24M148 211l-36 24m36-24 36 24" stroke="#dfe3ea" stroke-width="1.200"/><path d="M-90 236h390" stroke="#f3f0ec" stroke-width="6"/><path d="M-90 239h390" stroke="#c9302b" stroke-width="2.500"/>
+<path d="M-90 268q40-10 100-3 60-11 110 0 60-9 180 2v150H-90Z" fill="#2f6b4c"/><path d="M-90 318q90-14 180-5t210-3v110H-90Z" fill="#24543c"/>
+<g transform="translate(-30 291) scale(1.900)">${IC.三巴}</g><path d="M-36 351h73l6 8h-85Z" fill="#cfae7a"/><path d="M-42 359h85l6 8h-97Z" fill="#b8955f"/>
+<g transform="translate(186 277) scale(1.700 2.810)">${IC.塔}</g>
+<path d="M-90 367h390v60H-90Z" fill="#f4ede0"/><path d="${[376, 388, 400].map((y) => `M-90 ${y}${'q9.750-8 19.500 0t19.500 0'.repeat(10)}`).join('')}" stroke="#22252c" stroke-width="5" fill="none"/>`;
+const SCENE = (VB, mid) => {
   const win = (x, y, w, h, c) => {
     let o = '';
     for (let j = 0; j * 7 + 5 < h; j++)
@@ -108,7 +121,10 @@ const SCENE = (VB) => {
       })
       .join('')}</g>`;
   return `<svg class="scene" viewBox="${VB}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#152a55"/><stop offset="1" stop-color="#8a3a62"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c5a80"/><stop offset="1" stop-color="#0e3a5c"/></linearGradient></defs>
-<path d="M-90-60h390v200H-90Z" fill="url(#sky)"/>${fw(48, 30, 20, '#ffd45e')}${fw(160, 24, 16, '#ff8fa3')}${fw(108, 16, 11, '#9be0d0')}
+${
+  mid
+    ? MIDART(win, fw)
+    : `<path d="M-90-60h390v200H-90Z" fill="url(#sky)"/>${fw(48, 30, 20, '#ffd45e')}${fw(160, 24, 16, '#ff8fa3')}${fw(108, 16, 11, '#9be0d0')}
 <path d="M-90 100q50-30 90-22 40-34 80-14 40-30 80-6 40-14 130 20v62H-90Z" fill="#2b2350"/>
 ${win(-60, 88, 26, 50, '#4a3a78')}${win(-30, 72, 20, 66, '#5a4488')}${win(-6, 92, 20, 46, '#4a3a78')}${win(16, 70, 18, 68, '#6a4b90')}${win(37, 84, 20, 54, '#3d3168')}
 <g transform="translate(56 72) scale(2.200)">${IC.城堡}</g>
@@ -119,7 +135,8 @@ ${win(134, 78, 20, 60, '#4a3a78')}<path d="M118 66 300 54" stroke="#e6f3ff" stro
 <path d="M-90 268q40-14 100-4 60-16 110 0 60-12 180 2v150H-90Z" fill="#2f6b4c"/><path d="M-90 300q90-18 180-6t210-4v130H-90Z" fill="#24543c"/>
 <g transform="translate(36 254) scale(3.100)">${IC.三巴}</g><path d="M22 347h124l10 10H12Z" fill="#cfae7a"/><path d="M12 357h144l10 10H2Z" fill="#b8955f"/>
 <g transform="translate(136 226) scale(2.600 4.300)">${IC.塔}</g>
-<path d="M-90 367h390v60H-90Z" fill="#f4ede0"/><path d="${[376, 388, 400].map((y) => `M-90 ${y}${'q9.750-8 19.500 0t19.500 0'.repeat(10)}`).join('')}" stroke="#22252c" stroke-width="5" fill="none"/></svg>`;
+<path d="M-90 367h390v60H-90Z" fill="#f4ede0"/><path d="${[376, 388, 400].map((y) => `M-90 ${y}${'q9.750-8 19.500 0t19.500 0'.repeat(10)}`).join('')}" stroke="#22252c" stroke-width="5" fill="none"/>`
+}</svg>`;
 };
 const HERO = SCENE('0 0 210 406'),
-  MID = SCENE('-90 0 390 406');
+  MID = SCENE('-90 0 390 406', 1);

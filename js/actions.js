@@ -50,6 +50,7 @@ function draw() {
   eggFx();
   moneyFx();
   itemFx();
+  if (h === 'board') rankFresh();
   if (BD.on) bdSync();
   bots();
   introAuto();
@@ -303,10 +304,11 @@ const A = {
   try(d) {
     const g = d.g,
       G = S[g],
-      r = toss(g);
+      r = toss(g),
+      pw = takeForce();
     busy = 1;
     app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-    showRoll(r, g, `莊家 ${E(S.names[S.bank])}試搖`, tolddemo(g, r), 1).then(() => {
+    showRoll(r, g, shook(S.names[S.bank], pw, '試搖'), tolddemo(g, r), 1, pw).then(() => {
       busy = 0;
       G.open = S.bank;
       G.demo = { n: G.n, r };
@@ -320,6 +322,7 @@ const A = {
   roll(d) {
     const g = d.g,
       G = S[g],
+      pw = takeForce(),
       all = allBets(g);
     if (all.some((b, i) => sum(b) > S.chips[i]) || worst(g, all) > Math.max(0, S.chips[S.bank])) {
       Object.assign(G, { b: {}, st: [], o: null, msg: '本金有變，請重新下注' });
@@ -353,7 +356,7 @@ const A = {
       G.hist.length = Math.min(20, G.hist.length);
     }
     keep();
-    showRoll(r, g, `莊家 ${E(S.names[S.bank])}開骰`, told(g, r, me, on, S.bank === 0 ? null : G.b), 1).then(() => {
+    showRoll(r, g, shook(S.names[S.bank], pw, '開骰'), told(g, r, me, on, S.bank === 0 ? null : G.b), 1, pw).then(() => {
       busy = 0;
       draw();
     });
@@ -387,6 +390,10 @@ const A = {
     festive();
     eggStart();
     B.ph = 'deal';
+  },
+  ranks() {
+    rankOpen();
+    return 1;
   },
   tab(d) {
     S.board.tab = d.i;

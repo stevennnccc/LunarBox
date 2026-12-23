@@ -69,18 +69,19 @@ const hits = (g, b, r) => {
     : '';
 };
 const told = (g, r, me, on, b) =>
-  `<div class="cal">${called(r, g)}</div>${verdict(me, on)}${hits(g, b, r)}<small class="tap">撳一下繼續</small>`;
+  `<div class="cal">${called(r, g)}</div>${verdict(me, on)}${hits(g, b, r)}<small class="tap">點一下繼續</small>`;
 const tolddemo = (g, r) =>
-  `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><small class="tap">撳一下，開始下注</small>`;
+  `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><small class="tap">點一下，開始下注</small>`;
 
 // cup：賭枱（魚蝦蟹和賭大小）的開骰，行大運沒有
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
 // pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
-function showRoll(r, g, who, sum, cup, pw = -1) {
+// hold：停定後顯示多久，毫秒。大過一般時（行大運），立體骰子會換成平面的大骰面，只見到結果那一面
+function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   const e = document.createElement('div'),
     cm = calm(),
-    t0 = cup && !cm ? 750 : 0,
     k = pw < 0 ? 1 : 0.6 + pw / 100, // 0.6 至 1.6
+    t0 = cup && !cm ? 750 * k : 0,
     t1 = t0 + (cm ? 0 : 1250 * k + 150);
   e.className = (cup ? 'thr tb' : 'thr') + (pw >= 75 ? ' hard' : '');
   e.style.cssText = `--rt:${1.25 * k}s;--amp:${k}`;
@@ -107,17 +108,21 @@ function showRoll(r, g, who, sum, cup, pw = -1) {
     if (t0) {
       ts.className = 'ts shake';
       ts.innerHTML = CUP;
-      snd('shake');
+      snd('shake', k);
       setTimeout(go, t0);
     } else go();
     setTimeout(() => {
       if (cup) ts.innerHTML = faces(r, g);
       tr.innerHTML = sum;
+      if (hold > 1500) {
+        e.classList.add('flat');
+        ts.innerHTML = `<div class="fd">${r.map((n) => `<div class="die">${pip(n)}</div>`).join('')}</div>`;
+      }
       snd(/class="up"/.test(sum) ? (cup ? 'win' : 'lucky') : /class="dn"/.test(sum) ? 'lose' : 'result');
       e.onclick = fin;
     }, t1);
     if (cup) e.fin = fin; // 賭枱：中途離開就即刻完結，不用等
-    setTimeout(fin, t1 + (cup ? 4000 : 1500)); // 賭枱的結果要看清楚，留耐一點
+    setTimeout(fin, t1 + (cup ? 4000 : hold)); // 賭枱的結果要看清楚，留耐一點
   });
 }
 addEventListener('hashchange', () => {
@@ -128,6 +133,16 @@ addEventListener('hashchange', () => {
 const CUP = `<svg class="cup" viewBox="0 0 240 118" role="img" aria-label="骰盅蓋着"><ellipse cx="120" cy="101" rx="112" ry="15" fill="#3a070a"/><ellipse cx="120" cy="96" rx="112" ry="15" fill="#e0b43c"/><ellipse cx="120" cy="94" rx="98" ry="11" fill="#8e1a1c"/><path d="M42 93C42 30 78 16 120 16s78 14 78 77q-78 18-156 0Z" fill="#c9302b"/><path d="M150 19c30 6 48 24 48 74q-24 6-52 8 16-40 4-82Z" fill="#8e1a1c"/><path d="M42 84q78 18 156 0v9q-78 18-156 0Z" fill="#e0b43c"/><circle cx="120" cy="12" r="10" fill="#e0b43c"/><path d="M62 70q2-32 26-42" stroke="#f0857c" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="120" cy="56" r="19" fill="none" stroke="#e0b43c" stroke-width="3"/><path d="M112 49h16v14h-16Z" fill="none" stroke="#e0b43c" stroke-width="3"/></svg>`;
 const buyForm = (t, btn, act) =>
   `<h2>${t}</h2><div class="quick">${[200, 500, 1000, 2000].map((c) => `<button data-a="bamt" data-i="${c}">${c.toLocaleString('en-US')}</button>`).join('')}</div><label for="bamt" class="sm">或者自己填金額</label><input id="bamt" class="amt" inputmode="numeric" enterkeyhint="done" maxlength="6" placeholder="0" value="${S.bamt}"><button class="go" id="bgo" data-a="${act}" ${+S.bamt ? '' : 'disabled'}>${btn}</button>`;
+// 莊家的搖骰掣：點一下就搖，按住可以蓄力（js/board-throw.js）
+const shake = (a, g, t, off) =>
+  `<button class="go sh thw" data-a="${a}" data-g="${g}" ${off ? 'disabled' : ''}><i class="pwr"></i><span>${t}<small>按住蓄力，放手搖骰</small></span></button>`;
+// 例如「莊家 阿明大力開骰」
+const shook = (name, pw, t) => `莊家 ${E(name)}${pw >= 0 ? forceName(pw) : ''}${t}`;
+// 格子很窄，名字只寫一個字：中文用最後一個字，其他用第一個字
+const nick = (x) => {
+  const a = Array.from(x);
+  return /[\u3400-\u9fff]/.test(a.at(-1)) ? a.at(-1) : a[0];
+};
 function bet(g, t) {
   const G = S[g];
   if (S.buy[0] == null)
@@ -143,8 +158,13 @@ function bet(g, t) {
     bk = S.chips[S.bank],
     left = S.chips[0] - (G.done ? 0 : n),
     hit = (k) => G.done && PAY[g](k, G.r) > 0;
-  const cell = (k, h, c = '') =>
-    `<button data-a="put" data-g="${g}" data-i="${k}" class="${c} ${hit(k) ? 'hit' : ''}" aria-label="${nm(g, k)}${G.b[k] ? `，已下 ${G.b[k]}` : ''}" ${G.done || mineB || shut ? 'disabled' : ''}>${h}${G.b[k] ? `<span class="mine">${G.b[k]}</span>` : ''}<span class="dots">${G.o.map((o, i) => (o && o[k] ? `<i style="background:${COL[i]}">${o[k]}</i>` : '')).join('')}</span></button>`;
+  // 有注的格子：自己的注用一整條「我 50」，別人的用小牌寫名字。全部放在格名下面，不蓋住文字
+  const mineOn = (k) => (G.b[k] ? `<span class="mine">我 <b>${f(G.b[k])}</b>${hit(k) ? ' 中' : ''}</span>` : ''),
+    theirs = (k) => G.o.map((o, i) => (o && o[k] ? `<i style="background:${COL[i]}">${E(nick(S.names[i]))} ${f(o[k])}</i>` : '')).join('');
+  const cell = (k, h, c = '') => {
+    const o = theirs(k);
+    return `<button data-a="put" data-g="${g}" data-i="${k}" class="${c} ${hit(k) ? 'hit' : ''} ${G.b[k] ? 'my' : ''}" aria-label="${nm(g, k)}${G.b[k] ? `，你下了 ${G.b[k]}` : ''}" ${G.done || mineB || shut ? 'disabled' : ''}>${h}${mineOn(k)}${o ? `<span class="dots">${o}</span>` : ''}</button>`;
+  };
   const w = G.done ? G.w[0] : 0;
   const room = inRoom(),
     bankOn = !room || mineB || isOn(S.bank),
@@ -168,7 +188,7 @@ function bet(g, t) {
               : n && room
                 ? '已下注，等莊家開骰'
                 : '選金額，再點格子下注');
-  const prev = G.demo && G.demo.n === G.n ? ['試搖開咗', G.demo.r] : G.old ? ['上局開咗', G.old] : null;
+  const prev = G.demo && G.demo.n === G.n ? ['試搖結果', G.demo.r] : G.old ? ['上局結果', G.old] : null;
   const c = S.cmb,
     ck = c[0] === c[1] && c[1] === c[2] ? 't' + c[0] : 'c' + c.slice().sort().join('');
   const body =
@@ -191,10 +211,10 @@ function bet(g, t) {
 <h3>圍骰 <small>指定 1 賠 ${ODDS.指定圍骰}，全圍 1 賠 ${ODDS.全圍}</small></h3><div class="g7">${six.map((k) => cell('t' + k, `<span class="st">${mini(k).repeat(3)}</span>`)).join('')}${cell('all', '<b>全圍</b>')}</div>
 <h3>長牌 <small>兩粒同時出現，1 賠 ${ODDS.長牌}</small></h3><div class="g5">${pairs.map((k) => cell(k, `<span class="hz">${mini(k[1])}${mini(k[2])}</span>`)).join('')}</div>
 <h3>四選三 <small>三粒不同，全在四個數之內，1 賠 ${ODDS.四選三}</small></h3><div class="g2">${QS.map((k) => cell(k, `<span class="hz">${[...k.slice(1)].map(mini).join('')}</span>`)).join('')}</div>
-<h3>自選三粒 <small>點骰子換點數</small></h3><div class="cmb">${c.map((x, i) => `<button data-a="cmb" data-i="${i}" aria-label="第 ${i + 1} 粒：${x} 點" ${G.done || mineB ? 'disabled' : ''}>${mini(x)}</button>`).join('')}<button class="x2 ${hit(ck) ? 'hit' : ''}" data-a="put" data-g="dice" data-i="${ck}" ${G.done || mineB || shut ? 'disabled' : ''}>下注 1 賠 ${ck[0] === 't' ? ODDS.指定圍骰 : new Set(c).size === 3 ? ODDS.三粒不同 : ODDS.對子加一粒}</button></div>
+<h3>自選三粒 <small>點骰子換點數</small></h3><div class="cmb">${c.map((x, i) => `<button data-a="cmb" data-i="${i}" aria-label="第 ${i + 1} 粒：${x} 點" ${G.done || mineB ? 'disabled' : ''}>${mini(x)}</button>`).join('')}<button class="x2 ${hit(ck) ? 'hit' : ''} ${G.b[ck] ? 'my' : ''}" data-a="put" data-g="dice" data-i="${ck}" ${G.done || mineB || shut ? 'disabled' : ''}>下注 1 賠 ${ck[0] === 't' ? ODDS.指定圍骰 : new Set(c).size === 3 ? ODDS.三粒不同 : ODDS.對子加一粒}${mineOn(ck)}</button></div>
 ${Object.keys(G.b)
   .filter((k) => k[0] === 'c')
-  .map((k) => `<p class="tag ${hit(k) ? 'hit' : ''}">${nm(g, k)}：下了 ${G.b[k]}</p>`)
+  .map((k) => `<p class="tag ${hit(k) ? 'hit' : ''}">${nm(g, k)}${mineOn(k)}</p>`)
   .join('')}</div>`;
   return `${head(t)}<section class="table"><div class="row bk"><span class="x">莊家：<b>${E(S.names[S.bank])}</b>${pc(S.bank)} 有 ${f(bk)}<br><small>${S.cap ? `每人每局上限 ${f(S.cap)}` : '每局不設上限'}</small></span>${S.pick ? '' : '<button data-a="bankers">枱面設定</button>'}</div>${
     S.pick
@@ -209,7 +229,7 @@ ${!G.done && prev ? `<div class="prv"><small>${prev[0]}</small>${faces(prev[1], 
 ${g === 'dice' && G.hist.length ? `<div class="road" aria-label="最近開出">${G.hist.map(([a, b]) => `<i class="${b ? 'w' : a > 10 ? 'b' : 's'}"><b>${b ? '圍' : a > 10 ? '大' : '小'}</b>${a}</i>`).join('')}</div>` : ''}</section>${body}
 ${room && !G.done && !invite && !shut ? `<div class="wait" role="status">${ps.map((i) => `<span class="${sum(i ? G.o[i] : G.b) ? 'ok' : ''}">${av(i)}${E(S.names[i])}<b>${sum(i ? G.o[i] : G.b) ? '已下注' : isOn(i) ? '未下注' : '離線'}</b></span>`).join('')}</div>` : ''}
 <div class="dock">${G.done || shut ? '' : mineB ? '' : `<div class="chips">${S.den.map((x) => `<button data-a="chip" data-i="${x}" aria-pressed="${S.chip === x}" aria-label="每注 ${x}">${x}</button>`).join('')}<input id="chip" inputmode="numeric" maxlength="5" aria-label="自己填每注金額" placeholder="自填" value="${S.den.includes(S.chip) || !S.chip ? '' : S.chip}"></div>`}
-<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>直接下注</button><button class="go sh" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}>試搖一把</button>` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}>再試搖</button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `<button class="go sh" data-a="${G.done ? 'next' : 'roll'}" data-g="${g}" ${!G.done && room && !ready ? 'disabled' : ''}>${G.done ? '下一局' : bankOn ? '開骰' : '代莊家開骰'}</button>` : ''}</div></div>`
+<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>直接下注</button>${shake('try', g, '試搖一把', invite)}` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button class="thw" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}><i class="pwr"></i><span>再試搖<small>按住蓄力</small></span></button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `${G.done ? `<button class="go sh" data-a="next" data-g="${g}">下一局</button>` : shake('roll', g, bankOn ? '開骰' : '代莊家開骰', room && !ready)}` : ''}</div></div>`
   }
 <section class="card"><h2>各人本金和輸贏</h2>${seats()}<div class="row wrap" style="margin-top:14px"><button class="x" data-a="more">${S.adding ? '收起' : '加本金'}</button><a class="b x go" style="min-height:46px;font-size:16px;width:auto" href="#tally">完場結算</a></div>${S.adding ? `<div style="margin-top:16px">${buyForm('加多少本金？', '加入', 'topup')}</div>` : ''}</section>`;
 }
