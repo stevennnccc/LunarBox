@@ -102,6 +102,9 @@ require('./room-server')(8831, async ({ party, go, is }) => {
         if (anim || busy || !BD.on || BD.fly || BD.ask || S.board.ph === 'over') return;
         document.querySelector('dialog')?.close();
         S.board.max = 5;
+        // 娛樂場和馬場要每人決定了才開
+        const c = S.board.cas || S.board.race;
+        if (c && !c.r) return c.rd[0] || document.querySelector('[data-a=croll]')?.click();
         if (S.board.ph === 'bill' ? S.board.turn === 0 : bdWho() === 0) bdAuto(0);
         if (S.board.ph === 'auc') document.querySelector('[data-a=nobid]')?.click();
       }, 25);
