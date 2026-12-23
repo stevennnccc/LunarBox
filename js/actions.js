@@ -678,14 +678,31 @@ const A = {
     B.jail[0] = 0;
     say(`${S.names[0]}用了保釋紙`);
   },
+  // 押一格：每按一下加一次。魚蝦蟹可以押幾格；跑馬只揀一隻，轉馬就連注一齊搬過去
   cface(d) {
-    const c = S.board.cas || S.board.race;
-    c.f = c.f === +d.i ? -1 : +d.i;
+    const B = S.board,
+      c = B.cas || B.race,
+      k = +d.i;
+    if (!c || c.r || c.rd[0]) return;
+    const sum = betSum(c.my),
+      n = Math.min(c.v, B.cash[0] - sum);
+    if (B.race && !c.my[k] && sum) {
+      c.my = c.my.map((_, j) => (j === k ? sum : 0));
+      return;
+    }
+    if (n > 0) c.my[k] += n;
   },
   camt(d) {
     (S.board.cas || S.board.race).v = +d.i;
   },
+  cclr() {
+    const c = S.board.cas || S.board.race;
+    c.my = c.my.map(() => 0);
+  },
   croll() {
+    const c = S.board.cas || S.board.race;
+    if (!c || c.r) return;
+    betDone();
     game();
   },
   ccont() {
@@ -727,7 +744,6 @@ app.addEventListener('input', (e) => {
     const c = S.board.cas || S.board.race;
     c.v = +t.value;
     app.querySelectorAll('[data-a=camt]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === c.v));
-    app.querySelector('[data-a=croll]').disabled = badBet(c);
     keep();
   } else if (t.id === 'bamt') {
     t.value = t.value.replace(/\D/g, '');

@@ -106,7 +106,10 @@ const PLAY = `
         end();
       } else if (B.ph === 'cas' || B.ph === 'race') {
         const G = B.cas || B.race;
-        S.names.forEach((_, j) => ((G.o[j] = B.cash[j] >= 400 ? R(B.cas ? 6 : 4) : -1), (G.vs[j] = 100)));
+        S.names.forEach((_, j) => {
+          G.bt[j] = 0;
+          if (B.cash[j] >= 400) (G.bt[j] = Array(B.cas ? 6 : 4).fill(0))[R(B.cas ? 6 : 4)] = 100;
+        });
         game();
         B.cas = B.race = null;
         end();

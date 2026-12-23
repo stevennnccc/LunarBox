@@ -3,6 +3,7 @@
 (() => {
   const OPTIONS = [30, 60, 90, 120, 180, 0], // 可以選的秒數，0 是不限時
     DEFAULT = 60,
+    BET = 30, // 娛樂場和馬場：大家一齊下注的秒數，不限時也一樣
     MORE = 30, // 每次擲骰可以加時一次
     // 只等輪到的那個人。拍賣、搶埋單、娛樂場這些要等其他人，回合的時間會暫停
     TURN = ['roll', 'buy', 'card', 'shop', 'land'],
@@ -11,6 +12,13 @@
     runs = (st) => TURN.includes(st?.ph) && !st.egg && !st.hold,
     // 擲骰和行走動畫大約多久，這段時間不計
     film = (mv) => 2600 + 280 * (mv?.path?.length || 0);
+  // 娛樂場和馬場開始之前，等大家下注
+  const bets = (st) => (st?.ph === 'cas' || st?.ph === 'race') && !!st[st.ph] && !st[st.ph].r;
+  // 還在等人：有人在線而未下注，時間又未到。離線和已離開的人不等。ids[i] 的注在 rd[i]
+  const waiting = (st, ck, online, now) =>
+    bets(st) &&
+    st.ids.some((id, i) => online.includes(id) && !st.quit?.includes(id) && !st[st.ph].rd?.[i]) &&
+    now - (ck?.pa || now) < BET * 1000 - 700;
   const left = (c, now) => (c.sec ? c.sec * 1000 + c.add - c.used - (c.at ? Math.max(0, now - c.at) : 0) : Infinity);
   // 局勢或在線的人有變時叫一次，回傳新的 ck。live：有人在線；auto：這一步是系統代行；anim：要不要預留動畫時間
   function step(ck, st, now, { live = true, auto = false, anim = true } = {}) {
@@ -33,7 +41,7 @@
       if (anim) c.free = now + film(st.mv);
     }
     if (runs(st) && live) c.at = Math.max(now, c.free);
-    const ph = `${k}/${st.ph}/${st.hold ? 1 : 0}`;
+    const ph = `${k}/${st.ph}/${st.hold ? 1 : 0}${st.egg ? 'e' : ''}`;
     if (c.ph !== ph) {
       c.ph = ph;
       c.pa = Math.max(now, c.free);
@@ -47,5 +55,5 @@
     for (const f of ['at', 'free', 'pa', 'ch']) if (c[f]) c[f] += d;
     return c;
   };
-  globalThis.ClockRules = { OPTIONS, DEFAULT, MORE, sec, runs, left, step, shift };
+  globalThis.ClockRules = { OPTIONS, DEFAULT, MORE, BET, sec, runs, bets, waiting, left, step, shift };
 })();
