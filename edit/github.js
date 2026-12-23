@@ -1,5 +1,5 @@
 // 由編輯頁直接讀寫 GitHub。權杖只存在使用者的瀏覽器，絕不寫進 repo
-export const REPO = 'stevennnccc/lunarbox',
+export const REPO = 'stevennnccc/LunarBox',
   BRANCH = 'main';
 const API = `https://api.github.com/repos/${REPO}/`,
   KEY = 'lunarbox-edit-token';

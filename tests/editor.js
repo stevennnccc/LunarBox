@@ -36,7 +36,7 @@ function hub() {
       });
     const raw = /raw\.githubusercontent\.com\/[^/]+\/[^/]+\/(\d{40})\/(.+)$/.exec(u);
     if (raw) return send(200, H.commits[+raw[1]].files[raw[2]]);
-    const p = u.split('/lunarbox/')[1],
+    const p = u.split('/LunarBox/')[1],
       b = q.postDataJSON?.();
     if (p === 'git/ref/heads/main') return send(200, { object: { sha: id(head()) } });
     if (/^git\/commits\/\d+$/.test(p)) return send(200, { tree: { sha: 't' + p.slice(-3) } });
@@ -77,6 +77,8 @@ function hub() {
     await c.route(/^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, H.route);
     await p.goto(ROOT + '/edit.html');
     await p.waitForFunction(() => document.querySelector('#form .item svg'));
+    // 等地圖的縮放動畫完成，否則點到的位置會移動
+    await p.waitForTimeout(700);
     return p;
   };
   const game = (p) => p.frames().find((f) => f.url().includes('preview=1')),

@@ -17,7 +17,7 @@
 ### 第一次 commit 前：連接 GitHub
 
 1. 按編輯頁的「打開 GitHub 的權杖頁」，名稱、90 日期限和權限已經填好。
-2. 在 **Repository access** 選 **Only select repositories**，再選 `lunarbox`。
+2. 在 **Repository access** 選 **Only select repositories**，再選 `LunarBox`。
 3. 按 **Generate token**，複製 `github_pat_` 開頭的那串字，貼回編輯頁。
 
 權杖等於這個 repo 的鑰匙：只存在你的瀏覽器，不要傳給別人，也不要貼到對話或檔案。想取消，在編輯頁按「中斷連接」，再到 [GitHub 的權杖列表](https://github.com/settings/personal-access-tokens)刪除。不想用權杖，可以選「自己貼到 GitHub」。
@@ -49,6 +49,7 @@
 
 - 只改引號入面的字或數字。逗號、引號和括號要保留。
 - 一定要剛好 40 格。
-- 改了尖沙咀、灣仔、旅遊塔、廟街、深水埗、官也街或路環的名稱，也要改 `data/cards.js` 的 `FIRE`、`FOOD` 和相關說明。
+- 移動了格子的次序，也要改 `data/cards.js` 內 `go` 的數字（起點是 0）。
+- 改了大三巴、旅遊塔、迪士尼、祐漢街市、三盞燈、官也街或路環市區的名稱，也要改 `data/cards.js` 的 `FIRE`、`FOOD` 和相關說明。
 - `data/eggs.js` 會跟 repo 一起公開，不要寫親友的真實資料。想用私人版本，可以在遊戲開局前的「自訂彩蛋」填。
 - 改壞了不用怕，GitHub 的 History 可以找回舊版本。

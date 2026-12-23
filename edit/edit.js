@@ -29,7 +29,7 @@ const put = (path, v) => {
 /* ---------- 內容的規則 ---------- */
 const buyable = (i) => 'pt'.includes(data.C[i][1]);
 // 這幾類格子的名稱也寫在遊戲程式和規則頁，只在這裡改會前後不一
-const FIXED = 'sqgcfhky';
+const FIXED = 'sqgcfhk';
 const KIND = {
   s: '起點',
   q: '差館',
@@ -144,7 +144,7 @@ const FORM = {
               return `<div class="item" data-s="place:${i}" style="--g:${data.GC[g] || '#8a7f80'}">${pic(`C.${i}.4`)}<div class="fs">${
                 FIXED.includes(k)
                   ? `<div class="fixed"><b>${E(n)}</b><small>第 ${i + 1} 格，${KIND[k]}。遊戲程式也用到這個名稱，所以不能在這裡改名。</small></div>`
-                  : txt(`C.${i}.0`, `第 ${i + 1} 格${KIND[k] ? `，${KIND[k]}` : ''}`, { max: 5 })
+                  : txt(`C.${i}.0`, `第 ${i + 1} 格${KIND[k] ? `，${KIND[k]}` : ''}`, { max: 6 })
               }${v ? num(`C.${i}.2`, k === 'x' ? '要付' : '舖價', { min: 20, max: 2000, step: 20, unit: '元' }) : ''}${k === 'p' ? txt(`C.${i}.5`, '生意', { max: 8 }) : ''}<p class="warn stale" data-old="${i}" hidden></p></div></div>`;
             })
             .join('')}`,

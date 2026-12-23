@@ -1869,14 +1869,17 @@ select {
   height: 84px;
   flex-direction: column;
 }
+/* 直排名字逐字換行，不用 writing-mode，因為部分字型會疊字 */
 .lv b {
-  writing-mode: vertical-rl;
+  width: 36px;
+  word-break: break-all;
+  text-align: center;
 }
 .lv.n4 {
   flex-direction: column;
 }
 .lv.n4 b {
-  writing-mode: horizontal-tb;
+  width: 72px;
 }
 .lh.n4 {
   flex-direction: row;
@@ -3724,4 +3727,40 @@ td:last-child {
   border-radius: 6px;
   padding: 1px 8px;
   margin-top: 3px;
+}
+
+/* 電腦看全圖時，按鈕放在中間的波浪上，不擋住任何格子 */
+@media (min-width: 1000px) {
+  .ov ~ .zm {
+    left: calc(50% - 128px);
+    right: auto;
+    top: auto;
+    bottom: 26.5%;
+    min-height: 54px;
+  }
+  .ov ~ .zb {
+    left: calc(50% - 50px);
+    right: auto;
+    top: auto;
+    bottom: 26.5%;
+    grid-auto-flow: column;
+  }
+}
+
+/* 頁底的按鈕列：間隔、字級和高度一致 */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.foot > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 17px;
+  line-height: 1.2;
 }
