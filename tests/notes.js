@@ -183,6 +183,16 @@ const { chromium } = require('playwright');
           }
         return L;
       });
+      // 高亮框不可以蓋住格子內容：框在格子外面
+      const ring = await p.evaluate(() => {
+        const h = document.getElementById('here').getBoundingClientRect(),
+          q = document.querySelector(`.sq[data-i="${S.board.pos[0]}"]`).getBoundingClientRect();
+        return (
+          [h.left - q.left, h.top - q.top, h.right - q.right, h.bottom - q.bottom].every((x) => Math.abs(x) < 1) &&
+          !/inset/.test(getComputedStyle(document.getElementById('here')).boxShadow)
+        );
+      });
+      is(`${name}：高亮框在格子外面`, ring);
       is(`${name}：色條上的標籤不走出格子`, !tag.length, tag.slice(0, 6).join('；'));
       await p.close();
     }),
