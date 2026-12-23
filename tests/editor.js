@@ -230,6 +230,9 @@ function hub() {
     );
     await p.click('#undo');
     ok('復原', (await g.evaluate((i) => C[i][0], fire)) === '新名');
+    await p.click('#undo');
+    ok('全部復原後，狀態寫明沒有修改', (await p.textContent('#state')) === '沒有未 commit 的修改');
+    await p.fill(`[data-p="C.${fire}.0"]`, '新名');
     await p.click('#review');
     await p.click('#manual');
     await box(p, '自己貼到 GitHub');

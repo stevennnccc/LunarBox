@@ -383,7 +383,7 @@ function marks() {
   $('review').textContent = n ? `檢查並 Commit（${n}）` : '檢查並 Commit';
   $('undo').disabled = !past.length;
   if (n) status(`有 ${n} 項修改未 commit，已暫存在這部裝置`);
-  else if (past.length) status('沒有未 commit 的修改');
+  else if (past.length || $('state').textContent.startsWith('有 ')) status('沒有未 commit 的修改');
 }
 const status = (t) => ($('state').textContent = t);
 let tipT = 0;
@@ -436,6 +436,8 @@ function open(t, focus) {
   item?.scrollIntoView({ block: 'center' });
   item?.classList.add('flash');
   e?.focus({ preventScroll: true });
+  // 視窗不在最前面時不會觸發 focusin，所以直接切換預覽
+  if (item?.dataset.s) pv.show(item.dataset.s, data);
 }
 const pane = (k) => {
   document.querySelector('.panes').dataset.show = k;
