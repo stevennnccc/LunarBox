@@ -277,6 +277,10 @@ fieldset button {
   border-radius: 8px;
   background: #fff0c4;
 }
+.note {
+  margin: 0;
+  font-size: 14px;
+}
 .item .warn {
   margin: 0;
 }

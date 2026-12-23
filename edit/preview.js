@@ -1,5 +1,28 @@
 // 控制右邊的預覽：把修改放進遊戲，切換到相關畫面，並找出使用者點了什麼
-const NAMES = ['C', 'GC', 'LV', 'LOTS', 'LAIS', 'NEWS', 'EVT', 'BAN', 'FIRE', 'FOOD', 'IT', 'HORSE', 'ODDS', 'SUM', 'EGG0', 'NOTICE'];
+const NAMES = [
+  'C',
+  'GC',
+  'LV',
+  'LOTS',
+  'LAIS',
+  'NEWS',
+  'EVT',
+  'BAN',
+  'FIRE',
+  'FOOD',
+  'IT',
+  'HORSE',
+  'LNY',
+  'ZOO',
+  'FDAY',
+  'NOBROOM',
+  'BILLSAY',
+  'GIFT',
+  'ODDS',
+  'SUM',
+  'EGG0',
+  'NOTICE',
+];
 
 let win = null,
   G = null;
@@ -12,7 +35,7 @@ export function attach(frame) {
     icon: (k) => sv(IC[k] || ''),
     icons: Object.keys(IC),
     maxEggs: EGP.length,
-    draw, newBoard, clearBets,
+    draw, newBoard, clearBets, today,
     get S() { return S; },
     get board() { return S.board; },
     get moving() { return !!(anim || drag); },
@@ -50,7 +73,19 @@ export function push(data) {
     const [, name, n] = /^(.+?)(\d+)$/.exec(k);
     if (+n === (theme === 'dark' && name + 1 in data.THEME ? 1 : 0)) root.style.setProperty('--' + name, v);
   }
+  settle();
   redraw();
+}
+// 預覽中的卡片可能剛被刪除，或者換了效果
+function settle() {
+  const B = G.board,
+    D = G.data;
+  if (B?.ph === 'card') B.card[1] = Math.min(B.card[1], (B.card[0] === 'c' ? D.LOTS : D.LAIS).length - 1);
+  if (B?.ph === 'bill' && B.bill.s > 1 && B.bill.w >= 0) {
+    B.bill.t = Math.min(B.bill.t, D.BILLSAY.length - 1);
+    B.bill.g = Math.min(B.bill.g, D.GIFT.length - 1);
+    B.bill.it = D.GIFT[B.bill.g][2].item ? 0 : -1;
+  }
 }
 function redraw() {
   // 不要把打字的游標由左邊搶過來
@@ -65,6 +100,12 @@ const board = (o) => {
   go('board');
   return B;
 };
+
+const setup = () => {
+  G.S.board = null;
+  go('board');
+};
+const bill = (t, g) => board({ ph: 'bill', bill: { v: 120, won: 0, s: 2, w: 0, t, g, it: -1 } });
 
 // 每種內容最適合在哪個畫面看
 const SCENE = {
@@ -89,6 +130,20 @@ const SCENE = {
     board({ news: +i, fx: x, own, hist: [{ r: 2, n: +i, d: G.S.names.map(() => '') }] });
     G.look(1);
   },
+  fday(k) {
+    setup();
+    G.S.day = k;
+  },
+  zoo(i) {
+    setup();
+    G.S.zoo = +i;
+  },
+  broom() {
+    const i = G.data.LAIS.findIndex((x) => x[2].broom);
+    board(i < 0 ? {} : { ph: 'card', card: ['g', i], day: 'd1' });
+  },
+  say: (i) => bill(+i, 0),
+  gift: (i) => bill(0, +i),
   item: () => board({ ph: 'shop' }),
   horse: () => board({ ph: 'race', race: { f: -1, v: 100, o: G.S.names.map(() => -1), r: null } }),
   level() {
@@ -101,9 +156,8 @@ const SCENE = {
     go('dice');
   },
   egg() {
-    G.S.board = null;
+    setup();
     G.S.ego = 1;
-    go('board');
   },
   notice: () => go('rules'),
   theme: (k) => {
@@ -118,9 +172,11 @@ export function show(scene, data) {
   const [k, i] = scene.split(':');
   win.document.querySelectorAll('dialog').forEach((d) => d.close());
   if (k !== 'theme') theme = 'light';
+  G.S.zoo = -1;
+  G.S.day = 'auto';
   SCENE[k](i);
   push(data);
-  const target = { item: '.shop', horse: '.trk', egg: '.egf', notice: '#notice', odds: '.felt' }[k];
+  const target = { fday: '.fday', zoo: '.zoo', item: '.shop', horse: '.trk', egg: '.egf', notice: '#notice', odds: '.felt' }[k];
   if (target) win.document.querySelector(target)?.scrollIntoView({ block: 'center' });
   else win.scrollTo(0, 0);
 }
@@ -136,7 +192,15 @@ export function pick(el) {
     B = win.location.hash === '#board' ? G.board : null,
     i = (e) => e.dataset.i;
   let e;
+  if (at('.fday')) return { tab: 'fest', focus: `FDAY.${B?.day || G.today()}.w` };
+  if ((e = at('[data-a=day]')) && i(e) !== 'auto') return { tab: 'fest', focus: `FDAY.${i(e)}.w` };
+  if ((e = at('[data-a=zoo]'))) return { tab: 'fest', focus: `ZOO.${i(e)}.1` };
+  if (B?.ph === 'pick' && at('.zt') && el.closest('.zt').previousElementSibling?.querySelector('[data-a=zoo]') && G.S.zoo >= 0)
+    return { tab: 'fest', focus: `ZOO.${G.S.zoo}.2` };
   if (B && (e = at('.crd'))) {
+    if (B.ph === 'bill' && B.bill.w >= 0) return { tab: 'fest', focus: at('.gf') ? `GIFT.${B.bill.g}.0` : `BILLSAY.${B.bill.t}` };
+    if (B.ph === 'card' && B.day === 'd1' && B.card[0] === 'g' && G.data.LAIS[B.card[1]][2].broom)
+      return { tab: 'fest', focus: 'NOBROOM.1' };
     if (B.ph === 'card')
       return { tab: B.card[0] === 'c' ? 'LOTS' : 'LAIS', focus: `${B.card[0] === 'c' ? 'LOTS' : 'LAIS'}.${B.card[1]}.1` };
     if (B.ph === 'news') return { tab: 'news', focus: `NEWS.${B.news}.0` };

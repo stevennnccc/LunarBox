@@ -3,7 +3,7 @@ import { parse, plain, patch, merge, diff, same } from './source.js';
 import * as gh from './github.js';
 import * as pv from './preview.js';
 
-const FILES = ['data/places.js', 'data/cards.js', 'data/odds.js', 'data/eggs.js', 'data/notice.js', 'css/style.css'],
+const FILES = ['data/places.js', 'data/cards.js', 'data/festival.js', 'data/odds.js', 'data/eggs.js', 'data/notice.js', 'css/style.css'],
   DRAFT = 'lunarbox-edit-draft';
 const $ = (id) => document.getElementById(id),
   E = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
@@ -67,6 +67,9 @@ const effOf = (e) => {
 const TRIPLE = { fire: 'FIRE', food: 'FOOD' },
   TRIPLES = Object.values(TRIPLE);
 const DECK = { LOTS: '求籤', LAIS: '利是' };
+// 有「效果」的內容。broom 是「大掃除」的記號，年初一會換成 NOBROOM，改效果時要保留
+const EFFECT = /^(?:(?:LOTS|LAIS|GIFT)\.\d+|NOBROOM)\.2/;
+const setEff = (card, e) => (card[2] = card[2].broom ? { ...e, broom: 1 } : e);
 
 // 改了三倍租金的舖位名單，文字裡的同一串名稱一齊改
 function setTriple(k, list) {
@@ -104,6 +107,9 @@ const tidy = (d) => {
 const texts = () => [
   ...['LOTS', 'LAIS', 'NEWS'].flatMap((k) => data[k].map((_, i) => `${k}.${i}.1`)),
   ...['EVT', 'BAN'].flatMap((k) => Object.keys(data[k]).map((i) => `${k}.${i}`)),
+  ...data.ZOO.map((_, i) => `ZOO.${i}.2`),
+  ...Object.keys(data.FDAY).map((k) => `FDAY.${k}.e`),
+  ...data.GIFT.map((_, i) => `GIFT.${i}.1`),
 ];
 const stale = (i) => {
   const old = base.C[i]?.[0];
@@ -191,6 +197,28 @@ const FORM = {
     ).join(
       '',
     )}<h2>樓層名稱</h2><div class="item flat" data-s="level"><div class="fs">${data.LV.map((x, i) => txt(`LV.${i}`, i ? (i > 3 ? '最高級' : `第 ${i} 級`) : '未起樓', { max: 5 })).join('')}</div></div>`,
+  fest: () =>
+    `<p class="lead">這裡改的是文字。生肖能力和節日效果的數字由遊戲程式決定，<b>改了文字不會改變效果</b>。年初一的日期跟天文台，不能在這裡改。</p><h2>節日</h2>${Object.entries(
+      data.FDAY,
+    )
+      .map(
+        ([k, x]) =>
+          `<div class="item flat" data-s="fday:${k}"><div class="fs"><div class="fixed"><b>${E(x.t)}</b></div>${txt(`FDAY.${k}.w`, '賀詞', { max: 20, cls: 'w' })}${txt(`FDAY.${k}.e`, '特別效果的說明', { max: 50, area: 1, cls: 'w' })}</div></div>`,
+      )
+      .join(
+        '',
+      )}<h2>年初一抽到「大掃除」</h2><p class="lead">年初一不可以掃地，所以會換成這張。這裡的效果是真的，會改變遊戲。</p><div class="item flat" data-s="broom"><div class="fs">${card('NOBROOM')}</div></div><h2>生肖</h2>${data.ZOO.map(
+      (x, i) =>
+        `<div class="item flat" data-s="zoo:${i}"><div class="fs"><div class="fixed"><b>${E(x[0])}</b></div>${txt(`ZOO.${i}.1`, '祝福', { max: 6 })}${txt(`ZOO.${i}.2`, '能力的說明', { max: 24, cls: 'w' })}</div></div>`,
+    ).join('')}<h2>搶埋單：搶贏的人講的話</h2><p class="lead">每次隨機一句。</p>${data.BILLSAY.map(
+      (x, i) =>
+        `<div class="item flat" data-s="say:${i}"><div class="fs">${txt(`BILLSAY.${i}`, `第 ${i + 1} 句`, { max: 16, cls: 'w' })}</div>${del('BILLSAY', i)}</div>`,
+    ).join(
+      '',
+    )}<button class="add" data-do="add" data-i="BILLSAY">＋ 加一句</button><h2>搶埋單：回禮</h2><p class="lead">埋單的人隨機得到一份。這裡的效果是真的，會改變遊戲。</p>${data.GIFT.map(
+      (x, i) =>
+        `<div class="item flat" data-s="gift:${i}"><div class="fs">${card(`GIFT.${i}`, ['get', 'item', 'free'])}</div>${del('GIFT', i)}</div>`,
+    ).join('')}<button class="add" data-do="add" data-i="GIFT">＋ 加一份回禮</button>`,
   odds: () =>
     `<p class="lead">數字是「1 賠多少」。改了之後，計算、賭枱和規則頁會一起更新。規則頁寫明賠率跟澳門規章，改了就不再一樣。</p><h2>玩法</h2><div class="grid">${Object.keys(
       data.ODDS,
@@ -243,23 +271,27 @@ const SUMS = [
   [4, 17],
 ];
 const sumGroup = (n) => SUMS.find((g) => g.includes(+n)) || [+n];
+const del = (k, i, min = 1) => (data[k].length > min ? `<button class="del" data-do="del" data-i="${k}.${i}">刪除</button>` : '');
+// 一張有效果的卡片：標題、內容、效果。kinds 是可以選的效果
+function card(p, kinds = Object.keys(EFF)) {
+  const [e, v] = effOf(get(p)[2]),
+    [, , sign, unit] = EFF[e] || [];
+  return `${txt(`${p}.0`, '標題', { max: 8 })}${txt(`${p}.1`, '內容', { max: 28, cls: 'w' })}<label class="fd" data-w="${p}.2"><span>效果</span><select data-eff="${p}">${kinds
+    .map((q) => `<option value="${q}" ${q === e ? 'selected' : ''}>${EFF[q][0]}</option>`)
+    .join('')}</select><em></em></label>${
+    e === 'go'
+      ? `<label class="fd"><span>去哪裡</span><select data-go="${p}">${data.C.map((c, j) => `<option value="${j}" ${j === v ? 'selected' : ''}>${j + 1}．${E(c[0])}</option>`).join('')}</select><em></em></label>`
+      : sign
+        ? `<label class="fd n"><span>${unit === '格' ? '步數' : '金額'}</span><i><input data-amt="${p}" data-min="1" data-max="${unit === '格' ? 12 : 2000}" data-step="1" inputmode="numeric" maxlength="4" value="${v}">${unit}</i><em></em></label>`
+        : ''
+  }`;
+}
 const deck = (k) =>
   `<p class="lead">「效果」決定遊戲裡實際發生的事，「內容」只是文字。改了金額，內容裡相同的數字會跟著改。</p>${data[k]
-    .map((x, i) => {
-      const [e, v] = effOf(x[2]),
-        [, , sign, unit] = EFF[e] || [];
-      return `<div class="item flat" data-s="${k}:${i}"><div class="fs">${txt(`${k}.${i}.0`, '標題', { max: 8 })}${txt(`${k}.${i}.1`, '內容', { max: 28, cls: 'w' })}<label class="fd" data-w="${k}.${i}.2"><span>效果</span><select data-eff="${k}.${i}">${Object.entries(
-        EFF,
-      )
-        .map(([q, [n]]) => `<option value="${q}" ${q === e ? 'selected' : ''}>${n}</option>`)
-        .join('')}</select><em></em></label>${
-        e === 'go'
-          ? `<label class="fd"><span>去哪裡</span><select data-go="${k}.${i}">${data.C.map((c, j) => `<option value="${j}" ${j === v ? 'selected' : ''}>${j + 1}．${E(c[0])}</option>`).join('')}</select><em></em></label>`
-          : sign
-            ? `<label class="fd n"><span>${unit === '格' ? '步數' : '金額'}</span><i><input data-amt="${k}.${i}" data-min="1" data-max="${unit === '格' ? 12 : 2000}" data-step="1" inputmode="numeric" maxlength="4" value="${v}">${unit}</i><em></em></label>`
-            : ''
-      }</div>${data[k].length > 5 ? `<button class="del" data-do="del" data-i="${k}.${i}">刪除</button>` : ''}</div>`;
-    })
+    .map(
+      (x, i) =>
+        `<div class="item flat" data-s="${k}:${i}"><div class="fs">${card(`${k}.${i}`)}${x[2].broom ? '<p class="note w">年初一會換成另一張，可以在「節日」分頁改，所以這張不能刪除。</p>' : ''}</div>${x[2].broom ? '' : del(k, i, 5)}</div>`,
+    )
     .join('')}<button class="add" data-do="add" data-i="${k}">＋ 加一張${DECK[k]}</button>`;
 
 const TABS = {
@@ -267,6 +299,7 @@ const TABS = {
   LOTS: ['求籤', ['LOTS']],
   LAIS: ['利是', ['LAIS']],
   news: ['全城大事', ['NEWS', 'EVT', 'BAN', 'FIRE', 'FOOD']],
+  fest: ['節日', ['FDAY', 'NOBROOM', 'ZOO', 'BILLSAY', 'GIFT']],
   more: ['道具和馬', ['IT', 'HORSE', 'LV']],
   odds: ['骰寶賠率', ['ODDS', 'SUM']],
   egg: ['彩蛋', ['EGG0']],
@@ -278,12 +311,15 @@ const FIRST = {
   LOTS: 'LOTS:0',
   LAIS: 'LAIS:0',
   news: 'news:0',
+  fest: 'fday:d1',
   more: 'item',
   odds: 'odds',
   egg: 'egg',
   notice: 'notice',
   theme: 'theme:light',
 };
+// 可以刪除的內容，刪除後預覽顯示旁邊那一項
+const NEXT = { LOTS: 'LOTS', LAIS: 'LAIS', BILLSAY: 'say', GIFT: 'gift' };
 
 /* ---------- 修改清單 ---------- */
 const cut = (v) => {
@@ -299,7 +335,17 @@ function describe({ path, from, to }) {
   const [k, i, j] = path.split('.'),
     row = (list, n) => `${n}「${list[i]?.[0] ?? ''}」`;
   if (Array.isArray(from) && Array.isArray(to) && from.length !== to.length) {
-    const name = { LOTS: '求籤', LAIS: '利是', EGG0: '彩蛋', NOTICE: '使用須知', FIRE: '煙花匯演三倍租金', FOOD: '美食節三倍租金' }[k] || k,
+    const name =
+        {
+          LOTS: '求籤',
+          LAIS: '利是',
+          EGG0: '彩蛋',
+          NOTICE: '使用須知',
+          BILLSAY: '搶埋單的話',
+          GIFT: '回禮',
+          FIRE: '煙花匯演三倍租金',
+          FOOD: '美食節三倍租金',
+        }[k] || k,
       show = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x[0] : x.n),
       less = from.filter((x) => !to.some((y) => same(x, y))).map(show),
       more = to.filter((x) => !from.some((y) => same(x, y))).map(show);
@@ -320,6 +366,11 @@ function describe({ path, from, to }) {
     BAN: () => `大事「${base.NEWS.find((x) => x[2] === i)?.[0]}」地圖提示`,
     FIRE: () => '煙花匯演三倍租金',
     FOOD: () => '美食節三倍租金',
+    FDAY: () => `節日「${base.FDAY[i]?.t}」${{ w: '賀詞', e: '效果說明' }[j]}`,
+    NOBROOM: () => `年初一的「大掃除」${['標題', '內容', '效果'][i]}`,
+    ZOO: () => `${row(base.ZOO, '生肖')}${{ 1: '祝福', 2: '能力說明' }[j]}`,
+    BILLSAY: () => `搶埋單的話第 ${+i + 1} 句`,
+    GIFT: () => `${row(base.GIFT, '回禮')}${['標題', '內容', '效果'][j]}`,
     IT: () => `${row(base.IT, '道具')}${{ 0: '名稱', 1: '圖案', 2: '價錢', 3: '說明' }[j]}`,
     HORSE: () => `${row(base.HORSE, '馬')}${['名稱', '顏色'][j]}`,
     ODDS: () => `賠率「${i}」`,
@@ -328,14 +379,14 @@ function describe({ path, from, to }) {
     NOTICE: () => `使用須知第 ${+i + 1} 點`,
     THEME: () => `顏色「${THEMES[i.replace(/\d+$/, '')] || i}」${/0$/.test(i) ? '' : '（深色模式）'}`,
   }[k];
-  const eff = j === '2' && DECK[k];
+  const eff = EFFECT.test(path);
   return [label ? label() : path, eff ? effText(from) : cut(from), eff ? effText(to) : cut(to)];
 }
 // 卡片效果例如 { m: 100 } 改成 { m: 200 } 時，當作整個效果改了
 const changes = () => {
   const seen = new Set();
   return diff(base, data).flatMap((d) => {
-    const eff = /^(LOTS|LAIS)\.\d+\.2/.exec(d.path);
+    const eff = EFFECT.exec(d.path);
     if (/^THEME\.\w+?2$/.test(d.path) || (d.path.startsWith('SUM.') && !SUMS.some((g) => g[0] === +d.path.slice(4)))) return [];
     if (!eff) return [d];
     if (seen.has(eff[0])) return [];
@@ -477,7 +528,7 @@ function onInput(e) {
       const card = get(amt),
         [k, old] = effOf(card[2]),
         [, key, sign] = EFF[k];
-      card[2] = { [key]: v * sign };
+      setEff(card, { [key]: v * sign });
       card[1] = card[1].replace(new RegExp(`(?<!\\d)${old}(?!\\d)`), v);
       const t = document.querySelector(`[data-p="${amt}.1"]`);
       if (t) t.value = card[1];
@@ -499,10 +550,10 @@ $('form').addEventListener('change', (e) => {
       c,
       () => {
         const card = get(c);
-        if (t.dataset.go) return (card[2] = { go: +t.value });
+        if (t.dataset.go) return setEff(card, { go: +t.value });
         const [, key, sign] = EFF[t.value],
           was = effOf(card[2])[1];
-        card[2] = { [key]: sign ? sign * (key === 'back' ? 3 : was > 9 ? was : 100) : key === 'go' ? 0 : 1 };
+        setEff(card, { [key]: sign ? sign * (key === 'back' ? 3 : was > 9 ? was : 100) : key === 'go' ? 0 : 1 });
       },
       1,
     );
@@ -523,6 +574,8 @@ $('form').addEventListener('focusout', (e) => {
 const NEW = {
   LOTS: () => ['上籤', '寫下發生什麼事', { m: 100 }],
   LAIS: () => ['利是', '寫下發生什麼事', { m: 100 }],
+  BILLSAY: () => '新的一句',
+  GIFT: () => ['回禮', '寫下收到什麼', { m: 100 }],
   EGG0: () => ({ n: '新地點', w: '新年快樂！' }),
   NOTICE: () => '新的一點',
 };
@@ -539,7 +592,7 @@ const DO = {
     const [k, i] = p.split('.');
     edit(p, () => data[k].splice(+i, 1), 1);
     pv.forget();
-    pv.show(DECK[k] ? `${k}:${Math.min(+i, data[k].length - 1)}` : FIRST[tab], data);
+    pv.show(NEXT[k] ? `${NEXT[k]}:${Math.min(+i, data[k].length - 1)}` : FIRST[tab], data);
   },
   triple(k, b) {
     const n = b.dataset.n,
@@ -656,6 +709,11 @@ const TITLE = {
   BAN: 'events',
   FIRE: 'events',
   FOOD: 'events',
+  FDAY: 'festival',
+  NOBROOM: 'festival',
+  ZOO: 'festival',
+  BILLSAY: 'festival',
+  GIFT: 'festival',
   IT: 'items',
   HORSE: 'horses',
   ODDS: 'odds',
