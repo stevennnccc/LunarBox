@@ -899,26 +899,26 @@ function newRound() {
       bdGone(j)
         ? '已離開'
         : fx === 'give'
-        ? '+200'
-        : fx === 'rain'
-          ? fl[j]
-            ? `${fl[j]} 層樓，−${40 * fl[j]}`
-            : '沒有樓，不用付'
-          : fx === 'rate'
-            ? mo[j]
-              ? `${mo[j]} 間按揭，−${50 * mo[j]}`
-              : '沒有按揭，不用付'
-            : fx === 'item'
-              ? B.items[j].length > had[j]
-                ? `得到${IT[B.items[j][had[j]]][0]}`
-                : '道具已滿 3 件'
-              : fx === 'robin'
-                ? j === r[0]
-                  ? '−200'
-                  : j === r[r.length - 1]
-                    ? '+200'
-                    : '沒有影響'
-                : fd[j],
+          ? '+200'
+          : fx === 'rain'
+            ? fl[j]
+              ? `${fl[j]} 層樓，−${40 * fl[j]}`
+              : '沒有樓，不用付'
+            : fx === 'rate'
+              ? mo[j]
+                ? `${mo[j]} 間按揭，−${50 * mo[j]}`
+                : '沒有按揭，不用付'
+              : fx === 'item'
+                ? B.items[j].length > had[j]
+                  ? `得到${IT[B.items[j][had[j]]][0]}`
+                  : '道具已滿 3 件'
+                : fx === 'robin'
+                  ? j === r[0]
+                    ? '−200'
+                    : j === r[r.length - 1]
+                      ? '+200'
+                      : '沒有影響'
+                  : fd[j],
     ),
   });
 }

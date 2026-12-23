@@ -85,17 +85,11 @@ function ckFace() {
   if (B.egg) return face('搵到彩蛋', '等一等');
   if (B.ph === 'auc' && RB()) return face(B.auc.by < 0 ? '等人出價' : '一次…兩次…', `${s} 秒`, '', left / LAST);
   if (B.ph === 'bill') return face('新勝利', '搶埋單');
-<<<<<<< HEAD
   if (betOn(B)) {
     const n = Math.max(0, betLeft());
     return face('大家落注', `${Math.ceil(n)} 秒`, n <= HURRY ? 'low' : '', n / ClockRules.BET);
   }
-  if (gone) return face(`${who}離線`, `${s} 秒後代行`, 'stop');
-=======
   if (gone) return bdGone(w) ? face(`${who}已離開`, '轉下一位', 'stop') : face(`${who}離線`, `${s} 秒後代行`, 'stop');
-  if (/^(cas|race)$/.test(B.ph))
-    return face('大家落注', left < Infinity ? `${s} 秒` : '不限時', s <= HURRY ? 'low' : '', left < Infinity ? left / ckSec() : 1);
->>>>>>> origin/main
   if (!turn || (!RB() && w)) return face(me ? '你' : who, me ? '睇一睇' : '行動中');
   if (left === Infinity) return face(who, '不限時');
   return face(who, `${s} 秒`, s <= HURRY ? 'low' : '', Math.max(0, Math.min(1, left / (ckSec() + (c?.add || 0) / 1000))));
