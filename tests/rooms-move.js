@@ -1,10 +1,21 @@
 // 行大運在手機上的手勢、行走和提示：兩部模擬手機（有觸控、有動畫）在真人房間
-require('./room-server')(8796, async ({ party, go, is }) => {
+require('./room-server')(8795, async ({ party, go, is }) => {
   const {
     L: [A, B],
   } = await party(['阿晴', '阿樂'], { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   const P = [A, B];
   for (const p of P) await go(p, 'board');
+  // 系統隨機補的彩蛋會蓋住畫面，這裡不找：不告訴伺服器停在哪一格
+  for (const p of P)
+    await p.evaluate(() => {
+      const out = bdOut;
+      bdOut = () => {
+        const B = out();
+        delete B.at;
+        delete B.egg;
+        return B;
+      };
+    });
   await A.waitForSelector('[data-a=bstart]');
   await A.click('[data-a=deal]').catch(() => {});
   await A.click('[data-a=bstart]');

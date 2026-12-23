@@ -5,6 +5,17 @@ require('./room-server')(8797, async ({ party, go, is }) => {
   } = await party(['阿晴', '阿樂'], { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   const P = [A, B];
   for (const p of P) await go(p, 'board');
+  // 系統隨機補的彩蛋會蓋住畫面，這裡不找：不告訴伺服器停在哪一格
+  for (const p of P)
+    await p.evaluate(() => {
+      const out = bdOut;
+      bdOut = () => {
+        const B = out();
+        delete B.at;
+        delete B.egg;
+        return B;
+      };
+    });
   await A.waitForSelector('[data-a=bstart]');
   await A.click('[data-a=deal]').catch(() => {});
   await A.click('[data-a=bstart]');
