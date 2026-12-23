@@ -376,7 +376,7 @@ const RV = {
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.people.length} 人</h3><div class="ps">${L.people.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
 ${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">行大運進行中，第 ${+NET.room.bd.st.round} 輪</a>` : ''}<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
-<p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}</p>`,
+<p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}${langB()}</p>`,
   players: (L) =>
     `${head('房間成員')}${netBar()}<section class="card">${L.people
       .map((p, i) => {
@@ -416,7 +416,7 @@ const LV0 = {
 ${NET.err ? `<p class="hint win" role="alert">${E(NET.err)}</p>` : ''}${
       !make && NET.code && !g ? '<p role="status">正在找房間…</p>' : ''
     }${back.length ? `<h3>名單裡已經有你？點自己的名字</h3><div class="row wrap" style="margin-bottom:14px">${back.map((p) => `<button data-a="claim" data-i="${p.id}"><span class="av" style="border-color:#c9302b">${avp(p.av)}</span>${E(p.name)}</button>`).join('')}</div>` : ''}
-${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocomplete="off" maxlength="6" placeholder="例如：Steven" value="${E(S.me)}"><h3>選一個頭像</h3>${faces}<button class="go" data-a="enter" ${NET.busy ? 'disabled' : ''}>${NET.busy ? '請等一等…' : make ? '開房' : '加入'}</button><p class="sm" style="margin:12px 0 0">請用暱稱。只供親友私下娛樂，網頁只記數，不處理付款。<a href="#rules">使用須知</a></p>` : ''}</section>`;
+${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocomplete="off" maxlength="6" placeholder="例如：Steven" value="${E(S.me)}"><h3>選一個頭像</h3>${faces}<button class="go" data-a="enter" ${NET.busy ? 'disabled' : ''}>${NET.busy ? '請等一等…' : make ? '開房' : '加入'}</button><p class="sm" style="margin:12px 0 0">請用暱稱。只供親友私下娛樂，網頁只記數，不處理付款。<a href="#rules">使用須知</a></p>` : ''}</section><p class="foot">${langB()}</p>`;
   },
 };
 // 測試模式：對手由電腦代替。只有自己按「跟電腦試玩」才會進入，回到首頁就結束，真房間不會有電腦

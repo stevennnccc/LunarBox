@@ -25,6 +25,7 @@ const FRESH = () => ({
   day: 'auto',
   sec: 60,
   theme: 'auto',
+  lang: 'yue', // 介面文字：yue 粵語、cmn 國語，見 js/lang.js
   from: 0,
   to: -1,
   amt: '',

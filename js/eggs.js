@@ -269,7 +269,7 @@ const egTpl = (n) => {
   const L = EGG0.filter((t) => t.n === n),
     t = L[(ED.k = ED.cat === n ? (ED.k + 1) % L.length : 0)];
   ED.cat = n;
-  Object.assign(ED.x, { a: t.a || '利是', w: t.w, e: EGFX[t.e] ? t.e : 'lai' });
+  Object.assign(ED.x, { a: t.a || '利是', w: Lang.t(t.w), e: EGFX[t.e] ? t.e : 'lai' });
 };
 const egCell = (c) => {
   if (c === ED.x.c || egBusy(c)) return;
