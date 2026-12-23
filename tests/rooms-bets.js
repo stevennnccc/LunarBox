@@ -23,6 +23,7 @@ require('./room-server')(8833, async ({ party, go, is }) => {
   // 由輪到的人停在娛樂場或馬場
   const start = async (ph, x = {}) => {
     const T = await seat();
+    await T.waitForFunction(() => !seeWait() && !BD.fly); // 剛好出大事就先看完
     await T.evaluate(
       ([ph, x]) => {
         Object.assign(

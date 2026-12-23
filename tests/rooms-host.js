@@ -100,6 +100,11 @@ require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
     window.auto = setInterval(() => {
       if (anim || busy || !BD.on || BD.fly || BD.ask || S.board.ph === 'over') return;
       document.querySelector('dialog')?.close();
+      if (seeOn(S.board) && !S.board.seen.rd[0]) {
+        S.board.seen.rd[0] = 1; // 不等，當作看完
+        return bdSync();
+      }
+      if (seeWait()) return;
       if (/^(cas|race)$/.test(S.board.ph)) {
         /* 大家都不下注，倒數完就開 */
       } else if (S.board.ph === 'bill' ? S.board.turn === 0 : bdWho() === 0) bdAuto(0);
@@ -112,7 +117,7 @@ require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
     }, 25);
   };
   for (const p of [A, B]) await p.evaluate(auto);
-  for (const t0 = Date.now(); Date.now() - t0 < 75000; ) {
+  for (const t0 = Date.now(); Date.now() - t0 < 75000;) {
     const s = (await room(A)).bd.st;
     if (s.ids[s.turn] === c || Object.values(s.own).some((o) => s.ids[o[0]] === c) || s.cash[s.ids.indexOf(c)]) was++;
     if (s.ph === 'over') break;

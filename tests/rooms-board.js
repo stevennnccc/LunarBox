@@ -17,12 +17,14 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       }
       return false;
     },
+    late = [], // 中途加入的人，下一盤也會輪到他
     turnOf = async () => {
-      for (const p of P) if (await p.evaluate(() => S.board.turn === 0)) return p;
+      for (const p of [...P, ...late]) if (await p.evaluate(() => S.board.turn === 0)) return p;
     },
     // 由輪到的人設定一個局面，再同步
     set = async (o) => {
       const p = await turnOf();
+      await p.waitForFunction(() => !seeWait() && !BD.fly); // 剛好出大事就先看完
       await p.evaluate((o) => {
         Object.assign(S.board, o);
         draw();
@@ -182,6 +184,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await D.click('[data-a=enter]');
   await D.waitForSelector('.qrs img');
   await go(D, 'board');
+  late.push(D);
   await D.waitForFunction(() => BD.on && BD.spec);
   is('遲來的人旁觀', (await D.textContent('#app')).includes('旁觀中'));
   await D.screenshot({ path: 'rb_spec.png' });
@@ -195,6 +198,10 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       window.auto = setInterval(() => {
         if (anim || busy || !BD.on || BD.fly || S.board.ph === 'over') return;
         document.querySelector('dialog')?.close();
+        if (seeOn(S.board) && !S.board.seen.rd[0]) {
+          S.board.seen.rd[0] = 1; // 不等，當作看完
+          return bdSync();
+        }
         const L = [
           ...document.querySelectorAll(
             '.crd button:not([disabled]),.dockb button:not([disabled]):not([data-a=cell]):not([data-a=man]):not([data-a=item]):not([data-a=trade])',
