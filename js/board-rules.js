@@ -115,7 +115,7 @@ const rentMul = (c) => {
   return Math.min(RENTCAP, e * fin().rent);
 };
 // 經過起點收多少
-const goPay = (i) => MONEY.go * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
+const goPay = (i) => (S.board.big ? MONEY.goBig : MONEY.go) * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
 const passGo = (i) => {
   const x = goPay(i);
   inc(i, i, x, 'go', 0);
