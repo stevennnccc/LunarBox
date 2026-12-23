@@ -207,36 +207,6 @@
   #cashin strong {
     animation: cashup 0.5s 0.25s cubic-bezier(0.3, 1.7, 0.6, 1) both;
   }
-  .rainc i {
-    animation: coinfall 1s ease-in both;
-  }
-}
-.rainc i:nth-child(1) {
-  left: 8%;
-}
-.rainc i:nth-child(2) {
-  left: 24%;
-  animation-delay: 0.15s;
-}
-.rainc i:nth-child(3) {
-  left: 38%;
-  animation-delay: 0.05s;
-}
-.rainc i:nth-child(4) {
-  left: 52%;
-  animation-delay: 0.25s;
-}
-.rainc i:nth-child(5) {
-  left: 66%;
-  animation-delay: 0.1s;
-}
-.rainc i:nth-child(6) {
-  left: 80%;
-  animation-delay: 0.3s;
-}
-.rainc i:nth-child(7) {
-  left: 92%;
-  animation-delay: 0.2s;
 }
 @keyframes itfx {
   from {
@@ -246,24 +216,13 @@
 }
 @keyframes cashin {
   from {
-    transform: translate(-50%, -120%);
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0;
   }
 }
 @keyframes cashup {
   from {
     transform: scale(0.3);
-    opacity: 0;
-  }
-}
-@keyframes coinfall {
-  20% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  to {
-    transform: translateY(150px) rotate(200deg);
     opacity: 0;
   }
 }

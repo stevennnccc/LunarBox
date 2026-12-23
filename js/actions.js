@@ -50,7 +50,10 @@ function draw() {
   eggFx();
   moneyFx();
   itemFx();
-  if (h === 'board') rankFresh();
+  if (h === 'board') {
+    notePlace();
+    rankFresh();
+  }
   if (BD.on) bdSync();
   bots();
   introAuto();
