@@ -5,6 +5,12 @@
     <title>LunarBox 編輯頁</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- 只可以執行自己網站的程式，只可以連去 GitHub，減少權杖外洩的機會。右邊的預覽是另一頁，不受這裡限制 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'"
+    />
     <link rel="icon" href="logo.png" />
     <link
       rel="stylesheet"
@@ -12,14 +18,35 @@
     />
     <link rel="stylesheet" href="edit/edit.css" />
   </head>
-  <body>
+  <body class="locked">
     <header class="top">
       <img src="logo.png" width="34" height="43" alt="" />
       <h1><span>LunarBox </span>編輯頁</h1>
       <span class="state" id="state" role="status">正在讀取最新內容…</span>
       <button id="undo" disabled>復原</button>
       <button id="review" class="go" disabled>檢查並 Commit</button>
+      <button id="logout">登出</button>
     </header>
+    <main class="gate" id="gate">
+      <h2>登入後才可以修改</h2>
+      <p id="why" role="status">正在讀取…</p>
+      <form id="login" hidden>
+        <p>只有可以寫入這個 GitHub repo 的人能進入。請用 GitHub 的「權杖」登入，它像一條只開這一道門的鑰匙。</p>
+        <ol class="steps">
+          <li>
+            <a class="b" id="mk" target="_blank" rel="noopener noreferrer">打開 GitHub 的權杖頁</a><br />名稱、90 日期限和權限已經填好。
+          </li>
+          <li>在 <b>Repository access</b> 選 <b>Only select repositories</b>，再選 <b id="rp"></b>。</li>
+          <li>拉到最下面按 <b>Generate token</b>，複製那串 <code>github_pat_</code> 開頭的字。</li>
+          <li>
+            貼在這裡：<input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="權杖" />
+          </li>
+        </ol>
+        <label class="ck"><input type="checkbox" id="mem" checked /> 記住在這部電腦（公用電腦請不要選）</label>
+        <p class="sm">權杖只會存在這個瀏覽器，只傳給 GitHub。不要貼到對話或傳給別人。按「登出」就會清除。</p>
+        <button class="go" id="ok">登入</button>
+      </form>
+    </main>
     <div class="switch" role="group" aria-label="手機畫面切換">
       <button data-pane="form" aria-pressed="true">修改</button><button data-pane="game" aria-pressed="false">看效果</button>
     </div>
@@ -39,7 +66,7 @@
           <button id="reload">重新載入</button>
         </div>
         <p class="tip" id="tip" role="status"></p>
-        <div class="stage" id="stage" data-size="phone"><iframe id="game" src="index.html?preview=1" title="遊戲預覽"></iframe></div>
+        <div class="stage" id="stage" data-size="phone"><iframe id="game" title="遊戲預覽"></iframe></div>
       </section>
     </div>
     <dialog id="box"></dialog>
