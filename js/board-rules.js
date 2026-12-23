@@ -481,7 +481,7 @@ function land(i) {
       B.pot = 0;
     } else note('，獎池還是空的，歎杯奶茶');
     S.names.forEach((_, j) => {
-      if (zo(j, '豬')) {
+      if (zo(j, '豬') && !bdGone(j)) {
         B.cash[j] += ZV.食福;
         note(`，${S.names[j]}有食福，收 ${ZV.食福}`);
       }

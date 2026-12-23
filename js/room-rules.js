@@ -279,6 +279,14 @@
       if (op.who === by) return '不能移除自己，請按「離開房間」';
       if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以移除其他人';
       remove(room, op.who, ctx);
+    } else if (op.k === 'reset') {
+      // 清空房間：只留開房的人。人員編號不重用，所以舊手機未送出的動作不會算到新的人身上
+      if (members(room)[0]?.id !== by) return '只有開房的人可以清空房間';
+      room.people = [person(room, by)];
+      room.tx = [];
+      delete room.tb;
+      room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
+      room.wipe = (room.wipe || 0) + 1;
     } else return '不認識這個動作';
     room.rev++;
     return '';
