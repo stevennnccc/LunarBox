@@ -143,6 +143,7 @@ function hear(m) {
     if (m.t === 'bdok' && BD.on && !anim && (old?.all !== NET.eggs?.all || old?.open.length !== NET.eggs?.open.length)) draw();
     return;
   } else if (m.t === 'guest') {
+    if (member()) NET.err = '你已經被移出這個房間。輸入原來的名字再加入，就會接回之前的帳目。';
     NET.st = 'on';
     tries = 0;
     Object.assign(NET, { room: null, me: 0, online: m.on, guest: m.people });
@@ -221,12 +222,16 @@ function look() {
     }
     RoomRules.apply(room, op, NET.me, at, { pay: Pay });
   }
-  const people = [...room.people].sort((a, b) => (b.id === NET.me) - (a.id === NET.me)),
+  // 自己排第一，已離開的人排最後。已離開而沒有任何數目的就不用顯示
+  const has = (id) => room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) || (room.tb && id in room.tb.buy),
+    people = room.people
+      .filter((p) => !p.out || has(p.id))
+      .sort((a, b) => (b.id === NET.me) - (a.id === NET.me) || (a.out || 0) - (b.out || 0)),
     ix = new Map(people.map((p, i) => [p.id, i]));
   const tx = room.tx
     .filter((x) => !x.x)
     .map((x) => ({ id: x.id, f: x.f.map((i) => ix.get(i)), t: ix.get(x.t), v: x.v, at: x.at, by: ix.get(x.by), pend: mine.has(x.id) }));
-  return { people, tx, wait: wait.length, tb: room.tb || RoomRules.newTable() };
+  return { people, act: people.filter((p) => !p.out), tx, wait: wait.length, tb: room.tb || RoomRules.newTable() };
 }
 // 顏色按成員名單的次序，不按「自己排第一」的次序，所以每部手機一樣
 const colours = (ids) => {
@@ -239,7 +244,8 @@ function withRoom(fn) {
     ix = new Map(L.people.map((p, i) => [p.id, i]));
   colours(L.people.map((p) => p.id));
   const v = {
-    names: L.people.map((p) => p.name),
+    names: L.people.map((p) => p.name + (p.out ? '（已離開）' : '')),
+    out: L.people.map((p) => !!p.out),
     av: L.people.map((p) => p.av),
     tx: L.tx,
     msg: NET.msg,
@@ -247,8 +253,8 @@ function withRoom(fn) {
     ...tableView(L, ix),
   };
   for (const k in v) own[k] = S[k];
-  if (S.from >= L.people.length) S.from = 0;
-  if (S.to >= L.people.length) S.to = -1;
+  if (S.from >= L.act.length) S.from = 0;
+  if (S.to >= L.act.length) S.to = -1;
   Object.assign(S, v);
   try {
     return fn(L);
@@ -374,18 +380,27 @@ const RV = {
   ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}${soloB()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
-<h3>房裡有 ${L.people.length} 人</h3><div class="ps">${L.people.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
+<h3>房裡有 ${L.act.length} 人</h3><div class="ps">${L.act.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
 ${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">行大運進行中，第 ${+NET.room.bd.st.round} 輪</a>` : ''}<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
 <p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}${langB()}</p>`,
-  players: (L) =>
-    `${head('房間成員')}${netBar()}<section class="card">${L.people
+  players: (L) => {
+    const host = NET.st === 'on' ? RoomRules.boss(NET.room, NET.online) : 0,
+      first = L.act.find((p) => p.id === host),
+      maker = RoomRules.members(NET.room)[0];
+    return `${head('房間成員')}${netBar()}<section class="card">${L.act
       .map((p, i) => {
-        const used = L.tx.some((x) => x.t === i || x.f.includes(i));
-        return `<div class="row" style="margin-bottom:10px"><button class="fpb" data-a="fp" data-i="${i}" aria-expanded="${S.fp === i}" aria-label="更換 ${E(p.name)} 的頭像">${av(i)}<small>換</small></button><input class="x" id="n${i}" data-n="${p.id}" maxlength="6" aria-label="${i ? E(p.name) : '你'}的名字" value="${E(p.name)}">${i ? dot(p.id) : '<small>你</small>'}${i ? `<button data-a="del" data-i="${i}" ${used ? 'disabled' : ''} aria-label="移除 ${E(p.name)}">移除</button>` : ''}</div>${S.fp === i ? avPick(i, S.av[i]) : ''}`;
+        return `<div class="row" style="margin-bottom:10px"><button class="fpb" data-a="fp" data-i="${i}" aria-expanded="${S.fp === i}" aria-label="更換 ${E(p.name)} 的頭像">${av(i)}<small>換</small></button><input class="x" id="n${i}" data-n="${p.id}" maxlength="6" aria-label="${i ? E(p.name) : '你'}的名字" value="${E(p.name)}">${i ? dot(p.id) : '<small>你</small>'}${i && host === NET.me ? `<button data-a="del" data-i="${i}" class="${S.sure === 'rm' + p.id ? 'go' : ''}" aria-label="移除 ${E(p.name)}">${S.sure === 'rm' + p.id ? '再按一次' : '移除'}</button>` : ''}</div>${S.fp === i ? avPick(i, S.av[i]) : ''}`;
       })
       .join(
         '',
-      )}<p role="status">${E(NET.msg)}</p><p class="sm">有人沒有手機，可以按「加一位」代他加入。之後他打開連結，點自己的名字就可以認回。有輸贏紀錄的人不能移除。</p><button class="go" data-a="add" ${L.people.length >= RoomRules.MAX_PEOPLE ? 'disabled' : ''}>加一位</button></section>`,
+      )}<p role="status">${E(NET.msg)}</p><p class="sm">有人沒有手機，可以按「加一位」代他加入。之後他打開連結，點自己的名字就可以認回。</p><p class="sm">${
+      host === NET.me
+        ? `${maker.id === NET.me ? '' : `${E(maker.name)}開房但離線了，現在由你代為管理。`}離線或者卡住的人，可以按「移除」。他的麻將帳和本金會保留，結算照樣計算；行大運的舖位會放回市場，遊戲繼續。他用原來的名字再加入，就會接回舊帳。`
+        : first
+          ? `要移除離線的人，請找${E(first.name)}。${first.id === maker.id ? '只有開房的人可以移除。' : `${E(maker.name)}開房但離線了，現在由${E(first.name)}代為管理。`}`
+          : ''
+    }</p><button class="go" data-a="add" ${L.act.length >= RoomRules.MAX_PEOPLE ? 'disabled' : ''}>加一位</button></section>`;
+  },
   mahjong: () => V.mahjong().replace('</header>', '</header>' + netBar()),
   fish: (L) => tablePage('fish', '魚蝦蟹', L),
   dice: (L) => tablePage('dice', '賭大小', L),
@@ -534,7 +549,7 @@ const RA = {
   all: () =>
     roomLog(
       look()
-        .people.map((_, i) => i)
+        .act.map((_, i) => i)
         .filter((i) => i !== S.to),
     ),
   drop(d) {
@@ -567,8 +582,11 @@ const RA = {
     send({ k: 'add', name: n });
   },
   del(d) {
+    const p = look().people[+d.i];
     note1('');
-    send({ k: 'rm', who: look().people[+d.i].id });
+    if (!sure2('rm' + p.id)) return;
+    if (!send({ k: 'rm', who: p.id })) return;
+    note1(`已移除${p.name}`);
     S.fp = -1;
     S.from = 0;
     S.to = -1;

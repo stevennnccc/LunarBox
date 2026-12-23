@@ -80,7 +80,9 @@ function bdOut() {
   return bdTurn(B, (B.ids.length - BD.me) % B.ids.length);
 }
 const bdPid = (i) => S.board.ids[(i + BD.me) % S.board.ids.length],
-  bdLive = (i) => !BD.on || (i === 0 && !BD.spec ? true : NET.online.includes(bdPid(i))),
+  // 中途被移除的人：不再輪到他，也不收錢付錢
+  bdGone = (i) => BD.on && !!S.board.quit?.includes(bdPid(i)),
+  bdLive = (i) => !BD.on || (i === 0 && !BD.spec ? true : !bdGone(i) && NET.online.includes(bdPid(i))),
   // 負責按「繼續」的人：輪到的人；他離線的話，任何玩家都可以
   bdLead = () => !BD.on || (!BD.spec && (S.board.turn === 0 || !bdLive(S.board.turn)));
 
@@ -90,8 +92,8 @@ function bdLoad(bd) {
     old = BD.on ? S.board : null;
   if (!BD.on) BD.own = { names: S.names, av: S.av, board: S.board };
   BD.on = true;
-  BD.spec = !ids.includes(NET.me);
-  BD.me = Math.max(0, ids.indexOf(NET.me));
+  BD.spec = !RoomRules.seated(bd.st).includes(NET.me);
+  BD.me = BD.spec ? 0 : ids.indexOf(NET.me);
   BD.rev = bd.rev;
   BD.t0 = CK?.ch || Date.now();
   const B = bdTurn(clean(bd.st), BD.me);
@@ -269,6 +271,10 @@ function bdAuto(auto = 1) {
     return upd();
   }
   B.auto = bdLive(B.turn) ? 0 : 1;
+  if (B.ph === 'roll' && bdGone(B.turn)) {
+    end();
+    return upd();
+  }
   if (B.ph === 'roll') {
     say(`系統代${n}行動`);
     return turn();
@@ -289,12 +295,12 @@ function bdAuto(auto = 1) {
   upd();
 }
 /* ---------- 開局前 ---------- */
-const bdSeats = () => NET.room.people.filter((p) => !BD.out.has(p.id));
+const bdSeats = () => RoomRules.members(NET.room).filter((p) => !BD.out.has(p.id));
 function lobby(L) {
   mapSet(0);
   S.zoo = L.people[0].zoo ?? -1;
   const n = bdSeats().length;
-  return `${head('行大運')}${netBar()}<section class="hero">${HERO}</section><section class="card"><h2>邊個一齊玩？</h2><div class="who seat">${L.people
+  return `${head('行大運')}${netBar()}<section class="hero">${HERO}</section><section class="card"><h2>邊個一齊玩？</h2><div class="who seat">${L.act
     .map(
       (p, i) =>
         `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，屬${ZOO[p.zoo][0]}` : ''}</small></button>`,
@@ -456,7 +462,13 @@ function boardAction(a) {
     const B = S.board,
       cellView = a === 'cell' && B.sub !== 'place';
     if (cellView) return fn(d);
-    if (anim || (BD.ask && a !== 'again') || NET.st !== 'on' || (BD.spec && !(a === 'again' && B.ph === 'over'))) return 1;
+    if (
+      anim ||
+      (BD.ask && a !== 'again') ||
+      NET.st !== 'on' ||
+      (BD.spec && !(a === 'again' && (B.ph === 'over' || !B.ids.some((_, j) => bdLive(j)))))
+    )
+      return 1;
     if (!ANYONE.includes(a) && !(LEAD.includes(a) ? bdLead() : B.turn === 0)) return 1;
     // 彩蛋未收起之前，只可以由找到的人按「多謝」
     if (B.egg && !['eggok', 'hold', 'again'].includes(a)) return 1;
