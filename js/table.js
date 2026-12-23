@@ -76,7 +76,8 @@ const tolddemo = (g, r) =>
 // cup：賭枱（魚蝦蟹和賭大小）的開骰，行大運沒有
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
 // pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
-function showRoll(r, g, who, sum, cup, pw = -1) {
+// hold：停定後顯示多久，毫秒。大過一般時（行大運），立體骰子會換成平面的大骰面，只見到結果那一面
+function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   const e = document.createElement('div'),
     cm = calm(),
     k = pw < 0 ? 1 : 0.6 + pw / 100, // 0.6 至 1.6
@@ -113,11 +114,15 @@ function showRoll(r, g, who, sum, cup, pw = -1) {
     setTimeout(() => {
       if (cup) ts.innerHTML = faces(r, g);
       tr.innerHTML = sum;
+      if (hold > 1500) {
+        e.classList.add('flat');
+        ts.innerHTML = `<div class="fd">${r.map((n) => `<div class="die">${pip(n)}</div>`).join('')}</div>`;
+      }
       snd(/class="up"/.test(sum) ? (cup ? 'win' : 'lucky') : /class="dn"/.test(sum) ? 'lose' : 'result');
       e.onclick = fin;
     }, t1);
     if (cup) e.fin = fin; // 賭枱：中途離開就即刻完結，不用等
-    setTimeout(fin, t1 + (cup ? 4000 : 1500)); // 賭枱的結果要看清楚，留耐一點
+    setTimeout(fin, t1 + (cup ? 4000 : hold)); // 賭枱的結果要看清楚，留耐一點
   });
 }
 addEventListener('hashchange', () => {

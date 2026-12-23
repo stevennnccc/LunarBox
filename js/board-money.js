@@ -53,6 +53,9 @@ function moneyShow(L) {
     .map((x) => ((t) => `<span class="ci"><b>${E(t[0])}</b>${E(t[1])}${many ? ` <b>${sg(x.v)}</b>` : ''}</span>`)(incText(x)))
     .join('')}</span><strong>${many ? '<small>合共</small>' : ''}${sg(sum)}</strong>`;
   e.onclick = moneyOff;
+  // 電腦版面：對正地圖，不要壓在兩欄之間
+  const cam = document.getElementById('cam')?.getBoundingClientRect();
+  if (cam) e.style.left = cam.left + cam.width / 2 + 'px';
   document.body.append(e);
   snd(sum > 0 ? 'cash' : 'pay');
   try {
@@ -70,5 +73,5 @@ async function goPass(i) {
   if (!calm()) await wait(650);
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) moneyFx();
+  if (!document.hidden && document.readyState !== 'loading') moneyFx();
 });

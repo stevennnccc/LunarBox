@@ -2801,7 +2801,7 @@ select {
   top: 50% !important;
   transform: translateY(-50%);
 }
-.ov .pw {
+.pw {
   margin: var(--iy) 0 0 var(--ix);
   z-index: 4;
 }
@@ -3274,7 +3274,7 @@ select {
 .pw:has(.you) {
   z-index: 5;
 }
-.ov .pw .you {
+.pw .you {
   bottom: -24px;
 }
 .pw:has(.you) .tkn {
@@ -3294,9 +3294,6 @@ select {
 }
 .zb .fm {
   font-size: 15px;
-}
-.pw {
-  margin: var(--ny) 0 0 var(--nx);
 }
 @media (max-width: 999px) {
   .ov ~ .zm {
@@ -3530,52 +3527,6 @@ header h1 {
 .e-r.bt .in svg {
   width: 44px;
   height: 44px;
-}
-.sq strong {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  background: #ffd23f;
-  color: #33070f;
-  border: 2px solid #33070f;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: 900;
-  line-height: 18px;
-  white-space: nowrap;
-}
-.sq strong.top {
-  background: #c9302b;
-  color: #fff;
-  border-color: #fff;
-}
-.e-t strong {
-  left: 4px;
-  right: 4px;
-  bottom: 2px;
-  height: 22px;
-}
-.e-b strong {
-  left: 4px;
-  right: 4px;
-  top: 2px;
-  height: 22px;
-}
-.e-l strong,
-.e-r strong {
-  writing-mode: vertical-rl;
-  top: 5px;
-  bottom: 5px;
-  width: 22px;
-}
-.e-l strong {
-  right: 2px;
-}
-.e-r strong {
-  left: 2px;
-}
-.ov .sq strong {
-  display: none;
 }
 .hb {
   display: flex;
@@ -4541,32 +4492,29 @@ td:last-child {
   }
 }
 /* 棋子：近看站在格內的圖案上；全圖站在格子內側，有箭嘴指住自己那一格 */
-.pw .tip {
-  display: none;
-}
-.ov .pw {
+.pw {
   margin: var(--iy) 0 0 var(--ix);
 }
-.ov .pw .tkn {
+.pw .tkn {
   bottom: auto;
   top: 0;
   width: 66px;
   height: 66px;
   transform: translate(-50%, -50%);
 }
-.ov .pw .tkn svg {
+.pw .tkn svg {
   width: 46px;
   height: 46px;
 }
-.ov .pw.on .tkn {
+.pw.on .tkn {
   width: 82px;
   height: 82px;
 }
-.ov .pw.on .tkn svg {
+.pw.on .tkn svg {
   width: 60px;
   height: 60px;
 }
-.ov .pw .tip {
+.pw .tip {
   display: block;
   bottom: auto;
   top: 0;
@@ -4575,10 +4523,10 @@ td:last-child {
   transform-origin: 50% 50%;
   transform: translate(-50%, -50%) rotate(var(--r)) translateY(-50px);
 }
-.ov .pw.go2 .tip {
+.pw.go2 .tip {
   display: none;
 }
-.ov .pw .you {
+.pw .you {
   bottom: auto;
   top: calc(var(--uy) * -44px);
   left: calc(var(--ux) * -44px);
@@ -5015,16 +4963,6 @@ div.itc {
   flex: none;
 }
 /* 掘路牌：在格子旁邊，不蓋住地名 */
-.sq q svg {
-  width: 32px;
-  height: 32px;
-  margin: -2px 4px 0 0;
-  vertical-align: middle;
-}
-.e-z q {
-  top: 4px !important;
-  left: 4px;
-}
 /* 未輪到自己：手上有什麼 */
 .ith {
   display: flex;
@@ -5155,6 +5093,642 @@ html:has(#itfx) #cashin {
 }
 .ply .ihit.bad {
   box-shadow: 0 0 0 4px #e2483d;
+}
+
+/* ---------- 行大運：手機一個畫面看齊 ---------- */
+.evw {
+  display: contents;
+}
+.ev b i,
+.upb b i {
+  font-style: normal;
+}
+.ev .x > span {
+  display: block;
+}
+.rkb,
+.upb b i,
+.its .st {
+  display: none;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.acts > button {
+  position: relative;
+  flex: 1;
+}
+.acts > button > i {
+  font-style: normal;
+}
+.acts > .go {
+  flex: 1 0 100%;
+}
+.acts em {
+  position: absolute;
+  right: -4px;
+  top: -8px;
+  min-width: 24px;
+  border-radius: 12px;
+  background: #17614a;
+  color: #fff;
+  font-size: 15px;
+  font-style: normal;
+  line-height: 24px;
+}
+#evd.rks .card {
+  margin: 10px 0 0;
+  padding: 0;
+  box-shadow: none;
+}
+.thw {
+  touch-action: pan-y;
+}
+/* 三個字的直排地名：上下留邊 */
+.lv:not(.n4) b,
+.lv.bl:not(.n4) b {
+  font-size: 30px;
+  line-height: 31px;
+}
+@media (max-width: 999px) {
+  .pg-board > header {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pg-board > header :is(a, button) {
+    min-height: 40px;
+    padding-block: 4px;
+  }
+  .pg-board .ply {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .pg-board .ply.few {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+  .pg-board .ply > button {
+    display: block;
+    position: relative;
+    min-height: 0;
+    padding: 4px 4px 5px;
+    border-width: 2px 2px 2px 6px;
+    text-align: center;
+  }
+  .pg-board .ply .rk {
+    position: absolute;
+    left: 2px;
+    top: 3px;
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    font-size: 13px;
+  }
+  .pg-board .ply .tkn {
+    width: 32px;
+    height: 32px;
+    margin: 0 auto;
+  }
+  .pg-board .ply .zc {
+    position: absolute;
+    right: 2px;
+    top: 3px;
+    margin: 0;
+  }
+  .pg-board .ply .zn {
+    justify-content: center;
+    font-size: 14px;
+  }
+  .pg-board .ply .wl {
+    justify-content: center;
+  }
+  .pg-board .ply .wl b {
+    font-size: 18px;
+  }
+  .pg-board .ply .cs {
+    display: block;
+  }
+  .pg-board .ply .cs > :not(small),
+  .pg-board .ply .ata,
+  .pg-board .ply .cin {
+    display: none;
+  }
+  .pg-board .ply .cs small {
+    display: block;
+    font-size: 13px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .evw {
+    display: flex;
+    gap: 6px;
+    margin: 0 -8px 6px;
+  }
+  .evw .ev,
+  .evw .rkb {
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 4px 8px;
+  }
+  .evw .ev {
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+  }
+  .evw .ev svg {
+    width: 28px;
+    height: 28px;
+  }
+  .evw .ev .x {
+    min-width: 0;
+  }
+  .evw .ev b {
+    font-size: 16px;
+  }
+  .evw .ev b i,
+  .evw .ev .x > span {
+    display: none;
+  }
+  .evw .ev u {
+    margin-left: auto;
+    padding: 4px 8px;
+  }
+  .evw .rkb {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: var(--deep);
+    color: #fff;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .evw .ev + .rkb {
+    flex: none;
+  }
+  .evw .rkb svg {
+    width: 24px;
+    height: 24px;
+  }
+  .pg-board .dockb {
+    gap: 8px;
+    padding: 8px;
+    max-height: calc(100svh - 90px);
+    overflow-y: auto;
+  }
+  .ubar .toast {
+    min-height: 48px;
+  }
+  .acts {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding-top: 2px;
+  }
+  .acts > button {
+    min-height: 56px;
+    padding: 4px 6px;
+    line-height: 1.2;
+  }
+  .acts > button:not(.go) {
+    flex: 0 1 74px;
+  }
+  .acts > button > i {
+    display: none;
+  }
+  .acts > button:not(.go) {
+    flex-direction: column;
+    gap: 0;
+  }
+  .acts > .go {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  /* 有得起樓：只留一行，其餘在「起樓按揭」 */
+  .uph {
+    display: none !important;
+  }
+  .upc {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .upb b i {
+    display: inline;
+  }
+  .pg-board .upc .upb,
+  .its.n1 .itc {
+    min-height: 40px;
+    padding: 3px 8px;
+  }
+  .pg-board .upc .upb .x,
+  .its.n1 .x {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+  .pg-board .upc .upb b,
+  .its.n1 b {
+    font-size: 16px;
+  }
+  .pg-board .upc .upb small,
+  .its.n1 small {
+    font-size: 13px;
+  }
+  .its.n1 svg {
+    width: 26px;
+    height: 26px;
+  }
+  .its.n1 .st {
+    display: none;
+  }
+  .its.n2,
+  .its.n3 {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .its:is(.n2, .n3) .itc {
+    position: relative;
+    gap: 6px;
+    padding: 5px 6px;
+  }
+  .its:is(.n2, .n3) .itc svg {
+    width: 26px;
+    height: 26px;
+  }
+  .its:is(.n2, .n3) .itc b {
+    font-size: 15px;
+  }
+  .its:is(.n2, .n3) .itc small {
+    display: none;
+  }
+  .its:is(.n2, .n3) .itc .st {
+    display: block;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .its:is(.n2, .n3) .itc u {
+    position: absolute;
+    right: -2px;
+    top: -7px;
+    padding: 0 7px;
+    font-size: 13px;
+    line-height: 20px;
+  }
+}
+
+/* ---------- 行大運：有人買了的格，色塊和其他格一樣大 ---------- */
+.lv {
+  width: 84px;
+  height: 106px;
+}
+.lh {
+  width: 106px;
+  height: 84px;
+}
+.l2 {
+  transform: translateY(26px);
+}
+.l1 {
+  transform: translateX(26px);
+}
+.lb,
+.lb.bl {
+  box-shadow: inset 0 0 0 1px #5b2a24;
+}
+.lb.sel {
+  box-shadow:
+    inset 0 0 0 6px #ffd23f,
+    0 0 0 4px #ffd23f;
+}
+.lh:not(.n4) b {
+  font-size: 32px;
+}
+
+/* ---------- 棋盤中間：由上至下是大字、彩蛋（兩邊是卡牌）、加碼、按鈕 ---------- */
+.ttl3 {
+  top: 94px;
+  font-size: 84px;
+  line-height: 84px;
+}
+.pile {
+  width: 104px;
+  height: 128px;
+}
+.p1 {
+  left: 118px;
+  top: 276px;
+  transform: rotate(-4deg);
+}
+.p2 {
+  right: 124px;
+  top: 276px;
+  bottom: auto;
+  transform: rotate(4deg);
+}
+.egn {
+  top: 296px;
+}
+.ban {
+  top: 526px;
+}
+.ov .ban {
+  font-size: 34px;
+}
+@media (max-width: 999px) {
+  .ov ~ .zm {
+    top: 73%;
+    min-height: 40px;
+    padding: 2px 12px;
+  }
+}
+@media (min-width: 1000px) {
+  .ov ~ .zm,
+  .ov ~ .zb {
+    bottom: auto;
+    top: 66%;
+    transform: translateY(-50%);
+  }
+}
+
+/* ---------- 行大運：小字在淺色和深色都清楚 ---------- */
+.dockb .thw small {
+  color: #33070f;
+  font-size: 14px;
+  font-weight: 700;
+}
+.dockb :is(.itc, .upb, .upc) small {
+  color: #5b3a30;
+}
+.rl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.rl span::before {
+  content: '';
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border-radius: 3px;
+  background: var(--c, #8a7a7c);
+}
+
+/* 道具通知：在地圖正中，圖案和標題一行，下面每人一行 */
+#itfx {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  gap: 10px;
+  padding: 12px;
+}
+#itfx .ie {
+  display: grid;
+  gap: 8px;
+}
+#itfx .ih {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#itfx .ih > svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+#itfx .iw {
+  display: grid;
+  margin: 0;
+}
+#itfx .iw > span {
+  display: flex;
+  padding: 4px 12px 4px 6px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+#itfx .iw strong {
+  margin-left: auto;
+  font-size: 19px;
+  text-align: right;
+}
+
+/* ---------- 格子版面規則 ----------
+   格內：圖案、地名、租金（樓層寫在租金前面）。色條：「可起」「停低」。棋子在格子外面的地圖上（js/board-view.js 的 place）*/
+.sq q,
+.ov .sq q {
+  inset: auto;
+  z-index: 3;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #43050f;
+  font-size: 23px;
+  line-height: 30px;
+  white-space: nowrap;
+  transform: none;
+}
+.e-t q,
+.e-b q {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+.e-t q {
+  top: auto !important;
+  bottom: -2px !important;
+}
+.e-b q {
+  top: -2px !important;
+}
+.e-l q,
+.e-r q {
+  top: 50% !important;
+  padding: 7px 0 !important;
+  width: 30px;
+  line-height: 24px !important;
+  white-space: normal !important;
+  text-align: center;
+  transform: translateY(-50%) !important;
+}
+.e-l q {
+  right: -2px !important;
+}
+.e-r q {
+  left: -2px !important;
+}
+.e-z q {
+  left: 50% !important;
+  top: 2px !important;
+  transform: translateX(-50%) !important;
+}
+.sq small u {
+  margin-right: 4px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #ffd23f;
+  color: #33070f;
+  font-weight: 900;
+  text-decoration: none;
+}
+/* 高亮框：剛好是那一格的邊，不走出格外 */
+.here,
+.ov .here {
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 6px #ffd23f,
+    0 0 20px 6px #ffd23faa;
+}
+.here.oth,
+.ov .here.oth {
+  box-shadow:
+    inset 0 0 0 6px var(--o),
+    inset 0 0 0 9px #fff;
+}
+
+/* 擲骰結果：兩粒平面大骰面，下面是算式和步數，全部置中 */
+.fd {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+.fd .die {
+  width: min(34vw, 190px);
+  height: min(34vw, 190px);
+  padding: 8px;
+  border: 6px solid #e0b43c;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 10px 24px #000a;
+}
+.fd .die svg {
+  width: 100%;
+  height: 100%;
+}
+.tr .eq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 26px;
+  font-size: clamp(48px, 9vw, 80px);
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tr .eq i {
+  margin-left: 0.25em;
+  color: #b3122a;
+  font-size: 1.25em;
+  font-style: normal;
+  line-height: 1;
+}
+.flat .tr strong {
+  padding: 4px 26px;
+  background: #17614a;
+  font-size: clamp(30px, 5vw, 46px);
+  font-weight: 900;
+}
+.flat .tr .up {
+  background: #c9302b;
+}
+/* 每格內容的大小：最長的地名加樓層、租金，都要留在格內（tests/phone.js 會逐格量度）*/
+.sq .in {
+  gap: 1px;
+  overflow: hidden;
+}
+.sq:is(.s, .y) svg {
+  width: 48px;
+  height: 48px;
+}
+.ov .sq:is(.s, .y) svg {
+  width: 52px;
+  height: 52px;
+}
+.sq.ow svg {
+  width: 28px;
+  height: 28px;
+}
+.sq.ow .in {
+  gap: 0;
+}
+.sq.ow small {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sq small u {
+  margin-right: 3px;
+  padding: 0 2px;
+  font-size: 13px;
+}
+.world:not(.ov) .sq q {
+  font-size: 18px;
+  line-height: 24px;
+}
+.world:not(.ov) :is(.e-l, .e-r) q {
+  width: 26px;
+  line-height: 20px !important;
+}
+.lb {
+  overflow: hidden;
+}
+.lb.n4 b {
+  flex: none;
+  width: 66px;
+  font-size: 32px;
+  line-height: 34px;
+}
+.lb.n4 .hb svg {
+  width: 34px;
+  height: 36px;
+}
+.lb.n4 .hb u {
+  font-size: 16px;
+}
+.lv.n4 .hb {
+  gap: 2px;
+}
+.lv.n4.bl b {
+  line-height: 31px;
+}
+.sq.ow small {
+  line-height: 1;
+}
+.sq.ow svg {
+  width: 26px;
+  height: 26px;
+}
+.sq.ow b {
+  line-height: 1.1;
+}
+
+/* 收爐倒數的通知卡：深色模式的通用底色會蓋過紅底，所以指明 */
+.cbox > .crd.news.last {
+  background: #8e1a1c !important;
+  color: #fff;
+}
+.cbox > .crd.news.last b.d {
+  border-color: #ffd23f;
+}
+/* 並排的按鈕一樣高 */
+.crd .row > button {
+  align-self: stretch;
+  min-height: 56px;
+  margin: 0;
+}
+.fo button {
+  text-shadow: 0 1px 1px #0008;
+}
+.sq.ow small {
+  margin-bottom: 1px;
+}
+.fo button > b {
+  font-size: 19px;
+  font-weight: 700;
 }
 
 /* 開骰結果：大而平面的骰面，加一句讀法 */
@@ -5371,4 +5945,9 @@ html:has(#itfx) #cashin {
     font-size: 12px;
     padding: 0 3px;
   }
+}
+/* 行大運的骰面，和賭枱的開骰畫面同一款金框 */
+.thr.flat .fd .die {
+  border: 5px solid #ffd23f;
+  box-shadow: 0 0 28px #ffd23f73;
 }

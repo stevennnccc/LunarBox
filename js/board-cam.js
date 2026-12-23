@@ -187,7 +187,8 @@ function camNow() {
   );
 }
 addEventListener('resize', () => {
-  if (cur() === 'board') view();
+  // 還未載入完就轉向或改大小：之後第一次畫畫面自然會對
+  if (document.readyState !== 'loading' && cur() === 'board') view();
 });
 
 /* ---------- 棋子行走 ---------- */
@@ -208,7 +209,7 @@ async function hopTo(i, a, b, ms) {
   const ov = () => (zoom ? 1 : 0),
     at = (p) => {
       const q = place(p);
-      return ov() ? [q.x + q.ix, q.y + q.iy] : [q.x + q.nx, q.y + q.ny];
+      return [q.x + q.ix, q.y + q.iy];
     },
     B = S.board,
     t0 = performance.now();

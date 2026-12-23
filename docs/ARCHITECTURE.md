@@ -119,6 +119,8 @@
 - `js/board-cam.js`：鏡頭、手勢和行走。`zoom` 是現在的看法，`pref` 是玩家自己選的，`cam0` 是玩家拖到的位置。改鏡頭只用 `camHome()`、`camReset()`，不要在別人行動時改 `zoom`，否則畫面會突然跳。
 - 手勢的監聽放在 `document`，由 `#app` 接管手指（`setPointerCapture`），因為 `draw()` 會換走整張地圖。`.cam.free` 時才擋住瀏覽器捲動。
 - `js/board-money.js`：規則用 `inc()` 把收錢的事記在 `B.inc`（有遞增編號 `n`，`i`、`j` 是座位），每部手機自己記住顯示到第幾件。
+- 格子版面規則寫在 `js/board-view.js` 的 `place()` 前面和 `css/style.css` 的「格子版面規則」。改了格子內容，要跑 `npm test -- phone`。
+- `tests/contrast.js`：量度文字和底色的對比度，可以在其他測試用。
 - `js/board-item.js`：道具的說明、用之前的確認和用完的提示。規則用 `itLog()` 記在 `B.its`，做法和 `B.inc` 一樣。加道具一律用 `itGet()`。`B.bby` 是放掘路牌的人。
 - `js/board-throw.js`：按住蓄力，賭枱也共用，按鈕加 class `thw` 就可以。賭枱的力度放在 `last.pw` 和 `demo.pw`。力度 `pw` 放在 `mv`，所以其他手機播同一段動畫。
 - 終局：`data/final.js` 的 `FINAL` 接在 `NEWS` 後面編號，讀大事一律用 `NW()` 和 `evt()`。`fin()` 回傳現在的租金、起點和起樓上限。`B.bn` 是今回合起了幾層，`B.sale` 是看完大事後要拍賣的格。
