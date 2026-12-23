@@ -5425,8 +5425,38 @@ div.itc {
 .tbar .ck.stop {
   background: #ffe08a;
 }
-.secs {
+.secs,
+.rds {
   margin-bottom: 8px;
+}
+.rds button {
+  flex: 1 0 28%;
+}
+.rdo {
+  font-size: 18px;
+}
+.rdo input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+.rdo input.on {
+  outline: 3px solid var(--gold);
+}
+.rdo input[aria-invalid='true'] {
+  outline: 3px solid #c9302b;
+}
+.rde {
+  margin: 6px 0;
+  font-weight: 700;
+}
+.rde:empty {
+  margin: 0 0 8px;
+}
+.rde:not(:empty)::before {
+  content: '✕ ';
 }
 .secs button {
   flex: 1 0 28%;

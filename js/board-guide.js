@@ -256,7 +256,7 @@ function guideParts() {
       'final',
       '煙花',
       `終局：收爐倒數`,
-      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n]) => `玩 ${m} 輪，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.filter(
+      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n], k) => `${FINLEN[k + 1] ? `玩 ${m} 至 ${FINLEN[k + 1][0] - 1} 輪` : `玩 ${m} 輪或以上`}，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.filter(
         (e) => !live || finAt(e),
       )
         .map(

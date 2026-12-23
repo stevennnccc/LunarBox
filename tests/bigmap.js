@@ -12,8 +12,33 @@ const { chromium } = require('playwright');
   await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
   await p.goto(process.env.ROOT + '/index.html#board');
   await p.click('[data-a=big][data-i="1"]');
-  is('大地圖有自己的輪數選項', (await p.locator('[data-a=max]').allTextContents()).join() === '15 輪,25 輪,35 輪');
+  is('大地圖有自己的輪數選項', (await p.locator('[data-a=max]').allTextContents()).join() === '15 輪,25 輪,35 輪,50 輪,70 輪');
   is('轉地圖後選了其中一個輪數', (await p.locator('[data-a=max][aria-pressed=true]').count()) === 1);
+  // 自己填輪數
+  const go = p.locator('[data-a=bstart]'),
+    max = () => p.evaluate(() => S.board.max);
+  await p.locator('#maxv').pressSequentially('42');
+  is(
+    '自己填輪數',
+    (await max()) === 42 && (await p.locator('[data-a=max][aria-pressed=true]').count()) === 0 && (await go.isEnabled()),
+    await max(),
+  );
+  await p.click('[data-a=big][data-i="0"]');
+  is('轉地圖不會洗走自己填的輪數', (await max()) === 42 && (await p.inputValue('#maxv')) === '42');
+  await p.click('[data-a=big][data-i="1"]');
+  for (const bad of ['9', '101', '0']) {
+    await p.fill('#maxv', bad);
+    is(`填 ${bad} 有提示，也開始不到`, (await p.textContent('#maxe')).includes('10 至 100') && (await go.isDisabled()));
+  }
+  await p.click('[data-a=big][data-i="0"]');
+  is('填錯後重畫，提示仍在', (await go.isDisabled()) && (await p.inputValue('#maxv')) === '0');
+  await p.click('[data-a=big][data-i="1"]');
+  await p.fill('#maxv', '');
+  is('清空就用回預設', (await max()) === 25 && (await go.isEnabled()));
+  await p.fill('#maxv', '12');
+  is('短盤的終局提示跟着改', (await p.textContent('.fh')).includes('最後 5 輪'));
+  await p.click('[data-a=max][data-i="50"]');
+  is('按選項會清走自己填的', (await max()) === 50 && (await p.inputValue('#maxv')) === '');
   is('藏彩蛋仍然用標準地圖', await p.evaluate(() => C.length === N));
   await p.click('[data-a=bstart]');
   const r = await p.evaluate(() => {

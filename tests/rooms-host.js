@@ -92,9 +92,14 @@ require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
   is('棋局沒有停住，已轉到下一位', true);
   await A.waitForTimeout(200);
   await A.screenshot({ path: 'rh_board.png', fullPage: true });
-  await A.evaluate(() => {
-    S.board.max = 6;
-  });
+  // 縮短到 6 輪。另一部手機可能剛好快一步，所以要確認伺服器收到
+  for (let k = 0; k < 20 && (await room(A)).bd.st.max !== 6; k++) {
+    await A.evaluate(() => {
+      S.board.max = 6;
+      draw();
+    });
+    await A.waitForTimeout(300);
+  }
   let was = 0;
   const auto = () => {
     window.auto = setInterval(() => {
@@ -109,12 +114,17 @@ require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
         bdSync();
       }
       if (S.board.ph === 'auc') document.querySelector('[data-a=nobid]')?.click();
+      // 娛樂場和馬場要等齊人，否則每次等 30 秒
+      if (['cas', 'race'].includes(S.board.ph) && !(S.board.cas || S.board.race).rd[0]) document.querySelector('[data-a=croll]')?.click();
     }, 25);
   };
   for (const p of [A, B]) await p.evaluate(auto);
-  for (const t0 = Date.now(); Date.now() - t0 < 75000; ) {
+  for (const t0 = Date.now(); Date.now() - t0 < 75000;) {
     const s = (await room(A)).bd.st;
-    if (s.ids[s.turn] === c || Object.values(s.own).some((o) => s.ids[o[0]] === c) || s.cash[s.ids.indexOf(c)]) was++;
+    if (s.ids[s.turn] === c || Object.values(s.own).some((o) => s.ids[o[0]] === c) || s.cash[s.ids.indexOf(c)]) {
+      was++;
+      console.log('仍然有他', s.ph, s.ids[s.turn] === c, JSON.stringify(s.own), s.cash);
+    }
     if (s.ph === 'over') break;
     await A.waitForTimeout(100);
   }
