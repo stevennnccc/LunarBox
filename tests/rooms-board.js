@@ -138,6 +138,9 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   is('顯示離線和倒數', (await other.textContent('#idle')).includes('離線'));
   await other.screenshot({ path: 'rb_away.png' });
   const before = await other.evaluate(() => BD.rev);
+  // 未輪到的人也可以改聲音設定
+  await other.click('header [data-a=sound]');
+  await other.click('#snds [data-v=x]');
   await other.click('[data-a=hold]');
   await other.waitForFunction((r) => BD.rev > r, before);
   await other.evaluate(() => (BD.t0 -= 60000));
