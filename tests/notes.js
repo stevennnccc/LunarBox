@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
       ['電腦', 1440, 860],
       ['細電腦', 1100, 700],
     ]
-      .filter(([, w]) => !process.argv[2] || (process.argv[2] === 'phone') === w < 999) // 分兩半跑，免得超時
+      .filter(([, w]) => !process.argv[2] || +process.argv[2] === w) // 每個大小分開跑，免得超時
       .map(async ([name, width, height]) => {
         const p = await b.newPage({ viewport: { width, height }, reducedMotion: 'reduce', hasTouch: width < 999 });
         p.on('pageerror', (e) => errs.push(e.message));
