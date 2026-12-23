@@ -4559,9 +4559,9 @@ td:last-child {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 4px 5px;
   margin: 0 -8px 8px;
-  padding: 7px 12px;
+  padding: 7px 10px;
   border: 3px solid #ffd23f;
   border-radius: 12px;
   background: #43050f;
@@ -4576,11 +4576,11 @@ td:last-child {
   white-space: nowrap;
 }
 .fbar span {
-  padding: 1px 8px;
+  padding: 1px 6px;
   border-radius: 8px;
   background: #ffd23f;
   color: #33070f;
-  font-size: 14px;
+  font-size: 13px;
 }
 .cam.fin {
   box-shadow: 0 0 0 4px #ffd23f;
