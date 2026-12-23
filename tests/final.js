@@ -165,6 +165,21 @@ const { chromium } = require('playwright'),
     [0, 0, 1, 1],
   ]);
   is(
+    '已離開的人不當作最後一名',
+    await p.evaluate(() => {
+      Object.assign(S.board, { ids: ['a', 'b', 'c', 'd'], quit: ['d'], own: {}, cash: [900, 800, 700, 0] });
+      BD.on = true;
+      BD.me = 0;
+      const r = [ranks(), lagging()];
+      BD.on = false;
+      delete S.board.quit;
+      delete S.board.ids;
+      return r;
+    }),
+    [[0, 1, 2], [2]],
+  );
+  await news('small', { own: { 1: [0, 0, 0], 8: [3, 0, 0] } });
+  is(
     '轉換座位之後，撐小店仍然跟住原本的人',
     await p.evaluate(() => {
       const t = bdTurn({ ...S.board, ids: [1, 2, 3, 4] }, 3);

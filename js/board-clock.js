@@ -42,6 +42,7 @@ function bdLeft() {
     gone = !bdLive(bdWho());
   // 離線由斷線那刻起計，否則稍為斷一斷線就會即時被代行
   BD.off = gone ? BD.off || now : 0;
+  if (bdGone(B.turn) && ClockRules.runs(B)) return 1.5 - since;
   if (B.hold || B.ph === 'over') return Infinity;
   if (B.egg) return Math.min(15 - since, gone ? 5 - (now - Math.max(BD.t0, BD.off)) / 1000 : 15);
   if (B.ph === 'auc') return LAST - since;
@@ -71,7 +72,7 @@ function ckFace() {
   if (B.egg) return face('搵到彩蛋', '等一等');
   if (B.ph === 'auc' && RB()) return face(B.auc.by < 0 ? '等人出價' : '一次…兩次…', `${s} 秒`, '', left / LAST);
   if (B.ph === 'bill') return face('新勝利', '搶埋單');
-  if (gone) return face(`${who}離線`, `${s} 秒後代行`, 'stop');
+  if (gone) return bdGone(w) ? face(`${who}已離開`, '轉下一位', 'stop') : face(`${who}離線`, `${s} 秒後代行`, 'stop');
   if (/^(cas|race)$/.test(B.ph))
     return face('大家落注', left < Infinity ? `${s} 秒` : '不限時', s <= HURRY ? 'low' : '', left < Infinity ? left / ckSec() : 1);
   if (!turn || (!RB() && w)) return face(me ? '你' : who, me ? '睇一睇' : '行動中');
@@ -88,7 +89,7 @@ function ckMid() {
     b = (a, t) => `<button data-a="${a}">${t}</button>`;
   if (B.hold && !BD.spec) return b('hold', '繼續');
   if (!B.hold && !B.egg && turn && !BD.spec) {
-    if (RB() && !bdLive(w)) return b('hold', '等佢');
+    if (RB() && !bdLive(w) && !bdGone(w)) return b('hold', '等佢');
     if (left < 21 && me && !ckNow()?.add) return b('more', `加 ${ClockRules.MORE} 秒`);
     if (left < 21 && !me && RB()) return b('hold', '等佢');
   }
@@ -204,7 +205,7 @@ function clockTick() {
   ckPaint();
   if (BD.spec) return;
   // 幾部手機錯開半秒，由最先的一部代行
-  const seats = B.ids.filter((id) => NET.online.includes(id)),
+  const seats = RoomRules.seated(B).filter((id) => NET.online.includes(id)),
     rank = Math.max(0, seats.indexOf(NET.me));
   if (left <= -rank * 0.6 && !ckOpen()) bdAuto();
 }

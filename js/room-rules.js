@@ -12,8 +12,15 @@
       : '';
   const newRoom = (code, now) => ({ code, made: now, rev: 0, people: [], tx: [], next: 1 });
   const person = (room, id) => room.people.find((p) => p.id === id);
+  // 被移除而有紀錄的人仍留在名單（out: 1），所以舊帳有名有姓，用原名再加入就接回同一個人
+  const members = (room) => room.people.filter((p) => !p.out),
+    member = (room, id) => members(room).find((p) => p.id === id);
+  // 可以移除人的只有一位：開房的人；他離線就由名單上下一位在線的人代理
+  const boss = (room, on) => members(room).find((p) => on.includes(p.id))?.id;
+  // 行大運這一盤仍然在玩的人。st.quit 是中途被移除的人
+  const seated = (st) => st.ids.filter((id) => !st.quit?.includes(id));
   const freeAvatar = (room, want) => {
-    const used = new Set(room.people.map((p) => p.av));
+    const used = new Set(members(room).map((p) => p.av));
     if (Number.isInteger(want) && want >= 0 && want < AVATARS && !used.has(want)) return want;
     for (let i = 0; i < AVATARS; i++) if (!used.has(i)) return i;
     return 0;
@@ -22,8 +29,14 @@
   const addPerson = (room, name, av) => {
     const n = cleanName(name);
     if (!n) return '先輸入名字';
-    if (room.people.length >= MAX_PEOPLE) return `房間滿了，最多 ${MAX_PEOPLE} 人`;
-    if (room.people.some((p) => p.name === n)) return `已經有人叫「${n}」，請換一個名字`;
+    if (members(room).length >= MAX_PEOPLE) return `房間滿了，最多 ${MAX_PEOPLE} 人`;
+    const was = room.people.find((p) => p.name === n);
+    if (was && !was.out) return `已經有人叫「${n}」，請換一個名字`;
+    if (was) {
+      was.av = freeAvatar(room, av >= 0 ? av : was.av);
+      delete was.out;
+      return was;
+    }
     const p = { id: room.next++, name: n, av: freeAvatar(room, av) };
     room.people.push(p);
     return p;
@@ -174,10 +187,50 @@
     return '不認識這個動作';
   };
   const TABLE = ['buyin', 'bank', 'rule', 'close', 'try', 'bet', 'roll'];
+  // 有沒有任何紀錄提到這個人，已刪除的帳也算，因為可以復原
   const used = (room, id) =>
-    room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) ||
-    !!(room.tb && id in room.tb.buy) ||
-    (!!room.bd?.st?.ids.includes(id) && room.bd.st.ph !== 'over');
+    room.tx.some((x) => x.t === id || x.f.includes(id)) || !!(room.tb && id in room.tb.buy) || !!room.bd?.st?.ids.includes(id);
+  // 移除一個人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
+  const remove = (room, id, ctx) => {
+    const t = room.tb;
+    if (t && id in t.buy) {
+      for (const g of GAMES) delete t[g].b[id];
+      if (t.bank === id) {
+        const next = members(room).filter((p) => p.id !== id && p.id in t.buy);
+        t.bank = (next.find((p) => ctx?.online?.(p.id)) || next[0])?.id || 0;
+        clearBets(t);
+        for (const g of GAMES) t[g].open = 0;
+      }
+    }
+    leaveBoard(room, id);
+    if (used(room, id)) person(room, id).out = 1;
+    else room.people = room.people.filter((p) => p.id !== id);
+  };
+  const leaveBoard = (room, id) => {
+    const st = room.bd?.st,
+      i = st && st.ph !== 'over' ? seated(st).indexOf(id) : -1;
+    if (i < 0) return;
+    const s = st.ids.indexOf(id);
+    (st.quit ||= []).push(id);
+    for (const c in st.own) if (st.own[c][0] === s) delete st.own[c];
+    st.cash[s] = 0;
+    st.items[s] = [];
+    if (Array.isArray(st.broke)) st.broke[s] = 0;
+    if (st.auc) {
+      if (st.auc.by === s) st.auc.by = -1;
+      if (st.auc.out) st.auc.out[s] = 1;
+    }
+    if (st.offer && (st.offer.i === s || st.offer.j === s)) {
+      st.offer = null;
+      st.ph = 'roll';
+    }
+    // 輪到他而未行完：直接當作停定，之後由在線的手機轉到下一位
+    if (st.turn === s && ['roll', 'buy', 'card', 'shop', 'land'].includes(st.ph)) st.ph = 'land';
+    if (Array.isArray(st.logs)) st.logs.unshift(`${person(room, id).name}離開了，舖位放回市場`);
+    if (st.logs?.length > 6) st.logs.length = 6;
+    if (seated(st).length < 2) st.ph = 'over';
+    room.bd = { ...room.bd, rev: room.bd.rev + 1 };
+  };
   // 執行一個動作，直接改 room。成功回傳 ''，失敗回傳給人看的原因
   const apply = (room, op, by, now, ctx) => {
     if (!op || typeof op !== 'object' || !ID.test(op.id)) return '資料格式不對';
@@ -211,7 +264,7 @@
       }
       if (op.av !== undefined) {
         if (!Number.isInteger(op.av) || op.av < 0 || op.av >= AVATARS) return '頭像不對';
-        if (room.people.some((q) => q !== p && q.av === op.av)) return '這個頭像剛剛被人選了';
+        if (members(room).some((q) => q !== p && q.av === op.av)) return '這個頭像剛剛被人選了';
         p.av = op.av;
       }
       if (op.zoo !== undefined) {
@@ -222,24 +275,27 @@
       const p = addPerson(room, op.name, op.av);
       if (typeof p === 'string') return p;
     } else if (op.k === 'rm') {
-      if (!person(room, op.who)) return '';
-      if (used(room, op.who)) return '這個人有輸贏紀錄或者正在玩，不能移除';
-      if (room.people.length < 2) return '房間最少要有一個人';
-      room.people = room.people.filter((p) => p.id !== op.who);
+      if (!member(room, op.who)) return '';
+      if (op.who === by) return '不能移除自己，請按「離開房間」';
+      if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以移除其他人';
+      remove(room, op.who, ctx);
     } else return '不認識這個動作';
     room.rev++;
     return '';
   };
   // 行大運的局勢由輪到的手機計算，伺服器只檢查身份、人數和大小，再按版本號決定先後
-  const boardError = (room, st, by) => {
+  const boardError = (room, st, by, on = []) => {
     const now = room.bd?.st;
-    if (now && now.ph !== 'over' && !now.ids.includes(by)) return '你不在這一盤';
+    // 玩的人全部不在線時，其他人也可以結束這盤，房間才不會卡住
+    if (now && now.ph !== 'over' && !seated(now).includes(by))
+      return st === null && !seated(now).some((id) => on.includes(id)) ? '' : '你不在這一盤';
     if (st === null) return '';
     if (!st || typeof st !== 'object' || !Array.isArray(st.ids)) return '棋局資料不對';
     const n = st.ids.length;
     if (n < 2 || n > MAX_PEOPLE || new Set(st.ids).size !== n || !st.ids.every((i) => person(room, i)) || !st.ids.includes(by))
       return '玩家名單不對';
     if (now && String(now.ids) !== String(st.ids)) return '這盤已經開始';
+    if (String(now?.quit || '') !== String(st.quit || '')) return '玩家名單不對';
     if (![st.pos, st.cash, st.items].every((a) => Array.isArray(a) && a.length === n) || !st.cash.every(Number.isFinite))
       return '棋局資料不對';
     return JSON.stringify(st).length > 32000 ? '棋局資料太大' : '';
@@ -257,6 +313,10 @@
     addPerson,
     apply,
     used,
+    members,
+    member,
+    boss,
+    seated,
     cleanName,
     freeAvatar,
     person,
