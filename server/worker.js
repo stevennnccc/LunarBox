@@ -3,10 +3,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import '../js/room-rules.js';
 import '../js/pay-rules.js';
+import '../js/egg-rules.js';
 import { parse, plain } from '../edit/source.js';
+import eggText from '../data/eggs.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
-const { newRoom, addPerson, apply, person, boardError } = globalThis.RoomRules;
+const { newRoom, addPerson, apply, person, boardError } = globalThis.RoomRules,
+  EggRules = globalThis.EggRules;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
 // 每粒骰子是 0 至 5，六個結果機會一樣
@@ -19,6 +22,10 @@ const dice = () => {
   }
   return out;
 };
+// 系統補位的彩蛋只用第一類範本
+const EGG0 = plain(parse('eggs.js', eggText).EGG0),
+  eggTpl = EGG0.filter((t) => t.n === EGG0[0].n),
+  rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 const DAY = 864e5,
   KEEP = 14 * DAY, // 最後一次改動之後保留多久
   MAX_SOCKETS = 40,
@@ -64,6 +71,8 @@ export class Room extends DurableObject {
     const row = ctx.storage.sql.exec('SELECT json FROM doc WHERE id = 1').toArray()[0];
     // room 會傳給手機；keys（裝置密鑰的雜湊值）和 ops（處理過的動作編號）只留在這裡
     this.doc = row ? JSON.parse(row.json) : null;
+    // 彩蛋不放在 room 裡面，未找到的不會傳給別人
+    if (this.doc) this.doc.eggs ||= EggRules.room();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   table() {
@@ -76,7 +85,7 @@ export class Room extends DurableObject {
   async create(code) {
     if (this.doc) return false;
     this.table();
-    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [] };
+    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room() };
     this.save();
     await this.ctx.storage.setAlarm(Date.now() + KEEP);
     return true;
@@ -117,6 +126,9 @@ export class Room extends DurableObject {
     }
     return [...s];
   }
+  eggs(me) {
+    return EggRules.tell(this.doc.eggs, me, this.doc.room.bd?.st?.ph === 'over');
+  }
   // 傳給每部手機。未加入的人只看到名單，看不到帳目
   tell(except) {
     const on = this.online(except),
@@ -124,7 +136,7 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const me = ws.deserializeAttachment()?.me;
-      if (me && person(room, me)) this.send(ws, { t: 'room', me, on, room });
+      if (me && person(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me) });
       else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
         this.send(ws, { t: 'guest', on, people: room.people });
@@ -182,14 +194,24 @@ export class Room extends DurableObject {
       if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
       const now = room.bd || { rev: 0, st: null };
       if (m.base !== now.rev || boardError(room, m.st, a.me)) return this.send(ws, { t: 'bdno', bd: now });
+      EggRules.step(this.doc.eggs, now.st, m.st, eggTpl, rnd);
       room.bd = { rev: now.rev + 1, by: a.me, st: m.st };
       this.save();
-      this.send(ws, { t: 'bdok', bd: room.bd });
+      this.send(ws, { t: 'bdok', bd: room.bd, eggs: this.eggs(a.me) });
       for (const o of this.ctx.getWebSockets()) {
         const p = o !== ws && o.deserializeAttachment()?.me;
-        if (p && person(room, p)) this.send(o, { t: 'bd', bd: room.bd });
+        if (p && person(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p) });
       }
       return;
+    }
+    // 藏彩蛋：egg 是新增或修改，drop 是刪除。別人只會知道每人藏了幾個
+    if (m.t === 'egg') {
+      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
+      const { pool } = this.doc.eggs;
+      const err = m.drop ? EggRules.drop(pool, a.me, m.drop) : EggRules.put(pool, a.me, m.egg);
+      if (err) return this.send(ws, { t: 'no', msg: err });
+      this.save();
+      return this.tell();
     }
     if (m.t === 'op') {
       if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', id: m.op?.id, msg: '你已經不在這個房間' });

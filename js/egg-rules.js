@@ -55,11 +55,36 @@
       list.push({ id: 'system-' + k, by: 0, c, a: t.a || '利是', w: words(t.w, WORDS), e: FX.includes(t.e) ? t.e : 'lai', f: 0 });
     }
   };
-  // 一部手機可以看到什麼：自己藏的、已找到的、每人藏了幾個、還有幾個未找到
-  const view = (list, me) => {
-    const n = {};
-    for (const x of list) n[x.by] = (n[x.by] || 0) + 1;
-    return { mine: list.filter((x) => x.by === me), found: list.filter((x) => x.f), n, left: list.filter((x) => !x.f).length };
+  // 房間的彩蛋：pool 是為下一盤藏的，hunt 是這一盤正在找的，只存在伺服器
+  const room = () => ({ pool: [], hunt: [] });
+  // 棋局換了新局勢 st（was 是之前的）。開局就由 pool 搬去 hunt，停格就找，中途結束就把未找到的還給主人
+  // 剛找到的會直接寫入 st.egg
+  const step = (E, was, st, tpl, rnd) => {
+    if (!was && st) {
+      E.hunt = E.pool;
+      E.pool = [];
+      fill(E.hunt, { 10: 3, 15: 4, 25: 5 }[st.max] || 4, tpl, rnd);
+    }
+    if (!st) {
+      if (was && was.ph !== 'over')
+        for (const x of E.hunt)
+          if (x.by && !x.f && !E.pool.some((y) => y.id === x.id) && E.pool.filter((y) => y.by === x.by).length < EACH) E.pool.push(x);
+      E.hunt = [];
+      return;
+    }
+    // 手機不可以自己造一個彩蛋出來
+    if (!was?.egg) delete st.egg;
+    const at = st.at;
+    if (at && at.k > (was?.at?.k || 0) && st.ids.includes(at.p)) {
+      const x = find(E.hunt, at.c, at.p, rnd);
+      if (x) st.egg = x;
+    }
   };
-  globalThis.EggRules = { put, drop, find, fill, view, CELLS, EACH, WORDS, FX };
+  // 傳給一部手機的內容。完場才揭曉未找到的
+  const tell = (E, me, over) => {
+    const n = {};
+    for (const x of E.pool) n[x.by] = (n[x.by] || 0) + 1;
+    return { mine: E.pool.filter((x) => x.by === me), n, open: E.hunt.filter((x) => x.f || over), all: E.hunt.length };
+  };
+  globalThis.EggRules = { room, step, tell, put, drop, find, fill, CELLS, EACH, WORDS, FX };
 })();

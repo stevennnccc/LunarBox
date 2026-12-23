@@ -3608,6 +3608,14 @@ header h1 {
   background: #e0b43c;
   color: #33070f;
 }
+.ego {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #ffe9a8;
+  color: #33070f;
+  font-weight: 700;
+}
 .egadd {
   width: 100%;
   min-height: 60px;
