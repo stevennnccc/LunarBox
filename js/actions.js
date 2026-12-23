@@ -450,6 +450,10 @@ const A = {
   news() {
     newsOk();
   },
+  showok() {
+    if (seeWait()) return 1;
+    showEnd();
+  },
   broll() {
     turn(0, takeForce());
     return 1;

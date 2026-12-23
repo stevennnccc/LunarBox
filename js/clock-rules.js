@@ -19,6 +19,16 @@
     bets(st) &&
     st.ids.some((id, i) => online.includes(id) && !st.quit?.includes(id) && !st[st.ph].rd?.[i]) &&
     now - (ck?.pa || now) < BET * 1000 - 700;
+  // 要給大家看的一步（全城大事、終局擲骰、搶埋單）：st.seen = { k 哪一步, rd 誰看完了 }。k 不是現在這一步就當沒有
+  const keyOf = (st) => st.ph + (st.bill ? st.bill.s : ''),
+    SEE = (st) => (st.ph === 'show' ? 18 : 10); // 有人一直沒有看（例如分頁在背景），最多等多少秒
+  // 還有在線的人未看完。離線和已離開的人不等
+  const unseen = (st, ck, online, now) =>
+    !!st?.seen &&
+    !st.egg &&
+    st.seen.k === keyOf(st) &&
+    st.ids.some((id, i) => online.includes(id) && !st.quit?.includes(id) && !st.seen.rd[i]) &&
+    now - (ck?.pa || now) < SEE(st) * 1000 - 700;
   const left = (c, now) => (c.sec ? c.sec * 1000 + c.add - c.used - (c.at ? Math.max(0, now - c.at) : 0) : Infinity);
   // 局勢或在線的人有變時叫一次，回傳新的 ck。live：有人在線；auto：這一步是系統代行；anim：要不要預留動畫時間
   function step(ck, st, now, { live = true, auto = false, anim = true } = {}) {
@@ -41,7 +51,7 @@
       if (anim) c.free = now + film(st.mv);
     }
     if (runs(st) && live) c.at = Math.max(now, c.free);
-    const ph = `${k}/${st.ph}/${st.hold ? 1 : 0}${st.egg ? 'e' : ''}`;
+    const ph = `${k}/${keyOf(st)}/${st.hold ? 1 : 0}${st.egg ? 'e' : ''}`;
     if (c.ph !== ph) {
       c.ph = ph;
       c.pa = Math.max(now, c.free);
@@ -55,5 +65,5 @@
     for (const f of ['at', 'free', 'pa', 'ch']) if (c[f]) c[f] += d;
     return c;
   };
-  globalThis.ClockRules = { OPTIONS, DEFAULT, MORE, BET, sec, runs, bets, waiting, left, step, shift };
+  globalThis.ClockRules = { OPTIONS, DEFAULT, MORE, BET, sec, runs, bets, waiting, keyOf, SEE, unseen, left, step, shift };
 })();

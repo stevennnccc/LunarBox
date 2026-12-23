@@ -6609,3 +6609,154 @@ div.itc {
   top: -8px;
   right: -3px;
 }
+
+/* 大家看完才繼續的按鈕；終局擲骰：全部手機一齊看 */
+.see {
+  display: contents;
+}
+.crd .see > button {
+  flex: 1;
+  align-self: stretch;
+  min-height: 56px;
+  margin: 0;
+}
+.crd.show {
+  width: min(360px, 94%);
+  padding: 10px;
+}
+.crd.news.show b.d {
+  font-size: 28px;
+  padding: 2px 0;
+}
+.crd.show .shw b,
+.crd.show .shr b {
+  display: inline;
+}
+.cbox > .crd.show strong {
+  color: #ffd23f;
+}
+:is(.shl, .nwl) {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+:is(.shl, .nwl).two {
+  grid-template-columns: 1fr 1fr;
+}
+:is(.shl, .nwl) li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 10px;
+  color: #33070f;
+  background: #fffaf0;
+}
+.crd :is(.shl, .nwl) .tkn svg {
+  width: 72%;
+  height: 72%;
+}
+.crd.news:has(.nwl) > svg {
+  width: 44px;
+  height: 44px;
+}
+.nwl li {
+  background: #ffe9c9;
+}
+.nwl li b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nwl li span:last-child {
+  font-weight: 700;
+  text-align: right;
+}
+.nwl.two li {
+  flex-wrap: wrap;
+}
+.shl .x {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.shl .x > b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shl .two .x > b,
+.shl.two .x > b {
+  flex: 1 0 100%;
+}
+.shl .th {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.shl .th b {
+  min-width: 26px;
+  font-size: 22px;
+  text-align: right;
+}
+.crd .shl .th svg {
+  width: 26px;
+  height: 26px;
+}
+.crd .shl.two .th svg {
+  width: 20px;
+  height: 20px;
+}
+.shl .wn {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px #ffd23f;
+}
+.shr {
+  display: grid;
+  gap: 2px;
+  font-size: 18px;
+}
+.cbox > .crd.show .shr .up {
+  color: #ffd23f;
+}
+.cbox > .crd.show .shr .dn {
+  color: #fff;
+}
+#potwin small {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+/* 一行的位置不夠寫原因，卡片上已經寫了 */
+#potwin.strip small {
+  display: none;
+}
+/* 減少動態效果的人也要逐步見到結果，只是沒有彈動 */
+:is(.th, .wn, .shr) {
+  animation: shin 0.01s var(--d) backwards;
+}
+@keyframes shin {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.th, .wn, .shr) {
+    animation: shpop 0.45s var(--d) cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  }
+  @keyframes shpop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+}

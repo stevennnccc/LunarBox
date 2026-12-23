@@ -27,6 +27,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
     // 由輪到的人設定一個局面，再同步
     set = async (o) => {
       const p = await turnOf();
+      await p.waitForFunction(() => !seeWait() && !BD.fly); // 剛好出大事就先看完
       await p.evaluate((o) => {
         Object.assign(S.board, o);
         draw();
@@ -202,6 +203,10 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       window.auto = setInterval(() => {
         if (anim || busy || !BD.on || BD.fly || S.board.ph === 'over') return;
         document.querySelector('dialog')?.close();
+        if (seeOn(S.board) && !S.board.seen.rd[0]) {
+          S.board.seen.rd[0] = 1; // 不等，當作看完
+          return bdSync();
+        }
         const L = [
           ...document.querySelectorAll(
             '.crd button:not([disabled]),.dockb button:not([disabled]):not([data-a=cell]):not([data-a=man]):not([data-a=item]):not([data-a=trade])',
