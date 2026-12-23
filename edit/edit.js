@@ -247,7 +247,7 @@ const FORM = {
         `<div class="item flat" data-s="gift:${i}"><div class="fs">${card(`GIFT.${i}`, ['get', 'item', 'free'])}</div>${del('GIFT', i)}</div>`,
     ).join('')}<button class="add" data-do="add" data-i="GIFT">＋ 加一份回禮</button>`,
   money: () =>
-    `<p class="lead">這些數字會真正改變遊戲。租金愈高，愈容易有人破產。</p><h2>本金和起點</h2><div class="item flat" data-s="start"><div class="fs">${num('MONEY.start', '開局本金', { min: 500, max: 9000, step: 100, unit: '元' })}${num('MONEY.go', '經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}</div></div><h2>舖位租金</h2><p class="lead">是舖價的百分之幾。舖價在「地圖」分頁改。</p><div class="item flat" data-s="rent"><div class="fs">${data.RENT.map(
+    `<p class="lead">這些數字會真正改變遊戲。租金愈高，愈容易有人破產。</p><h2>本金和起點</h2><div class="item flat" data-s="start"><div class="fs">${num('MONEY.start', '開局本金', { min: 500, max: 9000, step: 100, unit: '元' })}${num('MONEY.go', '經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}${num('MONEY.goBig', '大地圖經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}</div></div><h2>舖位租金</h2><p class="lead">是舖價的百分之幾。舖價在「地圖」分頁改。</p><div class="item flat" data-s="rent"><div class="fs">${data.RENT.map(
       (_, i) => num(`RENT.${i}`, data.LV[i], { min: 1, max: 500, unit: '%' }),
     ).join('')}</div></div><h2>交通租金</h2><div class="item flat" data-s="ride"><div class="fs">${data.RIDE.map((_, i) =>
       num(`RIDE.${i}`, `有 ${i + 1} 條`, { min: 10, max: 2000, step: 10, unit: '元' }),
@@ -434,7 +434,7 @@ function describe({ path, from, to }) {
     GIFT: () => `${row(base.GIFT, '回禮')}${['標題', '內容', '效果'][j]}`,
     IT: () => `${row(base.IT, '道具')}${{ 0: '名稱', 1: '圖案', 2: '價錢', 3: '說明' }[j]}`,
     HORSE: () => `${row(base.HORSE, '馬')}${['名稱', '顏色'][j]}`,
-    MONEY: () => ({ start: '開局本金', go: '經過起點領' })[i],
+    MONEY: () => ({ start: '開局本金', go: '經過起點領', goBig: '大地圖經過起點領' })[i],
     RENT: () => `「${base.LV[i]}」租金（舖價的 %）`,
     RIDE: () => `有 ${+i + 1} 條交通的租金`,
     FINAL: () => `${row(base.FINAL, '終局')}${{ 0: '標題', 1: '說明', 3: '圖案', 4: '詳細說明' }[j] || FINUM[path.split('.')[3]]?.[0]}`,

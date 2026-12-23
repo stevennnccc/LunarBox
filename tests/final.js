@@ -149,6 +149,16 @@ const { chromium } = require('playwright'),
     }),
     [200, 400],
   );
+  is(
+    '大地圖的起點派多些',
+    await p.evaluate(() => {
+      Object.assign(S.board, { round: 2, big: 1 });
+      const x = goPay(0);
+      S.board.big = 0;
+      return x;
+    }),
+    300,
+  );
   // 力度不影響點數：同一串亂數，大力和細力擲出一樣
   is(
     '力度不影響點數',
