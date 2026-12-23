@@ -42,11 +42,12 @@ require('./room-server')(8797, async ({ party, go, is }) => {
 
   /* ---------- 手上的道具 ---------- */
   await set({ items: [[0, 4, 2], [1]] });
-  is('自動的道具不是按鈕，寫明自動', await T.locator('div.itc').textContent(), '桃花下次收租，收雙倍自動');
-  is('可以用的道具寫明效果和「用」', await T.locator('button.itc').allTextContents(), [
-    '討利是問現金最多嗰個攞 150用',
-    '遙控骰自己揀行 2 至 12 步用',
-  ]);
+  is('自動的道具不是按鈕，寫明自動', (await T.locator('div.itc').innerText()).replace(/\s/g, ''), '桃花收雙倍租自動');
+  is(
+    '可以用的道具寫明效果和「用」',
+    (await T.locator('button.itc').allInnerTexts()).map((x) => x.replace(/\s/g, '')),
+    ['討利是攞現金用', '遙控骰自己揀步數用'],
+  );
   is('未輪到自己也見到手上的道具', (await O.textContent('.ith')).includes('風車自動'));
   is('換手機資料時不當作剛用過', (await T.locator('#itfx').count()) + (await O.locator('#itfx').count()), 0);
 
@@ -82,7 +83,7 @@ require('./room-server')(8797, async ({ party, go, is }) => {
   await early;
   is('開始行之前，兩部手機都見到用了遙控骰', true);
   await Promise.all(P.map((p) => p.waitForFunction(() => document.getElementById('itfx')?.textContent.includes('撞到掘路牌'))));
-  is('撞到掘路牌寫明是誰放、少行幾步', /你撞到掘路牌！你放嘅你停喺祐漢街市，少行 3 步/.test(await T.textContent('#itfx')));
+  is('撞到掘路牌寫明是誰放、少行幾步', /你撞到掘路牌！你放嘅，少行 3 步你停喺祐漢街市/.test(await T.textContent('#itfx')));
   await Promise.all(P.map((p) => p.waitForFunction(() => !anim)));
   is('掘路牌用完就收走', await O.evaluate(() => S.board.block), -1);
 

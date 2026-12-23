@@ -2,6 +2,7 @@
 // 規則把每次使用記在 B.its，這裡負責顯示。名稱、價錢和說明在 data/cards.js 的 IT
 // 自動的道具不用按；其他要輪到自己、擲骰之前按
 const IAUTO = [1, 1, 0, 0, 0],
+  ISHORT = ['收雙倍租', '免一次租', '自己揀步數', '截停下個', '攞現金'], // 手機多過一件時用的短說明
   IWHEN = [
     '自動用：下次有人停在你的舖位交租',
     '自動用：下次你要交租',
@@ -72,10 +73,10 @@ const itTag = (k) => `<u class="${IAUTO[k] ? 'au' : ''}">${IAUTO[k] ? '自動' :
 function itRow(B) {
   const L = B.items[0];
   if (!L.length) return '';
-  return `<div class="its">${L.map((k) => {
+  return `<div class="its n${L.length}">${L.map((k) => {
     const [n, a, , t] = IT[k],
       no = k === 2 && B.jail[0],
-      h = `${sv(IC[a])}<span class="x"><b>${n}</b><small>${no ? '在差館用不到' : t}</small></span>`;
+      h = `${sv(IC[a])}<span class="x"><b>${n}</b><small>${no ? '在差館用不到' : t}</small><small class="st">${no ? '用不到' : ISHORT[k]}</small></span>`;
     return IAUTO[k]
       ? `<div class="itc">${h}<u class="au">自動</u></div>`
       : `<button class="itc" data-a="item" data-i="${k}" ${no ? 'disabled' : ''}>${h}${no ? '' : '<u>用</u>'}</button>`;
@@ -117,7 +118,8 @@ function itText({ k, y, i, j, v, c }) {
     n = IT[k][0],
     at = C[c]?.[0];
   if (y === 'get') return [`你得到${n}！`, `${IT[k][3]}。${IWHEN[k]}`, []];
-  if (y === 'hit') return [`${me(j)}撞到掘路牌！`, i < 0 ? '' : `${me(i)}放嘅`, [[j, `停喺${at}${v ? `，少行 ${v} 步` : ''}`, 0]]];
+  if (y === 'hit')
+    return [`${me(j)}撞到掘路牌！`, `${i < 0 ? '要停低' : `${me(i)}放嘅`}${v ? `，少行 ${v} 步` : ''}`, [[j, `停喺${at}`, 0]]];
   if (k === 0)
     return [
       `${me(i)}嘅${n}開咗！`,
@@ -184,6 +186,22 @@ function itGlow() {
       b?.classList.toggle('bad', !ok);
     }
 }
+// 放在地圖正中（海面那一段沒有格子和棋子）。中間有卡片時就放在卡片上面，不遮住按鈕
+function itPlace(e) {
+  const cam = document.getElementById('cam')?.getBoundingClientRect(),
+    card = document.querySelector('.cbox > .crd')?.getBoundingClientRect(),
+    root = document.documentElement.style;
+  if (!cam) return;
+  const w = Math.min(cam.width * 0.76, 400);
+  e.style.width = w + 'px';
+  const h = e.offsetHeight,
+    y = card ? card.top - h - 8 : cam.top + cam.height * 0.46 - h / 2,
+    top = Math.max(10, Math.min(y, innerHeight - h - 10));
+  e.style.cssText = `left:${cam.left + cam.width / 2}px;top:max(${top}px, env(safe-area-inset-top, 0px));width:${w}px`;
+  // 收錢提示在最頂：會重疊的話，排在這個下面
+  if (top < 120) root.setProperty('--ith', top + e.offsetHeight + 'px');
+  else root.removeProperty('--ith');
+}
 function itShow(L) {
   const old = document.getElementById('itfx');
   itL = (old ? [...itL, ...L] : L).slice(-3);
@@ -195,17 +213,16 @@ function itShow(L) {
   e.innerHTML = itL
     .map((x) => {
       const [t, s, w] = itText(x);
-      return `<span class="ie">${sv(IC[IT[x.k][1]])}<span class="x"><b>${t}</b>${s ? `<small>${s}</small>` : ''}${
+      return `<span class="ie"><span class="ih">${sv(IC[IT[x.k][1]])}<span class="x"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></span>${
         w.length
           ? `<span class="iw">${w.map(([i, r, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${tkn(i)}<span>${i || BD.spec ? E(S.names[i]) : '你'}</span><strong>${r}</strong></span>`).join('')}</span>`
           : ''
-      }</span></span>`;
+      }</span>`;
     })
     .join('');
   e.onclick = itOff;
   document.body.append(e);
-  // 收錢提示同時出現時，排在下面
-  document.documentElement.style.setProperty('--ith', e.offsetHeight + 8 + 'px');
+  itPlace(e);
   itGlow();
   snd('chip');
   clearTimeout(itT);
@@ -220,5 +237,5 @@ async function itNow(ok, ms) {
   if (!calm()) await wait(ms);
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) itemFx();
+  if (!document.hidden && document.readyState !== 'loading') itemFx();
 });

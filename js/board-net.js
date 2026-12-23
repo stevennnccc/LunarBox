@@ -170,7 +170,7 @@ function bdTake(bd) {
   const k = S.board.mv?.k || 0;
   bdLoad(bd);
   const m = S.board.mv;
-  document.getElementById('evd')?.close();
+  document.querySelector('#evd:not(.rks)')?.close();
   if (m && m.k > k && !document.hidden) play(m);
   else draw();
 }
