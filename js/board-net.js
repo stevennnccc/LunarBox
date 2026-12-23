@@ -23,7 +23,7 @@ const IDLE = 60, // 在線但沒有動作，多少秒後代行
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
-  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo'];
+  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus'];
 // 把座位轉動 k 位。st 會複製一份，不改原來的
 function bdTurn(st, k) {
   const B = JSON.parse(JSON.stringify(st)),
@@ -49,6 +49,10 @@ function bdTurn(st, k) {
   }
   for (const f of ['cas', 'race']) if (B[f]) for (const x of ['o', 'vs', 'rd', 'w']) B[f][x] = arr(B[f][x]);
   for (const h of B.hist || []) h.d = arr(h.d);
+  for (const e of B.inc || []) {
+    e.i = ix(e.i);
+    e.j = ix(e.j);
+  }
   return B;
 }
 // 別的手機送來的文字會放進畫面，先去掉 HTML 符號
@@ -119,8 +123,7 @@ function bdSwap(h) {
   if (!BD.on) {
     bdLoad(bd);
     seen = ''; // 由開局前轉入棋盤，回到頁頂
-    zoom = S.board.turn ? 1 : 0;
-    pan = [0, 0];
+    camHome();
   } else bdNames();
 }
 
@@ -224,7 +227,7 @@ function bdAuto() {
   else if (B.ph === 'card') card();
   else if (B.ph === 'shop') shop(-1);
   else if (B.ph === 'land') end();
-  else if (['news', 'deal'].includes(B.ph)) B.ph = 'roll';
+  else if (['news', 'deal'].includes(B.ph)) newsOk();
   else if (B.ph === 'auc') closeAuc();
   else if (B.ph === 'bill') {
     if (!B.bill.s) B.bill.s = 1;
@@ -286,7 +289,7 @@ function lobby(L) {
         `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，屬${ZOO[p.zoo][0]}` : ''}</small></button>`,
     )
     .join('')}</div><p class="sm">點一下可以剔走這盤不玩的人。未入房的親友，可以在<a href="#home">首頁</a>掃 QR code。</p>
-<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${[10, 15, 25].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${BD.max === n}">${n} 輪</button>`).join('')}</div><label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${BD.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>${zooPick()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。輪數和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${[10, 15, 25].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${BD.max === n}">${n} 輪</button>`).join('')}</div>${finHint(BD.max)}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${BD.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>${zooPick()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。輪數和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
@@ -411,8 +414,7 @@ const LA = {
     B.ph = 'deal';
     BD.last = '';
     seen = '';
-    zoom = 0;
-    pan = [0, 0];
+    camHome();
   },
 };
 function boardAction(a) {

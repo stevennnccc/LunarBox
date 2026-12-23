@@ -40,7 +40,7 @@ export function attach(frame) {
     get moving() { return !!(anim || drag); },
     still: eggStill,
     press(a) { if (!A[a]({})) draw(); },
-    look(all) { zoom = all; pan = [0, 0]; zf[0] = zf[1] = 1; },
+    look(all) { camReset(); zoom = pref = all ? 1 : 0; },
   })`);
   G.S.mute = true;
 }

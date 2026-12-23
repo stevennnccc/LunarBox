@@ -1,0 +1,232 @@
+// 行大運的鏡頭和手勢：全圖、近看、拖動、雙指縮放、滾輪
+// zoom：1 是全圖，0 是近看。pref 是玩家自己選的，其他動作暫時改了 zoom 之後會回到 pref
+// cam0：玩家自己拖到的位置（地圖座標）；沒有就自動跟着棋子
+// zf[1] 是全圖倍率，zf[0] 是近看倍率；電腦畫面大，近看會自動放大
+const zf = [1, 1];
+let pref = 1,
+  cam0 = null,
+  vs = 1, // 現在的倍率
+  live = 0; // 正在拖動或行走：不用過渡動畫，畫面緊貼手指或棋子
+const camReset = () => {
+  cam0 = null;
+  zf[0] = zf[1] = 1;
+};
+const camHome = () => {
+  zoom = pref;
+  camReset();
+};
+const bigScreen = () => innerWidth >= 1000;
+// 鏡頭中心不可以離開地圖。畫面比地圖大就放正中
+const camLim = (v, len) => {
+  const h = len / 2 / vs;
+  return h * 2 >= 1100 ? 510 : Math.max(h - 40, Math.min(1060 - h, v));
+};
+// 電腦的訊息列在地圖上面，要留位；手機的在地圖外面
+const camBox = (e) => {
+  const who = S.board.who >= 0,
+    bar = !bigScreen() ? 0 : who ? 26 : 90;
+  return { W: e.clientWidth, H: e.clientHeight, bar, dy: who ? bar / 2 : -bar / 2 };
+};
+function view() {
+  const w = document.getElementById('wd');
+  if (!w || !S.board) return;
+  const B = S.board,
+    { W, H, bar, dy } = camBox(w.parentElement),
+    k = Math.max(1, Math.min(1.7, Math.min(W, H) / 520));
+  vs = zoom ? Math.min(W / 1044, (H - bar) / 1044) * zf[1] : k * zf[0];
+  const c = cam0 || (zoom ? [510, 510] : walkAt || ctr(B.view >= 0 ? B.view : B.foc >= 0 ? B.foc : B.pos[B.turn])),
+    X = camLim(c[0], W),
+    Y = camLim(c[1], H - bar);
+  if (cam0) cam0 = [X, Y];
+  const r = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio,
+    free = !zoom || zf[1] > 1.01; // 放大了才可以拖；看全圖時，手指上下掃是捲動頁面
+  w.classList.toggle('ov', !!zoom);
+  w.parentElement.classList.toggle('free', free);
+  w.style.transition = live ? 'none' : '';
+  w.style.willChange = live ? 'transform' : '';
+  w.style.transform = `translate(${r(W / 2 - X * vs) - W / 2}px,${r(H / 2 + dy - Y * vs) - H / 2}px) scale(${vs})`;
+  const z = document.querySelector('.zm');
+  if (z) z.textContent = zoom ? '近看' : '全圖';
+}
+// 放大縮小，以 at（滑鼠或兩指中間）為中心，那一點不會移位
+function zoomBy(m, at) {
+  const e = document.getElementById('cam');
+  if (!e) return;
+  const i = zoom ? 1 : 0,
+    n = Math.max(i ? 1 : 0.6, Math.min(i ? 4 : 2.2, zf[i] * m));
+  if (n === 1 && i) cam0 = null;
+  else {
+    const c = e.getBoundingClientRect(),
+      { dy } = camBox(e),
+      q = at ? [at[0] - c.left - c.width / 2, at[1] - c.top - c.height / 2 - dy] : [0, 0],
+      now = camNow(),
+      s1 = (vs * n) / zf[i];
+    cam0 = now.map((p, j) => p + q[j] / vs - q[j] / s1);
+  }
+  zf[i] = n;
+  view();
+}
+// 畫面中心現在是地圖的哪一點
+function camNow() {
+  if (cam0) return cam0.slice();
+  const e = document.getElementById('cam'),
+    m = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(document.getElementById('wd').style.transform);
+  return m ? [-m[1] / vs, (camBox(e).dy - m[2]) / vs] : [510, 510];
+}
+
+/* ---------- 手勢 ---------- */
+// 監聽放在 document，並由 #app 接管手指：拖到一半地圖被重畫（別人行動），也不會斷
+{
+  const pts = new Map();
+  let last = null, // 上次的中心點和兩指距離
+    start = null,
+    vel = [0, 0],
+    at = 0,
+    fling = 0;
+  const root = document.getElementById('app'),
+    sum = () => {
+      const L = [...pts.values()],
+        n = L.length;
+      return {
+        x: L.reduce((a, p) => a + p[0], 0) / n,
+        y: L.reduce((a, p) => a + p[1], 0) / n,
+        g: n > 1 ? Math.hypot(L[0][0] - L[1][0], L[0][1] - L[1][1]) : 0,
+      };
+    },
+    free = () => document.getElementById('cam')?.classList.contains('free'),
+    slide = (dx, dy) => {
+      const c = camNow();
+      cam0 = [c[0] - dx / vs, c[1] - dy / vs];
+      view();
+    },
+    stop = () => {
+      cancelAnimationFrame(fling);
+      fling = 0;
+      if (!anim) live = 0;
+    };
+  // 第二隻手指放下時叫停瀏覽器自己的捲動，否則看全圖時不能用兩指放大
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length > 1 && e.cancelable && e.target.closest?.('.cam')) e.preventDefault();
+    },
+    { passive: false },
+  );
+  document.addEventListener('pointerdown', (e) => {
+    if (e.isPrimary) {
+      drag = 0;
+      pts.clear();
+    }
+    if (!e.target.closest?.('.cam') || e.target.closest('.zm,.zb')) return;
+    if (e.pointerType === 'mouse' && e.button) return;
+    stop();
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    start = last = sum();
+    vel = [0, 0];
+    at = performance.now();
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId) || !document.getElementById('cam')) return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    const n = sum();
+    if (!drag) {
+      if (pts.size < 2 && Math.hypot(n.x - start.x, n.y - start.y) < 8) return;
+      drag = 1; // 之後放手不會當作點了一格
+      last = n;
+      if (free() || pts.size > 1) for (const id of pts.keys()) root.setPointerCapture?.(id);
+    }
+    if (pts.size < 2 && !free()) return;
+    live = 1;
+    const now = performance.now(),
+      dt = Math.max(1, now - at),
+      d = [n.x - last.x, n.y - last.y];
+    vel = vel.map((v, i) => v * 0.6 + (d[i] / dt) * 0.4);
+    at = now;
+    if (n.g && last.g) zoomBy(n.g / last.g, [last.x, last.y]);
+    if (free()) slide(...d);
+    last = n;
+  });
+  const up = (e) => {
+    if (!pts.delete(e.pointerId)) return;
+    if (pts.size) {
+      last = sum();
+      vel = [0, 0];
+      return;
+    }
+    // 放手後順勢再滑一小段
+    let v = e.type === 'pointerup' && performance.now() - at < 60 && !calm() ? vel : [0, 0],
+      t = performance.now();
+    if (!drag || !free() || Math.hypot(...v) < 0.15) {
+      stop();
+      view();
+      return;
+    }
+    const go = (now) => {
+      const dt = Math.min(40, now - t);
+      t = now;
+      v = v.map((x) => x * 0.95 ** (dt / 16));
+      if (!document.getElementById('cam') || Math.hypot(...v) < 0.03) {
+        stop();
+        return view();
+      }
+      slide(v[0] * dt, v[1] * dt);
+      fling = requestAnimationFrame(go);
+    };
+    fling = requestAnimationFrame(go);
+  };
+  document.addEventListener('pointerup', up);
+  document.addEventListener('pointercancel', up);
+  document.addEventListener(
+    'wheel',
+    (e) => {
+      if (!e.target.closest?.('.cam')) return;
+      e.preventDefault();
+      zoomBy(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 500), [e.clientX, e.clientY]);
+    },
+    { passive: false },
+  );
+}
+addEventListener('resize', () => {
+  if (cur() === 'board') view();
+});
+
+/* ---------- 棋子行走 ---------- */
+let walkAt = null; // 行走中的棋子在地圖的位置，近看時鏡頭跟着它
+// 等下一格畫面。分頁在背景時沒有畫面更新，所以同時用計時器
+const frame = () =>
+  new Promise((ok) => {
+    const f = () => {
+      cancelAnimationFrame(a);
+      clearTimeout(t);
+      ok(performance.now());
+    };
+    const a = requestAnimationFrame(f),
+      t = setTimeout(f, 100);
+  });
+// 由一格行到下一格，棋子和鏡頭用同一個時鐘，所以不會一個快一個慢
+async function hopTo(i, a, b, ms) {
+  const ov = () => (zoom ? 1 : 0),
+    at = (p) => {
+      const q = place(p);
+      return ov() ? [q.x + q.ix, q.y + q.iy] : [q.x + q.nx, q.y + q.ny];
+    },
+    B = S.board,
+    t0 = performance.now();
+  for (let k = 0; k < 1;) {
+    k = Math.min(1, ((await frame()) - t0) / ms);
+    if (S.board !== B) return;
+    const e = document.getElementById('tk' + i);
+    if (!e) continue;
+    const [o, p, q] = [at(a), at(a), at(b)],
+      c = [ctr(a), ctr(b)];
+    if (e.dataset.at !== String(a)) {
+      e.dataset.at = a;
+      e.style.cssText = spotCss(place(a));
+      e.classList.add('go2');
+    }
+    const lift = Math.sin(Math.PI * k) * (ov() ? 30 : 18);
+    e.style.transform = `translate(${p[0] + (q[0] - p[0]) * k - o[0]}px,${p[1] + (q[1] - p[1]) * k - o[1] - lift}px)`;
+    walkAt = [c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k];
+    if (!zoom && !cam0) view();
+  }
+}

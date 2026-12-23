@@ -230,3 +230,84 @@
     transform: translate3d(var(--x), 112vh, 0) rotate(720deg);
   }
 }
+
+/* 行大運：收錢提示（js/board-money.js）*/
+@media (prefers-reduced-motion: no-preference) {
+  #cashin {
+    animation: cashin 0.45s cubic-bezier(0.3, 1.5, 0.6, 1);
+  }
+  #cashin strong {
+    animation: cashup 0.5s 0.25s cubic-bezier(0.3, 1.7, 0.6, 1) both;
+  }
+  .rainc i {
+    animation: coinfall 1s ease-in both;
+  }
+}
+.rainc i:nth-child(1) {
+  left: 8%;
+}
+.rainc i:nth-child(2) {
+  left: 24%;
+  animation-delay: 0.15s;
+}
+.rainc i:nth-child(3) {
+  left: 38%;
+  animation-delay: 0.05s;
+}
+.rainc i:nth-child(4) {
+  left: 52%;
+  animation-delay: 0.25s;
+}
+.rainc i:nth-child(5) {
+  left: 66%;
+  animation-delay: 0.1s;
+}
+.rainc i:nth-child(6) {
+  left: 80%;
+  animation-delay: 0.3s;
+}
+.rainc i:nth-child(7) {
+  left: 92%;
+  animation-delay: 0.2s;
+}
+@keyframes cashin {
+  from {
+    transform: translate(-50%, -120%);
+  }
+}
+@keyframes cashup {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes coinfall {
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(150px) rotate(200deg);
+    opacity: 0;
+  }
+}
+
+/* 大力擲：落地時震一震 */
+@media (prefers-reduced-motion: no-preference) {
+  .thr.hard .ts {
+    animation: slam 0.35s calc(var(--rt) * 0.48);
+  }
+}
+@keyframes slam {
+  20% {
+    transform: translate(-8px, 12px);
+  }
+  50% {
+    transform: translate(7px, -7px);
+  }
+  75% {
+    transform: translate(-4px, 4px);
+  }
+}

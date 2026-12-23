@@ -907,9 +907,12 @@ select {
   border-radius: 18px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 45%, #3f7f63, #174634 75%);
-  touch-action: none;
+  touch-action: pan-y; /* 看全圖時，手指上下掃是捲動頁面 */
   user-select: none;
   -webkit-user-select: none;
+}
+.cam.free {
+  touch-action: none; /* 放大了：手指拖動地圖 */
 }
 .world {
   position: absolute;
@@ -937,7 +940,7 @@ select {
   background: #fff8ea;
   color: #33070f;
   border: 1px solid #5b2a24;
-  touch-action: none;
+  touch-action: inherit;
   line-height: 1.15;
   display: block;
 }
@@ -1111,12 +1114,6 @@ select {
 .ov .hs {
   display: none;
 }
-.ov .pw > * {
-  transform: translateX(-50%) scale(1.5);
-}
-.ov .pw.on > * {
-  transform: translateX(-50%) scale(1.75);
-}
 .hs.new > * {
   animation: drop 0.7s cubic-bezier(0.3, 1.6, 0.6, 1);
 }
@@ -1220,13 +1217,13 @@ select {
   height: 58px;
 }
 .p1 {
-  left: 56px;
-  top: 56px;
+  left: 150px;
+  top: 160px;
   transform: rotate(-12deg);
 }
 .p2 {
-  right: 60px;
-  bottom: 120px;
+  right: 136px;
+  bottom: 150px;
   transform: rotate(10deg);
   background: #c9302b;
   color: #fff;
@@ -1264,14 +1261,6 @@ select {
 .pw.on .tkn svg {
   width: 44px;
   height: 44px;
-}
-.pw.hop .tkn {
-  animation: hop3 0.22s;
-}
-@keyframes hop3 {
-  50% {
-    bottom: 22px;
-  }
 }
 .blk3 svg {
   width: 64px;
@@ -2110,13 +2099,13 @@ select {
   filter: blur(5px);
 }
 .go3 .dz {
-  animation: thx 1.25s var(--d) cubic-bezier(0.2, 0.7, 0.35, 1) both;
+  animation: thx var(--rt, 1.25s) var(--d) cubic-bezier(0.2, 0.7, 0.35, 1) both;
 }
 .go3 .lf {
-  animation: thy 1.25s var(--d) both;
+  animation: thy var(--rt, 1.25s) var(--d) both;
 }
 .go3 .sd {
-  animation: sdw 1.25s var(--d) both;
+  animation: sdw var(--rt, 1.25s) var(--d) both;
 }
 @keyframes thx {
   from {
@@ -2133,7 +2122,7 @@ select {
     animation-timing-function: ease-out;
   }
   22% {
-    transform: translateY(-120px);
+    transform: translateY(calc(var(--amp, 1) * -120px));
     animation-timing-function: ease-in;
   }
   48% {
@@ -2141,7 +2130,7 @@ select {
     animation-timing-function: ease-out;
   }
   62% {
-    transform: translateY(-42px);
+    transform: translateY(calc(var(--amp, 1) * -42px));
     animation-timing-function: ease-in;
   }
   77% {
@@ -2149,7 +2138,7 @@ select {
     animation-timing-function: ease-out;
   }
   85% {
-    transform: translateY(-12px);
+    transform: translateY(calc(var(--amp, 1) * -12px));
     animation-timing-function: ease-in;
   }
   93%,
@@ -2498,14 +2487,18 @@ select {
   .wide > * {
     grid-column: 2;
   }
-  .wide > .cam,
-  .wide > .cam.whom {
+  .wide > .cbox {
     grid-column: 1;
     grid-row: 1/-1;
     position: sticky;
     top: 12px;
     height: calc(100vh - 24px);
     min-height: 520px;
+    margin: 0;
+  }
+  .wide .cam,
+  .wide .cam.whom {
+    height: 100%;
     margin: 0;
   }
   .wide .ply {
@@ -2706,7 +2699,6 @@ select {
   line-height: 21px;
 }
 @media (max-width: 599px) {
-  .cs s,
   .cs i:nth-of-type(n + 5) {
     display: none;
   }
@@ -3275,8 +3267,8 @@ select {
   .ov ~ .zm {
     left: 50%;
     right: auto;
-    top: 246px;
-    transform: translateX(-50%);
+    top: 73%;
+    transform: translate(-50%, -50%);
   }
 }
 @media (max-width: 599px) {
@@ -4393,10 +4385,7 @@ td:last-child {
   position: relative;
 }
 .offl {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  z-index: 1;
+  flex: none;
   padding: 1px 8px;
   border-radius: 8px;
   background: #ffd23f;
@@ -4435,4 +4424,342 @@ td:last-child {
 .spec .dockb button.go,
 .spec .dockb [data-a='croll'] {
   display: none;
+}
+
+/* ---------- 行大運：地圖、棋子、訊息列 ---------- */
+/* cbox 包住地圖、通知卡和訊息列。手機的訊息列在地圖下面，不蓋住格子，文字有多長就有多高 */
+.cbox {
+  position: relative;
+}
+@media (max-width: 999px) {
+  .cbox > .cam {
+    height: min(100vw - 12px, 74vh, 760px);
+    min-height: 320px;
+    margin-bottom: 0;
+  }
+  .cbox > .cam.whom {
+    height: clamp(330px, 100vh - 470px, 560px);
+  }
+  .ubar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px -8px 0;
+  }
+  .ubar .toast {
+    position: static;
+    flex: 1;
+    min-width: 0;
+    min-height: 66px;
+    max-height: none;
+    overflow-wrap: anywhere;
+  }
+  .ubar #bd {
+    position: static;
+    flex: none;
+  }
+  .cbox:has(.whom) .ubar {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .ubar .toast {
+    z-index: 2;
+    max-height: none;
+    font-size: 19px;
+  }
+  .cbox:has(.whom) .ubar {
+    display: none;
+  }
+}
+/* 棋子：近看站在格內的圖案上；全圖站在格子內側，有箭嘴指住自己那一格 */
+.pw .tip {
+  display: none;
+}
+.ov .pw {
+  margin: var(--iy) 0 0 var(--ix);
+}
+.ov .pw .tkn {
+  bottom: auto;
+  top: 0;
+  width: 66px;
+  height: 66px;
+  transform: translate(-50%, -50%);
+}
+.ov .pw .tkn svg {
+  width: 46px;
+  height: 46px;
+}
+.ov .pw.on .tkn {
+  width: 82px;
+  height: 82px;
+}
+.ov .pw.on .tkn svg {
+  width: 60px;
+  height: 60px;
+}
+.ov .pw .tip {
+  display: block;
+  bottom: auto;
+  top: 0;
+  width: 44px;
+  height: 38px;
+  transform-origin: 50% 50%;
+  transform: translate(-50%, -50%) rotate(var(--r)) translateY(-50px);
+}
+.ov .pw.go2 .tip {
+  display: none;
+}
+.ov .pw .you {
+  bottom: auto;
+  top: calc(var(--uy) * -44px);
+  left: calc(var(--ux) * -44px);
+  font-size: 26px;
+  line-height: 32px;
+  transform: translate(-50%, -50%);
+}
+.pw.go2 {
+  transition: none;
+  will-change: transform;
+  z-index: 6;
+}
+/* 輪到的人在哪一格：用他的顏色圈住 */
+.here.oth,
+.ov .here.oth {
+  box-shadow:
+    inset 0 0 0 7px var(--o),
+    0 0 0 5px #fff;
+}
+.gp {
+  font-weight: 900;
+}
+.ov .sq .gp {
+  display: block;
+  font-size: 30px;
+  line-height: 1;
+}
+.ov .sq.s svg {
+  width: 54px;
+  height: 54px;
+}
+/* 玩家卡：長名字縮短，生肖和離線標籤各有位置 */
+.zn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+/* 終局 */
+.fbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 -8px 8px;
+  padding: 7px 12px;
+  border: 3px solid #ffd23f;
+  border-radius: 12px;
+  background: #43050f;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.fbar b {
+  flex: 1 0 auto;
+  color: #ffd23f;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.fbar span {
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: #ffd23f;
+  color: #33070f;
+  font-size: 14px;
+}
+.cam.fin {
+  box-shadow: 0 0 0 4px #ffd23f;
+}
+.crd.last {
+  background: #8e1a1c;
+  color: #fff;
+}
+.crd.last small {
+  color: #ffd23f;
+  font-size: 16px;
+  font-weight: 700;
+}
+/* 可以起樓 */
+.upc {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 3px solid #e0b43c;
+  border-radius: 14px;
+  background: #fff3cf;
+  color: #33070f;
+}
+.upc .row {
+  gap: 10px;
+}
+.upc .row > svg {
+  height: 44px;
+  width: auto;
+  flex: none;
+}
+.upc b {
+  line-height: 1.3;
+}
+.upc small,
+.upb small {
+  display: block;
+  color: #5c3036;
+  font-weight: 500;
+}
+.upb {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 6px 8px;
+  text-align: left;
+  line-height: 1.3;
+  background: #fff;
+  color: #33070f;
+  border: 2px solid #e0b43c;
+}
+.upb .x,
+.upc .x,
+#cashin .x {
+  flex: 1;
+  min-width: 0;
+}
+.upb i {
+  flex: none;
+  width: 10px;
+  align-self: stretch;
+  border-radius: 4px;
+}
+.upb u {
+  flex: none;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #17614a;
+  color: #fff;
+  font-weight: 900;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.upx {
+  margin: 0;
+  font-weight: 700;
+}
+/* 擲骰：按住蓄力 */
+.thw {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.thw span {
+  position: relative;
+  display: grid;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.thw small {
+  font-size: 13px;
+  font-weight: 500;
+}
+.pwr {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--p, 0%);
+  background: linear-gradient(90deg, #ffe08a, #ff9d3c 60%, #ff5a36);
+  background-size: 100vw 100%;
+}
+.thw.hold {
+  outline: 4px solid #ff5a36;
+}
+/* 收錢提示：在畫面頂，不擋住地圖上的按鈕，點一下就收起 */
+#cashin {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  width: min(520px, 100vw - 16px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 4px solid #fff;
+  border-radius: 18px;
+  background: #ffd23f;
+  color: #33070f;
+  box-shadow: 0 10px 30px #0009;
+  text-align: left;
+  line-height: 1.3;
+  font-size: 16px;
+  font-weight: 500;
+  -webkit-touch-callout: none;
+}
+#cashin.out {
+  background: #fffaf0;
+}
+/* 硬幣在文字後面落，不擋住字 */
+#cashin > :not(.rainc) {
+  position: relative;
+  z-index: 1;
+}
+#cashin .x {
+  overflow-wrap: anywhere;
+}
+#cashin .ci {
+  display: block;
+}
+#cashin .ci > b:first-child {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+}
+#cashin .ci + .ci > b:first-child {
+  display: inline;
+  font-size: 16px;
+  margin-right: 6px;
+}
+#cashin strong {
+  flex: none;
+  font-size: 34px;
+  font-weight: 900;
+  color: #8e1a1c;
+  white-space: nowrap;
+}
+#cashin strong small {
+  display: block;
+  font-size: 13px;
+  line-height: 1;
+  color: #33070f;
+}
+.rainc i {
+  position: absolute;
+  top: -8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3b0 25%, #e0a01f 30% 62%, #a86f0d 66%);
+  opacity: 0;
+}
+.fh {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+.moving .dockb {
+  position: static;
 }

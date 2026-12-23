@@ -46,6 +46,7 @@ function draw() {
   keep();
   cue();
   eggFx();
+  moneyFx();
   if (BD.on) bdSync();
   bots();
   introAuto();
@@ -378,9 +379,8 @@ const A = {
     B.who = B.who === +d.i ? -1 : +d.i;
     B.view = -1;
     B.sub = '';
-    zoom = B.who >= 0 || !B.turn;
-    pan = [0, 0];
-    zf[1] = 1;
+    camHome();
+    if (B.who >= 0) zoom = 1;
     if (B.who >= 0 && innerWidth < 1000)
       setTimeout(() => document.querySelector('.ply')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   },
@@ -390,9 +390,8 @@ const A = {
     B.view = -1;
     B.who = -1;
     B.foc = B.pos[0];
-    zoom = 0;
-    zf[0] = 1;
-    pan = [0, 0];
+    zoom = pref = 0;
+    camReset();
   },
   zin() {
     zoomBy(1.35);
@@ -407,16 +406,14 @@ const A = {
     return 1;
   },
   zoom() {
-    zoom = !zoom;
-    zf[1] = 1;
-    pan = [0, 0];
+    zoom = pref = zoom ? 0 : 1;
+    camReset();
   },
   news() {
-    S.board.ph = 'roll';
-    zoom = !S.board.turn;
+    newsOk();
   },
   broll() {
-    turn();
+    turn(0, takeForce());
     return 1;
   },
   remote(d) {
@@ -439,7 +436,10 @@ const A = {
       beg(0);
     } else {
       B.sub = k === 2 ? 'remote' : 'place';
-      if (k === 3) zoom = 1;
+      if (k === 3) {
+        zoom = 1;
+        camReset();
+      }
     }
   },
   cell(d) {
@@ -449,16 +449,15 @@ const A = {
     if (B.sub === 'place') {
       if (use(0, 3)) B.block = c;
       B.sub = '';
-      zoom = 0;
+      camHome();
       return;
     }
     B.view = B.view === c ? -1 : c;
     B.who = -1;
-    pan = [0, 0];
-    if (B.view < 0) zoom = !B.turn;
-    else {
+    camHome();
+    if (B.view >= 0) {
       zoom = 0;
-      scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('cam')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   },
   buy() {
@@ -541,7 +540,7 @@ const A = {
   build(d) {
     const B = S.board,
       c = +d.i;
-    if (!canBuild(0, c) || B.cash[0] < bcost(c)) return;
+    if (!canBuild(0, c) || B.cash[0] < bcost(c) || !buildLeft()) return;
     B.cash[0] -= bcost(c);
     own(c)[1]++;
     built(0, c);
@@ -629,84 +628,11 @@ const A = {
       B = newBoard();
     B.max = o.max;
     B.deal = o.deal;
-    zoom = 0;
-    pan = [0, 0];
+    camHome();
     S.board = B;
   },
 };
 Object.assign(A, EGA);
-// 雙指縮放和滑鼠滾輪
-const pt = new Map();
-let gap = 0;
-const gd = () => {
-  const [a, b] = [...pt.values()];
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
-};
-app.addEventListener(
-  'pointerdown',
-  (e) => {
-    if (!e.target.closest('.cam')) return;
-    if (e.isPrimary) pt.clear();
-    pt.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pt.size === 2) gap = gd();
-  },
-  true,
-);
-addEventListener('pointermove', (e) => {
-  if (!pt.has(e.pointerId)) return;
-  pt.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pt.size === 2 && !anim) {
-    drag = 1;
-    const g = gd(),
-      [a, b] = [...pt.values()];
-    if (gap) zoomBy(g / gap, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
-    gap = g;
-  }
-});
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, (e) => pt.delete(e.pointerId));
-app.addEventListener(
-  'wheel',
-  (e) => {
-    if (!e.target.closest('.cam') || e.target.closest('.crd')) return;
-    e.preventDefault();
-    if (!anim) zoomBy(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) / 500), [e.clientX, e.clientY]);
-  },
-  { passive: false },
-);
-app.addEventListener('pointerdown', (e) => {
-  drag = 0;
-  const c = e.target.closest('.cam');
-  if (!c || anim || e.target.closest('.crd,.zm,.zb') || pt.size > 1) return;
-  const x = e.clientX,
-    y = e.clientY,
-    p = pan.slice(),
-    w = document.getElementById('wd'),
-    s = zoom && zf[1] < 1.01 ? 0 : 1;
-  const id = e.pointerId,
-    mv = (e) => {
-      if (e.pointerId !== id || pt.size > 1) return;
-      const dx = e.clientX - x,
-        dy = e.clientY - y;
-      if (!drag && Math.hypot(dx, dy) < 8) return;
-      drag = 1;
-      if (!s) return;
-      w.style.transition = 'none';
-      pan = [Math.max(-900, Math.min(900, p[0] + dx / vs)), Math.max(-900, Math.min(900, p[1] + (dy / vs) * (zoom ? 1 : 1.3)))];
-      view();
-    },
-    up = () => {
-      removeEventListener('pointermove', mv);
-      removeEventListener('pointerup', up);
-      removeEventListener('pointercancel', up);
-      w.style.transition = '';
-    };
-  addEventListener('pointermove', mv);
-  addEventListener('pointerup', up);
-  addEventListener('pointercancel', up);
-});
-addEventListener('resize', () => {
-  if (cur() === 'board') view();
-});
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {

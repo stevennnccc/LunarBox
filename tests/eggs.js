@@ -146,7 +146,7 @@ const ok = (n, x, more = '') => {
       ok(t + ' 全場煙花', await p.locator('.fwk').count());
       const r = await p.evaluate(() => {
         const a = document.querySelector('.eggc').getBoundingClientRect(),
-          c = document.getElementById('cam').getBoundingClientRect();
+          c = document.querySelector('.cbox').getBoundingClientRect();
         return a.top >= c.top - 1 && a.bottom <= c.bottom + 1 && document.documentElement.scrollWidth <= innerWidth;
       });
       ok(t + ' 彩蛋卡沒有被切掉', r);

@@ -5,15 +5,14 @@ const N = 40,
   R10 = (x) => Math.max(10, Math.round(x / 10) * 10);
 let anim = 0,
   tm = 0,
-  zoom = 0,
-  pan = [0, 0],
+  zoom = 1,
   drag = 0;
 const all = (v) => S.names.map(() => v);
 // 真人房間（js/board-net.js）：每個座位都是真人，0 號仍然是這部手機的人。測試模式只有 0 號是真人
 const RB = () => BD.on,
   human = (i) => !i || RB();
 const shuf = (a) => {
-  for (let i = a.length; i > 1; ) {
+  for (let i = a.length; i > 1;) {
     const j = R(i--);
     [a[i], a[j]] = [a[j], a[i]];
   }
@@ -21,6 +20,7 @@ const shuf = (a) => {
 };
 const newBoard = () => ({
   v: 3,
+  gid: R(1e9) + 1,
   ph: 'pick',
   tok: S.names.map((_, i) => i),
   max: 15,
@@ -73,9 +73,34 @@ const today = (now = new Date()) => {
 const zo = (i, n) => S.board.zoo && S.board.zoo[i] >= 0 && ZOO[S.board.zoo[i]][0] === n;
 // 本命年：和今年生肖一樣的人，開局收平安利是和風車
 const benming = (i) => zo(i, lny()[1]);
+/* ---------- 終局 ---------- */
+// 大事編號：先是 NEWS，之後接着 FINAL
+const NW = (k) => NEWS[k] || FINAL[k - NEWS.length],
+  evt = (x) => EVT[x] || FINAL.find((e) => e[2] === x)?.[4] || '';
+const finLen = (max) => (FINLEN.find(([m]) => m === max) || [0, 5])[1],
+  finLeft = () => S.board.max - S.board.round + 1,
+  finAt = (e) => e[5][finLen(S.board.max) > 5 ? 'long' : 'short'];
+// 已經開始的終局大事合起來的效果。未到終局就全部是原本的數值
+const fin = () =>
+  FINAL.filter((e) => S.board.ph !== 'pick' && finAt(e) >= finLeft()).reduce(
+    (a, [, , , , , x]) => ({ on: 1, rent: x.rent || a.rent, go: x.go || a.go, build: x.build || a.build, sale: x.sale || a.sale }),
+    { on: 0, rent: 1, go: 1, build: BUILDMAX, sale: 0 },
+  );
+// 這個回合還可以起多少層
+const buildLeft = () => Math.max(0, fin().build - (S.board.bn || 0));
+const canBuildNow = (i) => mine(i).filter((c) => canBuild(i, c) && S.board.cash[i] >= bcost(c));
+// 這一格的租金倍數（大事和終局相乘，有上限）
+const rentMul = (c) => {
+  const x = S.board.fx,
+    n = C[c][0],
+    e = x === 'gold' ? 2 : (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) ? 3 : 1;
+  return Math.min(RENTCAP, e * fin().rent);
+};
 // 經過起點收多少
+const goPay = (i) => 200 * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
 const passGo = (i) => {
-  const x = 200 + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
+  const x = goPay(i);
+  inc(i, i, x, 'go', 0);
   S.board.cash[i] += x;
   note(`，過起點領 ${x}`);
 };
@@ -100,8 +125,7 @@ function rent(c) {
     C[c][1] === 't'
       ? [40, 80, 160, 300][C.filter((x, j) => x[1] === 't' && own(j) && own(j)[0] === o).length - 1]
       : baseRent(c, l) * (!l && full(o, C[c][3]) ? 2 : 1);
-  if (B.fx === 'gold') r *= 2;
-  if ((B.fx === 'fire' && FIRE.includes(C[c][0])) || (B.fx === 'food' && FOOD.includes(C[c][0]))) r *= 3;
+  r *= rentMul(c);
   if (zo(o, '虎')) r *= 1.1;
   if (B.day === 'd3') r *= 0.8;
   return R10(r);
@@ -169,7 +193,9 @@ function pay(i, v, to = -1) {
 }
 const each = (i, v) =>
   S.names.forEach((_, j) => {
-    if (j !== i) v > 0 ? pay(j, v, i) : pay(i, -v, j);
+    if (j === i) return;
+    const x = v > 0 ? pay(j, v, i) : pay(i, -v, j);
+    inc(j, i, v > 0 ? -x : x, 'gift');
   });
 function toJail(i) {
   const B = S.board;
@@ -185,7 +211,8 @@ function gotoCell(i, c) {
   B.pos[i] = c;
 }
 // 先算好整個回合的結果，再播動畫。所以動畫中途斷線或離開，局勢都不會停在一半
-function turn(n) {
+// pw 是力度（0 至 100），只影響骰子動畫和聲音，點數一律由 R() 決定
+function turn(n, pw = -1) {
   const B = S.board;
   if (anim || B.egg || B.ph !== 'roll') return;
   const i = B.turn,
@@ -195,7 +222,7 @@ function turn(n) {
   B.d = n ? [n - Math.max(1, n - 6), Math.max(1, n - 6)] : one ? [R(6) + 1] : [R(6) + 1, R(6) + 1];
   const two = !n && !one && B.d[0] === B.d[1],
     path = walk(i, two);
-  B.mv = { k: (B.mv?.k || 0) + 1, i, d: B.d, two: +two, from, path };
+  B.mv = { k: (B.mv?.k || 0) + 1, i, d: B.d, two: +two, from, path, pw };
   if (RB()) bdSync();
   return play(B.mv);
 }
@@ -247,58 +274,63 @@ function walk(i, two) {
   return path;
 }
 // 播放一次擲骰和行走。局勢已經是最後結果，這裡只是暫時把棋子放回路上
-async function play({ i, d, two, from, path }) {
+async function play({ i, d, two, from, path, pw = -1 }) {
   const B = S.board,
     real = B.pos[i],
     foc = B.foc,
-    z = zoom,
-    still = matchMedia('(prefers-reduced-motion:reduce)').matches,
+    still = calm(),
     q = () => document.getElementById('bd'),
     s = d.reduce((a, b) => a + b),
     done = () => {
       B.pos[i] = real;
       B.foc = foc;
-      zoom = z;
-      anim = 0;
+      walkAt = null;
+      live = anim = 0;
       return S.board === B;
     };
   anim = 1;
   B.pos[i] = B.foc = from;
-  pan = [0, 0];
-  if (!i) B.who = -1;
-  if (!(B.who >= 0)) zoom = 0;
-  zf[1] = 1;
+  if (!i) {
+    // 自己行：回到自己選的看法，看得到棋子。別人行：不動你拖好的位置
+    B.who = -1;
+    if (cam0 && !zoom) camReset();
+  }
+  // 行走時，底部的按鈕欄不蓋住地圖，並先捲到看得見整張地圖（骰子正蓋住畫面，不會見到捲動）
+  app.classList.add('moving');
+  document.querySelector('.cbox')?.scrollIntoView({ block: 'nearest' });
   app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
   view();
   if (q())
     await showRoll(
       d,
       'dice',
-      `${tkn(i, 'big')}${E(S.names[i])}擲骰`,
+      `${tkn(i, 'big')}${E(S.names[i])}${pw < 0 ? '' : forceName(pw)}擲骰`,
       `<b>${d.length > 1 ? d.join('＋') + '＝' : ''}${s} 點</b>${two ? '<strong class="up">孖寶！</strong>' : ''}`,
+      0,
+      pw,
     );
   if (S.board !== B) return done();
   if (q()) q().innerHTML = dies(d);
+  const go = path.length && !still;
+  let was = from;
   for (const p of path) {
-    B.pos[i] = B.foc = p;
-    const e = document.getElementById('tk' + i),
-      at = document.getElementById('at' + i),
-      hr = document.getElementById('here');
-    if (at) at.textContent = C[p][0];
-    if (!i && hr) hr.style.cssText = box(p);
-    if (e) {
-      e.style.cssText = spot(i);
-      e.classList.remove('hop');
-      void e.offsetWidth;
-      e.classList.add('hop');
-    }
-    view();
-    if (!still) {
+    if (go) {
+      live = 1;
+      await hopTo(i, was, p, 230);
+      if (S.board !== B) return done();
       snd('step');
-      await wait(230);
     }
+    was = p;
+    B.pos[i] = B.foc = p;
+    const at = document.getElementById('at' + i),
+      hr = document.getElementById(i ? 'step' : 'here');
+    if (at) at.textContent = C[p][0];
+    if (hr) hr.style.cssText = box(p) + `;--o:${COL[i]}`;
+    if (!p) await goPass(i);
     if (S.board !== B) return done();
   }
+  // 停低之後定一定，看清楚到了哪一格，才彈出下一張卡
+  if (go) await wait(380);
   done();
   if (RB()) bdNext();
   else upd();
@@ -339,6 +371,7 @@ function land(i) {
         const x = pay(i, r, o[0]);
         B.paid[i] += x;
         B.earn[o[0]] += x;
+        inc(o[0], i, x, 'rent', p);
       }
     }
   } else if (k === 'c' || k === 'g') {
@@ -489,15 +522,16 @@ function take(i, c) {
 // 拍賣：對手各有心理價位
 const lim = (j, c) =>
   Math.min(S.board.cash[j] - 100, Math.round((C[c][2] * (0.6 + R(50) / 100) * (C[c][3] && mine(j, C[c][3]).length ? 1.4 : 1)) / 10) * 10);
-function auction(c) {
+// sale：每輪開始的清倉拍賣，完成後由原本那個人擲骰，不會跳過他
+function auction(c, sale) {
   const B = S.board,
     v = R10(C[c][2] * 0.4);
   if (RB()) {
-    B.auc = { c, v, by: -1, out: all(0) };
+    B.auc = { c, v, by: -1, out: all(0), sale };
     B.ph = 'auc';
     return aucCheck();
   }
-  B.auc = { c, v, by: -1, l: S.names.map((_, j) => (j ? lim(j, c) : 0)) };
+  B.auc = { c, v, by: -1, sale, l: S.names.map((_, j) => (j ? lim(j, c) : 0)) };
   B.ph = 'auc';
   raise();
   if (B.cash[0] < B.auc.v + 10 && B.auc.by !== 0) closeAuc();
@@ -550,7 +584,8 @@ function closeAuc() {
     take(A.by, A.c);
   } else note('，沒有人出價');
   B.auc = null;
-  end();
+  if (A.sale) B.ph = 'roll';
+  else end();
 }
 // 搶埋單：有人停在茶餐廳，全部人鬥快。s：0 等張單，1 可以搶，2 有結果
 // 付錢的人抽一份回禮。won 是剛贏走的獎池，寫在通知上
@@ -680,17 +715,32 @@ function end() {
     return;
   }
   B.dbl = 0;
+  B.bn = 0;
   B.turn = (B.turn + 1) % S.names.length;
   if (B.turn !== (B.z || 0)) return;
-  zoom = 1;
+  if (!cam0) zoom = pref;
   if (++B.round > B.max) {
     B.round = B.max;
+    B.bonus = S.names.map((_, j) => {
+      const s = [...'ABCDEFGH'].filter((g) => full(j, g)).length,
+        h = mine(j).filter((c) => own(c)[1] > 3).length;
+      B.cash[j] += s * FINBONUS.set + h * FINBONUS.hotel;
+      return [s, h];
+    });
     B.ph = 'over';
     return;
   }
   if (B.round % 3 === 0) S.names.forEach((_, j) => (B.cash[j] += (zo(j, '羊') ? ZV.三輪 : 0) + (B.day === 'd7' ? 70 : 0)));
-  B.news = draw1('n', NEWS.length);
-  const [t, , fx] = NEWS[B.news],
+  // 終局大事在指定的輪數出現，其餘照舊抽。終局不會抽到停收租和一粒骰，免得冷場
+  const F = FINAL.findIndex((e) => finAt(e) === finLeft()),
+    calmed = (k) => fin().on && ['closed', 'one'].includes(NEWS[k][2]);
+  if (F >= 0) B.news = NEWS.length + F;
+  else
+    for (let k = 0; k < 9; k++) {
+      B.news = draw1('n', NEWS.length);
+      if (!calmed(B.news)) break;
+    }
+  const [t, , fx, , , X = {}] = NW(B.news),
     r = S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a));
   B.fx = fx;
   say(`全城大事：${t}`);
@@ -706,6 +756,32 @@ function end() {
       if (B.items[j].length < 3) B.items[j].push(R(5));
     });
   if (fx === 'robin') pay(r[0], 200, r[r.length - 1]);
+  // 終局大事即時結算的部分
+  const fd = all('');
+  if (F >= 0) {
+    if (X.give) S.names.forEach((_, j) => ((B.cash[j] += X.give), (fd[j] = `+${X.give}`)));
+    if (X.help) {
+      const j = r[r.length - 1];
+      B.cash[j] += X.help;
+      fd[j] = `貴人相助 +${X.help}`;
+    }
+    if (X.pot) {
+      let L = S.names.map((_, j) => j);
+      const s = all(0);
+      do {
+        for (const j of L) s[j] = R(6) + R(6) + 2;
+        const m = Math.max(...L.map((j) => s[j]));
+        L = L.filter((j) => s[j] === m);
+      } while (L.length > 1);
+      const v = B.pot + X.pot;
+      B.pot = 0;
+      B.cash[L[0]] += v;
+      S.names.forEach((_, j) => (fd[j] = `擲出 ${s[j]}${j === L[0] ? `，贏走獎池 +${v}` : ''}`));
+    }
+  }
+  // 清倉拍賣：看完大事就開始
+  const left = C.map((_, c) => c).filter((c) => C[c][1] === 'p' && !own(c));
+  B.sale = fin().sale && left.length ? left[R(left.length)] : -1;
   (B.hist ||= []).unshift({
     r: B.round,
     n: B.news,
@@ -730,9 +806,19 @@ function end() {
                   : j === r[r.length - 1]
                     ? '+200'
                     : '沒有影響'
-                : '',
+                : fd[j],
     ),
   });
+}
+// 看完大事：有清倉拍賣就先拍賣，否則開始擲骰
+function newsOk() {
+  const B = S.board,
+    c = B.sale;
+  B.sale = -1;
+  B.ph = 'roll';
+  if (!(c >= 0) || own(c)) return;
+  say(`清倉拍賣：${C[c][0]}`);
+  auction(c, 1);
 }
 /* 交易：對方按自己的得失決定 */
 const tv = (j, c, get) => {
@@ -759,12 +845,13 @@ function built(i, c) {
   say(t);
   B.toast = t;
   B.foc = c;
+  B.bn = (B.bn || 0) + 1;
   (B.fl ||= []).push(c);
 }
 function botPlan(i) {
   const B = S.board;
   let did = 0;
-  for (let k = 0; k < 4; k++) {
+  while (buildLeft()) {
     const c = mine(i)
       .filter((c) => canBuild(i, c) && B.cash[i] >= bcost(c) + 350)
       .sort((a, b) => C[b][2] - C[a][2])[0];
