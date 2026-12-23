@@ -275,6 +275,9 @@ function walk(i, two) {
   land(i);
   return path;
 }
+// 擲骰結果：3 + 5 = 8，行 8 步。被掘路牌截停或在差館，步數會不同
+const rollSum = (d, two, n) =>
+  `<b class="eq">${d.length > 1 ? `${d.join(' + ')} = <i>${d[0] + d[1]}</i>` : `<i>${d[0]}</i>`}</b><strong class="${two ? 'up' : ''}">${two ? '孖寶！' : ''}${n ? `行 ${n} 步` : '留在原位'}</strong>`;
 // 播放一次擲骰和行走。局勢已經是最後結果，這裡只是暫時把棋子放回路上
 async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
   const B = S.board,
@@ -290,6 +293,7 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
       live = anim = 0;
       return S.board === B;
     };
+  document.querySelector('#evd.rks')?.close();
   anim = 1;
   B.pos[i] = B.foc = from;
   if (!i) {
@@ -310,9 +314,10 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
       d,
       'dice',
       `${tkn(i, 'big')}${E(S.names[i])}${rc ? `用${IT[2][0]}` : `${pw < 0 ? '' : forceName(pw)}擲骰`}`,
-      `<b>${d.length > 1 ? d.join('＋') + '＝' : ''}${s} 點</b>${two ? '<strong class="up">孖寶！</strong>' : ''}`,
+      rollSum(d, two, path.length),
       0,
       pw,
+      2300,
     );
   if (S.board !== B) return done();
   if (q()) q().innerHTML = dies(d);

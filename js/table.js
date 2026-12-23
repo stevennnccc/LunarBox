@@ -39,7 +39,8 @@ const mini = (n) =>
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
 // pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
-function showRoll(r, g, who, sum, cup, pw = -1) {
+// hold：停定後顯示多久，毫秒。大過一般時（行大運），立體骰子會換成平面的大骰面，只見到結果那一面
+function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   const e = document.createElement('div'),
     cm = calm(),
     t0 = cup && !cm ? 750 : 0,
@@ -75,10 +76,14 @@ function showRoll(r, g, who, sum, cup, pw = -1) {
     } else go();
     setTimeout(() => {
       tr.innerHTML = sum;
+      if (hold > 1500) {
+        e.classList.add('flat');
+        ts.innerHTML = `<div class="fd">${r.map((n) => `<div class="die">${pip(n)}</div>`).join('')}</div>`;
+      }
       snd(/class="up"/.test(sum) ? (cup ? 'win' : 'lucky') : /class="dn"/.test(sum) ? 'lose' : 'result');
       e.onclick = fin;
     }, t1);
-    setTimeout(fin, t1 + 1500);
+    setTimeout(fin, t1 + hold);
   });
 }
 addEventListener('hashchange', () => document.querySelector('.thr')?.remove());

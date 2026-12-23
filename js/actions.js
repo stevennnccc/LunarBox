@@ -49,6 +49,7 @@ function draw() {
   eggFx();
   moneyFx();
   itemFx();
+  if (h === 'board') rankFresh();
   if (BD.on) bdSync();
   bots();
   introAuto();
@@ -371,6 +372,10 @@ const A = {
     festive();
     eggStart();
     B.ph = 'deal';
+  },
+  ranks() {
+    rankOpen();
+    return 1;
   },
   tab(d) {
     S.board.tab = d.i;
