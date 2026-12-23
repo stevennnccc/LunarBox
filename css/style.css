@@ -4000,3 +4000,39 @@ td:last-child {
   line-height: 1.5;
   vertical-align: middle;
 }
+/* 多人賭枱：誰已下注 */
+.wait {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wait > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: #0004;
+  color: #fff;
+  font-size: 15px;
+}
+.wait b {
+  color: #ffd95e;
+}
+.wait .ok b {
+  color: #9ff0bd;
+}
+.wait .av {
+  width: 32px;
+  height: 32px;
+}
+.net button {
+  min-height: 36px;
+  margin-left: auto;
+  padding: 4px 14px;
+  font-size: 15px;
+}
+.net.tst {
+  border: 3px dashed #c9302b;
+}

@@ -23,6 +23,7 @@ const JOBS = [
   ['board-states'],
   ['desktop'],
   ['rooms'],
+  ['rooms-table'],
   ['festival'],
   ['editor'],
 ];

@@ -9,7 +9,8 @@
 | `data/cards.js` | 求籤、利是、全城大事、道具、馬名 |
 | `data/odds.js` | 骰寶賠率 |
 | `data/eggs.js` | 預設彩蛋 |
-| `js/core.js` | 純計算：`settle` 最少轉帳、`dicePay`、`fishPay`、`worst` 莊家最壞情況 |
+| `js/pay-rules.js` | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用 |
+| `js/core.js` | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算 |
 | `js/art.js`、`js/icons.js` | 全部 SVG 插圖 |
 | `js/state.js` | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()` |
 | `js/avatar.js`、`js/sound.js`、`js/intro.js` | 頭像、音效、開場介紹和語音 |
@@ -73,7 +74,11 @@
 | `{t:'ok', id}`、`{t:'no', id, msg}` | 動作成功或失敗 |
 | `{t:'gone'}`、`{t:'full'}` | 房間不存在或已過期、連線太多 |
 
-**動作**（`js/room-rules.js` 的 `apply`）：`tx` 記帳、`del` 刪指定紀錄、`restore` 復原某次刪除、`edit` 改名或頭像、`add` 代人加入、`rm` 移除。
+**動作**（`js/room-rules.js` 的 `apply`）：`tx` 記帳、`del` 刪指定紀錄、`restore` 復原某次刪除、`edit` 改名或頭像、`add` 代人加入、`rm` 移除。賭枱：`buyin` 入座或加本金、`bank` 選莊、`rule` 面額和上限、`bet` 送出今局整份注、`roll` 開骰、`close` 收檔。
+
+**賭枱** `room.tb`：`buy`、`chips` 按人員編號記錄；`fish`、`dice` 各有局數 `n`、今局的注 `b`、上一局結果 `last{n,r,w,b,bank}`。`bet` 和 `roll` 要帶局數，局數不對就不算，所以重複按或重送不會多扣錢。兩個遊戲的風險一起計，莊家一定賠得起。`roll` 只有伺服器會擲骰（`ctx.dice`），手機的預先計算會跳過它。
+
+**賠率**：伺服器把 `data/odds.js` 當文字讀入（`wrangler.jsonc` 的 `rules`），用 `edit/source.js` 解析，所以改賠率只需要改一個檔案。
 
 **不漏帳、不重複**：每個動作有隨機編號。手機先把動作存進 `localStorage['lunarbox-op:房號:編號']`，收到 `ok` 才刪除。重新連線時全部重送，伺服器記住最近 1,000 個編號，重複的不會再算。畫面用同一份規則，把未送出的動作先算進去，並標明「等待送出」。
 
@@ -81,12 +86,10 @@
 
 **刪除**：用 alarm，最後一次改動後 14 日清走。
 
-## 第 3、4 步要注意
+## 第 4 步要注意
 
-- 魚蝦蟹、賭大小和行大運的規則函數直接讀寫全域 `S`，未和畫面分開。做多人版時，要像 `room-rules.js` 一樣，改成手機和伺服器共用的純計算。
-- 骰子結果一定由伺服器用 `crypto.getRandomValues` 產生。
+- `js/table.js` 和 `js/actions.js` 內的單機規則只供測試模式使用，房間的規則在 `js/room-rules.js`。
 - 模擬對手（`bots`、`others`、拍賣和交易的 AI）要換成真人，並想好有人離線時怎樣繼續。
-- 玩家顏色現在按「第幾個人」分配，每部手機看到的不同。遊戲要改成按人員編號。
 
 ## 編輯頁
 
