@@ -49,7 +49,8 @@ addEventListener('fetch', (e) => {
   }
   if (u.pathname === '/version.json' && u.search === '?me' && offline.has(e.clientId))
     return e.respondWith(newest().then((n) => new Response(JSON.stringify({ v: n.slice(PRE.length) }))));
-  if (u.pathname.startsWith('/api/') || u.pathname === '/version.json') return;
+  // 聲音檔不留低，讓瀏覽器自己分段下載
+  if (/^\/(api|audio)\//.test(u.pathname) || u.pathname === '/version.json') return;
   // 只處理遊戲頁自己要的檔案。不知道是誰要的，就不處理
   const from = q.referrer && new URL(q.referrer);
   if (from && from.origin === u.origin && isGame(from)) e.respondWith(openFile(e, u.pathname));

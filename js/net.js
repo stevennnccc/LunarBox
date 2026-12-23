@@ -343,7 +343,8 @@ const qr = () => {
   const q = qrcode(0, 'M');
   q.addData(link());
   q.make();
-  return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true, alt: '', title: '' });
+  // 要用圖片，不用 SVG：WeChat 和 iPhone 才可以長按識別或儲存
+  return `<img src="${q.createDataURL(8, 16)}" alt="加入房間的 QR code" decoding="sync">`;
 };
 const dot = (id) => {
   const on = NET.st === 'on' && NET.online.includes(id);
@@ -355,7 +356,7 @@ const RV = {
   home: (
     L,
   ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}
-<section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs" role="img" aria-label="加入房間的 QR code">${qr()}</div></div>
+<section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.people.length} 人</h3><div class="ps">${L.people.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
 ${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">行大運進行中，第 ${+NET.room.bd.st.round} 輪</a>` : ''}<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>

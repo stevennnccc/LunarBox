@@ -181,6 +181,39 @@ const site = () =>
       is('沒有瀏海的手機不受影響', await p.evaluate(() => sbar.offsetHeight), 0);
       s.srv.close();
     },
+    async 長按不會拉起圖片() {
+      const s = await site(),
+        c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
+        p = await c.newPage();
+      await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+      await p.goto(s.url + '/');
+      await kept(p, 'one');
+      // 當作已經在一個房間裡，首頁才有 QR code
+      await p.evaluate(() => {
+        const room = RoomRules.newRoom('123456', Date.now());
+        RoomRules.addPerson(room, '阿晴', 0);
+        localStorage.setItem('lunarbox-net', JSON.stringify({ key: 'k'.repeat(64), code: '123456', room, me: 1 }));
+      });
+      s.down = true;
+      await p.reload();
+      await p.waitForSelector('.qrs img');
+      const stopped = (sel) =>
+        p.evaluate(
+          (q) =>
+            ['dragstart', 'contextmenu'].map(
+              (t) => !document.querySelector(q).dispatchEvent(new Event(t, { bubbles: true, cancelable: true })),
+            ),
+          sel,
+        );
+      for (const q of ['.box a path', '.brand img', '.foot a']) is('長按沒有反應 ' + q, await stopped(q), [true, true]);
+      is('QR code 可以長按', await stopped('.qrs img'), [false, false]);
+      is('QR code 是清楚的圖片', await p.evaluate(() => document.querySelector('.qrs img').naturalWidth >= 200), true);
+      const sel = (q) => p.evaluate((x) => getComputedStyle(document.querySelector(x)).userSelect, q);
+      is('文字不會被選取，房號可以', [await sel('.brand p'), await sel('.code')], ['none', 'text']);
+      await p.evaluate(() => (location.hash = 'players'));
+      await p.screenshot({ path: 'pwa_hold.png' });
+      s.srv.close();
+    },
     async 安裝說明() {
       const s = await site(),
         UA = {
@@ -223,7 +256,11 @@ const site = () =>
       is('已經在畫面上的不會再動', await p.locator('#amt.m-in').count(), 0);
       await p.click('#give');
       is('只有新紀錄會動', await p.locator('.rd.m-row').count(), 1);
-      is('彈出差額', await p.locator('.who .m-num').evaluateAll((L) => L.map((e) => e.dataset.d)), ['+100']);
+      is(
+        '有變的數字會跳，但不彈出東西',
+        await p.locator('.who .m-num').evaluateAll((L) => L.map((e) => getComputedStyle(e, '::after').content)),
+        ['none'],
+      );
       await p.click('header a');
       await p.waitForTimeout(50);
       is('返回', await p.evaluate(() => app.dataset.go), 'back');

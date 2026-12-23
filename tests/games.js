@@ -89,6 +89,8 @@ const mode = process.argv[2];
     await p.click('[data-a=back]');
     console.log((await st()).dice.b);
     await shot('dice1');
+    // 連玩很多局，不等動畫
+    await p.emulateMedia({ reducedMotion: 'reduce' });
     let bad = 0;
     await p.evaluate(() => {
       const o = setTimeout;
@@ -201,6 +203,11 @@ const mode = process.argv[2];
       const B = (await st()).board;
       if (B.cash.some((x) => x < 0 || x % 1) || Object.values(B.own).some((o) => o[1] < 0 || o[1] > 4 || o[0] < 0 || o[0] > 3) || B.pot < 0)
         bad.push(JSON.stringify([B.cash, B.own, B.logs[0]]));
+      // 彩蛋蓋在上面，要先收好才可以繼續
+      if (B.egg) {
+        await p.click('[data-a=eggok]', { timeout: 400 }).catch(() => p.waitForTimeout(3));
+        continue;
+      }
       const k =
         B.ph === 'card'
           ? 'card' + B.card[0]

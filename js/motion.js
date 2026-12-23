@@ -16,8 +16,7 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
       const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
       while (w.nextNode()) if (w.currentNode.data.trim()) return w.currentNode.data.trim();
       return '';
-    },
-    value = (e) => +text(e).replace('−', '-').replace(/[+,]/g, '') || 0;
+    };
 
   // 每樣可以動的東西給一個名字。上一個畫面沒有這個名字，就是新出現
   function parts() {
@@ -38,7 +37,7 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
     const m = new Map();
     app.querySelectorAll(ZONE).forEach((z) => {
       const who = z.parentElement.className + (z.dataset.i ?? firstText(z));
-      z.querySelectorAll('.num').forEach((e, i) => m.set(who + i, [value(e), e, !i && !z.matches('.mny')]));
+      z.querySelectorAll('.num').forEach((e, i) => m.set(who + i, [text(e), e]));
     });
     return m;
   }
@@ -67,12 +66,8 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
       if (!moved && n > (old.get(k) || 0)) e.classList.add(cls);
     }
     if (!moved)
-      for (const [k, [v, e, main]] of N) {
-        const was = nums.get(k);
-        if (was === undefined || was === v) continue;
-        if (main) e.dataset.d = sg(v - was); // 每人只彈一個差額，不會疊在一起，也不會蓋住籌碼
-        e.classList.add('m-num');
-      }
+      // 數字自己跳一下就夠，不另外彈出差額：旁邊一定有字，會蓋住
+      for (const [k, [v, e]] of N) if (nums.has(k) && nums.get(k) !== v) e.classList.add('m-num');
     page0 = p;
     old = count;
     nums = new Map([...N].map(([k, [v]]) => [k, v]));
@@ -99,6 +94,15 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
   }
 
   new MutationObserver(run).observe(app, { childList: true });
-  document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone 要有這一句，按下的樣式才會出現
   run();
 })();
+
+/* ---------- 手指按下 ---------- */
+document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone 要有這一句，按下的樣式才會出現
+// 長按不要拉起圖片、連結，也不要彈出選單（樣式見 css/style.css）。QR code 和輸入欄照常；滑鼠右鍵不受影響
+const HOLD = '.qrs, input, textarea, select, .code';
+for (const t of ['dragstart', 'contextmenu'])
+  document.addEventListener(t, (e) => {
+    if (e.target.closest?.(HOLD) || (t === 'contextmenu' && e.pointerType === 'mouse')) return;
+    e.preventDefault();
+  });

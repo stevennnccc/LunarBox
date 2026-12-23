@@ -65,7 +65,7 @@ module.exports = async (port, run) => {
         if (!code) await p.click('[data-a=jnew]');
         await p.fill('#jn', n);
         await p.click('[data-a=enter]');
-        await p.waitForSelector('.qrs svg');
+        await p.waitForSelector('.qrs img');
         code ||= (await p.textContent('.code')).trim();
         L.push(p);
       }
