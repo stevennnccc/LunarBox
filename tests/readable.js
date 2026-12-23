@@ -34,7 +34,7 @@ const collect = () => {
         r: [r.left, r.top, r.width, r.height],
       });
     },
-    top = [...document.querySelectorAll('dialog[open]')].pop() || document.body,
+    top = [...document.querySelectorAll('dialog[open], .thr')].pop() || document.body,
     w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) {
     const n = w.currentNode,
@@ -113,6 +113,19 @@ require('./room-server')(8798, async ({ ROOT, phone, party, go }) => {
   const TALL = { viewport: { width: 390, height: 2400 }, reducedMotion: 'reduce' },
     close = (p) => p.evaluate(() => document.querySelector('dialog')?.close());
 
+  // 開骰大畫面幾秒後會自己關，所以留一份來量
+  const thrown = async (p, name) => {
+    await p.waitForSelector('.thr .cal');
+    await p.evaluate(() => {
+      const e = document.querySelector('.thr'),
+        c = e.cloneNode(true);
+      e.click();
+      document.body.append(c);
+    });
+    await look(p, name);
+    await p.evaluate(() => document.querySelector('.thr').remove());
+  };
+
   // 未開房
   const outside = async () => {
     const p = await phone({ ...TALL, userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile' });
@@ -190,6 +203,11 @@ require('./room-server')(8798, async ({ ROOT, phone, party, go }) => {
         await p.click('[data-a=bamt][data-i="500"]');
         await p.click('#bgo');
       }
+      await look(p, g + '未開枱');
+      await p.click('[data-a=try]');
+      await thrown(p, g + '試搖');
+      await p.waitForFunction(() => !busy);
+      await look(p, g + '試搖後');
       await p.locator('[data-a=put]:not([disabled])').first().click();
       await look(p, g + '下注');
       await p.click('[data-a=bankers]');
@@ -199,6 +217,7 @@ require('./room-server')(8798, async ({ ROOT, phone, party, go }) => {
         draw();
       });
       await p.click('[data-a=roll]');
+      await thrown(p, g + '大畫面');
       await p.waitForFunction((k) => S[k].done && !busy, g);
       await look(p, g + '結果');
       await p.click('[data-a=more]');
@@ -238,11 +257,15 @@ require('./room-server')(8798, async ({ ROOT, phone, party, go }) => {
       await p.click('#bgo');
       await p.waitForSelector('.dock');
     }
-    await B.click('[data-a=put][data-i="big"]');
+    await look(A, '真人莊家未開枱');
+    await look(B, '真人閒家未開枱');
+    await A.click('[data-a=free]');
+    await B.click('[data-a=put][data-i="big"]:not([disabled])');
     await look(A, '真人莊家');
     await look(B, '真人閒家');
     await A.click('[data-a=roll]');
-    await B.waitForFunction(() => S.dice.done && !busy, null, { timeout: 12000 }).catch(() => {});
+    await thrown(B, '真人大畫面');
+    await B.waitForSelector('[data-a=next]');
     await look(B, '真人結果');
     await go(A, 'home');
     for (const st of ['off', 'gone']) {
