@@ -73,7 +73,7 @@
 
 每個房間是一個 Durable Object，名稱就是房號。伺服器是帳目的唯一標準。
 
-**連線**：`POST /api/rooms` 開房。`GET /api/rooms/房號/ws` 是 WebSocket。只接受同一網站的請求。
+**連線**：`POST /api/rooms` 開房，內容可以帶 `{code}` 自選房號，已有人用回 409。`GET /api/rooms/房號/ws` 是 WebSocket。只接受同一網站的請求。
 
 | 手機送出 | 意思 |
 | --- | --- |
@@ -85,13 +85,15 @@
 | 伺服器送出 | 意思 |
 | --- | --- |
 | `{t:'room', me, on, room}` | 整個房間的最新狀態。`me` 是自己的編號，`on` 是在線的人 |
-| `{t:'guest', on, people}` | 未加入，只看到名單，看不到帳目 |
+| `{t:'guest', on, people}` | 未加入，只看到名單（在線的人不寫名字），看不到帳目 |
 | `{t:'ok', id}`、`{t:'no', id, msg}` | 動作成功或失敗 |
 | `{t:'gone'}`、`{t:'full'}` | 房間不存在或已過期、連線太多 |
 
 **動作**（`js/room-rules.js` 的 `apply`）：`tx` 記帳、`del` 刪指定紀錄、`restore` 復原某次刪除、`edit` 改名或頭像、`add` 代人加入、`rm` 移除（只接受 `boss()`）。賭枱：`buyin` 入座或加本金、`bank` 選莊、`rule` 面額和上限、`try` 試搖或直接開枱（`skip`）、`bet` 送出今局整份注、`roll` 開骰、`close` 收檔。
 
 **移除** `rm`：有任何紀錄提到的人不會刪掉，只在 `room.people` 標記 `out:1`，所以舊帳和座位的編號仍然有效；沒有紀錄的人直接刪除。`members(room)` 是仍在房間的人，人數上限、頭像和選人都用它。用原名 `join` 會取消 `out`，接回同一編號。`boss()` 是名單上第一位在線的人，即開房的人，他離線就由下一位代理。伺服器同時刪去他的裝置密鑰，他的手機收到 `guest` 就回到加入頁。行大運記在 `bd.st.quit`（人員編號），由伺服器收回舖位並加一個版本；`seated(st)` 是仍然在玩的人，手機用 `bdGone(座位)` 跳過他。
+
+**清空** `reset`：只接受名單第一位。清走 `tx`、`tb`、棋局、彩蛋和其他人，`wipe` 加一，讓被清走的手機知道原因；`next` 和 `bd.rev` 不會重設，所以舊動作不會算到新的人身上。
 
 **賭枱** `room.tb`：`buy`、`chips` 按人員編號記錄；`fish`、`dice` 各有局數 `n`、今局的注 `b`、上一局結果 `last{n,r,w,b,bank}`。`bet` 和 `roll` 要帶局數，局數不對就不算，所以重複按或重送不會多扣錢。兩個遊戲的風險一起計，莊家一定賠得起。`roll` 只有伺服器會擲骰（`ctx.dice`），手機的預先計算會跳過它。
 
@@ -132,11 +134,14 @@
 - 格子版面規則寫在 `js/board-view.js` 的 `place()` 前面和 `css/style.css` 的「格子版面規則」。改了格子內容，要跑 `npm test -- phone`。
 - `tests/contrast.js`：量度文字和底色的對比度，可以在其他測試用。
 - `js/board-item.js`：道具的說明、用之前的確認和用完的提示。規則用 `itLog()` 記在 `B.its`，做法和 `B.inc` 一樣。加道具一律用 `itGet()`。`B.bby` 是放掘路牌的人。
+- 加新道具：在 `IT` 最後加一行（編號會存在棋局內，不可以改次序），再加 `js/board-item.js` 的 `IAUTO`、`ISHORT`、`IKIND`、`itText()`，和 `js/board-rules.js` 的效果、`itNo()`（用不到的原因）、`botItem()`（電腦對手和 `tools/balance.js` 共用）。對人用的要先問 `warded()`。
+- 道具的狀態：`B.fast`、`B.twice` 只影響這次擲骰；`B.slow[座位]` 是塞車；`B.shut[格]` 是圍板還剩幾多個回合；`B.goods` 是花市今次擺的款；`B.tea` 令計時知道奶茶那次是新的擲骰。新加按座位排的陣列，要放進 `js/board-net.js` 的 `ROT`。
 - `js/board-throw.js`：按住蓄力，賭枱也共用，按鈕加 class `thw` 就可以。賭枱的力度放在 `last.pw` 和 `demo.pw`。力度 `pw` 放在 `mv`，所以其他手機播同一段動畫。
 - `js/board-guide.js`：規則的文字。金額一律讀 `MONEY`、`RENT`、`RIDE`、`RULE`、`FINAL`、`C`，不要寫死；加了新的格類型，要在 `ABOUT` 加說明（`tests/guide.js` 會檢查）。
 - 獎池：`pay()` 沒有收款人就放入獎池，第四個參數是原因，記在 `B.potL`，寫在規則的「獎池」。
 - 對話框用 `sheet(h, name, 1)`，別人行動時就不會被關上。
-- 終局：`data/final.js` 的 `FINAL` 接在 `NEWS` 後面編號，讀大事一律用 `NW()` 和 `evt()`。`fin()` 回傳現在的租金、起點和起樓上限。`B.bn` 是今回合起了幾層，`B.sale` 是看完大事後要拍賣的格。
+- 終局：`data/final.js` 的 `FINAL` 接在 `NEWS` 後面編號，讀大事一律用 `NW()` 和 `evt()`。`fin()` 回傳現在的租金、起點和起樓上限。`B.bn` 是今回合起了幾層，`B.sale` 是看完大事後要拍賣的格。`short` 是 0 的終局大事在短終局不會出現。
+- 逆轉：`lagging()` 是現時總資產排在後面的一半人；`B.low` 是「撐小店」那一輪開始時的名單（每個座位 0 或 1），轉座位時要跟着轉。改了大事、卡或終局的金額，用 `node tools/balance.js 1000 <輪數> 4 [big]` 看：中途領先者贏要比平均（25%）高但不超過四成，中途尾名贏 15 輪接近兩成，尾三輪領先者贏約六成或以下，有人破產的比率不可以增加。
 
 ## 介面語言
 

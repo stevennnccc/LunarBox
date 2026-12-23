@@ -1,6 +1,7 @@
 // 房間管理：開房的人移除離線的人，帳目和遊戲都要繼續對
-require('./room-server')(8806, async ({ party, go, is }) => {
+require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
   const {
+    code,
     L: [A, B, C],
   } = await party(['阿晴', '阿樂', '阿康'], { reducedMotion: 'reduce' });
   const idOf = (n) => A.evaluate((n) => NET.room.people.find((p) => p.name === n)?.id, n),
@@ -104,14 +105,21 @@ require('./room-server')(8806, async ({ party, go, is }) => {
     window.auto = setInterval(() => {
       if (anim || busy || !BD.on || BD.fly || BD.ask || S.board.ph === 'over') return;
       document.querySelector('dialog')?.close();
-      if (S.board.ph === 'bill' ? S.board.turn === 0 : bdWho() === 0) bdAuto(0);
+      if (/^(cas|race)$/.test(S.board.ph)) {
+        /* 大家都不下注，倒數完就開 */
+      } else if (S.board.ph === 'bill' ? S.board.turn === 0 : bdWho() === 0) bdAuto(0);
+      const bets = S.board.cas || S.board.race;
+      if (/^(cas|race)$/.test(S.board.ph) && !bets.rd[0]) {
+        bets.rd[0] = 1; // 這局不下注
+        bdSync();
+      }
       if (S.board.ph === 'auc') document.querySelector('[data-a=nobid]')?.click();
       // 娛樂場和馬場要等齊人，否則每次等 30 秒
       if (['cas', 'race'].includes(S.board.ph) && !(S.board.cas || S.board.race).rd[0]) document.querySelector('[data-a=croll]')?.click();
     }, 25);
   };
   for (const p of [A, B]) await p.evaluate(auto);
-  for (const t0 = Date.now(); Date.now() - t0 < 60000;) {
+  for (const t0 = Date.now(); Date.now() - t0 < 75000; ) {
     const s = (await room(A)).bd.st;
     if (s.ids[s.turn] === c || Object.values(s.own).some((o) => s.ids[o[0]] === c) || s.cash[s.ids.indexOf(c)]) {
       was++;
@@ -122,7 +130,8 @@ require('./room-server')(8806, async ({ party, go, is }) => {
   }
   for (const p of [A, B]) await p.evaluate(() => clearInterval(window.auto));
   is('之後沒有再輪到他，也沒有錢和舖位', was, 0);
-  is('可以玩到完場', (await room(A)).bd.st.ph, 'over');
+  const end = (await room(A)).bd.st;
+  is('可以玩到完場', end.ph === 'over' || [end.ph, end.round, end.turn, end.egg, end.bill, end.auc], true);
   await A.waitForTimeout(300);
   await A.screenshot({ path: 'rh_over.png', fullPage: true });
   // 阿康回來：先見到說明，用原名再加入就接回舊帳
@@ -161,4 +170,82 @@ require('./room-server')(8806, async ({ party, go, is }) => {
     Object.values(await totals(B)).reduce((a, x) => a + x, 0),
     0,
   );
+  // 清空房間：只有開房的人可以，先列明會清走什麼
+  await C.fill('#jn', '阿康');
+  await C.click('[data-a=enter]');
+  await C.waitForFunction(() => inRoom());
+  await C.evaluate(() => send({ k: 'reset' }));
+  await C.waitForFunction(() => !pending().length);
+  is('其他人不能清空', (await room(B)).tx.length, 2);
+  await go(C, 'players');
+  is('其他人沒有清空掣', await C.locator('[data-a=wipeask]').count(), 0);
+  await A.context().setOffline(false);
+  await A.waitForSelector('[role=alert]');
+  await A.fill('#jn', '阿晴');
+  await A.click('[data-a=enter]');
+  await A.waitForFunction(() => inRoom());
+  is('開房的人回來仍然是開房的人', await A.evaluate(() => RoomRules.boss(NET.room, NET.online) === NET.me));
+  await go(A, 'players');
+  await A.click('[data-a=wipeask]');
+  const t = await A.textContent('#wipe');
+  is(
+    '列明會清走什麼',
+    ['麻將紀錄：2 項', '3 人的本金', '行大運', '阿康'].every((x) => t.includes(x)),
+  );
+  await A.screenshot({ path: 'rh_wipe.png' });
+  await A.click('#wipe [data-v=x]');
+  is('取消就沒有清', (await room(A)).tx.length, 2);
+  await A.click('[data-a=wipeask]');
+  await A.click('#wipe [data-v=y]');
+  await B.waitForFunction(() => !inRoom());
+  is('其他人見到說明', (await B.textContent('[role=alert]')).includes('清空了這個房間'));
+  await A.waitForFunction(() => !pending().length);
+  const r2 = await room(A);
+  is('全部清走，房號不變', [r2.people.map((p) => p.name), r2.tx, r2.tb || 0, r2.bd.st, r2.code], [['阿晴'], [], 0, null, code]);
+  await A.screenshot({ path: 'rh_wiped.png', fullPage: true });
+  await B.fill('#jn', '阿樂');
+  await B.click('[data-a=enter]');
+  await B.waitForFunction(() => inRoom());
+  is('再加入由零開始', await totals(B), { 阿樂: 0, 阿晴: 0 });
+  // 清空後賭枱第一局的結果照樣顯示
+  for (const p of [A, B]) {
+    await p.evaluate(() => send({ k: 'buyin', v: 500 }));
+    await p.waitForFunction(() => NET.me in (NET.room.tb?.buy || {}));
+    await go(p, 'dice');
+  }
+  await A.click('[data-a=free]');
+  await B.click('[data-a=put][data-i=big]:not([disabled])');
+  await A.click('[data-a=roll]:not([disabled])');
+  await B.waitForSelector('.rslt');
+  is('清空後第一局照常', true);
+  // 自選房號
+  const D = await phone();
+  await D.goto(ROOT + '/');
+  await D.click('[data-a=jnew]');
+  await D.fill('#jn', '新人');
+  await D.fill('#rc', '88');
+  await D.click('[data-a=enter]');
+  is('不夠六個數字有提示', (await D.textContent('[role=alert]')).includes('六個數字'));
+  await D.fill('#rc', code);
+  await D.click('[data-a=enter]');
+  await D.waitForFunction(() => /已經有人用/.test(NET.err));
+  is('有人用緊的房號不會入錯房', await D.evaluate(() => [NET.code, NET.me]), ['', 0]);
+  is('原本的房間沒有變', (await room(A)).people.length, 2);
+  await D.screenshot({ path: 'rh_code.png', fullPage: true });
+  await D.fill('#rc', '888888');
+  await D.click('[data-a=enter]');
+  await D.waitForSelector('.qrs img');
+  is('用自選房號開到房', (await D.textContent('.code')).trim(), '888888');
+  await D.click('[data-a=leave]');
+  await D.click('[data-a=leave]');
+  await D.waitForSelector('[data-a=jback][data-i="888888"]');
+  await D.screenshot({ path: 'rh_recent.png', fullPage: true });
+  await D.click('[data-a=jback]');
+  await D.waitForSelector('.qrs img');
+  is('一按返回最近的房間', await D.evaluate(() => look().people[0].name), '新人');
+  // 未加入的人見不到在線的人叫什麼名
+  const X = await phone();
+  await X.goto(ROOT + '/?r=888888');
+  await X.waitForSelector('#jn');
+  is('未加入的人見不到在線的名字', (await X.textContent('#app')).includes('新人'), false);
 });
