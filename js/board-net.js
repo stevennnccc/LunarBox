@@ -268,8 +268,7 @@ function bdIdle(left) {
   if (B.hold) return '<b>已暫停倒數</b><button data-a="hold">繼續</button>';
   if (B.ph === 'auc') return `<b>${B.auc.by < 0 ? '等人出價' : '一次…兩次…'}</b><span>${s} 秒後${B.auc.by < 0 ? '流拍' : '成交'}</span>`;
   if (B.ph === 'bill' || B.ph === 'over') return '';
-  if (!bdLive(w))
-    return `<b>${E(S.names[w])}離線</b><span>${s} 秒後由系統代行</span><button data-a="hold">等佢</button>`;
+  if (!bdLive(w)) return `<b>${E(S.names[w])}離線</b><span>${s} 秒後由系統代行</span><button data-a="hold">等佢</button>`;
   if (left > 20) return '';
   return w || BD.spec
     ? `<b>${E(S.names[w])}未有動作</b><span>${s} 秒後由系統代行</span><button data-a="hold">等佢</button>`

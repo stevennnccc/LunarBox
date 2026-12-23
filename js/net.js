@@ -156,7 +156,7 @@ function hear(m) {
 }
 // 有人正在打字或選人時先等一等，不要打斷他
 function netDraw() {
-  if (!ROOMY.includes(cur()) || busy) return;
+  if (busy || (cur() === 'board' ? anim : !ROOMY.includes(cur()))) return;
   const a = document.activeElement;
   if (a && (a.dataset?.n || a.tagName === 'SELECT' || a.dataset?.den || a.id === 'cap')) {
     late = 1;
@@ -395,6 +395,8 @@ const roomCard = () =>
 const gate = (h) =>
   `${head(NAME[h])}${roomCard()}<p class="on-red">${NAME[h]}要先開房，或者加入親友的房間。</p><p class="foot"><button class="ghost" data-a="teston">測試模式（對手是電腦）</button></p>`;
 const page = (h) => {
+  if (NET.boot && h !== 'rules')
+    return `${h === 'home' ? '' : head(NAME[h] || 'LunarBox')}<section class="card"><p role="status">連線中…</p></section>`;
   if (!NET.on) return V[h]();
   if (!inRoom() && SOLO.includes(h)) {
     if (!NET.test) return gate(h);
@@ -675,15 +677,19 @@ async function netStart() {
   } catch {}
   if (!NET.key) NET.key = newId() + newId();
   const want = new URLSearchParams(location.search).get('r');
-  // 編輯頁的預覽不連接真房間
-  if (!/^https?:$/.test(location.protocol) || new URLSearchParams(location.search).get('preview') === '1') return;
+  // 編輯頁的預覽和合成單檔（tools/bundle.py）不連接真房間
+  if (window.LB_ALONE || !/^https?:$/.test(location.protocol) || new URLSearchParams(location.search).get('preview') === '1') return;
+  // 未知道有沒有房間服務之前，不顯示測試模式的電腦玩家
+  NET.boot = 1;
+  draw();
   try {
     const r = await fetch('/api/health', { cache: 'no-store' });
     NET.on = r.ok && (await r.json()).ok === true;
   } catch {
-    NET.on = !!NET.room;
+    NET.on = true; // 沒有網絡：當作有服務，之後會自動重試
   }
-  if (!NET.on) return;
+  NET.boot = 0;
+  if (!NET.on) return draw();
   if (want && /^\d{6}$/.test(want)) {
     if (want !== NET.code || !inRoom()) {
       S.jmode = 'join';
