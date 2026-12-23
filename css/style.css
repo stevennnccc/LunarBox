@@ -3642,6 +3642,19 @@ td:last-child {
   background: #ffe08a;
   border-color: #c9302b;
 }
+/* 生肖圖案和字一齊出現 */
+.zoo:not(.dy) button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 5px 0 4px;
+  font-size: 20px;
+  line-height: 1.1;
+}
+.zoo button svg {
+  width: 40px;
+  height: 40px;
+}
 .zoo.dy {
   grid-template-columns: repeat(3, 1fr);
 }
@@ -3676,19 +3689,36 @@ td:last-child {
   min-width: 0;
 }
 .zc {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   flex: none;
-  width: 22px;
-  height: 22px;
+  height: 24px;
   margin-left: 2px;
-  border-radius: 50%;
+  padding: 0 6px 0 3px;
+  border-radius: 12px;
   background: #ffd23f;
   color: #43050f;
   font-size: 14px;
   font-style: normal;
   font-weight: 900;
   line-height: 1;
+}
+.zc svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.zi {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.zi svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
 }
 .crd .bl1 {
   min-height: 84px;
@@ -4052,7 +4082,27 @@ td:last-child {
   font-weight: 900;
 }
 
-/* 玩家卡：長名字縮短，生肖和離線標籤各有位置 */
+/* 玩家卡：長名字縮短，生肖和離線標籤各有位置。生肖直排放在右上角，不蓋住棋子，也不佔名字的位置 */
+.ply button {
+  position: relative;
+}
+.ply .zc {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 26px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border-radius: 9px;
+}
+.ply .zn,
+.ply .wl {
+  padding-right: 24px;
+}
 .zn > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4666,8 +4716,18 @@ div.itc {
   .pg-board .ply .zc {
     position: absolute;
     right: 2px;
-    top: 3px;
-    margin: 0;
+    top: 2px;
+    width: 23px;
+    height: 37px;
+    gap: 1px;
+  }
+  .pg-board .ply .zc svg {
+    width: 19px;
+    height: 19px;
+  }
+  .pg-board .ply .zn,
+  .pg-board .ply .wl {
+    padding-right: 0;
   }
   .pg-board .ply .zn {
     justify-content: center;
@@ -4850,6 +4910,14 @@ div.itc {
     padding: 0 7px;
     font-size: 13px;
     line-height: 20px;
+  }
+}
+/* 很窄的手機：棋子縮小，不被生肖蓋住 */
+@media (max-width: 359px) {
+  .pg-board .ply .tkn {
+    width: 25px;
+    height: 25px;
+    margin: 6px 20px 1px auto;
   }
 }
 
@@ -5536,6 +5604,11 @@ div.itc {
   border-color: #e0b43c;
   background: #ffe08a;
   color: #33070f;
+}
+.gz svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
 }
 .gz b {
   flex: none;
