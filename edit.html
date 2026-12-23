@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>LunarBox 編輯頁</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="logo.png" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=WDXL+Lubrifont+TC&display=swap"
+    />
+    <link rel="stylesheet" href="edit/edit.css" />
+  </head>
+  <body>
+    <header class="top">
+      <img src="logo.png" width="34" height="43" alt="" />
+      <h1><span>LunarBox </span>編輯頁</h1>
+      <span class="state" id="state" role="status">正在讀取最新內容…</span>
+      <button id="undo" disabled>復原</button>
+      <button id="review" class="go" disabled>檢查並 Commit</button>
+    </header>
+    <div class="switch" role="group" aria-label="手機畫面切換">
+      <button data-pane="form" aria-pressed="true">修改</button><button data-pane="game" aria-pressed="false">看效果</button>
+    </div>
+    <div class="panes" data-show="form">
+      <section class="form" aria-label="修改內容">
+        <nav id="tabs"></nav>
+        <div id="form"></div>
+      </section>
+      <section class="game" aria-label="即時預覽">
+        <div class="bar">
+          <div class="seg" role="group" aria-label="點遊戲畫面時">
+            <button data-mode="pick" aria-pressed="true">點選修改</button><button data-mode="play" aria-pressed="false">試玩</button>
+          </div>
+          <div class="seg" role="group" aria-label="預覽大小">
+            <button data-size="phone" aria-pressed="true">手機</button><button data-size="desk" aria-pressed="false">電腦</button>
+          </div>
+          <button id="reload">重新載入</button>
+        </div>
+        <p class="tip" id="tip" role="status"></p>
+        <div class="stage" id="stage" data-size="phone"><iframe id="game" src="index.html?preview=1" title="遊戲預覽"></iframe></div>
+      </section>
+    </div>
+    <dialog id="box"></dialog>
+    <script type="module" src="edit/edit.js"></script>
+  </body>
+</html>

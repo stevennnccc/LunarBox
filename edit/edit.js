@@ -1,0 +1,863 @@
+// 編輯頁：左邊的欄位、修改紀錄和 commit
+import { parse, plain, patch, merge, diff, same } from './source.js';
+import * as gh from './github.js';
+import * as pv from './preview.js';
+
+const FILES = ['data/places.js', 'data/cards.js', 'data/odds.js', 'data/eggs.js', 'data/notice.js', 'css/style.css'],
+  DRAFT = 'lunarbox-edit-draft';
+const $ = (id) => document.getElementById(id),
+  E = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
+  copy = (x) => JSON.parse(JSON.stringify(x));
+
+// base 是 GitHub 上的版本，data 是加上了修改的版本。兩者都是 { C, GC, LOTS, … }
+let base = null,
+  data = null,
+  tab = 'map',
+  mode = 'pick',
+  past = [],
+  lastEdit = '';
+
+const read = (text) =>
+  Object.assign({}, ...FILES.map((p) => Object.fromEntries(Object.entries(parse(p, text[p])).map(([k, n]) => [k, plain(n)]))));
+const get = (path, from = data) => path.split('.').reduce((o, k) => o?.[k], from);
+const put = (path, v) => {
+  const k = path.split('.'),
+    last = k.pop();
+  k.reduce((o, x) => o[x], data)[last] = v;
+};
+
+/* ---------- 內容的規則 ---------- */
+const buyable = (i) => 'pt'.includes(data.C[i][1]);
+// 這幾類格子的名稱也寫在遊戲程式和規則頁，只在這裡改會前後不一
+const FIXED = 'sqgcfhky';
+const KIND = {
+  s: '起點',
+  q: '差館',
+  g: '抽利是',
+  c: '求籤',
+  f: '買道具',
+  h: '賽馬',
+  k: '魚蝦蟹',
+  y: '贏走獎池',
+  x: '繳費',
+  b: '領車馬費',
+  j: '去差館',
+  t: '交通',
+};
+const EFF = {
+  get: ['收錢', 'm', 1, '元'],
+  pay: ['付錢', 'm', -1, '元'],
+  all: ['每人付你', 'each', 1, '元'],
+  treat: ['你付每人', 'each', -1, '元'],
+  go: ['去某一格', 'go', 0],
+  back: ['後退', 'back', 1, '格'],
+  fix: ['每層樓付', 'fix', 1, '元'],
+  near: ['去最近的交通', 'near'],
+  half: ['半價買一間舖', 'half'],
+  up: ['免費起一層樓', 'up'],
+  down: ['首富拆一層樓', 'down'],
+  item: ['得一件道具', 'item'],
+  free: ['得保釋紙', 'free'],
+  jail: ['去差館', 'jail'],
+};
+const effOf = (e) => {
+  const [k, v] = Object.entries(e)[0];
+  return [k === 'm' ? (v < 0 ? 'pay' : 'get') : k === 'each' ? (v < 0 ? 'treat' : 'all') : k, Math.abs(v)];
+};
+const TRIPLE = { fire: 'FIRE', food: 'FOOD' },
+  TRIPLES = Object.values(TRIPLE);
+const DECK = { LOTS: '求籤', LAIS: '利是' };
+
+// 改了三倍租金的舖位名單，文字裡的同一串名稱一齊改
+function setTriple(k, list) {
+  const old = data[k].join('、'),
+    now = list.join('、');
+  data[k] = list;
+  if (!old || !now) return;
+  for (const n of data.NEWS) n[1] = n[1].replace(old, now);
+  for (const x in data.EVT) data.EVT[x] = data.EVT[x].replace(old, now);
+}
+function rename(i, to) {
+  const from = data.C[i][0];
+  data.C[i][0] = to;
+  if (buyable(i))
+    for (const k of TRIPLES)
+      if (data[k].includes(from))
+        setTriple(
+          k,
+          data[k].map((x) => (x === from ? to : x)),
+        );
+}
+// 原本的地名現在叫什麼？
+const nowName = (n) => data.C[base.C.findIndex((c) => c[0] === n)]?.[0] ?? n;
+// 三倍租金名單只是跟著改名，沒有另外增減舖位
+const follows = (c) => {
+  const k = c.path.split('.')[0];
+  return TRIPLES.includes(k) && same(base[k].map(nowName), data[k]);
+};
+// 合併之後，名單裡可能有已經不存在的地名
+const tidy = (d) => {
+  for (const k of TRIPLES) d[k] = d[k].filter((n) => d.C.some((c) => c[0] === n));
+  return d;
+};
+// 改名之後，還有哪些句子寫著舊名？
+const texts = () => [
+  ...['LOTS', 'LAIS', 'NEWS'].flatMap((k) => data[k].map((_, i) => `${k}.${i}.1`)),
+  ...['EVT', 'BAN'].flatMap((k) => Object.keys(data[k]).map((i) => `${k}.${i}`)),
+];
+const stale = (i) => {
+  const old = base.C[i]?.[0];
+  return !old || old === data.C[i][0] || data.C.some((c) => c[0] === old) ? [] : texts().filter((p) => get(p).includes(old));
+};
+
+/* ---------- 欄位 ---------- */
+// data-p 是內容的位置，data-s 是預覽要顯示的畫面
+const txt = (p, label, { max = 40, area, cls = '' } = {}) =>
+  `<label class="fd ${cls}" data-w="${p}"><span>${label}</span>${
+    area
+      ? `<textarea data-p="${p}" maxlength="${max}" rows="2">${E(get(p))}</textarea>`
+      : `<input data-p="${p}" maxlength="${max}" value="${E(get(p))}">`
+  }<em></em></label>`;
+const num = (p, label, { min = 1, max = 9999, step = 1, unit = '', cls = '' } = {}) =>
+  `<label class="fd n ${cls}" data-w="${p}"><span>${label}</span><i><input data-p="${p}" data-min="${min}" data-max="${max}" data-step="${step}" inputmode="numeric" maxlength="5" value="${E(get(p))}">${unit}</i><em></em></label>`;
+const pic = (p) =>
+  `<button class="pic" data-do="pic" data-i="${p}" data-w="${p}" aria-label="更換圖案">${pv.icon(get(p))}<small>換圖</small></button>`;
+const color = (p, label) =>
+  `<label class="fd c" data-w="${p}"><span>${label}</span><input type="color" data-p="${p}" value="${full(get(p))}"><em></em></label>`;
+const full = (c) => (c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c);
+
+const FORM = {
+  map() {
+    const zone = [
+      [0, 10, '上排'],
+      [10, 20, '右排'],
+      [20, 30, '下排'],
+      [30, 40, '左排'],
+    ];
+    return `<p class="lead">在「點選修改」模式直接點遊戲地圖，就會跳到那一格。</p>${zone
+      .map(
+        ([a, b, t]) =>
+          `<h2>${t}</h2>${data.C.slice(a, b)
+            .map((x, j) => {
+              const i = a + j,
+                [n, k, v, g] = x;
+              return `<div class="item" data-s="place:${i}" style="--g:${data.GC[g] || '#8a7f80'}">${pic(`C.${i}.4`)}<div class="fs">${
+                FIXED.includes(k)
+                  ? `<div class="fixed"><b>${E(n)}</b><small>第 ${i + 1} 格，${KIND[k]}。遊戲程式也用到這個名稱，所以不能在這裡改名。</small></div>`
+                  : txt(`C.${i}.0`, `第 ${i + 1} 格${KIND[k] ? `，${KIND[k]}` : ''}`, { max: 5 })
+              }${v ? num(`C.${i}.2`, k === 'x' ? '要付' : '舖價', { min: 20, max: 2000, step: 20, unit: '元' }) : ''}${k === 'p' ? txt(`C.${i}.5`, '生意', { max: 8 }) : ''}<p class="warn stale" data-old="${i}" hidden></p></div></div>`;
+            })
+            .join('')}`,
+      )
+      .join('')}<h2>顏色區</h2><p class="lead">同一種顏色有兩間就可以起樓。</p><div class="grid">${Object.keys(data.GC)
+      .map(
+        (g) =>
+          `<div class="sw" data-s="map">${color(
+            `GC.${g}`,
+            data.C.filter((x) => x[3] === g)
+              .map((x) => E(x[0]))
+              .join('、'),
+          )}</div>`,
+      )
+      .join('')}</div>`;
+  },
+  LOTS: () => deck('LOTS'),
+  LAIS: () => deck('LAIS'),
+  news: () =>
+    `<p class="lead">每輪開始時抽一件。這裡可以改文字和圖案，但金額和倍數由遊戲程式決定，改了文字不會改變效果。</p>${data.NEWS.map(
+      (x, i) => {
+        const k = x[2],
+          t = TRIPLE[k];
+        return `<div class="item" data-s="news:${i}">${pic(`NEWS.${i}.3`)}<div class="fs">${txt(`NEWS.${i}.0`, '標題', { max: 8 })}${txt(`NEWS.${i}.1`, '說明', { max: 40, cls: 'w' })}${txt(`EVT.${k}`, '按「看效果」時的詳細說明', { max: 90, area: 1, cls: 'w' })}${data.BAN[k] !== undefined ? txt(`BAN.${k}`, '地圖中間的提示', { max: 20, cls: 'w' }) : ''}${
+          t
+            ? `<fieldset class="w" data-w="${t}"><legend>哪些舖位租金三倍</legend>${data.C.map((c, j) => [c, j])
+                .filter(([c]) => c[1] === 'p')
+                .map(
+                  ([c]) =>
+                    `<button data-do="triple" data-i="${t}" data-n="${E(c[0])}" aria-pressed="${data[t].includes(c[0])}">${data[t].includes(c[0]) ? '✓ ' : ''}${E(c[0])}</button>`,
+                )
+                .join('')}</fieldset>`
+            : ''
+        }</div></div>`;
+      },
+    ).join('')}`,
+  more: () =>
+    `<h2>道具</h2><p class="lead">在年宵花市買。這裡可以改名稱、價錢和說明，效果由遊戲程式決定。</p>${data.IT.map(
+      (x, i) =>
+        `<div class="item" data-s="item">${pic(`IT.${i}.1`)}<div class="fs">${txt(`IT.${i}.0`, '名稱', { max: 5 })}${num(`IT.${i}.2`, '價錢', { min: 10, max: 2000, step: 10, unit: '元' })}${txt(`IT.${i}.3`, '說明', { max: 24, cls: 'w' })}</div></div>`,
+    ).join('')}<h2>馬場的馬</h2>${data.HORSE.map(
+      (x, i) =>
+        `<div class="item flat" data-s="horse"><div class="fs">${txt(`HORSE.${i}.0`, `${i + 1} 號馬`, { max: 6 })}${color(`HORSE.${i}.1`, '顏色')}</div></div>`,
+    ).join(
+      '',
+    )}<h2>樓層名稱</h2><div class="item flat" data-s="level"><div class="fs">${data.LV.map((x, i) => txt(`LV.${i}`, i ? (i > 3 ? '最高級' : `第 ${i} 級`) : '未起樓', { max: 5 })).join('')}</div></div>`,
+  odds: () =>
+    `<p class="lead">數字是「1 賠多少」。改了之後，計算、賭枱和規則頁會一起更新。規則頁寫明賠率跟澳門規章，改了就不再一樣。</p><h2>玩法</h2><div class="grid">${Object.keys(
+      data.ODDS,
+    )
+      .map((k) => `<div class="item flat" data-s="odds">${num(`ODDS.${k}`, k, { max: 999, unit: '倍' })}</div>`)
+      .join('')}</div><h2>點數總和</h2><div class="grid">${SUMS.map(
+      (g) =>
+        `<div class="item flat" data-s="odds">${num(`SUM.${g[0]}`, g.length > 2 ? '9 至 12' : g.join('、'), { max: 999, unit: '倍' })}</div>`,
+    ).join('')}</div>`,
+  egg: () =>
+    `<p class="warn">這些內容會公開在 GitHub，請不要寫親友的真實姓名、地址或資料。想用私人版本，可以在遊戲開局前的「自訂彩蛋」填，只會存在自己的手機。</p>${data.EGG0.map(
+      (x, i) =>
+        `<div class="item flat" data-s="egg"><div class="fs">${txt(`EGG0.${i}.n`, '去哪裡拜年', { max: 8 })}${txt(`EGG0.${i}.w`, '一句祝福', { max: 24, cls: 'w' })}</div>${data.EGG0.length > 1 ? `<button class="del" data-do="del" data-i="EGG0.${i}">刪除</button>` : ''}</div>`,
+    ).join('')}${data.EGG0.length < pv.maxEggs() ? '<button class="add" data-do="add" data-i="EGG0">＋ 加一個彩蛋</button>' : ''}`,
+  notice: () =>
+    `<p class="lead">顯示在規則頁。Commit 時會同時更新 README 裡的同一段。</p>${data.NOTICE.map(
+      (x, i) =>
+        `<div class="item flat" data-s="notice"><div class="fs">${txt(`NOTICE.${i}`, `第 ${i + 1} 點`, { max: 200, area: 1, cls: 'w' })}</div>${data.NOTICE.length > 1 ? `<button class="del" data-do="del" data-i="NOTICE.${i}">刪除</button>` : ''}</div>`,
+    ).join('')}<button class="add" data-do="add" data-i="NOTICE">＋ 加一點</button>`,
+  theme: () =>
+    `<p class="lead">手機設定了深色模式的人，會看到深色那一組。</p>${['light', 'dark']
+      .map(
+        (m) =>
+          `<h2>${m === 'light' ? '淺色模式' : '深色模式'}</h2><div class="grid">${Object.entries(THEMES)
+            .map(([k, n]) => [`THEME.${k}${m === 'light' ? 0 : 1}`, n])
+            .filter(([p]) => get(p))
+            .map(([p, n]) => `<div class="sw" data-s="theme:${m}">${color(p, n)}</div>`)
+            .join('')}</div>`,
+      )
+      .join('')}`,
+};
+const THEMES = {
+  red: '背景',
+  deep: '深色按鈕',
+  paper: '卡片底色',
+  ink: '文字',
+  soft: '次要文字',
+  pink: '普通按鈕',
+  line: '框線',
+  gold: '主要按鈕（兩個模式共用）',
+  win: '贏錢數字',
+  lose: '輸錢數字',
+};
+const SUMS = [
+  [9, 10, 11, 12],
+  [8, 13],
+  [7, 14],
+  [6, 15],
+  [5, 16],
+  [4, 17],
+];
+const sumGroup = (n) => SUMS.find((g) => g.includes(+n)) || [+n];
+const deck = (k) =>
+  `<p class="lead">「效果」決定遊戲裡實際發生的事，「內容」只是文字。改了金額，內容裡相同的數字會跟著改。</p>${data[k]
+    .map((x, i) => {
+      const [e, v] = effOf(x[2]),
+        [, , sign, unit] = EFF[e] || [];
+      return `<div class="item flat" data-s="${k}:${i}"><div class="fs">${txt(`${k}.${i}.0`, '標題', { max: 8 })}${txt(`${k}.${i}.1`, '內容', { max: 28, cls: 'w' })}<label class="fd" data-w="${k}.${i}.2"><span>效果</span><select data-eff="${k}.${i}">${Object.entries(
+        EFF,
+      )
+        .map(([q, [n]]) => `<option value="${q}" ${q === e ? 'selected' : ''}>${n}</option>`)
+        .join('')}</select><em></em></label>${
+        e === 'go'
+          ? `<label class="fd"><span>去哪裡</span><select data-go="${k}.${i}">${data.C.map((c, j) => `<option value="${j}" ${j === v ? 'selected' : ''}>${j + 1}．${E(c[0])}</option>`).join('')}</select><em></em></label>`
+          : sign
+            ? `<label class="fd n"><span>${unit === '格' ? '步數' : '金額'}</span><i><input data-amt="${k}.${i}" data-min="1" data-max="${unit === '格' ? 12 : 2000}" data-step="1" inputmode="numeric" maxlength="4" value="${v}">${unit}</i><em></em></label>`
+            : ''
+      }</div>${data[k].length > 5 ? `<button class="del" data-do="del" data-i="${k}.${i}">刪除</button>` : ''}</div>`;
+    })
+    .join('')}<button class="add" data-do="add" data-i="${k}">＋ 加一張${DECK[k]}</button>`;
+
+const TABS = {
+  map: ['地圖', ['C', 'GC']],
+  LOTS: ['求籤', ['LOTS']],
+  LAIS: ['利是', ['LAIS']],
+  news: ['全城大事', ['NEWS', 'EVT', 'BAN', 'FIRE', 'FOOD']],
+  more: ['道具和馬', ['IT', 'HORSE', 'LV']],
+  odds: ['骰寶賠率', ['ODDS', 'SUM']],
+  egg: ['彩蛋', ['EGG0']],
+  notice: ['使用須知', ['NOTICE']],
+  theme: ['顏色', ['THEME']],
+};
+const FIRST = {
+  map: 'map',
+  LOTS: 'LOTS:0',
+  LAIS: 'LAIS:0',
+  news: 'news:0',
+  more: 'item',
+  odds: 'odds',
+  egg: 'egg',
+  notice: 'notice',
+  theme: 'theme:light',
+};
+
+/* ---------- 修改清單 ---------- */
+const cut = (v) => {
+  const s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  return s.length > 60 ? s.slice(0, 60) + '…' : s;
+};
+const effText = (e) => {
+  const [k, v] = effOf(e),
+    [n, , sign, unit] = EFF[k] || [k];
+  return k === 'go' ? `去${data.C[v]?.[0]}` : sign ? `${n} ${v} ${unit}` : n;
+};
+function describe({ path, from, to }) {
+  const [k, i, j] = path.split('.'),
+    row = (list, n) => `${n}「${list[i]?.[0] ?? ''}」`;
+  if (Array.isArray(from) && Array.isArray(to) && from.length !== to.length) {
+    const name = { LOTS: '求籤', LAIS: '利是', EGG0: '彩蛋', NOTICE: '使用須知', FIRE: '煙花匯演三倍租金', FOOD: '美食節三倍租金' }[k] || k,
+      show = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x[0] : x.n),
+      less = from.filter((x) => !to.some((y) => same(x, y))).map(show),
+      more = to.filter((x) => !from.some((y) => same(x, y))).map(show);
+    return [
+      name,
+      less.length ? `少了或改了：${less.join('、')}` : `${from.length} 項`,
+      more.length ? `加了或改成：${more.join('、')}` : `${to.length} 項`,
+    ];
+  }
+  const label = {
+    C: () => `${row(base.C, `第 ${+i + 1} 格`)}${{ 0: '名稱', 2: '價錢', 4: '圖案', 5: '生意' }[j]}`,
+    GC: () => '顏色區',
+    LV: () => '樓層名稱',
+    LOTS: () => `${row(base.LOTS, '求籤')}${['標題', '內容', '效果'][j]}`,
+    LAIS: () => `${row(base.LAIS, '利是')}${['標題', '內容', '效果'][j]}`,
+    NEWS: () => `${row(base.NEWS, '大事')}${{ 0: '標題', 1: '說明', 3: '圖案' }[j]}`,
+    EVT: () => `大事「${base.NEWS.find((x) => x[2] === i)?.[0]}」詳細說明`,
+    BAN: () => `大事「${base.NEWS.find((x) => x[2] === i)?.[0]}」地圖提示`,
+    FIRE: () => '煙花匯演三倍租金',
+    FOOD: () => '美食節三倍租金',
+    IT: () => `${row(base.IT, '道具')}${{ 0: '名稱', 1: '圖案', 2: '價錢', 3: '說明' }[j]}`,
+    HORSE: () => `${row(base.HORSE, '馬')}${['名稱', '顏色'][j]}`,
+    ODDS: () => `賠率「${i}」`,
+    SUM: () => `總和 ${sumGroup(i).join('、')} 的賠率`,
+    EGG0: () => `第 ${+i + 1} 個彩蛋`,
+    NOTICE: () => `使用須知第 ${+i + 1} 點`,
+    THEME: () => `顏色「${THEMES[i.replace(/\d+$/, '')] || i}」${/0$/.test(i) ? '' : '（深色模式）'}`,
+  }[k];
+  const eff = j === '2' && DECK[k];
+  return [label ? label() : path, eff ? effText(from) : cut(from), eff ? effText(to) : cut(to)];
+}
+// 卡片效果例如 { m: 100 } 改成 { m: 200 } 時，當作整個效果改了
+const changes = () => {
+  const seen = new Set();
+  return diff(base, data).flatMap((d) => {
+    const eff = /^(LOTS|LAIS)\.\d+\.2/.exec(d.path);
+    if (/^THEME\.\w+?2$/.test(d.path) || (d.path.startsWith('SUM.') && !SUMS.some((g) => g[0] === +d.path.slice(4)))) return [];
+    if (!eff) return [d];
+    if (seen.has(eff[0])) return [];
+    seen.add(eff[0]);
+    return [{ path: eff[0], from: get(eff[0], base), to: get(eff[0]) }];
+  });
+};
+
+/* ---------- 畫面 ---------- */
+function render() {
+  $('tabs').innerHTML = Object.entries(TABS)
+    .map(
+      ([k, [n, own]]) =>
+        `<button data-tab="${k}" aria-pressed="${k === tab}">${n}${own.some((x) => !same(base[x], data[x])) ? '<i title="有修改"></i>' : ''}</button>`,
+    )
+    .join('');
+  $('form').innerHTML = FORM[tab]();
+  marks();
+}
+// 標出改過的欄位，更新上面的數目
+function marks() {
+  document.querySelectorAll('[data-w]').forEach((e) => {
+    const old = get(e.dataset.w, base),
+      on = !same(old, get(e.dataset.w));
+    e.classList.toggle('chg', on);
+    const em = e.querySelector('em');
+    if (em && !e.classList.contains('bad'))
+      em.textContent = on && old !== undefined && typeof old !== 'object' && !String(old).startsWith('#') ? `原本：${cut(old)}` : '';
+  });
+  document.querySelectorAll('[data-tab]').forEach((b) => {
+    const on = TABS[b.dataset.tab][1].some((x) => !same(base[x], data[x]));
+    if (on !== !!b.querySelector('i')) on ? b.insertAdjacentHTML('beforeend', '<i title="有修改"></i>') : b.querySelector('i').remove();
+  });
+  // 改了地名，提示還有哪些文字寫著舊名
+  document.querySelectorAll('[data-old]').forEach((e) => {
+    const i = +e.dataset.old,
+      n = stale(i).length;
+    e.hidden = !n;
+    e.innerHTML = n
+      ? `還有 ${n} 句文字寫著「${E(base.C[i][0])}」。<button data-do="fixname" data-i="${i}">一起改成「${E(data.C[i][0])}」</button>`
+      : '';
+  });
+  const n = changes().length;
+  $('review').disabled = !n;
+  $('review').textContent = n ? `檢查並 Commit（${n}）` : '檢查並 Commit';
+  $('undo').disabled = !past.length;
+  if (n) status(`有 ${n} 項修改未 commit，已暫存在這部裝置`);
+  else if (past.length) status('沒有未 commit 的修改');
+}
+const status = (t) => ($('state').textContent = t);
+let tipT = 0;
+function tip(t, hot) {
+  $('tip').textContent = t;
+  $('tip').classList.toggle('hot', !!hot);
+  clearTimeout(tipT);
+  if (hot) tipT = setTimeout(tip0, 5000);
+}
+const tip0 = () =>
+  tip(mode === 'pick' ? '點地圖、卡片或賠率，就會跳到要改的地方。' : '試玩中，可以照常按遊戲的按鈕。這裡不會影響真正的房間和存檔。');
+
+const store = () => {
+  try {
+    if (same(base, data)) localStorage.removeItem(DRAFT);
+    else localStorage.setItem(DRAFT, JSON.stringify({ base, data }));
+  } catch {
+    status('這部裝置的儲存空間滿了，關閉前請先 commit');
+  }
+};
+// 同一欄連續打字，當作一次修改來復原
+function edit(id, fn, redraw) {
+  if (id !== lastEdit || redraw) past.push(JSON.stringify(data));
+  if (past.length > 200) past.shift();
+  lastEdit = redraw ? '' : id;
+  fn();
+  store();
+  if (redraw) keepPlace(render);
+  else marks();
+  pv.push(data);
+}
+const keepPlace = (fn) => {
+  const f = document.querySelector('.form'),
+    y = f.scrollTop,
+    w = scrollY;
+  fn();
+  f.scrollTop = y;
+  scrollTo(0, w);
+};
+function open(t, focus) {
+  tab = t;
+  render();
+  document.querySelector('.form').scrollTop = 0;
+  if (!focus) return pv.show(FIRST[t], data);
+  pane('form');
+  const e =
+      document.querySelector(`[data-p="${CSS.escape(focus)}"]`) ||
+      document.querySelector(`[data-w^="${CSS.escape(focus.replace(/\.\w+$/, '.'))}"]`),
+    item = e?.closest('.item');
+  item?.scrollIntoView({ block: 'center' });
+  item?.classList.add('flash');
+  e?.focus({ preventScroll: true });
+}
+const pane = (k) => {
+  document.querySelector('.panes').dataset.show = k;
+  document.querySelectorAll('[data-pane]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.pane === k));
+  if (k === 'game') fit();
+};
+
+/* ---------- 輸入 ---------- */
+// 會被放進遊戲的 HTML，所以把有特別意思的半形符號換成全形
+const clean = (s) => s.replace(/[<>&"]/g, (c) => ({ '<': '＜', '>': '＞', '&': '＆', '"': '”' })[c]).replace(/\s*\n\s*/g, '');
+function check(e) {
+  const p = e.dataset.p || '',
+    v = e.value.trim();
+  if (e.dataset.min) {
+    const { min, max, step } = e.dataset;
+    if (!/^\d+$/.test(v) || +v < +min || +v > +max) return `請填 ${min} 至 ${max} 的整數`;
+    return +v % +step ? `要是 ${step} 的倍數` : '';
+  }
+  if (!v) return '不可以留空';
+  const m = /^C\.(\d+)\.0$/.exec(p);
+  return m && data.C.some((c, i) => i !== +m[1] && c[0] === v) ? '已經有同名的格子' : '';
+}
+function onInput(e) {
+  const p = e.dataset.p,
+    amt = e.dataset.amt,
+    box = e.closest('.fd');
+  if (!p && !amt) return;
+  const bad = e.type === 'color' ? '' : check(e);
+  box.classList.toggle('bad', !!bad);
+  if (bad) {
+    box.querySelector('em').textContent = bad + '，暫時未套用';
+    return;
+  }
+  const v = e.dataset.min ? +e.value : clean(e.value.trim());
+  edit(p || amt, () => {
+    if (amt) {
+      const card = get(amt),
+        [k, old] = effOf(card[2]),
+        [, key, sign] = EFF[k];
+      card[2] = { [key]: v * sign };
+      card[1] = card[1].replace(new RegExp(`(?<!\\d)${old}(?!\\d)`), v);
+      const t = document.querySelector(`[data-p="${amt}.1"]`);
+      if (t) t.value = card[1];
+    } else if (/^C\.\d+\.0$/.test(p)) rename(+p.split('.')[1], v);
+    else if (p.startsWith('SUM.')) for (const n of sumGroup(p.slice(4))) data.SUM[n] = v;
+    else if (/^THEME\.\w+1$/.test(p)) {
+      put(p, v);
+      if (get(p.slice(0, -1) + '2')) put(p.slice(0, -1) + '2', v);
+    } else put(p, v);
+  });
+}
+$('form').addEventListener('input', (e) => !e.isComposing && onInput(e.target));
+$('form').addEventListener('compositionend', (e) => onInput(e.target));
+$('form').addEventListener('change', (e) => {
+  const t = e.target,
+    c = t.dataset.eff || t.dataset.go;
+  if (c)
+    edit(
+      c,
+      () => {
+        const card = get(c);
+        if (t.dataset.go) return (card[2] = { go: +t.value });
+        const [, key, sign] = EFF[t.value],
+          was = effOf(card[2])[1];
+        card[2] = { [key]: sign ? sign * (key === 'back' ? 3 : was > 9 ? was : 100) : key === 'go' ? 0 : 1 };
+      },
+      1,
+    );
+});
+$('form').addEventListener('focusin', (e) => {
+  const s = e.target.closest('[data-s]');
+  if (s && mode === 'pick') pv.show(s.dataset.s, data);
+});
+// 填錯了又離開，就換回仍然有效的值
+$('form').addEventListener('focusout', (e) => {
+  const b = e.target.closest('.bad');
+  if (!b) return;
+  b.classList.remove('bad');
+  e.target.value = e.target.dataset.p ? get(e.target.dataset.p) : effOf(get(e.target.dataset.amt)[2])[1];
+  marks();
+});
+
+const NEW = {
+  LOTS: () => ['上籤', '寫下發生什麼事', { m: 100 }],
+  LAIS: () => ['利是', '寫下發生什麼事', { m: 100 }],
+  EGG0: () => ({ n: '新地點', w: '新年快樂！' }),
+  NOTICE: () => '新的一點',
+};
+const DO = {
+  add(k) {
+    edit(k, () => data[k].push(NEW[k]()), 1);
+    const e = [...document.querySelectorAll('#form .item input, #form .item textarea')].filter((x) =>
+      x.dataset.p?.startsWith(k + '.' + (data[k].length - 1)),
+    )[0];
+    e?.focus();
+    e?.select();
+  },
+  del(p) {
+    const [k, i] = p.split('.');
+    edit(p, () => data[k].splice(+i, 1), 1);
+    pv.forget();
+    pv.show(DECK[k] ? `${k}:${Math.min(+i, data[k].length - 1)}` : FIRST[tab], data);
+  },
+  triple(k, b) {
+    const n = b.dataset.n,
+      has = data[k].includes(n);
+    if (has && data[k].length === 1) return tip('最少要有一間舖。', 1);
+    edit(k, () => setTriple(k, has ? data[k].filter((x) => x !== n) : [...data[k], n]), 1);
+  },
+  fixname(i) {
+    const old = base.C[i][0];
+    edit('fix' + i, () => stale(+i).forEach((p) => put(p, get(p).replaceAll(old, data.C[i][0]))), 1);
+  },
+  pic(p) {
+    box(
+      `<h2>選一個圖案</h2><div class="icons">${pv
+        .icons()
+        .map((k) => `<button data-ic="${E(k)}" aria-pressed="${k === get(p)}">${pv.icon(k)}<small>${E(k)}</small></button>`)
+        .join('')}</div><button data-x>取消</button>`,
+    ).onclick = (e) => {
+      const b = e.target.closest('[data-ic]');
+      if (!b) return;
+      edit(p, () => put(p, b.dataset.ic), 1);
+      $('box').close();
+    };
+  },
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if ('x' in d) $('box').close();
+  else if (d.tab) open(d.tab);
+  else if (d.do) DO[d.do](d.i, b);
+  else if (d.pane) pane(d.pane);
+  else if (d.mode) {
+    mode = d.mode;
+    seg(b);
+    tip0();
+    pv.forget();
+    if (mode === 'pick') pv.show(FIRST[tab], data);
+  } else if (d.size) {
+    $('stage').dataset.size = d.size;
+    seg(b);
+    fit();
+  }
+});
+const seg = (b) => b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+$('undo').onclick = () => {
+  if (!past.length) return;
+  data = JSON.parse(past.pop());
+  lastEdit = '';
+  store();
+  keepPlace(render);
+  pv.push(data);
+};
+
+/* ---------- 預覽 ---------- */
+function fit() {
+  const s = $('stage'),
+    f = $('game'),
+    desk = s.dataset.size === 'desk',
+    k = desk ? Math.min(1, s.clientWidth / 1200) : 1;
+  f.style.width = desk ? '1200px' : '';
+  f.style.height = desk ? s.clientHeight / k + 'px' : '';
+  f.style.transform = desk ? `scale(${k})` : '';
+}
+addEventListener('resize', fit);
+function loaded() {
+  try {
+    pv.attach($('game'));
+  } catch (e) {
+    console.error(e);
+    return tip('預覽暫時用不到，但仍然可以修改和 commit。', 1);
+  }
+  const doc = $('game').contentDocument;
+  doc.addEventListener(
+    'click',
+    (e) => {
+      if (mode !== 'pick') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      // 地圖的放大縮小在點選模式也要可以用
+      if (e.target.closest('.zm,.zb')) return pv.camera(e.target.closest('button').dataset.a);
+      if (pv.moved()) return;
+      const hit = pv.pick(e.target);
+      if (hit) open(hit.tab, hit.focus);
+      else tip('這部分不能在這裡改。想按遊戲的按鈕，請切換到「試玩」。', 1);
+    },
+    true,
+  );
+  pv.forget();
+  if (data) {
+    if ($('form').firstChild) keepPlace(render);
+    pv.show(FIRST[tab], data);
+  }
+}
+$('reload').onclick = () => $('game').contentWindow.location.reload();
+
+/* ---------- 視窗和 commit ---------- */
+function box(html) {
+  const b = $('box');
+  b.innerHTML = html;
+  b.onclick = null;
+  if (!b.open) b.showModal();
+  return b;
+}
+const TITLE = {
+  C: 'places',
+  GC: 'colours',
+  LV: 'places',
+  LOTS: 'cards',
+  LAIS: 'cards',
+  NEWS: 'events',
+  EVT: 'events',
+  BAN: 'events',
+  FIRE: 'events',
+  FOOD: 'events',
+  IT: 'items',
+  HORSE: 'horses',
+  ODDS: 'odds',
+  SUM: 'odds',
+  EGG0: 'easter eggs',
+  NOTICE: 'notice',
+  THEME: 'colours',
+};
+const message = () => `content: update ${[...new Set(changes().map((c) => TITLE[c.path.split('.')[0]]))].join(', ')}`;
+
+function review(note = '') {
+  const L = changes();
+  if (!L.length) return $('box').close();
+  const pub = L.some((c) => /^EGG0/.test(c.path));
+  box(`<h2>檢查 ${L.length} 項修改</h2>${note}<ul class="diff">${L.map((c, i) => {
+    const [n, a, b] = describe(c),
+      sw = (x) => (/^#[0-9a-f]{3,8}$/i.test(x) ? `<i style="background:${x}"></i>` : '');
+    return `<li><div><b>${E(n)}</b><span><s>${sw(a)}${E(a)}</s> → <ins>${sw(b)}${E(b)}</ins></span></div>${follows(c) ? '<small>跟著地名更新</small>' : `<button data-back="${i}">還原</button>`}</li>`;
+  }).join('')}</ul>${pub ? '<p class="warn">彩蛋會公開在 GitHub，請確認沒有親友的真實資料。</p>' : ''}
+<label class="fd w"><span>Commit 訊息（英文）</span><input id="msg" maxlength="100" value="${E(message())}"></label>
+<p class="err" id="err" role="alert"></p><div class="row"><button data-x>繼續修改</button><button class="go" id="send">Commit 到 GitHub</button></div><p class="sm">${gh.token.get() ? '已連接 GitHub。<button class="ln" id="forget">中斷連接</button>' : '第一次 commit 前要連接 GitHub。'}　<button class="ln" id="manual">不連接，自己貼到 GitHub</button></p>`).onclick =
+    (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.back) {
+        const c = L[b.dataset.back];
+        edit(
+          c.path,
+          () => {
+            const [k, i, j] = c.path.split('.');
+            if (TRIPLES.includes(k)) return setTriple(k, base[k].map(nowName));
+            if (k === 'C' && j === '0') return rename(+i, c.from);
+            if (k === 'SUM') return sumGroup(i).forEach((n) => (data.SUM[n] = base.SUM[n]));
+            put(c.path, copy(c.from));
+            if (/^THEME\.\w+1$/.test(c.path) && get(c.path.slice(0, -1) + '2')) put(c.path.slice(0, -1) + '2', c.from);
+          },
+          1,
+        );
+        review();
+      } else if (b.id === 'forget') {
+        gh.token.clear();
+        review();
+      } else if (b.id === 'manual') manual();
+      else if (b.id === 'send') gh.token.get() ? send($('msg').value.trim() || message()) : connect($('msg').value.trim());
+    };
+}
+$('review').onclick = () => review();
+
+// 連接 GitHub：開一個只可以改這個 repo 的權杖
+function connect(msg) {
+  box(`<h2>連接 GitHub</h2><p>只需要做一次。這條「權杖」只可以改 ${gh.REPO} 的檔案，90 日後自動失效。</p><ol class="steps">
+<li><a class="b" href="${E(gh.TOKEN_URL)}" target="_blank" rel="noopener">打開 GitHub 的權杖頁</a><br>名稱、期限和權限已經填好。</li>
+<li>在 <b>Repository access</b> 選 <b>Only select repositories</b>，再選 <b>${gh.REPO.split('/')[1]}</b>。</li>
+<li>拉到最下面按 <b>Generate token</b>，複製那串 <code>github_pat_</code> 開頭的字。</li>
+<li>貼在這裡：<input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="權杖"></li></ol>
+<label class="ck"><input type="checkbox" id="mem" checked> 記住在這部電腦（公用電腦請不要選）</label><p class="sm">權杖只會存在這個瀏覽器，只傳給 GitHub。不要貼到對話或傳給別人。</p>
+<p class="err" id="err" role="alert"></p><div class="row"><button id="bk">返回</button><button class="go" id="ok">連接並 Commit</button></div>`).onclick =
+    async (e) => {
+      const id = e.target.closest('button')?.id;
+      if (id === 'bk') return review();
+      if (id !== 'ok') return;
+      const t = $('tok').value.trim(),
+        mem = $('mem').checked;
+      if (!/^(github_pat_|gh[a-z]_)\w+$/.test(t)) return ($('err').textContent = '這串字不像權杖，請複製整串再貼一次。');
+      e.target.disabled = true;
+      try {
+        await gh.checkToken(t);
+        gh.token.set(t, mem);
+        send(msg || message());
+      } catch (x) {
+        e.target.disabled = false;
+        $('err').textContent = why(x);
+      }
+    };
+  $('tok').focus();
+}
+const why = (x) =>
+  x.status === 401
+    ? '權杖無效或已過期，請重新開一條。'
+    : x.status === 403 || x.status === 404
+      ? `權杖不可以寫入這個 repo。請檢查第 2 步有沒有選 ${gh.REPO.split('/')[1]}，或者 GitHub 暫時限制了次數，過一會再試。`
+      : `未能完成：${x.message}`;
+
+// 把修改放到 GitHub 最新版本上，回傳要更新的檔案
+async function prepare() {
+  const now = await gh.latest([...FILES, 'README.md']),
+    theirs = read(now.text),
+    clash = [],
+    mine = tidy(copy(merge(base, data, theirs, clash))),
+    files = {};
+  for (const p of FILES) {
+    const t = patch(p, now.text[p], mine);
+    if (t !== now.text[p]) files[p] = t;
+  }
+  if (!same(mine.NOTICE, theirs.NOTICE)) {
+    const md = (L) => L.map((x) => `- ${x}`).join('\n'),
+      t = now.text['README.md'].replace(md(theirs.NOTICE), () => md(mine.NOTICE));
+    if (t !== now.text['README.md']) files['README.md'] = t;
+  }
+  return { sha: now.sha, theirs, mine, clash, files };
+}
+async function send(msg, again) {
+  box('<h2>正在 Commit…</h2><p>請不要關閉這一頁。</p>').onclick = null;
+  try {
+    const r = await prepare();
+    if (r.clash.length) {
+      // 兩邊改了同一項：先給使用者看，由他決定
+      const seen = r.clash.map((p) => describe({ path: p, from: get(p, r.theirs) ?? '', to: get(p, r.mine) ?? '' })[0]);
+      take(r);
+      return review(
+        `<p class="warn">你修改期間，有人在 GitHub 改了同一項：<b>${E([...new Set(seen)].join('、'))}</b>。下面劃掉的是 GitHub 上的最新內容。再按一次 Commit 就用你的，按「還原」就用對方的。</p>`,
+      );
+    }
+    if (!Object.keys(r.files).length) {
+      take(r);
+      return box('<h2>不用 Commit</h2><p>GitHub 上已經是同樣的內容。</p><button class="go" data-x>關閉</button>');
+    }
+    const c = await gh.commit(r.sha, r.files, msg);
+    base = copy(r.mine);
+    data = copy(r.mine);
+    past = [];
+    lastEdit = '';
+    store();
+    render();
+    pv.push(data);
+    status('已 commit');
+    box(
+      `<h2>已 Commit</h2><p>${Object.keys(r.files).map(E).join('、')} 已經更新。網站連接了 GitHub 的話，一般過一兩分鐘就會看到新版本。</p><div class="row"><a class="b" href="${E(c.url)}" target="_blank" rel="noopener">在 GitHub 看這次修改</a><button class="go" data-x>完成</button></div>`,
+    );
+  } catch (x) {
+    // 剛好有人同時推了新版本：重新合併一次
+    if (x.status === 422 && !again) return send(msg, 1);
+    if (x.status === 401) gh.token.clear();
+    review();
+    $('err').textContent = why(x) + ' 你的修改仍然保留在這裡。';
+  }
+}
+function take(r) {
+  base = copy(r.theirs);
+  data = copy(r.mine);
+  past = [];
+  lastEdit = '';
+  store();
+  keepPlace(render);
+  pv.push(data);
+}
+
+// 不用權杖的方法：逐個檔案複製，到 GitHub 網頁貼上
+async function manual() {
+  box('<h2>準備檔案…</h2>');
+  try {
+    const r = await prepare(),
+      L = Object.entries(r.files);
+    box(
+      `<h2>自己貼到 GitHub</h2><p>每個檔案做一次：按「複製」，打開 GitHub，在編輯框按 Ctrl+A 全選，再按 Ctrl+V 貼上，然後按 Commit changes。</p><ul class="diff">${L.map(([p], i) => `<li><div><b>${E(p)}</b></div><button data-cp="${i}">複製</button><a class="b" href="https://github.com/${gh.REPO}/edit/${gh.BRANCH}/${p}" target="_blank" rel="noopener">打開 GitHub</a></li>`).join('')}</ul><p class="sm">完成後重新載入這一頁，就會看到最新內容。</p><p class="err" id="err" role="alert"></p><button id="bk">返回</button>`,
+    ).onclick = async (e) => {
+      const b = e.target.closest('button');
+      if (b?.id === 'bk') return review();
+      if (!b?.dataset.cp) return;
+      try {
+        await navigator.clipboard.writeText(L[b.dataset.cp][1]);
+        b.textContent = '已複製';
+      } catch {
+        $('err').textContent = '瀏覽器不讓網頁複製，請用 Chrome 或 Edge 再試。';
+      }
+    };
+  } catch (x) {
+    review();
+    $('err').textContent = why(x);
+  }
+}
+
+/* ---------- 啟動 ---------- */
+async function start() {
+  let theirs,
+    from = '';
+  try {
+    theirs = read((await gh.latest(FILES)).text);
+  } catch (x) {
+    // 連不上 GitHub 就用網站自己的版本，照樣可以修改；commit 時會再讀一次最新版本
+    console.warn(x);
+    const text = {};
+    for (const p of FILES) text[p] = await (await fetch(p, { cache: 'no-store' })).text();
+    theirs = read(text);
+    from = '暫時連不上 GitHub，現在顯示網站上的版本';
+  }
+  let d = null;
+  try {
+    d = JSON.parse(localStorage.getItem(DRAFT));
+  } catch {}
+  const clash = [];
+  base = theirs;
+  data = d?.base && d?.data ? tidy(copy(merge(d.base, d.data, theirs, clash))) : copy(theirs);
+  store();
+  status(from || '已載入 GitHub 上的最新內容');
+  render();
+  if (from) status(from);
+  tip0();
+  pv.show(FIRST[tab], data);
+}
+const g = $('game');
+g.addEventListener('load', loaded);
+if (g.contentDocument?.readyState === 'complete' && g.contentWindow.location.href !== 'about:blank') loaded();
+start().catch((x) => {
+  console.error(x);
+  status('讀不到內容：' + x.message);
+});

@@ -45,3 +45,7 @@ npm run format                   # 排版
 測試會自己開一個本機網站，截圖和紀錄放在 `tests/out/`。測試要用 http 開，不要用 `file://`：Chromium 用 `file://` 快速重新整理時，會偶然讀不到剛寫入的 localStorage。
 
 測試會先設定 `localStorage['lunarbox-nointro']='1'`，否則開場介紹會擋住按鈕。
+
+## 專案主人會自己改內容
+
+他用 `edit.html` 直接 commit `data/`、`css/style.css` 的顏色和 README 的使用須知到 `main`。開始工作前先 `git pull`，不要用舊版本蓋過他改的文字、價錢和顏色。`data/*.js` 要保持純資料，原因見 `docs/ARCHITECTURE.md` 的「編輯頁」。
