@@ -36,6 +36,10 @@
 
 檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`net.js` 要在 `pages.js` 之後，`actions.js` 最後。
 
+| `js/motion.js`、`css/motion.css` | 動畫，見下面 |
+| `js/pwa.js`、`sw.js`、`manifest.webmanifest`、`icons/` | 加到主畫面、離線開啟、自動更新，見下面 |
+| `tools/version.js` | 上線前算出 `version.json`，不放進 repo |
+
 ## 運作方式
 
 1. 網址的 hash 是頁面，例如 `#mahjong`。`cur()` 讀出目前頁面。
@@ -100,6 +104,23 @@
 - 掛機由在線的手機負責（`bdTick()`、`bdAuto()`），按座位錯開半秒，版本號保證只會代行一次。
 - `st.at = {k, p, c}` 是最近一次停格：編號、人員、格號，給彩蛋用。
 - 別人送來的文字會先經過 `clean()`，去掉 HTML 符號。
+
+## 動畫
+
+`js/motion.js` 用 `MutationObserver` 留意 `draw()` 換掉 `#app` 的內容，再比較前後畫面。`draw()` 和按鈕動作不用理會動畫。
+
+- 換了頁：`#app` 加 `data-go="in"` 或 `"back"`。
+- 同一頁：新出現的東西加 `m-in`、`m-pop` 或 `m-row`，數字變了加 `m-num`，並用 `data-d` 顯示差額。要讓新的東西會動，在 `parts()` 或 `ZONE` 加一行。
+- 其他檔案想在每次重畫後做事，用 `afterDraw.push(函數)`。
+- 行大運棋盤、骰子和彩蛋有自己的動畫，不在這裡。
+
+## 加到主畫面和更新
+
+- **版本**：`wrangler.jsonc` 的 `build` 在上線前執行 `tools/version.js`，按遊戲檔案內容寫出 `version.json`。只改文件或編輯頁，版本不變。`npm test` 的網站沒有這個檔案時，更新和離線功能不會啟動。
+- **檢查更新**：`js/pwa.js` 在回到畫面、換頁和每十分鐘比較一次版本，最多每分鐘一次。在 `CALM_PAGES` 就自動重新載入，其他頁只提示。這部分不靠 service worker，所以 iPhone 的 WeChat 也有。
+- **離線**：`sw.js` 有網絡就一定用網站上的檔案；沒有網絡，或者五秒都打不開，才用留低的一套，而且整套用同一個版本。檔案清單由 `index.html` 讀出來，加新檔案不用改。
+- `sw.js` 不處理 `/edit`、`edit/`、`?preview` 的 iframe 和 `/api/`。
+- 要停用離線功能：把 `sw.js` 換成只在 `activate` 時刪除全部 cache 並 `registration.unregister()` 的版本。不要直接刪除檔案。
 
 ## 編輯頁
 

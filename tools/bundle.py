@@ -9,7 +9,6 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parent.parent
 html = (root / 'index.html').read_text(encoding='utf-8')
-css = (root / 'css/style.css').read_text(encoding='utf-8')
 
 
 def source(name):
@@ -21,7 +20,13 @@ def source(name):
 
 names = re.findall(r'<script src="([^"]+)"></script>', html)
 html = re.sub(r'\s*<script src="[^"]+"></script>', '', html)
-html = html.replace('<link rel="stylesheet" href="css/style.css" />', '<style>\n' + css + '</style>')
+html = re.sub(
+    r'<link rel="stylesheet" href="(css/[^"]+)" />',
+    lambda m: '<style>\n' + (root / m[1]).read_text(encoding='utf-8') + '</style>',
+    html,
+)
+# 單一檔案不能安裝，拿走安裝用的檔案
+html = re.sub(r'\s*<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>', '', html)
 code = '\n'.join(source(n) for n in names)
 html = html.replace('</body>', '<script>\nwindow.LB_ALONE = 1;\n{\n' + code + '}\n</script>\n  </body>')
 out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'

@@ -4,18 +4,27 @@
     <meta charset="utf-8" />
     <title>LunarBox 新年糖果盒</title>
     <meta name="description" content="新年和親友一起玩：麻將記帳、魚蝦蟹、賭大小，以及以澳門街坊地方為主的桌遊「行大運」。" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta property="og:title" content="LunarBox 新年糖果盒" />
     <meta property="og:description" content="新年一起玩：麻將記帳、魚蝦蟹、賭大小、行大運。" />
-    <link rel="icon" href="logo.png" />
+    <meta name="theme-color" content="#b0211f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LunarBox" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=WDXL+Lubrifont+TC&display=swap"
     />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/motion.css" />
   </head>
   <body>
     <main id="app"></main>
+    <!-- 墊住手機的狀態列，內容向上捲時不會和時間疊在一起 -->
+    <div id="sbar"></div>
     <!-- 次序很重要：先資料，後程式 -->
     <script src="js/preview.js"></script>
     <script src="data/odds.js"></script>
@@ -44,5 +53,7 @@
     <script src="js/net.js"></script>
     <script src="js/board-net.js"></script>
     <script src="js/actions.js"></script>
+    <script src="js/motion.js"></script>
+    <script src="js/pwa.js"></script>
   </body>
 </html>

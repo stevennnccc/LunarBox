@@ -8,7 +8,7 @@
     "deploy": "wrangler deploy",
     "test": "node tests/run.js",
     "bundle": "python3 tools/bundle.py",
-    "format": "prettier --write data js css edit tests server index.html edit.html"
+    "format": "prettier --write data js css edit tests server tools sw.js index.html edit.html"
   },
   "prettier": {
     "printWidth": 140,
