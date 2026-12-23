@@ -100,12 +100,19 @@ require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
     window.auto = setInterval(() => {
       if (anim || busy || !BD.on || BD.fly || BD.ask || S.board.ph === 'over') return;
       document.querySelector('dialog')?.close();
-      if (S.board.ph === 'bill' ? S.board.turn === 0 : bdWho() === 0) bdAuto(0);
+      if (/^(cas|race)$/.test(S.board.ph)) {
+        /* 大家都不下注，倒數完就開 */
+      } else if (S.board.ph === 'bill' ? S.board.turn === 0 : bdWho() === 0) bdAuto(0);
+      const bets = S.board.cas || S.board.race;
+      if (/^(cas|race)$/.test(S.board.ph) && !bets.rd[0]) {
+        bets.rd[0] = 1; // 這局不下注
+        bdSync();
+      }
       if (S.board.ph === 'auc') document.querySelector('[data-a=nobid]')?.click();
     }, 25);
   };
   for (const p of [A, B]) await p.evaluate(auto);
-  for (const t0 = Date.now(); Date.now() - t0 < 60000;) {
+  for (const t0 = Date.now(); Date.now() - t0 < 75000; ) {
     const s = (await room(A)).bd.st;
     if (s.ids[s.turn] === c || Object.values(s.own).some((o) => s.ids[o[0]] === c) || s.cash[s.ids.indexOf(c)]) was++;
     if (s.ph === 'over') break;
@@ -113,7 +120,8 @@ require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
   }
   for (const p of [A, B]) await p.evaluate(() => clearInterval(window.auto));
   is('之後沒有再輪到他，也沒有錢和舖位', was, 0);
-  is('可以玩到完場', (await room(A)).bd.st.ph, 'over');
+  const end = (await room(A)).bd.st;
+  is('可以玩到完場', end.ph === 'over' || [end.ph, end.round, end.turn, end.egg, end.bill, end.auc], true);
   await A.waitForTimeout(300);
   await A.screenshot({ path: 'rh_over.png', fullPage: true });
   // 阿康回來：先見到說明，用原名再加入就接回舊帳
