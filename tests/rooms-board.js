@@ -18,11 +18,17 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       return false;
     },
     turnOf = async () => {
-      // 可能輪到不在 P 的那個人（他沒有開手機），等系統代行
-      for (let k = 0; k < 150; k++) {
+      for (let k = 0; k < 5; k++) {
         for (const p of P) if (await p.evaluate(() => S.board.turn === 0)) return p;
         await P[0].waitForTimeout(200);
       }
+      // 輪到中途加入、沒有開手機的那個人：直接轉給第一部手機，不用等系統代行
+      await P[0].evaluate(() => {
+        S.board.turn = 0;
+        draw();
+      });
+      await settled();
+      return P[0];
     },
     // 由輪到的人設定一個局面，再同步
     set = async (o) => {
