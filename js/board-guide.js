@@ -256,7 +256,7 @@ function guideParts() {
       'final',
       '煙花',
       `終局：收爐倒數`,
-      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n]) => `玩 ${m} 輪，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.filter(
+      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n], k) => `${FINLEN[k + 1] ? `玩 ${m} 至 ${FINLEN[k + 1][0] - 1} 輪` : `玩 ${m} 輪或以上`}，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.filter(
         (e) => !live || finAt(e),
       )
         .map(
@@ -269,7 +269,7 @@ function guideParts() {
       'zoo',
       '燈',
       '生肖同節日',
-      `<div class="gz">${ZOO.map(([n, , t], i) => `<div class="${live && !BD.spec && B.zoo?.[0] === i ? 'on' : ''}"><b>${n}</b><span>${t}${live && !BD.spec && B.zoo?.[0] === i ? '（你）' : ''}</span></div>`).join('')}</div><h3>新年嗰幾日</h3><ul class="evr">${Object.values(
+      `<div class="gz">${ZOO.map(([n, , t], i) => `<div class="${live && !BD.spec && B.zoo?.[0] === i ? 'on' : ''}">${zpic(i)}<b>${n}</b><span>${t}${live && !BD.spec && B.zoo?.[0] === i ? '（你）' : ''}</span></div>`).join('')}</div><h3>新年嗰幾日</h3><ul class="evr">${Object.values(
         FDAY,
       )
         .map((x) => `<li><span class="x"><b>${x.t}</b><small>${x.e}</small></span></li>`)

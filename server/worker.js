@@ -143,6 +143,8 @@ export class Room extends DurableObject {
       st = room.bd?.st;
     // 還在等人下注：不可以開骰或起步，誰要求都一樣
     if (ClockRules.waiting(st, ck, this.online(), Date.now())) return m.t === 'bdr' || (!!m.st && m.st.ph !== st.ph);
+    // 大家未看完：不可以跳到下一步
+    if (ClockRules.unseen(st, ck, this.online(), Date.now())) return !!m.st && ClockRules.keyOf(m.st) !== ClockRules.keyOf(st);
     return (
       !!m.auto &&
       !!ck &&

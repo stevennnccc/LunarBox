@@ -127,6 +127,8 @@ const { chromium } = require('playwright'),
           pot: 0,
         });
         end();
+        newsOk();
+        showEnd();
         const d = S.board.hist[0].d.map((x) =>
             x
               .match(/擲出 [\d，再擲 ]+/)[0]

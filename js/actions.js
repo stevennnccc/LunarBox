@@ -386,6 +386,7 @@ const A = {
     S.fp = S.fp === +d.i ? -1 : +d.i;
   },
   max(d) {
+    maxT = null;
     S.board.max = +d.i;
   },
   big(d) {
@@ -393,6 +394,8 @@ const A = {
   },
   bstart() {
     const B = S.board;
+    if (maxBad()) return;
+    maxT = null;
     mapSet(B.big);
     if (B.deal) {
       dealOut();
@@ -448,6 +451,10 @@ const A = {
   },
   news() {
     newsOk();
+  },
+  showok() {
+    if (seeWait()) return 1;
+    showEnd();
   },
   broll() {
     turn(0, takeForce());
@@ -741,6 +748,9 @@ app.addEventListener('input', (e) => {
       const b = document.getElementById(i);
       if (b) b.disabled = !+S.amt;
     }
+  } else if (t.id === 'maxv') {
+    t.value = t.value.replace(/\D/g, '');
+    maxType(inRoom() ? BD : S.board, t.value);
   } else if (t.id === 'cv') {
     t.value = t.value.replace(/\D/g, '');
     const c = S.board.cas || S.board.race;
@@ -806,6 +816,7 @@ app.addEventListener('change', (e) => {
   }
 });
 app.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.id === 'maxv') e.target.blur();
   if (e.key === 'Enter' && e.target.id === 'amt' && +S.amt) {
     action('give')({});
     draw();
