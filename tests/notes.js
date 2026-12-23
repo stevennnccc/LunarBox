@@ -42,10 +42,18 @@ const { chromium } = require('playwright');
                 起樓: () => Object.assign(B, { toast: '巧克力巧克力在祐漢街市起到大酒樓', foc: 11 }),
                 道具: () => itLog(0, 'use', 1, 2, 240, 11),
                 撞牌: () => itLog(3, 'hit', 1, 0, 3, 24),
+                炮仗: () => itLog(9, 'use', 1, 0, 0, 11),
+                換位符: () => itLog(11, 'use', 1, 2, 24, 11),
+                順手牽羊: () => itLog(12, 'use', 1, 2, 6, -1),
+                平安符: () => itLog(12, 'ward', 1, 2, 0, -1),
+                圍板: () => itLog(13, 'use', 1, 2, 0, 11),
+                大風吹: () => (itLog(14, 'use', 1, -1, 0, -1), (B.its[B.its.length - 1].p = [...B.pos])),
                 收租加道具: () => (inc(0, 1, 1200, 'rent', 11), itLog(3, 'hit', 1, 0, 3, 24)),
               };
+            // 後加的道具用同一個通知，抽查較少格
+            const itMore = ['炮仗', '換位符', '順手牽羊', '平安符', '圍板', '大風吹'];
             for (const [n, fn] of Object.entries(kinds))
-              for (const at of ROUTE.filter((_, k) => k % 3 === 0)) {
+              for (const at of ROUTE.filter((_, k) => k % (itMore.includes(n) ? 9 : 3) === 0)) {
                 itOff();
                 moneyOff();
                 turnOff();
@@ -163,7 +171,7 @@ const { chromium } = require('playwright');
       // 格子色條上的「×3」「可起」「停低」：四邊都不可以走出格子，闊身字型也一樣
       const tag = await p.evaluate(() => {
         const L = [];
-        for (const t of ['×3', '×10', '可起', '停低'])
+        for (const t of ['×3', '×10', '可起', '停低', '圍板'])
           for (const q of document.querySelectorAll('.sq')) {
             q.querySelector('q')?.remove();
             const e = document.createElement('q');
