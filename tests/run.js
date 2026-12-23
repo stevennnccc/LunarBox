@@ -24,6 +24,7 @@ const JOBS = [
   ['intro'],
   ['music'],
   ['people'],
+  ['align'],
   ['bets'],
   ['board-states'],
   ['desktop'],
