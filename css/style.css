@@ -6949,3 +6949,17 @@ div.itc {
     font-size: 12px;
   }
 }
+
+/* 上一盤未玩完：兩個選擇一樣闊，中間留位 */
+.oldg > button {
+  width: 100%;
+  min-height: 56px;
+  margin: 10px 0 0;
+}
+.oldg > .sm {
+  margin: 12px 0 0;
+}
+/* 差館的兩個按鈕：其中一個的字轉行時，另一個跟着一樣高 */
+.acts .row > button {
+  align-self: stretch;
+}
