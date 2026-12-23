@@ -60,7 +60,7 @@ const begWho = (i) => {
   const B = S.board;
   return S.names
     .map((_, j) => j)
-    .filter((j) => j !== i)
+    .filter((j) => j !== i && !bdGone(j))
     .sort((a, b) => B.cash[b] - B.cash[a])[0];
 };
 const begSum = (j) => Math.min(150, S.board.cash[j]);

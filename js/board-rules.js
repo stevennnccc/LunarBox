@@ -168,6 +168,8 @@ function rent(c) {
   if (B.day === 'd3') r *= 0.8;
   return R10(r);
 }
+// 仍然在玩的座位
+const seatsIn = () => S.names.map((_, j) => j).filter((j) => !bdGone(j));
 const worth = (i) =>
   S.board.cash[i] -
   RULE.broke * S.board.broke[i] +
@@ -203,6 +205,7 @@ function potLog(i, v, y) {
 // to 是收錢的人；沒有就放入獎池，why 是放入獎池的原因
 function pay(i, v, to = -1, why = '') {
   const B = S.board;
+  if (bdGone(i)) return 0;
   v = Math.round(v);
   let sold = 0;
   const mg = [];
@@ -242,7 +245,7 @@ function pay(i, v, to = -1, why = '') {
 }
 const each = (i, v) =>
   S.names.forEach((_, j) => {
-    if (j === i) return;
+    if (j === i || bdGone(j)) return;
     const x = v > 0 ? pay(j, v, i) : pay(i, -v, j);
     inc(j, i, v > 0 ? -x : x, 'gift');
   });
@@ -531,7 +534,7 @@ function card() {
     }
   }
   if (e.down) {
-    const r = S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a))[0],
+    const r = seatsIn().sort((a, b) => worth(b) - worth(a))[0],
       c = mine(r)
         .filter((c) => own(c)[1])
         .sort((a, b) => own(b)[1] - own(a)[1])[0];
@@ -784,11 +787,9 @@ function warded(k, i, j) {
 // 這件道具可以對誰用。在差館的人不會被移動
 const aimAt = (i, k) => {
   const B = S.board;
-  return S.names
-    .map((_, j) => j)
-    .filter(
-      (j) => j !== i && (k === 12 ? B.items[j].length : !B.jail[j] && (k !== 10 || !B.slow?.[j]) && (k !== 11 || B.pos[j] !== B.pos[i])),
-    );
+  return seatsIn().filter(
+    (j) => j !== i && (k === 12 ? B.items[j].length : !B.jail[j] && (k !== 10 || !B.slow?.[j]) && (k !== 11 || B.pos[j] !== B.pos[i])),
+  );
 };
 // 炮仗、塞車、換位符、順手牽羊。只是移動棋子，不當作停在那一格，所以不用交租也不會抽籤
 function prank(k, i, j) {
@@ -819,12 +820,12 @@ function shutUp(i, c) {
   const B = S.board,
     j = own(c)[0];
   if (warded(13, i, j)) return;
-  (B.shut ||= {})[c] = S.names.length;
+  (B.shut ||= {})[c] = seatsIn().length;
   say(`${S.names[i]}圍了${C[c][0]}裝修`);
   itLog(13, 'use', i, j, 0, c);
 }
 // 大風吹：不在差館的人，每人都換到另一個人的位置
-const windAt = () => S.names.map((_, j) => j).filter((j) => !S.board.jail[j]);
+const windAt = () => seatsIn().filter((j) => !S.board.jail[j]);
 function wind(i) {
   const B = S.board,
     L = shuf(windAt()),
@@ -911,23 +912,37 @@ function end() {
   const B = S.board;
   B.ph = 'roll';
   B.disc = 0;
-  if (B.again) {
+  if (B.again && !bdGone(B.turn)) {
     B.again = 0;
     return;
   }
-  B.dbl = 0;
   // 提神奶茶：再擲一次。tea 是這盤飲了幾杯，計時用來分辨是新的一次擲骰
-  if (B.twice) {
-    B.twice = 0;
+  if (B.twice && !bdGone(B.turn)) {
+    B.twice = B.dbl = 0;
     B.tea = (B.tea || 0) + 1;
     note('，飲咗奶茶，再擲一次');
     return;
   }
-  B.fast = 0;
+  B.fast = B.twice = 0;
   for (const c in B.shut || {}) if (--B.shut[c] < 1) delete B.shut[c];
-  B.bn = 0;
-  B.turn = (B.turn + 1) % S.names.length;
-  if (B.turn !== (B.z || 0)) return;
+  B.again = B.dbl = B.bn = 0;
+  // 跳過已離開的人。經過先行的座位就是新一輪，那個座位沒有人也一樣
+  let lap = 0,
+    k = S.names.length;
+  do {
+    B.turn = (B.turn + 1) % S.names.length;
+    if (B.turn === (B.z || 0)) lap = 1;
+  } while (bdGone(B.turn) && --k);
+  if (lap) newRound();
+  // 全體都有的派錢和道具，已離開的人不計
+  S.names.forEach((_, j) => {
+    if (!bdGone(j)) return;
+    B.cash[j] = 0;
+    B.items[j] = [];
+  });
+}
+function newRound() {
+  const B = S.board;
   if (!cam0) zoom = pref;
   if (++B.round > B.max) {
     B.round = B.max;
@@ -951,7 +966,7 @@ function end() {
       if (!calmed(B.news)) break;
     }
   const [t, , fx, , , X = {}] = NW(B.news),
-    r = S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a));
+    r = seatsIn().sort((a, b) => worth(b) - worth(a));
   B.fx = fx;
   say(`全城大事：${t}`);
   B.ph = 'news';
@@ -973,7 +988,7 @@ function end() {
       fd[j] = `貴人相助 +${X.help}`;
     }
     if (X.pot) {
-      let L = S.names.map((_, j) => j);
+      let L = seatsIn();
       const s = all(0),
         t = S.names.map(() => []); // 打和再擲的人，每次的點數都寫出來
       do {
@@ -985,7 +1000,7 @@ function end() {
       potLog(L[0], -v, FINAL[F][0]);
       B.pot = 0;
       B.cash[L[0]] += v;
-      S.names.forEach((_, j) => (fd[j] = `擲出 ${t[j].join('，再擲 ')}${j === L[0] ? `，贏走獎池 +${v}` : ''}`));
+      seatsIn().forEach((j) => (fd[j] = `擲出 ${t[j].join('，再擲 ')}${j === L[0] ? `，贏走獎池 +${v}` : ''}`));
     }
   }
   // 清倉拍賣：看完大事就開始
@@ -995,27 +1010,29 @@ function end() {
     r: B.round,
     n: B.news,
     d: S.names.map((_, j) =>
-      fx === 'give'
-        ? '+200'
-        : fx === 'rain'
-          ? fl[j]
-            ? `${fl[j]} 層樓，−${40 * fl[j]}`
-            : '沒有樓，不用付'
-          : fx === 'rate'
-            ? mo[j]
-              ? `${mo[j]} 間按揭，−${50 * mo[j]}`
-              : '沒有按揭，不用付'
-            : fx === 'item'
-              ? B.items[j].length > had[j]
-                ? `得到${IT[B.items[j][had[j]]][0]}`
-                : '道具已滿 3 件'
-              : fx === 'robin'
-                ? j === r[0]
-                  ? '−200'
-                  : j === r[r.length - 1]
-                    ? '+200'
-                    : '沒有影響'
-                : fd[j],
+      bdGone(j)
+        ? '已離開'
+        : fx === 'give'
+          ? '+200'
+          : fx === 'rain'
+            ? fl[j]
+              ? `${fl[j]} 層樓，−${40 * fl[j]}`
+              : '沒有樓，不用付'
+            : fx === 'rate'
+              ? mo[j]
+                ? `${mo[j]} 間按揭，−${50 * mo[j]}`
+                : '沒有按揭，不用付'
+              : fx === 'item'
+                ? B.items[j].length > had[j]
+                  ? `得到${IT[B.items[j][had[j]]][0]}`
+                  : '道具已滿 3 件'
+                : fx === 'robin'
+                  ? j === r[0]
+                    ? '−200'
+                    : j === r[r.length - 1]
+                      ? '+200'
+                      : '沒有影響'
+                  : fd[j],
     ),
   });
 }

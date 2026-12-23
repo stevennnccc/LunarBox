@@ -251,7 +251,7 @@ function pop(B) {
 }
 // 馬場和娛樂場：等其他人下注
 const betWait = (c, t) =>
-  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? '好了' : bdLive(j) ? '諗緊' : '離線'}</b></span>`).join('')}</div>${bdLead() ? `<button class="go" data-a="cgo">不等了，${t}</button>` : '<p class="sm">齊人就會自動開始。</p>'}`;
+  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? '好了' : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線'}</b></span>`).join('')}</div>${bdLead() ? `<button class="go" data-a="cgo">不等了，${t}</button>` : '<p class="sm">齊人就會自動開始。</p>'}`;
 const DOING = { roll: '準備擲骰', buy: '考慮買唔買', land: '睇緊呢格', shop: '揀緊道具' };
 // 擲骰：點一下就擲，按住可以蓄力（js/board-throw.js）
 const rollBtn = (t) =>
@@ -304,7 +304,7 @@ function dock(B) {
   }
   if (B.sub === 'trade') {
     const T = B.tr;
-    return `<div class="row"><b class="x">和誰交易？</b>${back}</div><div class="row wrap">${S.names.map((n, j) => (j ? `<button data-a="tj" data-i="${j}" aria-pressed="${T.j === j}">${tkn(j)}${E(n)}</button>` : '')).join('')}</div><b>我給出</b><div class="row wrap">${
+    return `<div class="row"><b class="x">和誰交易？</b>${back}</div><div class="row wrap">${S.names.map((n, j) => (j && !bdGone(j) ? `<button data-a="tj" data-i="${j}" aria-pressed="${T.j === j}">${tkn(j)}${E(n)}</button>` : '')).join('')}</div><b>我給出</b><div class="row wrap">${
       mine(0)
         .map((c) => tag(c, T.g.includes(c), 'tg'))
         .join('') || '<small>沒有舖位</small>'
@@ -453,12 +453,11 @@ ${
 }
 const evOpen = (k) => sheet(evBody(k), '全城大事詳情');
 // 資產排名：一按就看到，不用捲到頁底。局勢有變會跟着更新
+// 資產由多至少，已離開的人排最後
+const bdRank = () => S.names.map((_, i) => [i, worth(i)]).sort((a, b) => bdGone(a[0]) - bdGone(b[0]) || b[1] - a[1]);
 const rankBody = () => {
   const B = S.board;
-  return `<button class="go" data-x>返回棋盤</button>${info(
-    B,
-    S.names.map((_, i) => [i, worth(i)]).sort((a, b) => b[1] - a[1]),
-  )}`;
+  return `<button class="go" data-x>返回棋盤</button>${info(B, bdRank())}`;
 };
 const rankOpen = () => {
   sheet(rankBody(), '資產排名');
@@ -556,12 +555,12 @@ function boardView() {
   mapSet(B.ph === 'pick' ? 0 : B.big); // 開局前藏彩蛋，用標準地圖
   if (B.ph === 'pick') return pick(B);
   const over = B.ph === 'over',
-    rank = S.names.map((_, i) => [i, worth(i)]).sort((a, b) => b[1] - a[1]),
+    rank = bdRank(),
     top = (a) => a.indexOf(Math.max(...a));
   return `${head('行大運')}${clockBar(B)}<div class="ply ${S.names.length < 4 ? 'few' : ''}">${S.names
     .map((n, i) => {
       const q = rank.findIndex((x) => x[0] === i);
-      return `<button data-a="who" data-i="${i}" aria-pressed="${B.who === i}" style="--o:${COL[i]}" class="${i === B.turn && !over ? 'on' : ''}" aria-label="${E(n)}，第 ${q + 1} 名，總資產 ${f(worth(i))}，現金 ${f(B.cash[i])}"><i class="rk r${q}">${q + 1}</i>${tkn(i)}<span class="x"><span class="zn"><span>${E(n)}</span>${zchip(i)}</span><span class="wl"><b class="num">${f(worth(i))}</b>${bdLive(i) ? '' : '<i class="offl">離線</i>'}</span></span><span class="cs"><small>現金 <span class="num">${f(B.cash[i])}</span><span class="ata">　在<b class="at" id="at${i}">${B.jail[i] ? '差館，收唔到租' : C[B.pos[i]][0]}</b></span></small>${chipsOf(i)}</span></button>`;
+      return `<button data-a="who" data-i="${i}" aria-pressed="${B.who === i}" style="--o:${COL[i]}" class="${i === B.turn && !over ? 'on' : ''}" aria-label="${E(n)}，第 ${q + 1} 名，總資產 ${f(worth(i))}，現金 ${f(B.cash[i])}"><i class="rk r${q}">${q + 1}</i>${tkn(i)}<span class="x"><span class="zn"><span>${E(n)}</span>${zchip(i)}</span><span class="wl"><b class="num">${f(worth(i))}</b>${bdLive(i) ? '' : `<i class="offl">${bdGone(i) ? '已離開' : '離線'}</i>`}</span></span><span class="cs"><small>現金 <span class="num">${f(B.cash[i])}</span><span class="ata">　在<b class="at" id="at${i}">${B.jail[i] ? '差館，收唔到租' : C[B.pos[i]][0]}</b></span></small>${chipsOf(i)}</span></button>`;
     })
     .join('')}</div>
 <div class="evw">${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i="0">${sv(IC[NW(B.news)[3]])}<span class="x"><b><i>今輪大事：</i>${NW(B.news)[0]}</b><span>${NW(B.news)[1]}</span></span><u>看效果</u></button>` : ''}<button class="rkb" data-a="ranks"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h7v12H3Z" fill="#e2856e"/><path d="M12.5 5h7v24h-7Z" fill="#ffd23f"/><path d="M22 11h7v18h-7Z" fill="#7fb2e5"/></svg>資產排名</button></div>${over || B.who >= 0 ? '' : finBar()}<div class="cbox"><div class="cam ${B.who >= 0 ? 'whom' : ''} ${!over && fin().on ? 'fin' : ''}" id="cam" style="--mh:${mapH()}"><div class="world ${B.big ? 'tall' : ''} ${zoom ? 'ov' : ''}" id="wd" style="--mh:${mapH()}px"><div class="flat">${C.map(
@@ -597,7 +596,7 @@ function boardView() {
   ).join(
     '',
   )}<div class="mid3">${B.big ? MIDTALL : MID}<span class="d ttl3">行大運</span>${((t) => (t && !over ? `<span class="ban">${t}</span>` : ''))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(B.pot)}</b></span></button>`}${eggCount(B)}</div></div>
-${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i ? '' : '<b class="you">你</b>'}</i>`).join('')}</div>
+${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i ? '' : '<b class="you">你</b>'}</i>`).join('')}</div>
 <button class="zm" data-a="zoom" aria-pressed="${!!zoom}">${zoom ? '近看' : '全圖'}</button><div class="zb"><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">找我</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${B.toast && B.foc >= 0 && own(B.foc) && !pop(B) ? `<div class="bb" id="bb" role="status">${HOUSE(own(B.foc)[1] || 1)}<span>${E(B.toast)}</span></div>` : ''}${pop(B)}</div>
 ${
   over
@@ -605,7 +604,7 @@ ${
         ['本日財神', rank[0][0], `總資產 ${f(rank[0][1])}`],
         ['包租公包租婆', top(B.earn), `收租 ${f(Math.max(...B.earn))}`],
         ['過路提款機', top(B.paid), `付租 ${f(Math.max(...B.paid))}`],
-        ['最大慈善家', rank[rank.length - 1][0], '總資產最低'],
+        ['最大慈善家', rank[seatsIn().length - 1][0], '總資產最低'],
         ...eggAward(B),
       ]
         .map(([t, i, d]) => `<div>${tkn(i, 'big')}<b>${t}</b><span>${E(S.names[i])}</span><small>${d}</small></div>`)

@@ -604,7 +604,7 @@ const A = {
   trade() {
     S.board.sub = 'trade';
     S.board.msg = '';
-    S.board.tr = { j: 1, g: [], t: [], v: 0 };
+    S.board.tr = { j: seatsIn().find((j) => j) || 1, g: [], t: [], v: 0 };
   },
   build(d) {
     const B = S.board,
