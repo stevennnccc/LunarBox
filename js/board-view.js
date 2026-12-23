@@ -388,14 +388,6 @@ ${
 }</section>`;
 }
 // 地圖標籤：全圖時每間有主的舖直接寫出舖名、主人顏色和樓層
-const label = (c, B) => {
-  const [x, y] = ctr(c),
-    [s] = edge(c),
-    [o, l, m] = own(c),
-    n = C[c][0],
-    v = s % 2;
-  return `<i class="lb ${v ? 'lh' : 'lv'} l${s} ${n.length > 3 ? 'n4' : ''} ${l ? 'bl' : ''} ${B.who >= 0 ? (B.who === o ? 'sel' : 'dim') : ''} ${(B.fl || []).includes(c) ? 'new' : ''}" style="left:${x - (v ? 66 : 42)}px;top:${y - (v ? 42 : 66)}px;--o:${COL[o]}"><b>${n}</b>${l ? `<span class="hb">${HOUSE(l)}<u class="${l > 3 ? 'top' : ''}">${lvTag(l)}</u></span>` : ''}${m ? '<s>按揭</s>' : ''}</i>`;
-};
 // 全城大事詳情
 const off = (fn, c) => {
   const B = S.board,
@@ -586,14 +578,34 @@ function boardView() {
       const o = own(c),
         [e, j] = edge(c),
         s = j ? 'trbl'[e] : 'z';
-      return `<button class="sq ${k} e-${s} ${o ? 'ow' : ''} ${o && o[1] ? 'bt' : ''} ${B.who >= 0 && !(o && o[0] === B.who) ? 'dim' : ''}" data-a="cell" data-i="${c}" style="${box(c)};--g:${GC[g] || 'transparent'};${o ? `--o:${COL[o[0]]}` : ''}" aria-label="${n}${v ? `，${o ? `${E(S.names[o[0]])}擁有，租金 ${rent(c)}` : `${v} 元`}` : ''}"><span class="in">${o && o[1] ? HOUSE(o[1]) : sv(IC[a])}<b>${n.length > 5 ? n.slice(0, 3) + '<br>' + n.slice(3) : n}</b>${v ? `<small class="${'pt'.includes(k) && (o ? off(rent, c) !== rent(c) : off(price, c) !== price(c)) ? 'chg' : ''}">${o ? (o[2] ? '按揭中' : `${o[1] ? `<u>${lvTag(o[1])}</u>` : ''}租 ${rent(c)}`) : k === 'x' ? '付 ' + v : price(c)}</small>` : k === 'y' ? `<small>獎池 ${f(B.pot)}</small>` : k === 's' ? `<small class="gp">派 ${goPay(0)}</small>` : ''}</span>${o ? `<em>${E(S.names[o[0]])}</em>` : ''}${mark(c) ? `<q>${mark(c)}</q>` : ''}</button>`;
+      // 種類：舖位白色、交通淺藍、其他格子沙色。有主人的格子，圖案換成他的棋子頭像
+      const kind = k === 'p' ? 'lot' : k === 't' ? 'way' : k === 's' ? 'go0' : 'etc',
+        [who, l, m] = o || [],
+        cls = [kind, `e-${s}`, `n${Math.min(5, n.length)}`, o ? 'ow' : '', m ? 'mo' : ''];
+      if (B.who >= 0) cls.push(who === B.who ? 'sel' : 'dim');
+      if ((B.fl || []).includes(c)) cls.push('new');
+      const pay = o
+          ? B.jail[who]
+            ? '坐監免租'
+            : `租 ${rent(c)}`
+          : k === 'x'
+            ? '付 ' + v
+            : v
+              ? price(c)
+              : k === 's'
+                ? `派 ${goPay(0)}`
+                : '',
+        chg = v && 'pt'.includes(k) && (o ? off(rent, c) !== rent(c) : off(price, c) !== price(c)),
+        cut = n.length > 3 && (n.length > 4 || s === 't' || s === 'b') ? Math.ceil(n.length / 2) : 0;
+      return `<button class="sq ${cls.filter(Boolean).join(' ')}" data-a="cell" data-i="${c}" style="${box(c)};--g:${GC[g] || 'transparent'};${o ? `--o:${COL[who]}` : ''}" aria-label="${n}${v ? `，${o ? `${E(S.names[who])}擁有，租金 ${rent(c)}` : `${v} 元`}` : ''}"><span class="in">${
+        o
+          ? `<span class="own">${tkn(who)}${m ? '<u>按揭</u>' : l ? `<u class="${l > 3 ? 'top' : ''}">${lvTag(l)}</u>` : ''}</span>`
+          : sv(IC[a])
+      }<b>${cut ? n.slice(0, cut) + '<br>' + n.slice(cut) : n}</b>${pay !== '' ? `<small class="${chg ? 'chg' : ''}">${pay}</small>` : ''}</span>${mark(c) ? `<q>${mark(c)}</q>` : ''}</button>`;
     },
   ).join(
     '',
-  )}<div class="mid3">${B.big ? MIDTALL : MID}<span class="d ttl3">行大運</span>${((t) => (t && !over ? `<span class="ban">${t}</span>` : ''))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}<span class="pile p1">${sv(IC.籤)}求籤</span><span class="pile p2">${sv(IC.利是)}利是</span>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(B.pot)}</b></span></button>`}${eggCount(B)}</div></div>
-${Object.keys(B.own)
-  .map((c) => label(+c, B))
-  .join('')}
+  )}<div class="mid3">${B.big ? MIDTALL : MID}<span class="d ttl3">行大運</span>${((t) => (t && !over ? `<span class="ban">${t}</span>` : ''))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(B.pot)}</b></span></button>`}${eggCount(B)}</div></div>
 ${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i ? '' : '<b class="you">你</b>'}</i>`).join('')}</div>
 <button class="zm" data-a="zoom" aria-pressed="${!!zoom}">${zoom ? '近看' : '全圖'}</button><div class="zb"><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">找我</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${B.toast && B.foc >= 0 && own(B.foc) && !pop(B) ? `<div class="bb" id="bb" role="status">${HOUSE(own(B.foc)[1] || 1)}<span>${E(B.toast)}</span></div>` : ''}${pop(B)}</div>
 ${
