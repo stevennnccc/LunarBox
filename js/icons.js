@@ -59,7 +59,7 @@ ${[
     'board',
     '行大運',
     '#d8eedd',
-    `<g transform="translate(-56 -34) scale(1.750)">${IC.三巴}</g><g transform="translate(2 -22) scale(1.500)">${TK[0][1]}</g>`,
+    `<g transform="translate(-66 -34) scale(1.700)">${IC.三巴}</g><g transform="translate(-9 -30) scale(1.600)">${DINO}</g>`,
   ],
 
   [
