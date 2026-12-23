@@ -470,11 +470,11 @@ function land(i) {
     note('，逛了一圈');
   } else if (k === 'k') {
     B.ph = 'cas';
-    B.cas = { f: -1, v: 100, o: S.names.map((_, j) => (!human(j) && B.cash[j] >= 200 ? R(6) : -1)), vs: all(0), rd: all(0), r: null };
+    B.cas = newBets(6);
     return;
   } else if (k === 'h') {
     B.ph = 'race';
-    B.race = { f: -1, v: 100, o: S.names.map((_, j) => (!human(j) && B.cash[j] >= 200 ? R(4) : -1)), vs: all(0), rd: all(0), r: null };
+    B.race = newBets(4);
     return;
   } else if (k === 'x') {
     if (zo(i, '雞')) note('，屬雞唔使交');
@@ -780,25 +780,46 @@ function block(i, c) {
   say(`${S.names[i]}在${C[c][0]}放了掘路牌`);
   itLog(3, 'use', i, -1, 0, c);
 }
+/* ---------- 娛樂場和馬場 ----------
+   v 是每次加多少、my 是這部手機正在擺的注（未確定，不送出）。bt 是每人確定了的注，每格一個金額；rd 是誰已經決定；r 是結果；w 是每人輸贏 */
+const newBets = (n) => ({
+  v: 100,
+  my: Array(n).fill(0),
+  // 測試模式的電腦玩家：隨便押一格，魚蝦蟹有時押兩格
+  bt: S.names.map((_, j) => {
+    if (human(j) || S.board.cash[j] < 200) return 0;
+    const b = Array(n).fill(0);
+    b[R(n)] += 100;
+    if (n > 4 && R(2)) b[R(n)] += 50;
+    return b;
+  }),
+  rd: S.names.map((_, j) => (human(j) ? 0 : 1)),
+  r: null,
+});
+const betSum = (b) => (b || []).reduce((a, x) => a + x, 0);
+// 一個人的輸贏：每格分開計，再加埋
+const betWin = (cas, b, r) => b.reduce((a, v, k) => a + (!v ? 0 : cas ? win('fish', { [k]: v }, r) : r[0] === k ? v * 3 : -v), 0);
+// 決定了：由這一刻起，其他人見到你準備好
+function betDone() {
+  const c = S.board.cas || S.board.race,
+    n = betSum(c.my);
+  c.bt[0] = n && n <= S.board.cash[0] ? c.my.slice() : 0;
+  c.rd[0] = 1;
+}
 function game(v) {
   const B = S.board,
     c = B.cas || B.race,
     cas = !!B.cas;
   if (!c || c.r) return;
   if (RB() && !v) return bdRoll(game);
-  if (!c.v || B.cash[0] < c.v) c.f = -1;
-  if (!RB()) c.vs = S.names.map((_, i) => (i ? 100 : c.v));
-  if (!RB()) c.o[0] = c.f;
   c.r = v || (cas ? [R(6), R(6), R(6)] : shuf([0, 1, 2, 3]));
-  c.w = S.names.map((_, i) => {
-    const k = c.o[i],
-      v = c.vs[i];
-    return k < 0 ? 0 : cas ? win('fish', { [k]: v }, c.r) : c.r[0] === k ? v * 3 : -v;
-  });
+  c.bt = S.names.map((_, i) => (c.bt?.[i] && betSum(c.bt[i]) <= B.cash[i] ? c.bt[i] : 0));
+  c.w = c.bt.map((b) => (b ? betWin(cas, b, c.r) : 0));
   c.w.forEach((v, i) => {
     if (v > 0) B.cash[i] += v;
     else if (v) pay(i, -v, -1, cas ? '娛樂場' : '馬場');
   });
+  say(cas ? `娛樂場開：${c.r.map((x) => FACE[x]).join('、')}` : `馬場：${HORSE[c.r[0]][0]}跑第一`);
   B.ph += '2';
 }
 function end() {

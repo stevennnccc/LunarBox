@@ -7,8 +7,9 @@ const AWAY = 15, // 離線的人，多少秒後代行
   LAST = 12, // 拍賣沒有人再出價，多少秒後成交
   HURRY = 10, // 剩多少秒開始轉紅色
   NUDGE = 60, // 不限時的時候，多少秒沒有動作，其他人可以幫手行一步
-  // 要按「繼續」或者等大家的階段，最多等多少秒。娛樂場和馬場跟回合時間
+  // 要按「繼續」或者等大家的階段，最多等多少秒。娛樂場和馬場下注另外計（ClockRules.BET）
   SHARED = { deal: 60, news: 30, offer: 30, cas2: 20, race2: 20 };
+let BT = { k: '', used: 0, at: 0 }; // 測試模式：下注用了多少毫秒
 const ckNow = () => (RB() ? CK : CKS),
   ckSec = () => ClockRules.sec(S.board),
   secName = (n) => (n ? `${n} 秒` : '不限時');
@@ -18,12 +19,22 @@ function clockTake(m) {
 
 /* ---------- 還有幾多秒 ---------- */
 const bdWho = () => (S.board.egg ? Math.max(0, egSeat(S.board, S.board.egg.f)) : S.board.ph === 'offer' ? S.board.offer.j : S.board.turn);
+// 娛樂場和馬場：下注還有多少秒。每部手機都用伺服器的時間，所以一齊夠鐘
+const betOn = (B) => ClockRules.bets(B) && !B.egg;
+function betLeft() {
+  const B = S.board,
+    c = ckNow();
+  if (!RB()) return Math.max(0, ClockRules.BET - BT.used / 1000);
+  return c?.g === B.gid ? Math.min(ClockRules.BET, ClockRules.BET - (Date.now() - c.pa) / 1000) : ClockRules.BET;
+}
+const betClock = () => (S.board.hold ? '已暫停' : `仲有 <b>${Math.max(0, Math.ceil(betLeft()))}</b> 秒`);
 // 這個階段的時限，未計離線
 function ckLeft() {
   const B = S.board,
     c = ckNow(),
     n = ckSec(),
     now = Date.now();
+  if (betOn(B)) return betLeft();
   if (!c || !n || c.g !== B.gid) return Infinity;
   const since = (now - c.pa) / 1000;
   if (ClockRules.runs(B)) {
@@ -31,7 +42,7 @@ function ckLeft() {
     return x > 0 ? x : Math.min(0, x) + Math.max(0, 1.8 - since); // 代行時每一步停一停，大家看得清楚
   }
   if (!RB()) return Infinity;
-  const max = /^(cas|race)$/.test(B.ph) ? n : SHARED[B.ph];
+  const max = SHARED[B.ph];
   return max ? max - since : Infinity;
 }
 // 還有多少秒代行。沒有倒數就回傳 Infinity
@@ -45,6 +56,8 @@ function bdLeft() {
   if (bdGone(B.turn) && ClockRules.runs(B)) return 1.5 - since;
   if (B.hold || B.ph === 'over') return Infinity;
   if (B.egg) return Math.min(15 - since, gone ? 5 - (now - Math.max(BD.t0, BD.off)) / 1000 : 15);
+  // 個個在線的人都決定了，稍等一下就開始；離線的人不等
+  if (betOn(B)) return S.names.some((_, j) => bdLive(j) && !(B.cas || B.race).rd[j]) ? betLeft() : 0.8 - since;
   if (B.ph === 'auc') return LAST - since;
   if (B.ph === 'bill' && B.bill.s < 2) return (B.bill.s ? 20 : 2) - since;
   if (B.ph === 'bill') return gone ? AWAY - since : 20 - since;
@@ -72,9 +85,11 @@ function ckFace() {
   if (B.egg) return face('搵到彩蛋', '等一等');
   if (B.ph === 'auc' && RB()) return face(B.auc.by < 0 ? '等人出價' : '一次…兩次…', `${s} 秒`, '', left / LAST);
   if (B.ph === 'bill') return face('新勝利', '搶埋單');
+  if (betOn(B)) {
+    const n = Math.max(0, betLeft());
+    return face('大家落注', `${Math.ceil(n)} 秒`, n <= HURRY ? 'low' : '', n / ClockRules.BET);
+  }
   if (gone) return bdGone(w) ? face(`${who}已離開`, '轉下一位', 'stop') : face(`${who}離線`, `${s} 秒後代行`, 'stop');
-  if (/^(cas|race)$/.test(B.ph))
-    return face('大家落注', left < Infinity ? `${s} 秒` : '不限時', s <= HURRY ? 'low' : '', left < Infinity ? left / ckSec() : 1);
   if (!turn || (!RB() && w)) return face(me ? '你' : who, me ? '睇一睇' : '行動中');
   if (left === Infinity) return face(who, '不限時');
   return face(who, `${s} 秒`, s <= HURRY ? 'low' : '', Math.max(0, Math.min(1, left / (ckSec() + (c?.add || 0) / 1000))));
@@ -93,7 +108,15 @@ function ckMid() {
     if (left < 21 && me && !ckNow()?.add) return b('more', `加 ${ClockRules.MORE} 秒`);
     if (left < 21 && !me && RB()) return b('hold', '等佢');
   }
-  if (RB() && !BD.spec && w && !ckSec() && !B.egg && !['auc', 'bill', 'over'].includes(B.ph) && Date.now() - BD.t0 > NUDGE * 1000)
+  if (
+    RB() &&
+    !BD.spec &&
+    w &&
+    !ckSec() &&
+    !B.egg &&
+    !['auc', 'bill', 'over', 'cas', 'race'].includes(B.ph) &&
+    Date.now() - BD.t0 > NUDGE * 1000
+  )
     return b('nudge', '幫佢行一步');
   return `<button data-a="guide" data-i="pot">獎池 <b>${f(B.pot)}</b></button>`;
 }
@@ -111,6 +134,14 @@ function ckPaint() {
   if (e._h !== x.h) e.innerHTML = e._h = x.h;
   e.className = 'ck ' + x.cls;
   if (m._h !== h) m.innerHTML = m._h = h;
+  const t = document.getElementById('betT');
+  if (t) {
+    t.innerHTML = betClock();
+    t.classList.toggle('low', betLeft() <= HURRY);
+    const k = Math.ceil(betLeft());
+    if (k <= 5 && k > 0 && k !== BT.beep && !S.board.hold) snd('tick');
+    BT.beep = k;
+  }
   // 自己快夠鐘：最後五秒「滴」，剩十秒時震一震
   const left = ckLeft(),
     s = Math.ceil(left);
@@ -128,18 +159,29 @@ function ckPaint() {
 /* ---------- 輪到你 ----------
    輪到自己那一刻：叮噹兩聲、震一震、地圖中間寫「輪到你！」。分頁在背景時，標題會閃 */
 const TITLE = document.title;
-let myT = 0, // 已經提過這個回合
+let myT = '', // 已經提過什麼：turn 是輪到你，bet 是落注
   myOff = 0,
   myTab = 0;
+const MYT = { turn: '輪到你！', bet: '大家落注！' };
 function turnFx() {
-  const B = S.board;
-  if (!B?.gid || B.turn || BD.spec || B.ph === 'over' || B.ph === 'pick') {
-    myT = 0;
+  const B = S.board,
+    c = B?.cas || B?.race,
+    want =
+      !B?.gid || BD.spec || ['over', 'pick'].includes(B.ph)
+        ? ''
+        : betOn(B)
+          ? c.rd[0]
+            ? ''
+            : 'bet'
+          : !B.turn && B.ph === 'roll'
+            ? 'turn'
+            : '';
+  if (!want) {
+    if (!B?.gid || B.turn || c) myT = '';
     return turnOff();
   }
-  if (B.ph !== 'roll') return turnOff();
-  if (myT || anim) return;
-  myT = 1;
+  if (myT === want || anim) return;
+  myT = want;
   snd('turn');
   try {
     if (!S.mute) navigator.vibrate?.([120, 80, 120]);
@@ -147,7 +189,7 @@ function turnFx() {
   if (document.hidden) {
     let k = 0;
     clearInterval(myTab);
-    const flip = () => (document.title = k++ % 2 ? TITLE : '輪到你！');
+    const flip = () => (document.title = k++ % 2 ? TITLE : MYT[want]);
     flip();
     myTab = setInterval(flip, 1000);
   } else turnShow();
@@ -158,7 +200,7 @@ function turnShow() {
   e.id = 'myturn';
   e.type = 'button';
   e.setAttribute('role', 'status');
-  e.innerHTML = `${tkn(0, 'big')}<b>輪到你！</b>`;
+  e.innerHTML = `${tkn(0, 'big')}<b>${MYT[myT] || MYT.turn}</b>`;
   e.onclick = turnOff;
   document.body.append(e);
   noteSee();
@@ -176,7 +218,7 @@ document.addEventListener('visibilitychange', () => {
   clearInterval(myTab);
   myTab = 0;
   document.title = TITLE;
-  if (myT && cur() === 'board' && !S.board?.turn && S.board?.ph === 'roll') turnShow();
+  if (myT && cur() === 'board') turnShow();
 });
 addEventListener('hashchange', turnOff);
 
@@ -195,6 +237,19 @@ function clockTick() {
       anim: false,
     });
     if (B.turn) BD.auto = 0;
+    if (betOn(B)) {
+      const k = `${B.gid}/${B.mv?.k}/${B.ph}`,
+        now = Date.now();
+      if (BT.k !== k) BT = { k, used: 0, at: now };
+      else if (!anim && !document.hidden && !document.querySelector('dialog')) BT.used += Math.min(1000, now - BT.at);
+      BT.at = now;
+      ckPaint();
+      if (betLeft() <= 0) {
+        A.croll();
+        draw();
+      }
+      return;
+    }
     ckPaint();
     if (!B.turn && ClockRules.runs(B) && !anim && !document.hidden && !document.querySelector('dialog') && ckLeft() <= 0) bdAuto();
     return;
@@ -204,6 +259,12 @@ function clockTick() {
   const left = bdLeft();
   ckPaint();
   if (BD.spec) return;
+  // 夠鐘前一刻：擺了注而未按「落好注」，當作落好
+  const c = betOn(B) && (B.cas || B.race);
+  if (c && !c.rd[0] && !B.hold && betSum(c.my) && left < 1.6 && !BD.fly) {
+    action('croll')({});
+    return draw();
+  }
   // 幾部手機錯開半秒，由最先的一部代行
   const seats = RoomRules.seated(B).filter((id) => NET.online.includes(id)),
     rank = Math.max(0, seats.indexOf(NET.me));
