@@ -24,6 +24,22 @@ let ws = null,
   late = 0,
   sent = new Set();
 const ROOMY = ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally'];
+// 這部手機最近進過的房間，只存在手機，首頁可以一按返回
+const RECENT = 'lunarbox-rooms',
+  recent = () => {
+    try {
+      return (JSON.parse(localStorage.getItem(RECENT)) || []).filter((x) => /^\d{6}$/.test(x.code) && Date.now() - x.at < 14 * 864e5);
+    } catch {
+      return [];
+    }
+  },
+  recentSet = (code, on) => {
+    const L = recent().filter((x) => x.code !== code);
+    if (on) L.unshift({ code, at: Date.now() });
+    try {
+      localStorage.setItem(RECENT, JSON.stringify(L.slice(0, 4)));
+    } catch {}
+  };
 const member = () => !!(NET.code && NET.room && NET.me);
 // 在房間裡也可以去測試模式跟電腦玩，那時畫面當作不在房間，但仍然保持連線和原來的位置
 const inRoom = () => !NET.test && member();
@@ -116,6 +132,9 @@ function hear(m) {
     Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs });
     clockTake(m);
     netKeep();
+    if (first || !live) recentSet(NET.code, 1);
+    // 收檔或清空之後，局數由頭計過
+    for (const g of ['fish', 'dice']) if (!m.room.tb?.[g].last) TB.seen[g] = 0;
     if (NET.test) return flush(); // 正在跟電腦玩，不要換走畫面。離開測試時會重新取房間的資料
     // 剛連線：不補播動畫。離線時自己有下注的那一局，就直接顯示結果
     if (!old)
@@ -144,7 +163,11 @@ function hear(m) {
     if (m.t === 'bdok' && BD.on && !anim && (old?.all !== NET.eggs?.all || old?.open.length !== NET.eggs?.open.length)) draw();
     return;
   } else if (m.t === 'guest') {
-    if (member()) NET.err = '你已經被移出這個房間。輸入原來的名字再加入，就會接回之前的帳目。';
+    if (member())
+      NET.err =
+        (NET.room.wipe || 0) === m.wipe
+          ? '你已經被移出這個房間。輸入原來的名字再加入，就會接回之前的帳目。'
+          : '開房的人清空了這個房間，紀錄和名單都重新開始。想繼續玩，再加入一次就可以。';
     NET.st = 'on';
     tries = 0;
     Object.assign(NET, { room: null, me: 0, online: m.on, guest: m.people });
@@ -176,6 +199,7 @@ function hear(m) {
       retry = setTimeout(connect, 8000);
     } else {
       NET.st = 'gone';
+      recentSet(NET.code, 0);
       if (!member()) {
         NET.err = `找不到房間 ${NET.code}。請檢查房號，或者房間已經過期。`;
         NET.code = '';
@@ -400,7 +424,11 @@ ${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">�
         : first
           ? `要移除離線的人，請找${E(first.name)}。${first.id === maker.id ? '只有開房的人可以移除。' : `${E(maker.name)}開房但離線了，現在由${E(first.name)}代為管理。`}`
           : ''
-    }</p><button class="go" data-a="add" ${L.act.length >= RoomRules.MAX_PEOPLE ? 'disabled' : ''}>加一位</button></section>`;
+    }</p><button class="go" data-a="add" ${L.act.length >= RoomRules.MAX_PEOPLE ? 'disabled' : ''}>加一位</button></section>${
+      maker.id === NET.me
+        ? `<section class="card"><h2>清空房間</h2><p class="sm">清走所有遊戲、紀錄和其他人，用同一個房號重新開始。</p><button data-a="wipeask" style="width:100%" ${NET.st === 'on' ? '' : 'disabled'}>清空房間…</button></section>`
+        : ''
+    }`;
   },
   mahjong: () => V.mahjong().replace('</header>', '</header>' + netBar()),
   fish: (L) => tablePage('fish', '魚蝦蟹', L),
@@ -422,13 +450,17 @@ const LV0 = {
     const make = S.jmode === 'new',
       g = NET.guest,
       own = [S.names, S.av];
-    S.names = (g || []).map((p) => p.name);
+    S.names = (g || []).map((p) => p.name || '有人');
     S.av = (g || []).map((p) => p.av);
     const pick = S.jav >= 0 && !S.av.includes(S.jav) ? S.jav : freeAv(),
       faces = avPick(-1, pick);
     [S.names, S.av] = own;
     const back = (g || []).filter((p) => !NET.online.includes(p.id));
-    return `${head(make ? '開新房間' : '加入房間')}<section class="card">${make ? '' : `<label for="jc"><b>房號（6 個數字）</b></label><input id="jc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000" value="${E(S.jc || NET.code)}">`}
+    return `${head(make ? '開新房間' : '加入房間')}<section class="card">${make ? '' : `<label for="jc"><b>房號（6 個數字）</b></label><input id="jc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000" value="${E(S.jc || NET.code)}">`}${
+      make
+        ? `<label for="rc"><b>房號（可以自己選）</b></label><input id="rc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="隨機" value="${E(S.rc || '')}"><p class="sm">想要易記的號碼，例如 888888，就填六個數字。不填就由系統隨機選。知道房號的人都可以加入，太易猜的號碼可能有陌生人撞入。</p>`
+        : ''
+    }
 ${NET.err ? `<p class="hint win" role="alert">${E(NET.err)}</p>` : ''}${
       !make && NET.code && !g ? '<p role="status">正在找房間…</p>' : ''
     }${back.length ? `<h3>名單裡已經有你？點自己的名字</h3><div class="row wrap" style="margin-bottom:14px">${back.map((p) => `<button data-a="claim" data-i="${p.id}"><span class="av" style="border-color:#c9302b">${avp(p.av)}</span>${E(p.name)}</button>`).join('')}</div>` : ''}
@@ -472,8 +504,51 @@ function testEnd() {
   if (member()) connect();
 }
 const NAME = { mahjong: '麻將記帳', settle: '結算', fish: '魚蝦蟹', dice: '賭大小', tally: '結算', board: '行大運' };
+const recentB = () => {
+  const L = recent();
+  return L.length
+    ? `<h3>最近的房間</h3><div class="row wrap">${L.map((x) => `<button data-a="jback" data-i="${x.code}">返回 <b class="num">${x.code}</b></button>`).join('')}</div>`
+    : '';
+};
+// 清空之前列明會清走什麼，只問一次
+function wipeOpen() {
+  if (document.querySelector('dialog')) return;
+  const L = look(),
+    st = NET.room.bd?.st,
+    others = L.act.slice(1).map((p) => p.name),
+    e = document.createElement('dialog');
+  e.id = 'wipe';
+  e.className = 'pop';
+  e.setAttribute('aria-label', '清空房間');
+  e.innerHTML = `<h2>清空房間 ${NET.code}？</h2><p>以下全部會清走，不能復原：</p><ul>${[
+    `麻將紀錄：${L.tx.length} 項`,
+    `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
+    `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
+    `今晚財神：${LuckRules.total(NET.room).length} 人的分數`,
+    `其他成員：${others.length ? others.map(E).join('、') : '沒有'}`,
+  ]
+    .map((x) => `<li>${x}</li>`)
+    .join(
+      '',
+    )}</ul><p>房號不變，你會留在房間。其他人要再加入一次。未結算的數目，請先抄下來。</p><button class="go" data-v="y">全部清空</button><button data-v="x" style="width:100%;margin-top:10px">取消</button>`;
+  e.addEventListener('click', (v) => {
+    const k = v.target.closest('[data-v]')?.dataset.v;
+    if (v.target !== e && !k) return;
+    e.close();
+    if (k !== 'y') return;
+    send({ k: 'reset' });
+    TB.last = {};
+    TB.rule = null;
+    Object.assign(TB, { st: { fish: [], dice: [] }, msg: {} });
+    note1('房間已清空');
+    draw();
+  });
+  e.addEventListener('close', () => e.remove());
+  document.body.append(e);
+  e.showModal();
+}
 const roomCard = () =>
-  `<section class="card"><h2>和親友一起玩</h2><p>開一個房間，大家用自己的手機加入。不用下載，也不用註冊。</p><div class="row wrap"><button class="go x" data-a="jnew">開新房間</button><button class="x" data-a="jold">輸入房號加入</button></div>${NET.err ? `<p class="hint win" role="status">${E(NET.err)}</p>` : ''}</section>`;
+  `<section class="card"><h2>和親友一起玩</h2><p>開一個房間，大家用自己的手機加入。不用下載，也不用註冊。</p><div class="row wrap"><button class="go x" data-a="jnew">開新房間</button><button class="x" data-a="jold">輸入房號加入</button></div>${recentB()}${NET.err ? `<p class="hint win" role="status">${E(NET.err)}</p>` : ''}</section>`;
 const gate = (h) =>
   `${head(NAME[h])}${roomCard()}<p class="on-red">${NAME[h]}要先開房，或者加入親友的房間。</p><button class="solo" data-a="teston"><b>跟電腦試玩</b><small>一個人都玩到，不用開房</small></button>`;
 const page = (h) => {
@@ -591,6 +666,10 @@ const RA = {
     S.fp = -1;
     S.from = 0;
     S.to = -1;
+  },
+  wipeask() {
+    wipeOpen();
+    return 1;
   },
   face(d) {
     note1('');
@@ -726,6 +805,7 @@ const JA = {
   jnew() {
     quit();
     S.jmode = 'new';
+    S.rc = '';
     location.hash = 'join';
     return 1;
   },
@@ -733,6 +813,13 @@ const JA = {
     quit();
     S.jmode = 'join';
     S.jc = '';
+    location.hash = 'join';
+    return 1;
+  },
+  jback(d) {
+    S.jmode = 'join';
+    S.jc = d.i;
+    goRoom(d.i);
     location.hash = 'join';
     return 1;
   },
@@ -748,6 +835,10 @@ const JA = {
       NET.err = '先輸入你的名字。';
       return;
     }
+    if (S.jmode === 'new' && S.rc && !/^\d{6}$/.test(S.rc)) {
+      NET.err = '房號要六個數字。不想自己選就留空。';
+      return;
+    }
     NET.busy = 1;
     if (S.jmode !== 'new') {
       if (ws?.readyState === 1 && NET.guest) ws.send(JSON.stringify(m));
@@ -757,9 +848,19 @@ const JA = {
       }
       return;
     }
-    fetch('/api/rooms', { method: 'POST' })
-      .then((r) => r.json())
+    fetch('/api/rooms', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(S.rc ? { code: S.rc } : {}),
+    })
       .then((r) => {
+        if (r.status !== 409) return r.json();
+        NET.busy = 0;
+        NET.err = `房號 ${S.rc} 已經有人用，請換一個。如果是你們自己的房間，請返回首頁按「輸入房號加入」。`;
+        netDraw();
+      })
+      .then((r) => {
+        if (!r) return;
         if (!r.code) throw new Error(r.error);
         goRoom(r.code);
         NET.want = m;

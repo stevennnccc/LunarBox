@@ -294,6 +294,15 @@
     } else if (op.k === 'luck0') {
       if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以由零開始';
       delete room.lk;
+    } else if (op.k === 'reset') {
+      // 清空房間：只留開房的人。人員編號不重用，所以舊手機未送出的動作不會算到新的人身上
+      if (members(room)[0]?.id !== by) return '只有開房的人可以清空房間';
+      room.people = [person(room, by)];
+      room.tx = [];
+      delete room.tb;
+      delete room.lk; // 今晚財神的排名
+      room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
+      room.wipe = (room.wipe || 0) + 1;
     } else return '不認識這個動作';
     room.rev++;
     return '';
