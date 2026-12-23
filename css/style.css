@@ -178,7 +178,12 @@ a.go {
   width: 100%;
   font-size: 18px;
   min-height: 54px;
-  box-shadow: 0 3px 0 #a67c17;
+  /* 畫在按鈕裡面，和旁邊沒有陰影的按鈕一樣高 */
+  box-shadow: inset 0 -3px 0 #a67c17;
+}
+/* 主要按鈕旁邊的按鈕跟它一樣高 */
+.row:has(> .go) > :is(button, a.b) {
+  align-self: stretch;
 }
 button:disabled {
   opacity: 0.5;
@@ -2674,7 +2679,7 @@ select {
 .fpb {
   padding: 2px 6px 2px 2px;
   gap: 4px;
-  min-height: 48px;
+  min-height: 46px;
 }
 @media (min-width: 1000px) {
   .pickp .hero {
@@ -2798,7 +2803,7 @@ select {
   font-size: 17px;
 }
 .mt {
-  min-height: 44px;
+  min-height: 46px;
   font-size: 15px;
   padding: 6px 12px;
 }
@@ -4532,6 +4537,23 @@ div.itc {
   font-size: 13px;
   font-weight: 500;
 }
+/* 揀一個人：頭像、名字和會怎樣 */
+.rmt.aim {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+}
+.rmt.aim button {
+  justify-items: center;
+}
+.rmt.aim .tkn {
+  position: static;
+}
+/* 今次擲骰已經有的效果 */
+.ith.on > span {
+  padding: 3px 10px 3px 5px;
+  border-radius: 999px;
+  background: #17614a;
+  color: #fff;
+}
 /* 用了道具：在畫面頂，寫明對誰有什麼效果，點一下就收起 */
 #itfx {
   position: fixed;
@@ -4903,11 +4925,21 @@ div.itc {
     font-size: 13px;
     white-space: nowrap;
   }
+  .its.n3 .itc {
+    gap: 4px;
+  }
+  .its.n3 .itc b {
+    font-size: 14px;
+  }
+  .its.n3 .itc svg {
+    width: 22px;
+    height: 22px;
+  }
   .its:is(.n2, .n3) .itc u {
     position: absolute;
     right: -2px;
-    top: -7px;
-    padding: 0 7px;
+    top: -12px;
+    padding: 0 6px;
     font-size: 13px;
     line-height: 20px;
   }
@@ -5461,8 +5493,38 @@ div.itc {
 .tbar .ck.stop {
   background: #ffe08a;
 }
-.secs {
+.secs,
+.rds {
   margin-bottom: 8px;
+}
+.rds button {
+  flex: 1 0 28%;
+}
+.rdo {
+  font-size: 18px;
+}
+.rdo input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+.rdo input.on {
+  outline: 3px solid var(--gold);
+}
+.rdo input[aria-invalid='true'] {
+  outline: 3px solid #c9302b;
+}
+.rde {
+  margin: 6px 0;
+  font-weight: 700;
+}
+.rde:empty {
+  margin: 0 0 8px;
+}
+.rde:not(:empty)::before {
+  content: '✕ ';
 }
 .secs button {
   flex: 1 0 28%;

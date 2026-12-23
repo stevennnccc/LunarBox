@@ -38,7 +38,7 @@ const potWin = () => {
       ? [
           [
             F[3],
-            `<b>終局「${F[0]}」</b>：${S.board.ph === 'pick' ? '完場之前' : `尾 ${finAt(F)} 輪`}，每人擲兩粒骰，最大嗰個攞晒，仲加多 ${F[5].pot}。`,
+            `<b>終局「${F[0]}」</b>：${S.board.ph === 'pick' ? '完場之前' : `尾 ${finAt(F)} 輪`}，每人擲兩粒骰（排喺後面嗰半人擲三粒），最大嗰個攞晒，仲加多 ${F[5].pot}。`,
           ],
         ]
       : []),
@@ -76,7 +76,7 @@ const ABOUT = {
       .join('、')}、輸咗嘅注、離開差館嗰啲錢儲埋嘅。之後全部人<b>搶埋單</b>：搶贏嗰個畀 ${RULE.bill[0]} 至 ${RULE.bill[1]}，再抽一份回禮。`,
   c: () => '抽一支籤，有好有壞：可能收錢、畀錢、去第二格、送樓或者去差館。',
   g: () => '抽一封利是，多數係收錢，間中要派返畀人。',
-  f: () => `可以買一件道具。最多揸 ${RULE.items} 件，滿咗就買唔到。`,
+  f: () => `擺出 ${RULE.goods} 款道具，可以買一件。最多攞住 ${RULE.items} 件，滿咗就買唔到。`,
   k: () =>
     '全部人一齊玩一局魚蝦蟹。各自喺自己部手機落注，可以押幾格，合共最多係手上現金，亦可以唔參加。出一粒賠一倍，兩粒兩倍，三粒三倍，每格分開計；計埋輸咗嘅錢入獎池。',
   h: () => '全部人揀一隻馬。各自喺自己部手機落注，跑第一就 1 賠 3，輸咗嘅注入獎池。可以唔參加。',
@@ -102,29 +102,31 @@ const guideClock = () => `<h3>時間點計</h3><ul class="gtm">
 const cardAmt = ([, , e]) =>
   e.m
     ? sg(e.m)
-    : e.each
-      ? `每人 ${sg(e.each)}`
-      : e.fix
-        ? `每層 −${e.fix}`
-        : e.go !== undefined
-          ? `去${C[e.go][0]}`
-          : e.back
-            ? `退 ${e.back} 格`
-            : e.jail
-              ? '去差館'
-              : e.free
-                ? '保釋紙'
-                : e.up
-                  ? '起一層'
-                  : e.down
-                    ? '拆一層'
-                    : e.near
-                      ? '去下個交通'
-                      : e.half
-                        ? '半價買舖'
-                        : e.item
-                          ? '道具'
-                          : '';
+    : e.low
+      ? `${sg(RULE.card)} 或 ${sg(e.low)}`
+      : e.each
+        ? `每人 ${sg(e.each)}`
+        : e.fix
+          ? `每層 −${e.fix}`
+          : e.go !== undefined
+            ? `去${C[e.go][0]}`
+            : e.back
+              ? `退 ${e.back} 格`
+              : e.jail
+                ? '去差館'
+                : e.free
+                  ? '保釋紙'
+                  : e.up
+                    ? '起一層'
+                    : e.down
+                      ? '拆一層'
+                      : e.near
+                        ? '去下個交通'
+                        : e.half
+                          ? '半價買舖'
+                          : e.item
+                            ? '道具'
+                            : '';
 const cardList = (L) =>
   `<ul class="evr">${L.map((x) => `<li><span class="x"><b>${x[0]}</b><small>${x[1]}</small></span><span class="nw">${cardAmt(x)}</span></li>`).join('')}</ul>`;
 function guideParts() {
@@ -231,7 +233,12 @@ function guideParts() {
       'item',
       '風車',
       '道具有咩用？',
-      `<p>喺${spots('f').join('、')}買，或者抽到。最多揸 ${RULE.items} 件。</p><ul class="gl">${IT.map(([n, a, v, t], k) => `<li>${sv(IC[a])}<span><b>${n}</b>（${v} 蚊）${itTag(k)}<br>${t}</span></li>`).join('')}</ul>`,
+      `<p>喺${spots('f').join('、')}買，或者抽到。一共 ${IT.length} 款，花市每次隨機擺 ${RULE.goods} 款。最多攞住 ${RULE.items} 件。</p>${IKIND.map(
+        ([h, L]) =>
+          `<h3>${h}</h3><ul class="gl">${L.map((k) => [IT[k], k])
+            .map(([[n, a, v, t], k]) => `<li>${sv(IC[a])}<span><b>${n}</b>（${v} 蚊）${itTag(k)}<br>${t}</span></li>`)
+            .join('')}</ul>`,
+      ).join('')}<p class="sm">俾炮仗、換位符同大風吹郁咗位，淨係郁棋子：唔使交租、唔會抽籤，經過起點亦冇錢收。</p>`,
     ],
     [
       'card',
@@ -243,13 +250,20 @@ function guideParts() {
       'news',
       '傘',
       '全城大事',
-      `<p>由第二輪起，每輪開始有一件，影響所有人。</p><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul>`,
+      `<p>由第二輪起，每輪開始有一件。</p><p><b>落後都有得追：</b>有幾件大事專幫排喺後面嘅人。名次睇總資產；「排喺後面嗰半」即係四個人最尾兩個，兩至三個人就最尾一個。</p><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul>`,
     ],
     [
       'final',
       '煙花',
       `終局：收爐倒數`,
-      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n]) => `玩 ${m} 輪，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${live || e[5].long === e[5].short ? finAt(e) : `${e[5].long}（短終局尾 ${e[5].short}）`} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`).join('')}</ul><p class="sm">幾個加租效果會相乘，最多 ${RENTCAP} 倍。</p>`,
+      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n], k) => `${FINLEN[k + 1] ? `玩 ${m} 至 ${FINLEN[k + 1][0] - 1} 輪` : `玩 ${m} 輪或以上`}，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.filter(
+        (e) => !live || finAt(e),
+      )
+        .map(
+          (e) =>
+            `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${live || e[5].long === e[5].short ? finAt(e) : `${e[5].long}（${e[5].short ? `短終局尾 ${e[5].short}` : '短終局冇'}）`} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`,
+        )
+        .join('')}</ul><p class="sm">幾個加租效果會相乘，最多 ${RENTCAP} 倍。</p>`,
     ],
     [
       'zoo',

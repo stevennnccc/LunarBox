@@ -24,7 +24,7 @@ const BD = {
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
-  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus'];
+  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low', 'slow'];
 // 把座位轉動 k 位。st 會複製一份，不改原來的
 function bdTurn(st, k) {
   const B = JSON.parse(JSON.stringify(st)),
@@ -54,6 +54,7 @@ function bdTurn(st, k) {
   for (const e of [...(B.inc || []), ...(B.its || []), ...(B.potL || [])]) {
     e.i = ix(e.i);
     if ('j' in e) e.j = ix(e.j);
+    if (e.p) e.p = arr(e.p); // 大風吹之後每人的位置
   }
   return B;
 }
@@ -306,7 +307,7 @@ function lobby(L) {
         `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，<span class="zi">屬${ZOO[p.zoo][0]}${zpic(p.zoo)}</span>` : ''}</small></button>`,
     )
     .join('')}</div><p class="sm">點一下可以剔走這盤不玩的人。未入房的親友，可以在<a href="#home">首頁</a>掃 QR code。</p>
-${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數、時間和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 || maxBad() ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數、時間和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
@@ -416,6 +417,7 @@ const LA = {
     BD.out.has(id) ? BD.out.delete(id) : BD.out.add(id);
   },
   max(d) {
+    maxT = null;
     BD.max = +d.i;
   },
   big(d) {
@@ -427,7 +429,8 @@ const LA = {
   },
   bstart() {
     const people = bdSeats();
-    if (people.length < 2 || NET.st !== 'on') return;
+    if (people.length < 2 || NET.st !== 'on' || maxBad()) return;
+    maxT = null;
     // 隨機由一個人先行，之後按名單次序
     const k = R(people.length),
       seats = [...people.slice(k), ...people.slice(0, k)],
@@ -460,7 +463,7 @@ function boardAction(a) {
   if (VIEWS.includes(a)) return fn;
   return (d) => {
     const B = S.board,
-      cellView = a === 'cell' && B.sub !== 'place';
+      cellView = a === 'cell' && !itMap(B);
     if (cellView) return fn(d);
     if (
       anim ||

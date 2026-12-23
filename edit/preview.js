@@ -147,7 +147,7 @@ const SCENE = {
       .filter((c) => G.data.C[c][1] === 'p')
       .entries())
       if (n % 2) own[c] = [n % 4, n % 3, 0];
-    board({ news: +i, fx: x, own, hist: [{ r: 2, n: +i, d: G.S.names.map(() => '') }] });
+    board({ news: +i, fx: x, low: [0, 0, 1, 1], own, hist: [{ r: 2, n: +i, d: G.S.names.map(() => '') }] });
     G.look(1);
   },
   fday(k) {
@@ -164,7 +164,7 @@ const SCENE = {
   },
   say: (i) => bill(+i, 0),
   gift: (i) => bill(0, +i),
-  item: () => board({ ph: 'shop' }),
+  item: () => board({ ph: 'shop', goods: G.data.IT.map((_, k) => k) }),
   horse: () => board({ ph: 'race', race: { f: -1, v: 100, o: G.S.names.map(() => -1), r: null } }),
   level() {
     const c = G.data.C.findIndex((x) => x[1] === 'p');

@@ -27,7 +27,7 @@ function eggStart() {
   const B = S.board,
     sys = EGG0.filter((t) => t.n === EGG0[0]?.n);
   B.eggs = S.eggs.map((x) => ({ ...x, by: 1, f: 0 }));
-  EggRules.fill(B.eggs, { 10: 3, 15: 4, 25: 5 }[B.max] || 3, sys, R);
+  EggRules.fill(B.eggs, EggRules.many(B.max), sys, R);
 }
 // 有人停在一格。單人試玩時，自己藏的自己也可以找到，方便試效果
 function eggAt(i, c) {
@@ -49,7 +49,7 @@ function eggOk() {
   const i = Math.max(0, egSeat(B, x.f));
   B.egg = null;
   if (x.e === 'lai') B.cash[i] += 88;
-  else if (x.e === 'fire') S.names.forEach((_, j) => (B.cash[j] += 38));
+  else if (x.e === 'fire') seatsIn().forEach((j) => (B.cash[j] += 38));
   else {
     const e = egCard(x)[2];
     if (e.m) B.cash[i] += e.m;

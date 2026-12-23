@@ -83,7 +83,7 @@ const lvTag = (l) => (l > 3 ? '酒樓' : l + '層');
 const deed = (c) => {
   const [n, k, v, g, a, b] = C[c],
     o = own(c);
-  return `<div class="deed"><span style="background:${GC[g] || '#5a5560'}">${sv(IC[a])}</span><div><b>${n}</b>${k === 'p' ? `<br>${b}，${v} 元${o ? `，${E(S.names[o[0]])}的${LV[o[1]]}${o[2] ? '（按揭中）' : ''}` : ''}` : k === 't' ? `<br>交通，${v} 元${o ? `，${E(S.names[o[0]])}的${o[2] ? '（按揭中）' : ''}` : ''}` : `<div class="dh">${cellHelp(c)}</div>`}${c === S.board.block ? `<br><strong>有掘路牌${S.board.bby >= 0 ? `，${E(S.names[S.board.bby])}放的` : ''}。下個經過的人要停低。</strong>` : ''}</div></div>${k === 'p' ? `<div class="rt">${LV.map((x, l) => `<span class="${o && o[1] === l ? 'on' : ''}">${x}<b>${baseRent(c, l)}</b></span>`).join('')}</div><small>起樓每層 ${bcost(c)}。同色有兩間就可以起樓，集齊而未起樓收雙倍租。</small>${canBuildNow(0).includes(c) && upTurn() ? upRow(c) : ''}` : k === 't' ? `<div class="rt">${RIDE.map((x, l) => `<span>有 ${l + 1} 條<b>${x}</b></span>`).join('')}</div>` : ''}`;
+  return `<div class="deed"><span style="background:${GC[g] || '#5a5560'}">${sv(IC[a])}</span><div><b>${n}</b>${k === 'p' ? `<br>${b}，${v} 元${o ? `，${E(S.names[o[0]])}的${LV[o[1]]}${o[2] ? '（按揭中）' : ''}` : ''}` : k === 't' ? `<br>交通，${v} 元${o ? `，${E(S.names[o[0]])}的${o[2] ? '（按揭中）' : ''}` : ''}` : `<div class="dh">${cellHelp(c)}</div>`}${c === S.board.block ? `<br><strong>有掘路牌${S.board.bby >= 0 ? `，${E(S.names[S.board.bby])}放的` : ''}。下個經過的人要停低。</strong>` : ''}${S.board.shut?.[c] ? '<br><strong>圍咗板裝修，暫時冇租收。</strong>' : ''}</div></div>${k === 'p' ? `<div class="rt">${LV.map((x, l) => `<span class="${o && o[1] === l ? 'on' : ''}">${x}<b>${baseRent(c, l)}</b></span>`).join('')}</div><small>起樓每層 ${bcost(c)}。同色有兩間就可以起樓，集齊而未起樓收雙倍租。</small>${canBuildNow(0).includes(c) && upTurn() ? upRow(c) : ''}` : k === 't' ? `<div class="rt">${RIDE.map((x, l) => `<span>有 ${l + 1} 條<b>${x}</b></span>`).join('')}</div>` : ''}`;
 };
 // 可以起樓的提醒：只在自己擲骰之前
 const upTurn = () => S.board.turn === 0 && S.board.ph === 'roll' && !BD.spec && !anim && buildLeft() > 0;
@@ -237,7 +237,6 @@ function pop(B) {
   }
   return '';
 }
-<<<<<<< HEAD
 /* ---------- 娛樂場和馬場的面板 ---------- */
 const spotName = (cas, k) => (cas ? FACE[k] : HORSE[k][0]);
 const betText = (cas, b) =>
@@ -255,7 +254,7 @@ const betRows = (c, cas) =>
     .join('')}</ul>`;
 // 誰已經落好注
 const betWho = (c) =>
-  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? (c.bt?.[j] ? '落好注' : '唔參加') : bdLive(j) ? '諗緊' : '離線，唔等'}</b></span>`).join('')}</div>`;
+  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? (c.bt?.[j] ? '落好注' : '唔參加') : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線，唔等'}</b></span>`).join('')}</div>`;
 function betPanel(B) {
   const cas = !!B.cas,
     c = B.cas || B.race;
@@ -287,11 +286,6 @@ function betPanel(B) {
       : horses(1)
   }<div class="stk"><span>每下加</span>${[50, 100, 200].map((v) => `<button data-a="camt" data-i="${v}" aria-pressed="${c.v === v}">${v}</button>`).join('')}<input id="cv" inputmode="numeric" enterkeyhint="done" maxlength="6" aria-label="自訂每下加多少" placeholder="自訂" value="${c.v || ''}"></div><div class="tot"><span>${cas ? '可以押幾格。' : ''}已押 <b>${f(sum)}</b>，現金 ${f(cash)}</span><button data-a="cclr" ${sum ? '' : 'disabled'}>清除</button></div><button class="go" data-a="croll" ${sum > cash ? 'disabled' : ''}>${sum ? '落好注' : '今局唔參加'}</button>${RB() ? betWho(c) : ''}`;
 }
-=======
-// 馬場和娛樂場：等其他人下注
-const betWait = (c, t) =>
-  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? '好了' : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線'}</b></span>`).join('')}</div>${bdLead() ? `<button class="go" data-a="cgo">不等了，${t}</button>` : '<p class="sm">齊人就會自動開始。</p>'}`;
->>>>>>> origin/main
 const DOING = { roll: '準備擲骰', buy: '考慮買唔買', land: '睇緊呢格', shop: '揀緊道具' };
 // 擲骰：點一下就擲，按住可以蓄力（js/board-throw.js）
 const rollBtn = (t) =>
@@ -307,9 +301,15 @@ function dock(B) {
   if (!me)
     return `<div class="row">${tkn(i)}<b class="x">${E(S.names[i])}${RB() ? (bdLive(i) ? DOING[B.ph] || '行動中' : '離線') : '行動中'}…</b></div>${itHint(B)}`;
   if (B.ph === 'shop')
-    return `<b>年宵花市，選一件道具</b><div class="shop">${IT.map(([n, a, , t], k) => `<button data-a="shop" data-i="${k}" ${B.cash[0] < shopv(k) ? 'disabled' : ''}>${sv(IC[a])}<span><b>${n} ${shopv(k)} 元</b><small>${t}</small></span>${itTag(k)}</button>`).join('')}</div><button data-a="shop" data-i="-1">不買</button>`;
+    return `<b>年宵花市，選一件道具</b><div class="shop">${(B.goods || [0, 1, 2, 3, 4])
+      .map((k) => [IT[k], k])
+      .map(
+        ([[n, a, , t], k]) =>
+          `<button data-a="shop" data-i="${k}" ${B.cash[0] < shopv(k) ? 'disabled' : ''}>${sv(IC[a])}<span><b>${n} ${shopv(k)} 元</b><small>${t}</small></span>${itTag(k)}</button>`,
+      )
+      .join('')}</div><button data-a="shop" data-i="-1">不買</button>`;
   const back = '<button data-a="unsub">返回</button>';
-  if (['remote', 'place', 'beg'].includes(B.sub)) return itSub(B, back);
+  if (/^(remote|place|beg|taxi|shut|aim|use)/.test(B.sub)) return itSub(B, back);
   if (B.sub === 'man') {
     const m = mine(0).sort((a, b) => a - b);
     return `<div class="row"><b class="x">我的舖位，現金 ${f(B.cash[0])}</b>${back}</div>${
@@ -336,7 +336,7 @@ function dock(B) {
     }</div>
 <div class="row"><button data-a="tc" data-i="-50" aria-label="少補 50">−50</button><b class="x" style="text-align:center">${T.v ? `${T.v > 0 ? '我補' : '對方補'} ${f(T.v)}` : '不補錢'}</b><button data-a="tc" data-i="50" aria-label="多補 50">+50</button></div>${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<button class="go" data-a="deal" ${T.g.length + T.t.length ? '' : 'disabled'}>提出交易</button>`;
   }
-  return `${B.jail[0] ? '' : upCard(B)}${itRow(B)}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<div class="acts"><button data-a="man"><span>起樓</span><i>／</i><span>按揭</span>${canBuildNow(0).length && !B.jail[0] ? `<em>${canBuildNow(0).length}</em>` : ''}</button><button data-a="trade">交易</button>${B.jail[0] ? `<div class="row"><button class="x" data-a="bail" ${B.cash[0] < RULE.jail ? 'disabled' : ''}>付 ${RULE.jail} 離開</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}${rollBtn(B.jail[0] ? '擲孖寶離開差館' : B.dbl ? '孖寶，再擲' : '擲骰')}</div>`;
+  return `${B.jail[0] ? '' : upCard(B)}${itOn(B)}${itRow(B)}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<div class="acts"><button data-a="man"><span>起樓</span><i>／</i><span>按揭</span>${canBuildNow(0).length && !B.jail[0] ? `<em>${canBuildNow(0).length}</em>` : ''}</button><button data-a="trade">交易</button>${B.jail[0] ? `<div class="row"><button class="x" data-a="bail" ${B.cash[0] < RULE.jail ? 'disabled' : ''}>付 ${RULE.jail} 離開</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}${rollBtn(B.jail[0] ? '擲孖寶離開差館' : B.dbl ? '孖寶，再擲' : '擲骰')}</div>`;
 }
 const finHint = (n) => `<p class="fh">最後 ${finLen(n)} 輪係「收爐倒數」：租金愈嚟愈貴，仲有清倉拍賣同搶獎池。</p>`;
 // 終局提示：還有幾輪，以及現在有什麼加碼
@@ -346,6 +346,28 @@ const finBar = () => {
     ? `<div class="fbar" role="status"><b>${finLeft() > 1 ? `收爐倒數 ${finLeft()} 輪` : '最後一輪！'}</b><span>租金 ×${F.rent}</span>${F.go > 1 ? `<span>起點 ×${F.go}</span>` : ''}${F.build > BUILDMAX ? `<span>可起 ${F.build} 層</span>` : ''}</div>`
     : '';
 };
+/* 玩多少輪：按選項，或者自己填。
+   maxT 是正在填的字，null 是沒有在填。填錯時 o.max 不變，也不可以開始 */
+let maxT = null;
+const maxOwn = (o) => !ROUNDS[+!!o.big].includes(o.max),
+  maxBad = () => maxT !== null && maxT !== '' && !(+maxT >= ROUNDLIM[0] && +maxT <= ROUNDLIM[1]),
+  maxErr = () => (maxBad() ? `輪數要填 ${ROUNDLIM[0]} 至 ${ROUNDLIM[1]} 輪，未改好唔可以開始。` : '');
+const maxPick = (o) =>
+  `<h2>玩多少輪？</h2><div class="row wrap rds">${ROUNDS[+!!o.big].map((n) => `<button data-a="max" data-i="${n}" aria-pressed="${o.max === n && !maxBad()}">${n} 輪</button>`).join('')}</div><label class="row rdo" for="maxv"><b>自己填</b><input id="maxv" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="3" placeholder="${ROUNDLIM.join('–')}" value="${maxT ?? (maxOwn(o) ? o.max : '')}" class="${maxOwn(o) && !maxBad() ? 'on' : ''}" aria-invalid="${maxBad()}" aria-describedby="maxe"><span>輪</span></label><p class="rde" id="maxe" role="alert">${maxErr()}</p>${finHint(o.max)}`;
+// 打字時只改旁邊的字和按鈕，不重畫整頁，手機鍵盤才不會收起
+function maxType(o, t) {
+  maxT = t;
+  if (!maxBad()) o.max = +t || ROUNDS[+!!o.big][1];
+  const at = (q) => app.querySelector(q);
+  app.querySelectorAll('[data-a=max]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === o.max && !maxBad()));
+  at('#maxv').className = maxOwn(o) && !maxBad() ? 'on' : '';
+  at('#maxv').setAttribute('aria-invalid', maxBad());
+  at('#maxe').textContent = maxErr();
+  at('.fh').outerHTML = finHint(o.max);
+  const go = at('[data-a=bstart]');
+  if (go) go.disabled = maxBad() || (inRoom() && bdSeats().length < 2);
+  keep();
+}
 // 開局選項，測試模式和真人房間共用。o 是 { big, max, deal }
 const setupForm = (o) => `<h2>玩邊張地圖？</h2><div class="row mps">${[
   ['標準', N, '一盤快啲玩完'],
@@ -363,15 +385,15 @@ const setupForm = (o) => `<h2>玩邊張地圖？</h2><div class="row mps">${[
       `<button class="x" data-a="big" data-i="${k}" aria-pressed="${+!!o.big === k}"><svg viewBox="0 0 40 52" aria-hidden="true">${k ? '<path d="M3 1h34v50H3Z"/><path d="M10 8h20v36H10Z"/>' : '<path d="M3 9h34v34H3Z"/><path d="M10 16h20v20H10Z"/>'}</svg><span><b>${t}　${n} 格</b><small>${d}</small></span></button>`,
   )
   .join('')}</div>
-<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${ROUNDS[+!!o.big].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${o.max === n}">${n} 輪</button>`).join('')}</div>${finHint(o.max)}${secPick()}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${o.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>`;
-// 換地圖：輪數跟着換成那張地圖中間那個選擇
+${maxPick(o)}${secPick()}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${o.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>`;
+// 換地圖：輪數跟着換成那張地圖的預設。自己填的就不變
 const setBig = (o, k) => {
-  if (+!!o.big !== k) o.max = ROUNDS[k][1];
+  if (+!!o.big !== k && !maxOwn(o)) o.max = ROUNDS[k][1];
   o.big = k;
 };
 function pick(B) {
   return `${head('行大運')}<section class="hero">${HERO}</section><section class="card"><h2>選你的頭像做棋子</h2>${avPick(0, S.av[0])}
-${setupForm(B)}${zooPick()}${eggForm()}<button class="go" data-a="bstart">開始</button><p class="sm" style="margin:12px 0 0">買舖、起樓、拍賣、交易，每輪還有全城大事。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+${setupForm(B)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${maxBad() ? 'disabled' : ''}>開始</button><p class="sm" style="margin:12px 0 0">買舖、起樓、拍賣、交易，每輪還有全城大事。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 // 局勢：排名、全部舖位、剛才發生的事
 const lvl = (c) => {
@@ -425,13 +447,13 @@ const off = (fn, c) => {
   return r;
 };
 const lasts = (x) =>
-  x === 'f4'
+  ['f4', 'f6'].includes(x)
     ? '即時結算，只此一次'
     : x === 'f5'
       ? '今輪有效'
       : /^f\d/.test(x)
         ? '有效至完場'
-        : ['give', 'rain', 'rate', 'item', 'robin'].includes(x)
+        : ['give', 'rain', 'rate', 'item', 'robin', 'draw', 'lot'].includes(x)
           ? '即時結算，只此一次'
           : '有效至本輪完結';
 function evBody(k) {
@@ -439,12 +461,22 @@ function evBody(k) {
     h = (B.hist || [])[k] || { r: B.round, n: B.news, d: [] },
     [t, , x, ico] = NW(h.n),
     live = x === B.fx && h.r === B.round,
-    rent3 = ['closed', 'gold', 'fire', 'food'].includes(x),
+    rent3 = ['closed', 'gold', 'fire', 'food', 'small'].includes(x),
     pr = ['half', 'up'].includes(x);
   const cs = C.map((_, c) => c).filter(
     (c) =>
       'pt'.includes(C[c][1]) &&
-      (x === 'fire' ? FIRE.includes(C[c][0]) : x === 'food' ? FOOD.includes(C[c][0]) : rent3 ? own(c) : pr ? !own(c) : 0),
+      (x === 'fire'
+        ? FIRE.includes(C[c][0])
+        : x === 'food'
+          ? FOOD.includes(C[c][0])
+          : x === 'small'
+            ? behind(own(c)?.[0])
+            : rent3
+              ? own(c)
+              : pr
+                ? !own(c)
+                : 0),
   );
   const me =
     live && x !== 'one'
@@ -470,7 +502,11 @@ ${
         .join('')}</ul>`
     : ''
 }
-<details><summary>全部 ${NEWS.length} 種大事</summary><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul></details><details><summary>收爐倒數（最後 ${finLen(B.max)} 輪）</summary><ul class="evr all">${FINAL.map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${finAt(e)} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`).join('')}</ul></details><button class="go" data-x="1">關閉</button>`;
+<details><summary>全部 ${NEWS.length} 種大事</summary><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul></details><details><summary>收爐倒數（最後 ${finLen(B.max)} 輪）</summary><ul class="evr all">${FINAL.filter(
+    finAt,
+  )
+    .map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${finAt(e)} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`)
+    .join('')}</ul></details><button class="go" data-x="1">關閉</button>`;
 }
 const evOpen = (k) => sheet(evBody(k), '全城大事詳情');
 // 資產排名：一按就看到，不用捲到頁底。局勢有變會跟着更新
@@ -545,13 +581,16 @@ ${
     : '<p>還沒有物業。</p>'
 }${B.items[i].length || B.free[i] ? `<h3>道具</h3><div class="its">${B.items[i].map((k) => `<div class="itc">${sv(IC[IT[k][1]])}<span class="x"><b>${IT[k][0]}</b><small>${IT[k][3]}</small></span>${itTag(k)}</div>`).join('')}${B.free[i] ? `<div class="itc">${sv(IC.籤)}<span class="x"><b>保釋紙${B.free[i] > 1 ? ` ×${B.free[i]}` : ''}</b><small>免費離開差館</small></span>${itTag(2)}</div>` : ''}</div>` : ''}`;
 }
-// 只有個別舖位受影響時才在格旁標 ×3；影響全部舖位的大事寫在地圖中間一次
+// 只有個別舖位受影響時才在格旁標倍數；影響全部舖位的大事寫在地圖中間一次
 const mark = (c) => {
   const n = C[c][0],
     x = S.board.fx;
   return [
-    (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) ? '×' + rentMul(c) : '',
+    (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) || (x === 'small' && behind(own(c)?.[0]))
+      ? '×' + rentMul(c)
+      : '',
     c === S.board.block ? '停低' : '',
+    S.board.shut?.[c] ? '圍板' : '',
     upTurn() && canBuildNow(0).includes(c) ? '可起' : '',
   ]
     .filter(Boolean)

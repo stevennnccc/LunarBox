@@ -57,13 +57,15 @@
   };
   // 房間的彩蛋：pool 是為下一盤藏的，hunt 是這一盤正在找的，只存在伺服器
   const room = () => ({ pool: [], hunt: [] });
+  // 玩得愈耐，系統補得愈多：總輪數 → 一盤最少有幾個
+  const many = (max) => (max < 15 ? 3 : max < 25 ? 4 : max < 50 ? 5 : 8);
   // 棋局換了新局勢 st（was 是之前的）。開局就由 pool 搬去 hunt，停格就找，中途結束就把未找到的還給主人
   // 剛找到的會直接寫入 st.egg
   const step = (E, was, st, tpl, rnd) => {
     if (!was && st) {
       E.hunt = E.pool;
       E.pool = [];
-      fill(E.hunt, { 10: 3, 15: 4, 25: 5 }[st.max] || 4, tpl, rnd);
+      fill(E.hunt, many(st.max), tpl, rnd);
     }
     if (!st) {
       if (was && was.ph !== 'over')
@@ -86,5 +88,5 @@
     for (const x of E.pool) n[x.by] = (n[x.by] || 0) + 1;
     return { mine: E.pool.filter((x) => x.by === me), n, open: E.hunt.filter((x) => x.f || over), all: E.hunt.length };
   };
-  globalThis.EggRules = { room, step, tell, put, drop, find, fill, CELLS, EACH, WORDS, FX };
+  globalThis.EggRules = { room, step, tell, put, drop, find, fill, many, CELLS, EACH, WORDS, FX };
 })();
