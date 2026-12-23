@@ -120,12 +120,12 @@ addEventListener('animationstart', (e) => {
     h = s.querySelector('.hu'),
     G = [...s.querySelectorAll('.fc')],
     t0 = performance.now(),
-    pw = +e.target.closest('.thr')?.dataset.k || 1;
+    { t: len = 1, spin = 1 } = e.target.closest('.thr')?.dataset || {};
   const st = (t) => {
     if (!s.isConnected) return;
-    const k = Math.min(1, (t - t0) / (1150 * pw)),
+    const k = Math.min(1, (t - t0) / (1150 * len)),
       q = (1 - Math.max(0, k)) ** 2.2,
-      F = dframe(yaw + q * 3, -q * (12.5 + i * 2) * pw, q * (7 + i * 2) * pw);
+      F = dframe(yaw + q * 3 * spin, -q * (12.5 + i * 2) * spin, q * (7 + i * 2) * spin);
     h.setAttribute('d', F.d);
     G.forEach((g, j) => {
       const f = F.f[j];

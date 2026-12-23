@@ -78,6 +78,7 @@ const { chromium } = require('playwright');
   await p.click('#evd [data-a=tab][data-i=shops]');
   is('可以在裡面轉去全部舖位', (await p.locator('#evd [data-i=shops]').getAttribute('aria-pressed')) === 'true');
   await p.click('#evd [data-x]');
+  await p.waitForSelector('#evd', { state: 'detached', timeout: 2000 }).catch(() => {}); // 對話框收起後下一刻才移除
   is('返回棋盤', (await p.locator('#evd').count()) === 0);
 
   // 直排地名：上下留邊

@@ -73,6 +73,16 @@ const told = (g, r, me, on, b) =>
 const tolddemo = (g, r) =>
   `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><small class="tap">點一下，開始下注</small>`;
 
+// 力度變成動畫的數值：lv 等級、t 時間倍數、amp 彈起高度、spin 轉幾多、v 聲音輕重
+// 三級要一眼分得出，所以級與級之間有明顯的一跳，同級之內再按力度微調
+const throwOf = (pw) =>
+  pw < 0
+    ? { lv: '', t: 1, amp: 1, spin: 1, v: 1 }
+    : pw < 34
+      ? { lv: 'soft', t: 0.75, amp: 0.15 + pw / 200, spin: 0.35, v: 0.4 }
+      : pw < 75
+        ? { lv: 'mid', t: 1.15, amp: 1.2 + (pw - 34) / 100, spin: 1.4, v: 1.1 }
+        : { lv: 'hard', t: 1.8 + (pw - 75) / 125, amp: 1 + (pw - 75) / 125, spin: 3.2, v: 1.7 };
 // cup：賭枱（魚蝦蟹和賭大小）的開骰，行大運沒有
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
 // pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
@@ -80,12 +90,12 @@ const tolddemo = (g, r) =>
 function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   const e = document.createElement('div'),
     cm = calm(),
-    k = pw < 0 ? 1 : 0.6 + pw / 100, // 0.6 至 1.6
-    t0 = cup && !cm ? 750 * k : 0,
-    t1 = t0 + (cm ? 0 : 1250 * k + 150);
-  e.className = (cup ? 'thr tb' : 'thr') + (pw >= 75 ? ' hard' : '');
-  e.style.cssText = `--rt:${1.25 * k}s;--amp:${k}`;
-  e.dataset.k = k;
+    F = throwOf(pw),
+    t0 = cup && !cm ? 750 * Math.min(1.7, F.t) : 0,
+    t1 = t0 + (cm ? 0 : 1250 * F.t + (F.lv === 'hard' ? 250 : 150));
+  e.className = `thr ${cup ? 'tb' : ''} ${F.lv}`;
+  e.style.cssText = `--rt:${1.25 * F.t}s;--amp:${F.amp}`;
+  Object.assign(e.dataset, { t: F.t, spin: F.spin });
   e.setAttribute('role', 'status');
   e.innerHTML = `<div class="tq">${who}</div><div class="ts"></div><div class="tr"></div>`;
   document.querySelector('.thr')?.remove();
@@ -102,13 +112,16 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
       },
       go = () => {
         ts.className = 'ts';
-        ts.innerHTML = cubes(r, g, 'in');
-        if (!cm) snd('roll', r.length, k);
+        ts.innerHTML = cubes(r, g, 'in') + (F.lv === 'hard' && !cm ? '<i class="bang"></i><i class="bang b2"></i>' : '');
+        e.classList.add('fly');
+        if (!cm) snd('roll', r.length, F.t, F.v);
+        // 有震動功能的手機，大力落地時震一震
+        if (F.lv === 'hard' && !cm && !S.mute) setTimeout(() => navigator.vibrate?.([70, 330, 40]), 1250 * F.t * 0.4);
       };
     if (t0) {
       ts.className = 'ts shake';
       ts.innerHTML = CUP;
-      snd('shake', k);
+      snd('shake', F.t, F.v);
       setTimeout(go, t0);
     } else go();
     setTimeout(() => {
