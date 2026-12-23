@@ -194,6 +194,17 @@ header a,
   outline: 3px solid var(--gold);
   outline-offset: 2px;
 }
+/* 點按時不要出現框：手機自動加的灰色方塊，和焦點框。用鍵盤（.keys，見 js/motion.js）才有焦點框；選中的金框照舊 */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+:root:not(.keys) :focus-visible:not(input):not(textarea):not([aria-pressed='true']) {
+  outline: none;
+}
+button:not(:disabled):active,
+a.b:active {
+  filter: brightness(0.9);
+}
 input {
   font: inherit;
   width: 100%;
@@ -297,9 +308,14 @@ label + input {
 .box a {
   cursor: pointer;
 }
-.box a:hover .cell,
-.box a:focus-visible .cell {
+.box a:active .cell,
+.keys .box a:focus-visible .cell {
   fill: #ffe9a8;
+}
+@media (hover: hover) {
+  .box a:hover .cell {
+    fill: #ffe9a8;
+  }
 }
 .box a:focus {
   outline: none;
