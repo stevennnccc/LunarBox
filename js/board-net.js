@@ -11,6 +11,7 @@ const BD = {
   last: '', // 伺服器已知的局勢
   fresh: false, // 自己剛開局，伺服器未確認
   fly: '', // 已送出、未確認的局勢
+  ask: null, // 等伺服器擲骰：{fn 收到後做什麼, ph, turn, at}
   redo: null, // 鬥快的動作，被退回時再試一次
   t0: 0, // 局勢上次改變的時間
   off: 0, // 找到彩蛋的人何時離線
@@ -114,7 +115,7 @@ function bdOff() {
   Object.assign(S, BD.own);
   BD.own = null;
   BD.fly = '';
-  BD.redo = null;
+  BD.redo = BD.ask = null;
   colours();
 }
 // 每次畫畫面之前呼叫：進入棋盤頁就換入房間的棋局，離開就換回自己的
@@ -142,6 +143,22 @@ function bdSync() {
   BD.t0 = Date.now();
   bdPost(st);
 }
+// 請伺服器擲骰。先送出自己未同步的局勢，再問結果，所以下注一定在擲骰之前
+function bdRoll(fn) {
+  if (BD.ask) return;
+  BD.ask = { fn, ph: S.board.ph, turn: S.board.turn, at: 0 };
+  bdAsk();
+}
+function bdAsk() {
+  const q = BD.ask,
+    B = S.board;
+  if (!q || BD.fly) return; // 未確認的局勢有回覆後會再來
+  if (!BD.on || anim || B.egg || B.ph !== q.ph || B.turn !== q.turn) return (BD.ask = null);
+  bdSync();
+  if (BD.fly) return;
+  q.at = Date.now();
+  if (ws?.readyState === 1 && NET.st === 'on') ws.send(JSON.stringify({ t: 'bdr', base: BD.rev }));
+}
 // 換成較新的局勢；有人剛擲骰就先播動畫
 function bdTake(bd) {
   if (!bd.st) {
@@ -164,6 +181,15 @@ function bdNext() {
   else upd();
 }
 function bdHear(m, live) {
+  if (m.t === 'bdr') {
+    const q = BD.ask;
+    if (!q || m.base !== BD.rev || BD.fly) return;
+    BD.ask = null;
+    if (anim) return;
+    q.fn(m.v);
+    if (!anim) upd();
+    return;
+  }
   if (m.t === 'bdok') {
     NET.room.bd = m.bd;
     BD.fresh = false;
@@ -180,7 +206,8 @@ function bdHear(m, live) {
       BD.last = JSON.stringify(m.bd.st);
       if (!anim) upd();
     }
-    return bdSync();
+    bdSync();
+    return bdAsk();
   }
   const bd = m.t === 'room' ? m.room.bd : m.bd;
   if (m.t !== 'room') NET.room.bd = bd;
@@ -190,9 +217,11 @@ function bdHear(m, live) {
     return;
   }
   if (m.t === 'bdno') {
-    const redo = BD.redo;
+    // 版本沒有變即是已經擲了骰，不可以再改注，等結果就可以
+    const redo = bd.rev > BD.rev && BD.redo,
+      ask = BD.ask;
     BD.fly = '';
-    BD.redo = null;
+    BD.redo = BD.ask = null;
     BD.fresh = false;
     if (anim) return;
     bdTake(bd);
@@ -200,6 +229,9 @@ function bdHear(m, live) {
     if (redo && BD.on && !anim) {
       BD.redo = redo;
       if (!(BA[redo[0]] || A[redo[0]])(redo[1])) draw();
+    } else if (ask && BD.on) {
+      BD.ask = ask;
+      bdAsk();
     }
     return;
   }
@@ -214,6 +246,7 @@ function bdHear(m, live) {
   if (anim) return;
   if (bd.rev > BD.rev) bdTake(bd);
   else draw();
+  if (m.t === 'room' && !live) bdAsk(); // 斷線前問了，未收到回覆
 }
 
 /* ---------- 掛機和倒數 ---------- */
@@ -264,6 +297,7 @@ function bdLeft() {
 }
 function bdTick() {
   if (!BD.on || anim || BD.fly || NET.st !== 'on') return;
+  if (BD.ask) return Date.now() - BD.ask.at > 4000 && bdAsk();
   const B = S.board,
     left = bdLeft(),
     e = document.getElementById('idle');
@@ -440,7 +474,7 @@ function boardAction(a) {
     const B = S.board,
       cellView = a === 'cell' && B.sub !== 'place';
     if (cellView) return fn(d);
-    if (anim || NET.st !== 'on' || (BD.spec && !(a === 'again' && B.ph === 'over'))) return 1;
+    if (anim || (BD.ask && a !== 'again') || NET.st !== 'on' || (BD.spec && !(a === 'again' && B.ph === 'over'))) return 1;
     if (!ANYONE.includes(a) && !(LEAD.includes(a) ? bdLead() : B.turn === 0)) return 1;
     // 彩蛋未收起之前，只可以由找到的人按「多謝」
     if (B.egg && !['eggok', 'hold', 'again'].includes(a)) return 1;

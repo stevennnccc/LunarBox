@@ -28,6 +28,33 @@
     room.people.push(p);
     return p;
   };
+  // 亂數：0 至 n-1，每個結果機會完全一樣。直接取餘數會令細的數字略多，所以超出倍數的就重抽
+  const rnd = (n) => {
+    const top = 2 ** 32 - (2 ** 32 % n),
+      a = new Uint32Array(1);
+    do crypto.getRandomValues(a);
+    while (a[0] >= top);
+    return a[0] % n;
+  };
+  const dice = () => [rnd(6), rnd(6), rnd(6)];
+  // 行大運要擲什麼，由局勢決定：擲骰 1 至 6 兩粒，娛樂場 0 至 5 三粒，馬場是四隻馬的名次
+  const boardRoll = (st) => {
+    if (st?.ph === 'roll') return [rnd(6) + 1, rnd(6) + 1];
+    if (st?.ph === 'cas') return dice();
+    if (st?.ph !== 'race') return null;
+    const a = [0, 1, 2, 3];
+    for (let i = 3; i; i--) {
+      const j = rnd(i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  // 伺服器已經擲出 v，新局勢 st 是否真的用了它。大賽車封路時只用第一粒
+  const usedRoll = (was, st, v) => {
+    if (was.ph !== 'roll') return String((st.cas || st.race)?.r) === String(v);
+    const d = st.mv?.d;
+    return st.mv?.k > (was.mv?.k || 0) && Array.isArray(d) && d.length > 0 && d.every((x, i) => x === v[i]);
+  };
   // 賭枱：魚蝦蟹和賭大小共用本金和莊家。b 是今局的注，n 是第幾局，last 是上一局的結果
   const GAMES = ['fish', 'dice'];
   const newTable = () => ({
@@ -216,6 +243,10 @@
     return JSON.stringify(st).length > 32000 ? '棋局資料太大' : '';
   };
   globalThis.RoomRules = {
+    rnd,
+    dice,
+    boardRoll,
+    usedRoll,
     boardError,
     newTable,
     betError,
