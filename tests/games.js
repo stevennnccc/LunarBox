@@ -350,7 +350,7 @@ const mode = process.argv[2];
     console.log(JSON.stringify(seen), 'bad', bad.length, bad[0] || '', 'games', games, 'steps', n);
   }
   if (mode === 'width') {
-    for (const h of ['home', 'join', 'players', 'mahjong', 'settle', 'dice', 'fish', 'board', 'rules', 'tally'])
+    for (const h of ['home', 'join', 'players', 'mahjong', 'settle', 'dice', 'fish', 'board', 'rules', 'tally', 'luck'])
       for (const w of [360, 720]) {
         await p.setViewportSize({ width: w, height: 800 });
         await go(h);

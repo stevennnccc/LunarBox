@@ -136,6 +136,7 @@ function hear(m) {
   } else if (/^bd/.test(m.t)) {
     const old = NET.eggs;
     if (m.eggs) NET.eggs = m.eggs;
+    if (m.lk && NET.room) NET.room.lk = m.lk;
     clockTake(m);
     if (!inRoom()) return;
     bdHear(m);
@@ -377,7 +378,7 @@ const dot = (id) => {
 const RV = {
   home: (
     L,
-  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}${soloB()}
+  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}${luckB()}${soloB()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.act.length} 人</h3><div class="ps">${L.act.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
@@ -404,7 +405,7 @@ ${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">�
   mahjong: () => V.mahjong().replace('</header>', '</header>' + netBar()),
   fish: (L) => tablePage('fish', '魚蝦蟹', L),
   dice: (L) => tablePage('dice', '賭大小', L),
-  tally: () => bill('g').replace('</header>', '</header>' + netBar()),
+  tally: () => bill('g').replace('</header>', '</header>' + netBar()) + luckB(),
   settle: (L) =>
     bill('m').replace(
       '</header>',

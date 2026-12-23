@@ -128,6 +128,7 @@
       return '';
     }
     if (op.k === 'close') {
+      LuckRules.closed(room);
       room.tb = newTable();
       room.tb.den = t.den;
       room.tb.cap = t.cap;
@@ -175,6 +176,7 @@
       }
       w[t.bank] = bank;
       t.chips[t.bank] += bank;
+      LuckRules.rolled(room, g, w);
       G.last = { n: G.n, pw: force(op.pw), r, w, b: G.b, bank: t.bank };
       if (G.hist) {
         G.hist.unshift([r[0] + r[1] + r[2], +(r[0] === r[1] && r[1] === r[2])]);
@@ -189,7 +191,10 @@
   const TABLE = ['buyin', 'bank', 'rule', 'close', 'try', 'bet', 'roll'];
   // 有沒有任何紀錄提到這個人，已刪除的帳也算，因為可以復原
   const used = (room, id) =>
-    room.tx.some((x) => x.t === id || x.f.includes(id)) || !!(room.tb && id in room.tb.buy) || !!room.bd?.st?.ids.includes(id);
+    room.tx.some((x) => x.t === id || x.f.includes(id)) ||
+    !!(room.tb && id in room.tb.buy) ||
+    !!room.bd?.st?.ids.includes(id) ||
+    LuckRules.used(room, id);
   // 移除一個人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
   const remove = (room, id, ctx) => {
     const t = room.tb;
@@ -279,6 +284,13 @@
       if (op.who === by) return '不能移除自己，請按「離開房間」';
       if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以移除其他人';
       remove(room, op.who, ctx);
+    } else if (op.k === 'crown') {
+      // 今晚財神：揭曉。每部手機見到新的 at 就打開那張圖
+      if (!LuckRules.total(room).length) return '仲未有分，玩完一場先可以揭曉';
+      LuckRules.book(room).show = { at: now, by };
+    } else if (op.k === 'luck0') {
+      if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以由零開始';
+      delete room.lk;
     } else return '不認識這個動作';
     room.rev++;
     return '';
