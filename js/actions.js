@@ -360,7 +360,8 @@ const A = {
       });
       B.logs = ['每人派了兩間舖，由你先擲骰'];
     }
-    B.ph = B.deal ? 'deal' : 'roll';
+    festive();
+    B.ph = 'deal';
   },
   tab(d) {
     S.board.tab = d.i;
@@ -484,6 +485,11 @@ const A = {
     introOpen(cur());
     return 1;
   },
+  theme() {
+    const k = Object.keys(THEMES);
+    S.theme = k[(k.indexOf(S.theme) + 1) % k.length];
+    themeSet();
+  },
   mute() {
     S.mute = !S.mute;
     if (!S.mute) snd('coin');
@@ -496,6 +502,23 @@ const A = {
   },
   card() {
     card();
+  },
+  zoo(d) {
+    S.zoo = S.zoo === +d.i ? -1 : +d.i;
+  },
+  day(d) {
+    S.day = d.i;
+  },
+  billme() {
+    if (S.board.bill.s === 1 && S.board.cash[0] >= S.board.bill.v) billWin(0);
+  },
+  billno() {
+    const L = billBots();
+    billWin(L.length ? L[R(L.length)] : -1);
+  },
+  billok() {
+    S.board.bill = null;
+    end();
   },
   bid(d) {
     bid(+d.i);
@@ -805,6 +828,7 @@ function start(d) {
   while (S.av.length < S.names.length) S.av.push(freeAv());
   S.av.length = S.names.length;
   S.sure = 0;
+  themeSet();
   draw();
 }
 const hot = window.claude?.hot;

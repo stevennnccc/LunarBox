@@ -22,6 +22,7 @@
 | `js/net.js` | 連線、離線等待、加入、分享，以及房間版的首頁、成員、麻將、結算 |
 | `js/vendor/qrcode.js` | qrcode-generator 2.0.4，MIT 授權，原封不動 |
 | `data/notice.js` | 使用須知 |
+| `data/festival.js` | 年初一日期表、生肖、節日、搶埋單的文字和回禮 |
 | `server/worker.js` | 房間伺服器 |
 | `wrangler.jsonc`、`.assetsignore` | Cloudflare 設定，以及不上傳的檔案 |
 | `js/actions.js` | 按鈕動作表 `A`、輸入處理、機械人回合、啟動 |

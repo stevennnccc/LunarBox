@@ -14,13 +14,13 @@
 /* 不用 light-dark()：舊一點的手機和 WeChat 內置瀏覽器未必支援 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --red: #5f1013;
-    --deep: #3a070a;
-    --paper: #26090e;
+    --red: #35090d;
+    --deep: #1e0507;
+    --paper: #1c090c;
     --ink: #ffe9e4;
     --soft: #d9a9a6;
-    --pink: #4d1620;
-    --line: #5f2029;
+    --pink: #42141c;
+    --line: #56212a;
     --win: #ff9d92;
     --lose: #7fd6b4;
   }
@@ -30,13 +30,13 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --red: #5f1013;
-  --deep: #3a070a;
-  --paper: #26090e;
+  --red: #35090d;
+  --deep: #1e0507;
+  --paper: #1c090c;
   --ink: #ffe9e4;
   --soft: #d9a9a6;
-  --pink: #4d1620;
-  --line: #5f2029;
+  --pink: #42141c;
+  --line: #56212a;
   --win: #ff9d92;
   --lose: #7fd6b4;
 }
@@ -3754,7 +3754,8 @@ td:last-child {
   justify-content: center;
   gap: 12px;
 }
-.foot > * {
+.foot > .b,
+.foot > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3763,4 +3764,204 @@ td:last-child {
   padding: 0 16px;
   font-size: 17px;
   line-height: 1.2;
+}
+
+/* 生肖、節日、搶埋單 */
+.zoo {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.zoo button {
+  padding: 0;
+  min-height: 52px;
+  font-size: 24px;
+  font-weight: 900;
+  background: #fff3ea;
+  color: #33070f;
+  border: 3px solid transparent;
+}
+.zoo [aria-pressed='true'] {
+  background: #ffe08a;
+  border-color: #c9302b;
+}
+.zoo.dy {
+  grid-template-columns: repeat(3, 1fr);
+}
+.zoo.dy button {
+  font-size: 17px;
+}
+.zt {
+  margin: 10px 0 18px;
+}
+.fday {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #c9302b;
+  color: #fff;
+  text-align: left;
+}
+.fday b {
+  color: #ffe08a;
+  font-size: 18px;
+}
+.crd .fday {
+  margin: 0;
+  width: 100%;
+}
+.zn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.zc {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #43050f;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+}
+.crd .bl1 {
+  min-height: 84px;
+  font-size: 30px;
+}
+.gf {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  background: #ffe9d6;
+  text-align: left;
+}
+.crd .gf svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+/* 開局畫面：第一行名字和生肖能力，第二行兩間舖 */
+.crd.deal .dl {
+  gap: 10px;
+  max-height: min(46vh, 420px);
+}
+.crd.deal .dl > div {
+  grid-template-columns: 34px 1fr 1fr;
+}
+.crd.deal .dl > div > b {
+  grid-column: 2 / -1;
+}
+.crd.deal .dl > div > small {
+  grid-column: 1 / -1;
+  color: #5c3037;
+}
+.crd.deal .dl > div > .tkn ~ span {
+  grid-column: auto;
+}
+.crd.deal .dl span:not(.tkn) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  grid-column: auto;
+}
+.crd.deal .dl > div > span:nth-last-of-type(2) {
+  grid-column: 1 / span 2;
+}
+@media (min-width: 1000px) {
+  .crd.deal {
+    width: 560px;
+  }
+  .crd.deal .dl {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+.crd.deal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 16px);
+}
+.crd.deal .dl {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+.crd.deal .go {
+  flex: none;
+}
+@media (max-width: 599px) {
+  .crd.deal {
+    inset: 8px 0;
+    gap: 6px;
+  }
+  .crd.deal > .d {
+    font-size: 22px;
+  }
+  .crd.deal .fday {
+    padding: 8px 10px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .crd.deal .fday b {
+    font-size: 15px;
+  }
+}
+
+/* 深色模式：減少大片淺色。兩段要一樣，因為一段跟手機設定，一段是手動選 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .avs button,
+  :root:not([data-theme='light']) .zoo button {
+    background: var(--pink);
+    color: var(--ink);
+  }
+  :root:not([data-theme='light']) .avs [aria-pressed='true'],
+  :root:not([data-theme='light']) .zoo [aria-pressed='true'] {
+    background: #ffe08a;
+    color: #33070f;
+  }
+  :root:not([data-theme='light']) .crd:not(.g) {
+    background: #f2e3cf;
+  }
+  :root:not([data-theme='light']) .flat::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #1c090c;
+    opacity: 0.16;
+    pointer-events: none;
+  }
+}
+:root[data-theme='dark'] .avs button,
+:root[data-theme='dark'] .zoo button {
+  background: var(--pink);
+  color: var(--ink);
+}
+:root[data-theme='dark'] .avs [aria-pressed='true'],
+:root[data-theme='dark'] .zoo [aria-pressed='true'] {
+  background: #ffe08a;
+  color: #33070f;
+}
+:root[data-theme='dark'] .crd:not(.g) {
+  background: #f2e3cf;
+}
+:root[data-theme='dark'] .flat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #1c090c;
+  opacity: 0.16;
+  pointer-events: none;
 }

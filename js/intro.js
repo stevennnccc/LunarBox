@@ -146,15 +146,15 @@ const NOI = (() => {
     return 0;
   }
 })();
-// 聲音：先找廣東話，再找其他中文；同一種語言先用較自然的雲端聲音
+// 聲音：只用粵語，先用較自然的雲端聲音。沒有粵語聲音就只顯示文字，不會改讀普通話
 const NAT = /natural|online|neural|premium|enhanced|google|siri/i,
-  YUE = (v) => /^(zh|yue)[-_]HK|^yue/i.test(v.lang);
+  YUE = (v) => /^(zh|yue)[-_](HK|MO)|^yue/i.test(v.lang);
 const zhs = () => {
   try {
     return speechSynthesis
       .getVoices()
-      .filter((v) => /^(zh|yue)/i.test(v.lang))
-      .map((v) => [v, (YUE(v) ? 0 : /TW|MO/i.test(v.lang) ? 2 : 4) + (NAT.test(v.name) ? 0 : 1)])
+      .filter(YUE)
+      .map((v) => [v, NAT.test(v.name) ? 0 : 1])
       .sort((a, b) => a[1] - b[1])
       .map((x) => x[0]);
   } catch {
@@ -166,22 +166,22 @@ const zhv = () => {
     return L.find((v) => v.name === S.voice) || L[0] || null;
   },
   vname = (v) =>
-    `${YUE(v) ? '廣東話' : /TW|MO/i.test(v.lang) ? '國語' : '普通話'}：${v.name.replace(/Microsoft |Google |Online|\(Natural\).*| - .*/g, '').trim()}${NAT.test(v.name) ? '（較自然）' : ''}`;
+    `廣東話：${v.name.replace(/Microsoft |Google |Online|\(Natural\).*| - .*/g, '').trim()}${NAT.test(v.name) ? '（較自然）' : ''}`;
 const hush = () => {
   try {
     speechSynthesis.cancel();
   } catch {}
 };
-// 廣東話聲音讀口語稿，其他聲音讀畫面上的文字；自動讀出只用較自然的聲音，按「讀出來」就一定讀
+// 讀口語稿；自動讀出只用較自然的聲音，按「讀出來」就一定讀
 function speak(p, must) {
   hush();
   const v = zhv();
-  if (!must && (!S.say || !v || (!S.voice && !NAT.test(v.name)) || (navigator.userActivation && !navigator.userActivation.hasBeenActive)))
-    return;
+  if (!v) return;
+  if (!must && (!S.say || (!S.voice && !NAT.test(v.name)) || (navigator.userActivation && !navigator.userActivation.hasBeenActive))) return;
   try {
-    const u = new SpeechSynthesisUtterance(v && YUE(v) && p[3] ? p[3] : p[1] + '。' + p[2]);
-    u.lang = v ? v.lang : 'zh-HK';
-    if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(p[3] || p[1] + '。' + p[2]);
+    u.lang = v.lang;
+    u.voice = v;
     u.rate = 1;
     speechSynthesis.speak(u);
   } catch {}
@@ -197,10 +197,11 @@ function introOpen(h) {
   document.body.append(e);
   const say = (must) => speak(L[n], must),
     show = () => {
-      const [a, t, d] = L[n],
+      const [a, t, d0, y] = L[n],
+        d = y || d0,
         V = zhs(),
         no = !('speechSynthesis' in window) || (speechSynthesis.getVoices().length && !V.length);
-      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${d}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${no ? '<small class="ino">這部裝置沒有中文語音，請看文字。</small>' : `<div class="row ivo"><button data-v="r">讀出來</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>${V.length > 1 ? `<label class="ivs">聲音<select id="ivs">${V.map((v) => `<option ${v === zhv() ? 'selected' : ''} value="${E(v.name)}">${E(vname(v))}</option>`).join('')}</select></label>` : ''}`}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
+      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${d}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${no ? '<small class="ino">呢部機冇粵語聲音，睇文字就得。</small>' : `<div class="row ivo"><button data-v="r">讀出來</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>${V.length > 1 ? `<label class="ivs">聲音<select id="ivs">${V.map((v) => `<option ${v === zhv() ? 'selected' : ''} value="${E(v.name)}">${E(vname(v))}</option>`).join('')}</select></label>` : ''}`}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
     };
   e.addEventListener('click', (v) => {
     const b = v.target.closest('[data-v]');

@@ -75,4 +75,12 @@ ${[
 /* ---------- 畫面 ---------- */
 const muteB = () =>
   `${INTRO[cur()] ? '<button class="ghost mt" data-a="intro">點玩？</button>' : ''}<button class="ghost mt" data-a="mute" aria-pressed="${!S.mute}">${S.mute ? '音效：關' : '音效：開'}</button>`;
+// 深色模式：跟手機、開、關，按一下換下一個。編輯頁的預覽會自己控制，這裡不改
+const THEMES = { auto: '跟手機', dark: '開', light: '關' };
+const themeB = () => `<button class="ghost mt" data-a="theme">深色：${THEMES[S.theme] || THEMES.auto}</button>`;
+const themeSet = () => {
+  if (new URLSearchParams(location.search).get('preview') === '1') return;
+  if (S.theme === 'dark' || S.theme === 'light') document.documentElement.dataset.theme = S.theme;
+  else delete document.documentElement.dataset.theme;
+};
 const head = (t, b = 'home') => `<header><a class="b" href="#${b}">返回</a><h1>${t}</h1>${muteB()}</header>`;

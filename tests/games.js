@@ -307,6 +307,7 @@ const mode = process.argv[2];
         cas2: '[data-a=ccont]',
         race: '[data-a=croll]',
         race2: '[data-a=ccont]',
+        bill: '[data-a=billok],[data-a=billme]:not([disabled])',
         news: '[data-a=news]',
         deal: '[data-a=news]',
         auc: n % 2 ? '[data-a=bid]:not([disabled]),[data-a=nobid]' : '[data-a=nobid]',
