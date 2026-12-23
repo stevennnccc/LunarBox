@@ -62,7 +62,14 @@ function sync(to, from) {
   }
 }
 
-let theme = 'light';
+// base 是編輯頁自己的深淺，theme 是現在預覽的深淺（「顏色」分頁會指定）
+let base = 'light',
+  theme = 'light';
+export function shade(k, data) {
+  if (theme === base) theme = k;
+  base = k;
+  if (data) push(data);
+}
 export function push(data) {
   if (!G) return;
   for (const k of NAMES) if (data[k]) sync(G.data[k], data[k]);
@@ -174,7 +181,7 @@ export function show(scene, data) {
   now = scene;
   const [k, i] = scene.split(':');
   win.document.querySelectorAll('dialog').forEach((d) => d.close());
-  if (k !== 'theme') theme = 'light';
+  if (k !== 'theme') theme = base;
   G.S.zoo = -1;
   G.S.day = 'auto';
   SCENE[k](i);

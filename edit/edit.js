@@ -869,6 +869,21 @@ async function start() {
   pv.show(FIRST[tab], data);
 }
 
+/* ---------- 深色模式 ---------- */
+// editTheme 和 THEME_NAMES 在 edit/theme.js，要在畫面出現之前載入
+const night = matchMedia('(prefers-color-scheme: dark)');
+function shade(next) {
+  const k = editTheme(next);
+  $('theme').textContent = `深色：${THEME_NAMES[k]}`;
+  pv.shade(k === 'auto' ? (night.matches ? 'dark' : 'light') : k, data);
+}
+$('theme').onclick = () => {
+  const all = Object.keys(THEME_NAMES);
+  shade(all[(all.indexOf(editTheme()) + 1) % all.length]);
+};
+night.addEventListener('change', () => shade());
+shade();
+
 /* ---------- 登入 ---------- */
 // 這裡只決定顯示哪個畫面。真正把關的是 GitHub：權杖沒有寫入權限，就算繞過這一頁也 commit 不到
 let begun = false;

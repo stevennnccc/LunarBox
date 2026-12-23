@@ -119,6 +119,17 @@ function hub() {
     await p.waitForSelector('#login:not([hidden])');
     ok('未登入只看到登入畫面', await out());
     await p.screenshot({ path: 'e_login.png' });
+    const bg = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor),
+      light = await bg();
+    await p.emulateMedia({ colorScheme: 'dark' });
+    ok('深色跟裝置', (await bg()) !== light);
+    await p.screenshot({ path: 'e_login_dark.png' });
+    await p.click('#theme');
+    await p.emulateMedia({ colorScheme: 'light' });
+    ok('深色：開', (await bg()) !== light && (await p.textContent('#theme')) === '深色：開');
+    await p.reload();
+    ok('重新載入仍是深色', (await bg()) !== light);
+    await p.waitForSelector('#login:not([hidden])');
     await try1('ghp_abcdef', '不像第 1 步');
     await try1('github_pat_bad', '權杖無效');
     H.deny = 1;
@@ -128,6 +139,15 @@ function hub() {
     await p.fill('#tok', 'github_pat_good');
     await p.keyboard.press('Enter');
     await p.waitForSelector('#form .item svg');
+    const shown = () => game(p).evaluate(() => document.documentElement.dataset.theme);
+    await p.waitForTimeout(700);
+    ok('預覽跟着深色', (await shown()) === 'dark');
+    await p.screenshot({ path: 'e_dark.png' });
+    await p.click('[data-tab=theme]');
+    ok('顏色分頁可以看淺色', (await shown()) === 'light');
+    await p.click('[data-tab=map]');
+    await p.click('#theme');
+    ok('深色：關', (await bg()) === light && (await shown()) === 'light');
     ok(
       '不記住：權杖只放在這個分頁',
       await p.evaluate(() => !localStorage['lunarbox-edit-token'] && !!sessionStorage['lunarbox-edit-token']),
