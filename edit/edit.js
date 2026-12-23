@@ -163,27 +163,31 @@ const FORM = {
       [20, 30, '下排'],
       [30, 40, '左排'],
     ];
+    // K 是資料的名稱，at 是第一格在遊戲裡的編號
+    const item = (K, i, at, name) => {
+      const [n, k, v, g] = data[K][i];
+      return `<div class="item" data-s="place:${at + i}" style="--g:${data.GC[g] || '#8a7f80'}">${pic(`${K}.${i}.4`)}<div class="fs">${
+        FIXED.includes(k)
+          ? `<div class="fixed"><b>${E(n)}</b><small>${name}，${KIND[k]}。遊戲程式也用到這個名稱，所以不能在這裡改名。</small></div>`
+          : txt(`${K}.${i}.0`, `${name}${KIND[k] ? `，${KIND[k]}` : ''}`, { max: 6 })
+      }${v ? num(`${K}.${i}.2`, k === 'x' ? '要付' : '舖價', { min: 20, max: 2000, step: 20, unit: '元' }) : ''}${k === 'p' ? txt(`${K}.${i}.5`, '生意', { max: 8 }) : ''}${K === 'C' ? `<p class="warn stale" data-old="${i}" hidden></p>` : ''}</div></div>`;
+    };
     return `<p class="lead">在「點選修改」模式直接點遊戲地圖，就會跳到那一格。</p>${zone
       .map(
         ([a, b, t]) =>
           `<h2>${t}</h2>${data.C.slice(a, b)
-            .map((x, j) => {
-              const i = a + j,
-                [n, k, v, g] = x;
-              return `<div class="item" data-s="place:${i}" style="--g:${data.GC[g] || '#8a7f80'}">${pic(`C.${i}.4`)}<div class="fs">${
-                FIXED.includes(k)
-                  ? `<div class="fixed"><b>${E(n)}</b><small>第 ${i + 1} 格，${KIND[k]}。遊戲程式也用到這個名稱，所以不能在這裡改名。</small></div>`
-                  : txt(`C.${i}.0`, `第 ${i + 1} 格${KIND[k] ? `，${KIND[k]}` : ''}`, { max: 6 })
-              }${v ? num(`C.${i}.2`, k === 'x' ? '要付' : '舖價', { min: 20, max: 2000, step: 20, unit: '元' }) : ''}${k === 'p' ? txt(`C.${i}.5`, '生意', { max: 8 }) : ''}<p class="warn stale" data-old="${i}" hidden></p></div></div>`;
-            })
+            .map((_, j) => item('C', a + j, 0, `第 ${a + j + 1} 格`))
             .join('')}`,
       )
-      .join('')}<h2>顏色區</h2><p class="lead">同一種顏色有兩間就可以起樓。</p><div class="grid">${Object.keys(data.GC)
+      .join('')}<h2>大地圖多出的格</h2><p class="lead">只有開局選「大地圖」才會出現。</p>${data.MORE.map((x, i) =>
+      item('MORE', i, data.C.length, `在${E(data.C[x[6]][0])}之後`),
+    ).join('')}<h2>顏色區</h2><p class="lead">同一種顏色有兩間就可以起樓。</p><div class="grid">${Object.keys(data.GC)
       .map(
         (g) =>
           `<div class="sw" data-s="map">${color(
             `GC.${g}`,
-            data.C.filter((x) => x[3] === g)
+            [...data.C, ...data.MORE]
+              .filter((x) => x[3] === g)
               .map((x) => E(x[0]))
               .join('、'),
           )}</div>`,
@@ -349,7 +353,7 @@ const deck = (k) =>
     .join('')}<button class="add" data-do="add" data-i="${k}">＋ 加一張${DECK[k]}</button>`;
 
 const TABS = {
-  map: ['地圖', ['C', 'GC']],
+  map: ['地圖', ['C', 'MORE', 'GC']],
   LOTS: ['求籤', ['LOTS']],
   LAIS: ['利是', ['LAIS']],
   news: ['全城大事', ['NEWS', 'EVT', 'BAN', 'FIRE', 'FOOD']],
@@ -413,6 +417,7 @@ function describe({ path, from, to }) {
   }
   const label = {
     C: () => `${row(base.C, `第 ${+i + 1} 格`)}${{ 0: '名稱', 2: '價錢', 4: '圖案', 5: '生意' }[j]}`,
+    MORE: () => `${row(base.MORE, '大地圖')}${{ 0: '名稱', 2: '價錢', 4: '圖案', 5: '生意' }[j]}`,
     GC: () => '顏色區',
     LV: () => '樓層名稱',
     LOTS: () => `${row(base.LOTS, '求籤')}${['標題', '內容', '效果'][j]}`,
@@ -570,8 +575,9 @@ function check(e) {
     return +v % +step ? `要是 ${step} 的倍數` : '';
   }
   if (!v) return '不可以留空';
-  const m = /^C\.(\d+)\.0$/.exec(p);
-  return m && data.C.some((c, i) => i !== +m[1] && c[0] === v) ? '已經有同名的格子' : '';
+  return /^(C|MORE)\.\d+\.0$/.test(p) && ['C', 'MORE'].some((k) => data[k].some((c, i) => `${k}.${i}.0` !== p && c[0] === v))
+    ? '已經有同名的格子'
+    : '';
 }
 function onInput(e) {
   const p = e.dataset.p,
@@ -763,6 +769,7 @@ function box(html) {
 }
 const TITLE = {
   C: 'places',
+  MORE: 'places',
   GC: 'colours',
   LV: 'places',
   LOTS: 'cards',

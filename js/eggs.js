@@ -220,10 +220,13 @@ const egCats = () => [...new Set(EGG0.map((t) => t.n))];
 const egBusy = (c) => egMine().some((x) => x.c === c && x.id !== ED.x.id);
 // 地圖一圈：可以點，可以用手指沿住圈拖，也可以逐格按
 const egRing = () =>
-  `<div class="ering">${C.map(([n, , , g, a], c) => {
-    const p = box(c).replace(/([\d.]+)px/g, (_, v) => (v / 10.2).toFixed(3) + '%');
-    return `<button data-g="c" data-i="${c}" style="${p};--g:${GC[g] || '#8a7f80'}" aria-label="${n}" aria-pressed="${ED.x.c === c}" ${egBusy(c) ? 'disabled' : ''}>${sv(IC[a])}</button>`;
-  }).join('')}<div class="emid"></div></div>`;
+  // 只列標準地圖的格：開局前未知會用哪張地圖，這些格兩張地圖都有
+  `<div class="ering">${C.slice(0, N)
+    .map(([n, , , g, a], c) => {
+      const p = box(c).replace(/([\d.]+)px/g, (_, v) => (v / 10.2).toFixed(3) + '%');
+      return `<button data-g="c" data-i="${c}" style="${p};--g:${GC[g] || '#8a7f80'}" aria-label="${n}" aria-pressed="${ED.x.c === c}" ${egBusy(c) ? 'disabled' : ''}>${sv(IC[a])}</button>`;
+    })
+    .join('')}<div class="emid"></div></div>`;
 const egMid = () => {
   const c = ED.x.c;
   return `${sv(IC[C[c][4]])}<b class="d">${C[c][0]}</b><small>第 ${c + 1} 格</small><div class="row"><button data-g="step" data-i="-1" aria-label="上一格">‹</button><button data-g="step" data-i="1" aria-label="下一格">›</button></div>`;

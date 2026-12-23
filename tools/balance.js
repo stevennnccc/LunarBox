@@ -1,5 +1,6 @@
 // 模擬大量對局，看行大運的金額是否平衡。用遊戲本身的規則和資料，每個人用同一套打法
-// 用法：node tools/balance.js [每種盤數，預設 400] [輪數，預設 10,15,25] [人數，預設 2,3,4]
+// 用法：node tools/balance.js [每種盤數，預設 400] [輪數，預設 10,15,25] [人數，預設 2,3,4] [big]
+// 最後加 big 就用大地圖，例如 node tools/balance.js 400 15,25,35 2,3,4 big
 // 地圖、金額和終局輪數都由 data/ 讀入，所以換了地圖也可以用
 const fs = require('fs'),
   path = require('path'),
@@ -59,7 +60,7 @@ const PLAY = `
       own(m)[2] = 0;
     }
     if (use(i, 4)) beg(i);
-    if (use(i, 3)) block(i, mine(i).sort((a, b) => rent(b) - rent(a))[0] ?? (B.pos[i] + 30) % N);
+    if (use(i, 3)) block(i, mine(i).sort((a, b) => rent(b) - rent(a))[0] ?? stepOf(B.pos[i], -10));
     if (B.jail[i]) {
       if (B.free[i]) B.free[i]--, (B.jail[i] = 0);
       else if (B.round < B.max - 3 && B.cash[i] > 700) pay(i, 100), (B.jail[i] = 0);
@@ -76,6 +77,8 @@ const PLAY = `
     S = { names: [...Array(n).keys()].map(String), zoo: -1, day: '', board: null };
     const B = (S.board = newBoard()), out = { lead: [], broke1: 0, rents: [], sums: [] };
     B.max = max;
+    B.big = BIG;
+    mapSet(BIG);
     spent = all(0);
     S.day = 'none';
     festive([]);
@@ -125,8 +128,11 @@ const PLAY = `
   }
   sim;
 `;
-const load = (change = (f, s) => s) =>
-  vm.runInNewContext(HEAD + files.map((f) => change(f, fs.readFileSync(path.join(root, f), 'utf8'))).join('\n') + PLAY, {});
+const load = (change = (f, s) => s, big = 0) =>
+  vm.runInNewContext(
+    HEAD + files.map((f) => change(f, fs.readFileSync(path.join(root, f), 'utf8'))).join('\n') + `;const BIG = ${big};` + PLAY,
+    {},
+  );
 
 const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1),
   med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0,
@@ -175,14 +181,17 @@ function report(sim, games, rounds = [10, 15, 25], people = [2, 3, 4]) {
 }
 module.exports = { load, report, STD };
 // 每種人數用一個 worker，同時計算
-if (!isMainThread) parentPort.postMessage(report(load(), workerData.games, workerData.rounds, [workerData.n]));
+if (!isMainThread) parentPort.postMessage(report(load(undefined, workerData.big), workerData.games, workerData.rounds, [workerData.n]));
 else if (require.main === module) {
   const list = (s, or) => (s || or).split(',').map(Number),
     games = +process.argv[2] || 400,
     rounds = list(process.argv[3], '10,15,25');
   Promise.all(
     list(process.argv[4], '2,3,4').map(
-      (n) => new Promise((ok, no) => new Worker(__filename, { workerData: { n, games, rounds } }).on('message', ok).on('error', no)),
+      (n) =>
+        new Promise((ok, no) =>
+          new Worker(__filename, { workerData: { n, games, rounds, big: +(process.argv[5] === 'big') } }).on('message', ok).on('error', no),
+        ),
     ),
   ).then((x) => console.table(x.flat()));
 }

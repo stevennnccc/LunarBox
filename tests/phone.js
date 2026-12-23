@@ -91,63 +91,83 @@ const { chromium } = require('playwright');
   });
   is('直排地名不貼邊', gap > 0.06, gap);
 
-  // 每一格：最長的地名、樓層、租金、獎池都留在格內，近看和全圖都一樣
-  const out = await p.evaluate(() => {
-    const L = [],
-      B = S.board;
-    B.pot = 12345;
-    B.round = 14;
-    for (const z of [1, 0])
-      for (const l of [-1, 0, 1, 4, 9]) {
-        B.own = {};
-        C.forEach((x, c) => {
-          if (l >= 0 && 'pt'.includes(x[1])) B.own[c] = [c % 4, x[1] === 'p' && l < 9 ? l : 0, l === 9 ? 1 : 0];
-        });
-        zoom = pref = z;
-        camReset();
-        draw();
-        clearTimeout(tm);
-        const k = document.querySelector('.sq').getBoundingClientRect().width / 132;
-        for (const e of document.querySelectorAll('.sq, .lb')) {
-          const sq = e.matches('.sq'),
-            a = (sq ? e.querySelector('.in') : e).getBoundingClientRect();
-          if (!a.width) continue;
-          for (const t of e.querySelectorAll(sq ? '.in > svg, .in > b, .in > small' : 'b, svg, u, s')) {
-            const g = document.createRange();
-            g.selectNodeContents(t);
-            const q = (t.tagName === 'svg' ? t : g).getBoundingClientRect(),
-              over = Math.max(a.left - q.left, q.right - a.right, a.top - q.top, q.bottom - a.bottom) / k;
-            // 大字的行高比字本身高，所以容許多一點
-            if (q.width && over > (sq ? 2.5 : 4.5))
-              L.push(`${z ? '全圖' : '近看'} ${l} ${e.textContent.slice(0, 12)} ${t.tagName} ${over.toFixed(1)}`);
+  const cellW = (await box('.sq')).width;
+  // 標準和大地圖都要逐格檢查
+  for (const big of [0, 1]) {
+    const map = big ? '大地圖：' : '';
+    await set({ big });
+    // 每一格：最長的地名、樓層、租金、獎池都留在格內，近看和全圖都一樣
+    const out = await p.evaluate(() => {
+      const L = [],
+        B = S.board;
+      B.pot = 12345;
+      B.round = 14;
+      for (const z of [1, 0])
+        for (const l of [-1, 0, 1, 4, 9]) {
+          B.own = {};
+          C.forEach((x, c) => {
+            if (l >= 0 && 'pt'.includes(x[1])) B.own[c] = [c % 4, x[1] === 'p' && l < 9 ? l : 0, l === 9 ? 1 : 0];
+          });
+          zoom = pref = z;
+          camReset();
+          draw();
+          clearTimeout(tm);
+          const k = document.querySelector('.sq').getBoundingClientRect().width / 132;
+          for (const e of document.querySelectorAll('.sq, .lb')) {
+            const sq = e.matches('.sq'),
+              a = (sq ? e.querySelector('.in') : e).getBoundingClientRect();
+            if (!a.width) continue;
+            for (const t of e.querySelectorAll(sq ? '.in > svg, .in > b, .in > small' : 'b, svg, u, s')) {
+              const g = document.createRange();
+              g.selectNodeContents(t);
+              const q = (t.tagName === 'svg' ? t : g).getBoundingClientRect(),
+                over = Math.max(a.left - q.left, q.right - a.right, a.top - q.top, q.bottom - a.bottom) / k;
+              // 大字的行高比字本身高，所以容許多一點
+              if (q.width && over > (sq ? 2.5 : 4.5))
+                L.push(`${z ? '全圖' : '近看'} ${l} ${e.textContent.slice(0, 12)} ${t.tagName} ${over.toFixed(1)}`);
+            }
           }
         }
-      }
-    return L;
-  });
-  is('每格的圖案和字都在格內', !out.length, out.slice(0, 8).join('；'));
-  // 四個棋子停在同一格：全部在格子外面
-  const hide = await p.evaluate(() => {
-    const L = [];
-    for (const z of [1, 0])
-      for (let c = 0; c < N; c++) {
-        S.board.pos = [c, c, c, c];
-        zoom = pref = z;
+      return L;
+    });
+    is(map + '每格的圖案和字都在格內', !out.length, out.slice(0, 8).join('；'));
+    // 四個棋子停在同一格：全部在格子外面
+    const hide = await p.evaluate(() => {
+      const L = [];
+      for (const z of [1, 0])
+        for (let c = 0; c < C.length; c++) {
+          S.board.pos = [c, c, c, c];
+          zoom = pref = z;
+          draw();
+          clearTimeout(tm);
+          const a = document.querySelector(`.sq[data-i="${c}"]`).getBoundingClientRect();
+          for (const t of document.querySelectorAll('.pw .tkn')) {
+            const q = t.getBoundingClientRect(),
+              w = Math.min(a.right, q.right) - Math.max(a.left, q.left),
+              h = Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top);
+            if (w > 2 && h > 2) L.push(C[c][0]);
+          }
+        }
+      zoom = pref = 1;
+      camReset();
+      return L;
+    });
+    is(map + '四個棋子同一格，也不蓋住那一格', !hide.length, hide.join('、'));
+
+    if (big) {
+      await p.evaluate(() => {
         draw();
         clearTimeout(tm);
-        const a = document.querySelector(`.sq[data-i="${c}"]`).getBoundingClientRect();
-        for (const t of document.querySelectorAll('.pw .tkn')) {
-          const q = t.getBoundingClientRect(),
-            w = Math.min(a.right, q.right) - Math.max(a.left, q.left),
-            h = Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top);
-          if (w > 2 && h > 2) L.push(C[c][0]);
-        }
-      }
-    zoom = pref = 1;
-    camReset();
-    return L;
-  });
-  is('四個棋子同一格，也不蓋住那一格', !hide.length, hide.join('、'));
+        document.querySelector('.cbox').scrollIntoView({ block: 'start' });
+      });
+      await p.waitForTimeout(400); // 等縮放動畫
+      const [m, k] = [await box('#wd'), await box('.dockb')];
+      is('大地圖：捲到棋盤，整張看得到，不被面板蓋住', m.top >= -1 && m.bottom <= k.top + 1, [m.top, m.bottom, k.top]);
+      is('大地圖：格子和標準地圖一樣大', Math.abs((await box('.sq')).width - cellW) < 1, cellW);
+      await p.screenshot({ path: 'phone_big.png' });
+    }
+  }
+  await set({ big: 0 });
 
   // 字色：每種卡片、面板和提示，淺色和深色都要讀得到
   const scan = require('./contrast');

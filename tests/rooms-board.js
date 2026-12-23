@@ -36,6 +36,8 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await B.click('[data-a=zoo][data-i="4"]');
   await A.waitForFunction(() => NET.room.people.some((p) => p.zoo === 4));
   await A.screenshot({ path: 'rb_lobby.png', fullPage: true });
+  // B 選了大地圖，但由 A 開始，所以用 A 選的標準地圖
+  await B.click('[data-a=big][data-i="1"]');
   await A.click('[data-a=max][data-i="10"]');
   await A.click('[data-a=bstart]');
   for (const p of P) await p.waitForSelector('.crd.deal');
@@ -43,6 +45,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   is('自己揀的生肖有效', await B.evaluate(() => S.board.zoo[0]), 4);
   is('名單次序一樣而且自己排第一', await Promise.all(P.map((p) => p.evaluate(() => S.names[0]))), ['阿晴', '阿樂', '阿康']);
   is('每部手機顏色一樣', new Set(await Promise.all(P.map((p) => p.evaluate(() => COL[S.names.indexOf('阿樂')])))).size, 1);
+  const cells = await Promise.all(P.map((p) => p.locator('.sq').count()));
   let T = await turnOf();
   await A.screenshot({ path: 'rb_deal.png' });
   is(
@@ -208,6 +211,26 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await A.locator('.card [data-a=again]').click();
   for (const p of P) await p.waitForSelector('[data-a=bstart]');
   is('再玩一盤回到開局前', true);
+  // 大地圖：B 選，全部手機一樣
+  is('開始的人選標準地圖，大家都是 40 格', cells.join(), '40,40,40');
+  await B.click('[data-a=bstart]');
+  for (const p of P) await p.waitForSelector('.crd.deal');
+  is('B 開始大地圖，三部手機都是 48 格', (await Promise.all(P.map((p) => p.locator('.sq').count()))).join(), '48,48,48');
+  is('大地圖局勢一致', await settled());
+  T = await turnOf();
+  await T.click('.crd [data-a=news]');
+  await settled();
+  const n = await A.evaluate(() => S.names.length); // 之前有人中途加入，所以不一定是三個人
+  await set({ pos: Array(n).fill(13), own: {} });
+  T = await turnOf();
+  await T.click('[data-a=broll]');
+  for (const p of P) await p.waitForFunction(() => !anim && S.board.mv && S.board.pos.some((c) => c !== 13));
+  await settled();
+  is('新的格也同步', new Set(await Promise.all(P.map((p) => p.evaluate(() => JSON.stringify(bdOut().pos))))).size, 1);
+  await go(A, 'board');
+  await A.locator('.foot [data-a=again]').click();
+  await A.locator('.foot [data-a=again]').click(); // 中途結束要按兩次
+  for (const p of P) await p.waitForSelector('[data-a=bstart]');
   for (const w of [360, 1440]) {
     await A.setViewportSize({ width: w, height: 860 });
     const o = await A.evaluate(() => document.documentElement.scrollWidth - innerWidth);
