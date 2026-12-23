@@ -132,6 +132,8 @@
 - 格子版面規則寫在 `js/board-view.js` 的 `place()` 前面和 `css/style.css` 的「格子版面規則」。改了格子內容，要跑 `npm test -- phone`。
 - `tests/contrast.js`：量度文字和底色的對比度，可以在其他測試用。
 - `js/board-item.js`：道具的說明、用之前的確認和用完的提示。規則用 `itLog()` 記在 `B.its`，做法和 `B.inc` 一樣。加道具一律用 `itGet()`。`B.bby` 是放掘路牌的人。
+- 加新道具：在 `IT` 最後加一行（編號會存在棋局內，不可以改次序），再加 `js/board-item.js` 的 `IAUTO`、`ISHORT`、`IKIND`、`itText()`，和 `js/board-rules.js` 的效果、`itNo()`（用不到的原因）、`botItem()`（電腦對手和 `tools/balance.js` 共用）。對人用的要先問 `warded()`。
+- 道具的狀態：`B.fast`、`B.twice` 只影響這次擲骰；`B.slow[座位]` 是塞車；`B.shut[格]` 是圍板還剩幾多個回合；`B.goods` 是花市今次擺的款；`B.tea` 令計時知道奶茶那次是新的擲骰。新加按座位排的陣列，要放進 `js/board-net.js` 的 `ROT`。
 - `js/board-throw.js`：按住蓄力，賭枱也共用，按鈕加 class `thw` 就可以。賭枱的力度放在 `last.pw` 和 `demo.pw`。力度 `pw` 放在 `mv`，所以其他手機播同一段動畫。
 - `js/board-guide.js`：規則的文字。金額一律讀 `MONEY`、`RENT`、`RIDE`、`RULE`、`FINAL`、`C`，不要寫死；加了新的格類型，要在 `ABOUT` 加說明（`tests/guide.js` 會檢查）。
 - 獎池：`pay()` 沒有收款人就放入獎池，第四個參數是原因，記在 `B.potL`，寫在規則的「獎池」。
