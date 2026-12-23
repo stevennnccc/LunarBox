@@ -992,185 +992,7 @@ select {
     0 0 0 16px #e0b43c;
   border-radius: 6px;
 }
-.sq {
-  position: absolute;
-  min-height: 0;
-  padding: 0;
-  border-radius: 0;
-  background: #fff8ea;
-  color: #33070f;
-  border: 1px solid #5b2a24;
-  touch-action: inherit;
-  line-height: 1.15;
-  display: block;
-}
-.sq .in {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-.sq svg {
-  width: 38px;
-  height: 38px;
-}
-.sq b {
-  font-size: 17px;
-  white-space: nowrap;
-}
-.sq small {
-  font-size: 15px;
-  font-weight: 500;
-}
-.sq::before {
-  content: '';
-  position: absolute;
-  background: var(--g);
-}
-.e-t::before {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 26px;
-}
-.e-b::before {
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 26px;
-}
-.e-l::before {
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 26px;
-}
-.e-r::before {
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 26px;
-}
-.e-t.p .in {
-  bottom: 26px;
-}
-.e-b.p .in {
-  top: 26px;
-}
-.e-l.p .in {
-  right: 26px;
-}
-.e-r.p .in {
-  left: 26px;
-}
-.e-l svg,
-.e-r svg {
-  width: 32px;
-  height: 32px;
-}
-.sq em {
-  position: absolute;
-  background: var(--o);
-}
-.sq em {
-  font-style: normal;
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 19px;
-  text-align: center;
-  overflow: hidden;
-}
-.e-t em {
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 19px;
-}
-.e-b em {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 19px;
-}
-.e-l em {
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 19px;
-  writing-mode: vertical-rl;
-}
-.e-r em {
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 19px;
-  writing-mode: vertical-rl;
-}
-.sq.ow {
-  background: #ffeec2;
-  background: color-mix(in srgb, var(--o) 26%, #fff8ea);
-}
-.e-t.ow .in {
-  top: 19px;
-}
-.e-b.ow .in {
-  bottom: 19px;
-}
-.e-l.ow .in {
-  left: 19px;
-}
-.e-r.ow .in {
-  right: 19px;
-}
-.sq.ow svg {
-  width: 30px;
-  height: 30px;
-}
-.ov .sq em {
-  font-size: 0;
-}
-.ov .sq.ow {
-  background: var(--o);
-  background: color-mix(in srgb, var(--o) 62%, #fff8ea);
-}
-.ov .sq small,
-.ov .sq.ow b {
-  display: none;
-}
-.ov .sq svg {
-  width: 52px;
-  height: 52px;
-}
-.ov .e-z svg {
-  width: 70px;
-  height: 70px;
-}
-.sq.dim {
-  filter: grayscale(1) opacity(0.45);
-}
-.sq q {
-  quotes: none;
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  background: #ffd23f;
-  color: #43050f;
-  font-weight: 900;
-  font-size: 18px;
-  line-height: 24px;
-  padding: 0 6px;
-  border-radius: 8px;
-  border: 2px solid #43050f;
-}
-.ov .sq q {
-  font-size: 32px;
-  line-height: 38px;
-  z-index: 1;
-}
+
 .ov .hs {
   display: none;
 }
@@ -1183,50 +1005,7 @@ select {
     opacity: 0;
   }
 }
-.sq.c,
-.sq.g {
-  background: #ffdcd4;
-}
-.sq.t {
-  background: #e3edf6;
-}
-.sq.x {
-  background: #fff0b8;
-}
-.sq.k,
-.sq.h {
-  background: #2a1438;
-  color: #fff;
-}
-.sq.f {
-  background: #dff0e2;
-}
-.sq.j {
-  background: #d5dbe8;
-}
-.e-z svg {
-  width: 66px;
-  height: 66px;
-}
-.e-z b {
-  font-size: 22px;
-}
-.sq.s {
-  background: #ffd95e;
-}
-.sq.q {
-  background: #c4d3ee;
-}
-.sq.b {
-  background: #cfe6f2;
-}
-.sq.y {
-  background: #d5edd8;
-}
-.sq:focus-visible {
-  outline: 4px solid #e0b43c;
-  outline-offset: -4px;
-}
+
 .mid3 {
   position: absolute;
   left: 132px;
@@ -1242,52 +1021,7 @@ select {
   height: 100%;
   display: block;
 }
-.ttl3 {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 38%;
-  text-align: center;
-  font-size: 96px;
-  color: #fff;
-  letter-spacing: 10px;
-  text-shadow: 0 5px 0 #8e1a1c;
-}
-.pile {
-  position: absolute;
-  width: 104px;
-  height: 136px;
-  border-radius: 10px;
-  background: #fffaf0;
-  color: #33070f;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  font-weight: 700;
-  font-size: 20px;
-  box-shadow:
-    3px 3px 0 #d9c9ac,
-    6px 6px 0 #fffaf0,
-    9px 9px 0 #b9a583,
-    12px 16px 14px #0006;
-  border: 4px solid #e0b43c;
-}
-.pile svg {
-  width: 58px;
-  height: 58px;
-}
-.p1 {
-  left: 150px;
-  top: 160px;
-  transform: rotate(-12deg);
-}
-.p2 {
-  right: 136px;
-  bottom: 150px;
-  transform: rotate(10deg);
-  background: #c9302b;
-  color: #fff;
-}
+
 .pc {
   position: absolute;
   width: 0;
@@ -1931,56 +1665,7 @@ select {
   border-color: #fff;
   font-size: 16px;
 }
-.lb {
-  position: absolute;
-  display: none;
-  pointer-events: none;
-  font-style: normal;
-  background: var(--o);
-  color: #fff;
-  box-shadow: inset 0 0 0 3px #fff;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-.ov .lb {
-  display: flex;
-}
-.lb b {
-  font-weight: 900;
-  font-size: 35px;
-  line-height: 36px;
-}
-.lb.n4 b {
-  width: 72px;
-  word-break: break-all;
-  text-align: center;
-}
-.lv {
-  width: 84px;
-  height: 112px;
-}
-.lh {
-  width: 112px;
-  height: 84px;
-  flex-direction: column;
-}
-/* 直排名字逐字換行，不用 writing-mode，因為部分字型會疊字 */
-.lv b {
-  width: 36px;
-  word-break: break-all;
-  text-align: center;
-}
-.lv.n4 {
-  flex-direction: column;
-}
-.lv.n4 b {
-  width: 72px;
-}
-.lh.n4 {
-  flex-direction: row;
-  gap: 0;
-}
+
 .l2,
 .l1 {
   margin: 0;
@@ -1991,51 +1676,7 @@ select {
 .l1 {
   transform: translateX(20px);
 }
-.lb svg {
-  flex: none;
-  width: 36px;
-  height: 36px;
-}
-.lb s {
-  text-decoration: none;
-  font-size: 22px;
-  font-weight: 900;
-  background: #0008;
-  border-radius: 5px;
-  padding: 2px;
-  line-height: 1;
-}
-.lv:not(.n4) s {
-  writing-mode: vertical-rl;
-}
-.lb q {
-  quotes: none;
-  position: absolute;
-  right: -4px;
-  top: -12px;
-  background: #ffd23f;
-  color: #43050f;
-  font-weight: 900;
-  font-size: 26px;
-  line-height: 30px;
-  padding: 0 5px;
-  border-radius: 8px;
-  border: 2px solid #43050f;
-}
-.lb.dim {
-  opacity: 0.3;
-  filter: grayscale(1);
-}
-.lb.sel {
-  box-shadow:
-    inset 0 0 0 6px #ffd23f,
-    0 0 0 4px #ffd23f,
-    0 6px 18px #000a;
-  z-index: 1;
-}
-.lb.new {
-  animation: pulse 1s 3;
-}
+
 @keyframes pulse {
   50% {
     box-shadow: 0 0 0 14px #ffd23f;
@@ -2783,47 +2424,12 @@ select {
 .world:not(.ov) .ban {
   font-size: 28px;
 }
-.sq .chg {
-  color: #b3122a;
-  font-weight: 900;
-}
-.sq q,
-.ov .sq q {
-  font-size: 28px;
-  line-height: 32px;
-  padding: 0 8px;
-  z-index: 3;
-  top: auto;
-  right: auto;
-}
-.e-t q {
-  top: calc(100% + 4px) !important;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.e-b q {
-  bottom: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-}
-.e-l q {
-  left: calc(100% + 4px);
-  top: 50% !important;
-  transform: translateY(-50%);
-}
-.e-r q {
-  right: calc(100% + 4px) !important;
-  top: 50% !important;
-  transform: translateY(-50%);
-}
+
 .pw {
   margin: var(--iy) 0 0 var(--ix);
   z-index: 4;
 }
-.e-l q,
-.e-r q {
-  top: 74% !important;
-}
+
 /* 彩蛋：打開的卡、煙花、地圖中間的計數 */
 .fwk {
   position: fixed;
@@ -3154,26 +2760,6 @@ select {
   --y: 46vh;
 }
 
-.lb u {
-  text-decoration: none;
-  background: #ffd23f;
-  color: #33070f;
-  border-radius: 6px;
-  font-size: 25px;
-  font-weight: 900;
-  line-height: 1.1;
-  padding: 2px 5px;
-  white-space: nowrap;
-}
-.lb .top {
-  background: #c9302b;
-  color: #fff;
-  box-shadow: 0 0 0 2px #fff;
-}
-.lv:not(.n4) u {
-  writing-mode: vertical-rl;
-  padding: 5px 2px;
-}
 .ask {
   width: min(340px, 92%);
 }
@@ -3216,27 +2802,7 @@ select {
   font-size: 15px;
   padding: 6px 12px;
 }
-.here {
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-  box-shadow:
-    inset 0 0 0 5px #ffd23f,
-    0 0 0 5px #ffd23f,
-    0 0 26px 10px #ffd23fcc;
-  border-radius: 4px;
-}
-.ov .here {
-  box-shadow:
-    inset 0 0 0 7px #ffd23f,
-    0 0 0 7px #ffd23f,
-    0 0 34px 14px #ffd23fcc;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .here {
-    animation: hr 1.1s ease-in-out infinite;
-  }
-}
+
 @keyframes hr {
   50% {
     opacity: 0.45;
@@ -3498,60 +3064,7 @@ header h1 {
     min-width: 66px;
   }
 }
-/* 起了樓的舖：樓畫在自己的格子裡，色帶上寫層數 */
-.sq.bt {
-  background: #fff3c4;
-}
-.ov .sq.bt {
-  background: #ffd23f;
-}
-.sq.bt .in svg {
-  width: 50px;
-  height: 50px;
-}
-.e-l.bt .in svg,
-.e-r.bt .in svg {
-  width: 44px;
-  height: 44px;
-}
-.hb {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-}
-.lb .hb svg {
-  width: 42px;
-  height: 46px;
-}
-.lb .hb u {
-  writing-mode: horizontal-tb !important;
-  font-size: 19px;
-  padding: 1px 3px !important;
-  line-height: 1.1;
-}
-.lb.bl {
-  box-shadow:
-    inset 0 0 0 3px #fff,
-    0 0 0 3px #ffd23f;
-}
-.lv.bl:not(.n4) b {
-  font-size: 34px;
-  line-height: 35px;
-}
-.lv.bl {
-  gap: 0;
-}
-.lv.n4 .hb,
-.lh:not(.n4) .hb {
-  flex-direction: row;
-  gap: 2px;
-}
-.lv.n4 .hb svg,
-.lh:not(.n4) .hb svg {
-  width: 34px;
-  height: 38px;
-}
+
 .cvl {
   display: flex;
   align-items: center;
@@ -3865,7 +3378,6 @@ td:last-child {
   .trk .run,
   .late,
   .hs.new > *,
-  .lb.new,
   .go3 *,
   .open .cup,
   .tr b {
@@ -4535,25 +4047,11 @@ td:last-child {
   will-change: transform;
   z-index: 6;
 }
-/* 輪到的人在哪一格：用他的顏色圈住 */
-.here.oth,
-.ov .here.oth {
-  box-shadow:
-    inset 0 0 0 7px var(--o),
-    0 0 0 5px #fff;
-}
+
 .gp {
   font-weight: 900;
 }
-.ov .sq .gp {
-  display: block;
-  font-size: 30px;
-  line-height: 1;
-}
-.ov .sq.s svg {
-  width: 54px;
-  height: 54px;
-}
+
 /* 玩家卡：長名字縮短，生肖和離線標籤各有位置 */
 .zn > span {
   overflow: hidden;
@@ -5142,12 +4640,7 @@ div.itc {
 .thw {
   touch-action: pan-y;
 }
-/* 三個字的直排地名：上下留邊 */
-.lv:not(.n4) b,
-.lv.bl:not(.n4) b {
-  font-size: 30px;
-  line-height: 31px;
-}
+
 @media (max-width: 999px) {
   .pg-board > header {
     gap: 8px;
@@ -5387,55 +4880,13 @@ div.itc {
   }
 }
 
-/* ---------- 行大運：有人買了的格，色塊和其他格一樣大 ---------- */
-.lv {
-  width: 84px;
-  height: 106px;
-}
-.lh {
-  width: 106px;
-  height: 84px;
-}
 .l2 {
   transform: translateY(26px);
 }
 .l1 {
   transform: translateX(26px);
 }
-.lb,
-.lb.bl {
-  box-shadow: inset 0 0 0 1px #5b2a24;
-}
-.lb.sel {
-  box-shadow:
-    inset 0 0 0 6px #ffd23f,
-    0 0 0 4px #ffd23f;
-}
-.lh:not(.n4) b {
-  font-size: 32px;
-}
 
-/* ---------- 棋盤中間：由上至下是大字、彩蛋（兩邊是卡牌）、加碼、按鈕 ---------- */
-.ttl3 {
-  top: 94px;
-  font-size: 84px;
-  line-height: 84px;
-}
-.pile {
-  width: 104px;
-  height: 128px;
-}
-.p1 {
-  left: 118px;
-  top: 276px;
-  transform: rotate(-4deg);
-}
-.p2 {
-  right: 124px;
-  top: 276px;
-  bottom: auto;
-  transform: rotate(4deg);
-}
 .egn {
   top: 296px;
 }
@@ -5525,79 +4976,6 @@ div.itc {
   text-align: right;
 }
 
-/* ---------- 格子版面規則 ----------
-   格內：圖案、地名、租金（樓層寫在租金前面）。色條：「可起」「停低」。棋子在格子外面的地圖上（js/board-view.js 的 place）*/
-.sq q,
-.ov .sq q {
-  inset: auto;
-  z-index: 3;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 2px #43050f;
-  font-size: 23px;
-  line-height: 30px;
-  white-space: nowrap;
-  transform: none;
-}
-.e-t q,
-.e-b q {
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-}
-.e-t q {
-  top: auto !important;
-  bottom: -2px !important;
-}
-.e-b q {
-  top: -2px !important;
-}
-.e-l q,
-.e-r q {
-  top: 50% !important;
-  padding: 7px 0 !important;
-  width: 30px;
-  line-height: 24px !important;
-  white-space: normal !important;
-  word-break: break-all; /* 「×3」在闊身字型會比色條闊，要可以分兩行 */
-  text-align: center;
-  transform: translateY(-50%) !important;
-}
-.e-l q {
-  right: -2px !important;
-}
-.e-r q {
-  left: -2px !important;
-}
-.e-z q {
-  left: 50% !important;
-  top: 2px !important;
-  transform: translateX(-50%) !important;
-}
-.sq small u {
-  margin-right: 4px;
-  padding: 0 3px;
-  border-radius: 4px;
-  background: #ffd23f;
-  color: #33070f;
-  font-weight: 900;
-  text-decoration: none;
-}
-/* 高亮框：剛好是那一格的邊，不走出格外 */
-.here,
-.ov .here {
-  border-radius: 0;
-  box-shadow:
-    inset 0 0 0 6px #ffd23f,
-    0 0 20px 6px #ffd23faa;
-}
-.here.oth,
-.ov .here.oth {
-  box-shadow:
-    inset 0 0 0 6px var(--o),
-    inset 0 0 0 9px #fff;
-}
-
 /* 擲骰結果：兩粒平面大骰面，下面是算式和步數，全部置中 */
 .fd {
   display: flex;
@@ -5645,75 +5023,6 @@ div.itc {
 .flat .tr .up {
   background: #c9302b;
 }
-/* 每格內容的大小：最長的地名加樓層、租金，都要留在格內（tests/phone.js 會逐格量度）*/
-.sq .in {
-  gap: 1px;
-  overflow: hidden;
-}
-.sq:is(.s, .y) svg {
-  width: 48px;
-  height: 48px;
-}
-.ov .sq:is(.s, .y) svg {
-  width: 52px;
-  height: 52px;
-}
-.sq.ow svg {
-  width: 28px;
-  height: 28px;
-}
-.sq.ow .in {
-  gap: 0;
-}
-.sq.ow small {
-  font-size: 14px;
-  white-space: nowrap;
-}
-.sq small u {
-  margin-right: 3px;
-  padding: 0 2px;
-  font-size: 13px;
-}
-.world:not(.ov) .sq q {
-  font-size: 18px;
-  line-height: 24px;
-}
-.world:not(.ov) :is(.e-l, .e-r) q {
-  width: 26px;
-  line-height: 20px !important;
-}
-.lb {
-  overflow: hidden;
-}
-.lb.n4 b {
-  flex: none;
-  width: 66px;
-  font-size: 32px;
-  line-height: 34px;
-}
-.lb.n4 .hb svg {
-  width: 34px;
-  height: 36px;
-}
-.lb.n4 .hb u {
-  font-size: 16px;
-}
-.lv.n4 .hb {
-  gap: 2px;
-}
-.lv.n4.bl b {
-  line-height: 31px;
-}
-.sq.ow small {
-  line-height: 1;
-}
-.sq.ow svg {
-  width: 26px;
-  height: 26px;
-}
-.sq.ow b {
-  line-height: 1.1;
-}
 
 /* 收爐倒數的通知卡：深色模式的通用底色會蓋過紅底，所以指明 */
 .cbox > .crd.news.last {
@@ -5732,9 +5041,7 @@ div.itc {
 .fo button {
   text-shadow: 0 1px 1px #0008;
 }
-.sq.ow small {
-  margin-bottom: 1px;
-}
+
 .fo button > b {
   font-size: 19px;
   font-weight: 700;
@@ -6700,4 +6007,375 @@ div.itc {
   .cbox {
     scroll-margin-top: calc(62px + env(safe-area-inset-top, 0px));
   }
+}
+
+/* ---------- 棋盤的格子 ----------
+   一眼要分得出：種類（底色）、街區（闊色條）、主人（頭像）、樓層。只有這一套，不要在其他地方再加
+   舖位白色，有街區色條；交通淺藍；其他格子一律沙色；起點金色。單位是地圖單位，不是螢幕像素 */
+.sq {
+  --band: 0px;
+  position: absolute;
+  display: flex;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #efe4cf;
+  box-shadow: inset 0 0 0 1.5px #6b4a2c;
+  color: #2b0a10;
+  font-weight: 900;
+}
+.sq.way {
+  background: #d3e4f2;
+}
+.sq.go0 {
+  background: #ffd23f;
+}
+.sq.lot {
+  --band: 28px;
+  background: #fffdf7;
+}
+.sq.ow {
+  background: #f1ebe0;
+  background: color-mix(in srgb, var(--o) 20%, #fffdf7);
+}
+.sq .in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+/* 色條在格子向地圖中間的一邊 */
+.sq::before {
+  content: '';
+  position: absolute;
+  background: var(--g);
+}
+.e-t .in {
+  bottom: var(--band);
+}
+.e-t::before {
+  inset: auto 0 0;
+  height: var(--band);
+}
+.e-b .in {
+  top: var(--band);
+}
+.e-b::before {
+  inset: 0 0 auto;
+  height: var(--band);
+}
+.e-l .in {
+  right: var(--band);
+}
+.e-l::before {
+  inset: 0 0 0 auto;
+  width: var(--band);
+}
+.e-r .in {
+  left: var(--band);
+}
+.e-r::before {
+  inset: 0 auto 0 0;
+  width: var(--band);
+}
+.sq svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.sq b {
+  font-size: 22px;
+  line-height: 1.08;
+  text-align: center;
+  white-space: nowrap;
+}
+.sq small {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.sq small.chg {
+  padding: 0 5px;
+  border-radius: 6px;
+  background: #ffd23f;
+}
+.own {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.own .tkn {
+  position: static;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-width: 4px;
+  box-shadow: none;
+}
+.own .tkn svg {
+  width: 30px;
+  height: 30px;
+}
+.own u {
+  padding: 1px 3px;
+  border-radius: 6px;
+  background: #2b0a10;
+  color: #ffd23f;
+  font-size: 18px;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.own .top {
+  background: #c9302b;
+  color: #fff;
+}
+.sq.mo .in > b,
+.sq.mo .tkn {
+  opacity: 0.6;
+}
+:is(.e-l, .e-r) svg {
+  width: 32px;
+  height: 32px;
+}
+:is(.e-l, .e-r) .own .tkn {
+  width: 34px;
+  height: 34px;
+}
+:is(.e-l, .e-r) .own .tkn svg {
+  width: 24px;
+  height: 24px;
+}
+:is(.e-l, .e-r) .in {
+  gap: 0;
+}
+.e-z svg {
+  width: 56px;
+  height: 56px;
+}
+.e-z b {
+  font-size: 26px;
+}
+/* 近看時，五個字以上的地名分兩行 */
+:is(.e-l, .e-r).n5 b {
+  font-size: 19px;
+  line-height: 1;
+}
+:is(.e-l, .e-r).n5 svg {
+  height: 24px;
+}
+:is(.e-l, .e-r).n5 .own .tkn {
+  width: 26px;
+  height: 26px;
+}
+/* 看全圖：地名盡量大，價錢和租金近看才寫 */
+.ov .sq:not(.go0) small {
+  display: none;
+}
+.ov .sq b {
+  font-size: 25px;
+}
+.ov :is(.e-t, .e-b).n4 b {
+  font-size: 29px;
+  line-height: 1;
+}
+.ov :is(.e-t, .e-b).n5 b {
+  font-size: 25px;
+  line-height: 1.05;
+}
+.ov :is(.e-l, .e-r) b {
+  font-size: 30px;
+}
+.ov :is(.e-l, .e-r).n4 b {
+  font-size: 24px;
+}
+.ov :is(.e-l, .e-r).n5 b {
+  font-size: 25px;
+  line-height: 1;
+}
+.ov .e-z b {
+  font-size: 31px;
+}
+.ov :is(.e-l, .e-r) svg {
+  width: 40px;
+  height: 40px;
+}
+.ov :is(.e-l, .e-r) .own .tkn svg {
+  width: 26px;
+  height: 26px;
+}
+.ov .e-z svg {
+  width: 62px;
+  height: 62px;
+}
+.ov .go0 small {
+  font-size: 27px;
+}
+/* 地名分兩行的格子，圖案和頭像細一點，留位給字 */
+:is(.e-t, .e-b):is(.n4, .n5) svg {
+  width: 32px;
+  height: 32px;
+}
+:is(.e-t, .e-b) .own .tkn,
+:is(.e-t, .e-b):is(.n4, .n5) .own .tkn {
+  width: 36px;
+  height: 36px;
+}
+:is(.e-t, .e-b):is(.n4, .n5) .own .tkn svg {
+  width: 26px;
+  height: 26px;
+}
+.e-z.n5 svg,
+.ov .e-z.n5 svg {
+  width: 46px;
+  height: 46px;
+}
+.e-t .own,
+.e-b .own {
+  gap: 2px;
+}
+.e-t .own u,
+.e-b .own u {
+  padding: 1px 2px;
+  font-size: 17px;
+}
+/* 色條上的「可起」「停低」「×3」 */
+.sq q {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: #ffd23f;
+  color: #33070f;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  quotes: none;
+}
+:is(.e-t, .e-b, .e-z) q {
+  left: 6px;
+  right: 6px;
+  height: 28px;
+}
+.e-t q {
+  bottom: 0;
+}
+.e-b q {
+  top: 0;
+}
+.e-z q {
+  bottom: 0;
+}
+:is(.e-l, .e-r) q {
+  top: 6px;
+  bottom: 6px;
+  width: 28px;
+  white-space: normal;
+  word-break: break-all;
+  text-align: center;
+}
+.e-l q {
+  right: 0;
+}
+.e-r q {
+  left: 0;
+}
+.sq.dim {
+  opacity: 0.35;
+}
+.sq.sel {
+  z-index: 2;
+  box-shadow: 0 0 0 5px #ffd23f;
+}
+.sq.new {
+  z-index: 2;
+  animation: newlot 0.5s 3 alternate;
+}
+@keyframes newlot {
+  to {
+    box-shadow: 0 0 0 10px #ffd23f;
+  }
+}
+.sq:focus-visible {
+  z-index: 3;
+  outline: 6px solid #1c4fa0;
+  outline-offset: -6px;
+}
+/* 高亮框在格子外面，不蓋住格內的字、色條和頭像。黃色是自己，其他顏色是輪到的人 */
+.here {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 7px #ffd23f,
+    0 0 0 9px #43050f;
+}
+.here.oth {
+  box-shadow:
+    0 0 0 7px var(--o),
+    0 0 0 10px #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sq.new {
+    animation: none;
+    box-shadow: 0 0 0 8px #ffd23f;
+  }
+}
+/* 地圖中間：背景調淡，讓格子、棋子和通知突出 */
+.mid3 {
+  background: #123b3a;
+}
+.mid3 .scene {
+  opacity: 0.17;
+}
+.ttl3 {
+  position: absolute;
+  top: 120px;
+  left: 0;
+  right: 0;
+  color: #fff;
+  font-size: 80px;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.35;
+}
+.ov .go0 svg {
+  width: 52px;
+  height: 52px;
+}
+.ov :is(.e-t, .e-b):is(.n4, .n5).ow .in {
+  gap: 0;
+}
+.ov :is(.e-t, .e-b):is(.n4, .n5) .own .tkn {
+  width: 32px;
+  height: 32px;
+}
+.ov :is(.e-t, .e-b).ow.n4 b {
+  font-size: 28px;
+}
+/* 近看：圖案、地名、租金三行都要留在格內 */
+.world:not(.ov) :is(.e-t, .e-b).n4 .in {
+  gap: 0;
+}
+.world:not(.ov) :is(.e-t, .e-b).n4 :is(b, small) {
+  font-size: 19px;
+  line-height: 1.05;
+}
+.world:not(.ov) :is(.e-t, .e-b).n4 .own .tkn {
+  width: 34px;
+  height: 34px;
+}
+.world:not(.ov) :is(.e-l, .e-r) .own .tkn {
+  width: 30px;
+  height: 30px;
+}
+.world:not(.ov) :is(.e-l, .e-r) :is(b, small) {
+  line-height: 1.02;
 }
