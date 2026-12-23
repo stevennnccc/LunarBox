@@ -6488,6 +6488,147 @@ div.itc {
   line-height: 1.02;
 }
 
+/* ---------- 今晚財神 ---------- */
+a.solo {
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.lk0,
+.lkt {
+  text-align: center;
+}
+.lk0 > svg {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+}
+.lk0 a.b,
+.lkt button {
+  width: 100%;
+}
+.lkt button + p {
+  margin: 12px 0;
+}
+.lkw {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 22px;
+}
+.lkw > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 22px;
+}
+.lkw .av {
+  width: 84px;
+  height: 84px;
+  border-width: 5px;
+}
+.lkw .av svg {
+  width: 60px;
+  height: 60px;
+}
+.lkp {
+  font-size: 20px;
+}
+.lkp b {
+  font-size: 38px;
+  color: var(--win);
+}
+.lkl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lkl li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 8px;
+  border-top: 1px solid var(--line);
+}
+.lkl li.one {
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+}
+.lkl li.one + li {
+  border-top: 0;
+}
+.lkl .x {
+  flex: 1;
+}
+.lkl .x small {
+  margin-left: 8px;
+  color: var(--soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.lkl i {
+  min-width: 22px;
+  text-align: center;
+  font-style: normal;
+  font-weight: 700;
+}
+.lkl .num {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.lkg {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.lkg h3 {
+  margin: 0 0 4px;
+}
+.lkg p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+}
+#luckd {
+  text-align: center;
+}
+#luckd > button,
+#luckd > a {
+  width: 100%;
+  margin-top: 10px;
+}
+#luckd [hidden] {
+  display: none;
+}
+.lki {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  max-height: calc(100vh - 230px);
+  margin: 0 auto 10px;
+  border-radius: 12px;
+  background: #a81c1c;
+  color: #fff;
+}
+.lki p {
+  margin: 0;
+}
+.lkh {
+  margin: 0;
+}
+/* 這張圖要可以長按儲存，和 QR code 一樣 */
+.lki img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  -webkit-user-drag: auto;
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
 /* ---------- 娛樂場和馬場的下注面板 ---------- */
 .bhd {
   display: flex;

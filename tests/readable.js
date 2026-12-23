@@ -227,7 +227,7 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
     }
     await go(p, 'tally');
     await look(p, '遊戲結算');
-    for (const h of ['mahjong', 'settle', 'players']) {
+    for (const h of ['mahjong', 'settle', 'players', 'luck']) {
       await go(p, h);
       await look(p, '測試' + h);
     }

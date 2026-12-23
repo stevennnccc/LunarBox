@@ -120,6 +120,7 @@ function texts(src) {
     fish: '魚蝦蟹',
     dice: '賭大小',
     rules: '規則頁',
+    luck: '今晚財神',
     board: '開局前',
   })) {
     await p.evaluate((h) => (location.hash = h), h);

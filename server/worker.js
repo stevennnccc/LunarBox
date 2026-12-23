@@ -1,6 +1,7 @@
 // LunarBox 房間伺服器（Cloudflare Workers + Durable Objects）
 // 每個房間是一個 Room 物件，所有改動按次序處理，再即時傳給房內每部手機
 import { DurableObject } from 'cloudflare:workers';
+import '../js/luck-rules.js';
 import '../js/room-rules.js';
 import '../js/pay-rules.js';
 import '../js/egg-rules.js';
@@ -11,7 +12,7 @@ import eggText from '../data/eggs.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
 const { newRoom, addPerson, apply, members, member, seated, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
-  { EggRules, ClockRules, ReactRules } = globalThis;
+  { EggRules, ClockRules, ReactRules, LuckRules } = globalThis;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
 // 系統補位的彩蛋只用第一類範本
@@ -236,14 +237,16 @@ export class Room extends DurableObject {
       if (m.base !== now.rev || boardError(room, m.st, a.me, this.online()) || dodge || this.early(m))
         return this.send(ws, { t: 'bdno', bd: now, time: this.time() });
       EggRules.step(this.doc.eggs, now.st, m.st, eggTpl, rnd);
+      // 剛剛完場就計入今晚財神，並把新的分數一併傳給手機
+      const lk = m.st?.ph === 'over' && now.st?.ph !== 'over' && LuckRules.board(room, m.st, Date.now()) ? room.lk : undefined;
       room.bd = { rev: now.rev + 1, by: a.me, st: m.st };
       this.clock(this.online(), { auto: !!m.auto, moved: true });
       this.save();
       const time = this.time();
-      this.send(ws, { t: 'bdok', bd: room.bd, eggs: this.eggs(a.me), time });
+      this.send(ws, { t: 'bdok', bd: room.bd, eggs: this.eggs(a.me), time, lk });
       for (const o of this.ctx.getWebSockets()) {
         const p = o !== ws && o.deserializeAttachment()?.me;
-        if (p && member(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p), time });
+        if (p && member(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p), time, lk });
       }
       return;
     }

@@ -24,7 +24,7 @@ const BD = {
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
-  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low', 'slow', 'due'];
+  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low', 'slow', 'due', 'fw'];
 // 把座位轉動 k 位。st 會複製一份，不改原來的
 function bdTurn(st, k) {
   const B = JSON.parse(JSON.stringify(st)),
@@ -83,6 +83,8 @@ function bdOut() {
       delete B[f].v;
     }
   if (B.hist) B.hist = B.hist.slice(0, 12);
+  // 完場的總資產：伺服器用來計今晚財神
+  if (B.ph === 'over') B.fw = S.names.map((_, i) => worth(i));
   return bdTurn(B, (B.ids.length - BD.me) % B.ids.length);
 }
 const bdPid = (i) => S.board.ids[(i + BD.me) % S.board.ids.length],
@@ -322,6 +324,7 @@ ${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n <
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
   return boardView()
+    .replace('<button class="go" data-a="again">再玩一盤</button>', (x) => (BD.on ? luckB() : '') + x)
     .replace(
       '</header>',
       `</header>${NET.st === 'on' ? '' : netBar()}${BD.spec ? '<div class="net off"><b>旁觀中</b><span>這盤已經開始，下一盤可以加入。</span></div>' : ''}`,
