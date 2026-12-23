@@ -84,9 +84,11 @@
 | `{t:'ok', id}`、`{t:'no', id, msg}` | 動作成功或失敗 |
 | `{t:'gone'}`、`{t:'full'}` | 房間不存在或已過期、連線太多 |
 
-**動作**（`js/room-rules.js` 的 `apply`）：`tx` 記帳、`del` 刪指定紀錄、`restore` 復原某次刪除、`edit` 改名或頭像、`add` 代人加入、`rm` 移除。賭枱：`buyin` 入座或加本金、`bank` 選莊、`rule` 面額和上限、`bet` 送出今局整份注、`roll` 開骰、`close` 收檔。
+**動作**（`js/room-rules.js` 的 `apply`）：`tx` 記帳、`del` 刪指定紀錄、`restore` 復原某次刪除、`edit` 改名或頭像、`add` 代人加入、`rm` 移除。賭枱：`buyin` 入座或加本金、`bank` 選莊、`rule` 面額和上限、`try` 試搖或直接開枱（`skip`）、`bet` 送出今局整份注、`roll` 開骰、`close` 收檔。
 
 **賭枱** `room.tb`：`buy`、`chips` 按人員編號記錄；`fish`、`dice` 各有局數 `n`、今局的注 `b`、上一局結果 `last{n,r,w,b,bank}`。`bet` 和 `roll` 要帶局數，局數不對就不算，所以重複按或重送不會多扣錢。兩個遊戲的風險一起計，莊家一定賠得起。`roll` 只有伺服器會擲骰（`ctx.dice`），手機的預先計算會跳過它。
+
+**試搖**：`open` 記住哪個莊家已開枱，和現任莊家不同就不接受 `bet`，所以換莊後會自動重新關枱。`demo{i,n,by,r}` 是最近一次試搖，`i` 每次加一，手機見到新的 `i` 就播放。試搖和真正開骰是兩次獨立的擲骰，真正的結果到 `roll` 才產生，所以試搖不會洩漏下一局。
 
 **賠率**：伺服器把 `data/odds.js` 當文字讀入（`wrangler.jsonc` 的 `rules`），用 `edit/source.js` 解析，所以改賠率只需要改一個檔案。
 
