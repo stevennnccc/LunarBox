@@ -14,9 +14,11 @@
     film = (mv) => 2600 + 280 * (mv?.path?.length || 0);
   // 娛樂場和馬場開始之前，等大家下注
   const bets = (st) => (st?.ph === 'cas' || st?.ph === 'race') && !!st[st.ph] && !st[st.ph].r;
-  // 還在等人：有人在線而未下注，時間又未到。離線的人不等。ids[i] 的注在 rd[i]
+  // 還在等人：有人在線而未下注，時間又未到。離線和已離開的人不等。ids[i] 的注在 rd[i]
   const waiting = (st, ck, online, now) =>
-    bets(st) && st.ids.some((id, i) => online.includes(id) && !st[st.ph].rd?.[i]) && now - (ck?.pa || now) < BET * 1000 - 700;
+    bets(st) &&
+    st.ids.some((id, i) => online.includes(id) && !st.quit?.includes(id) && !st[st.ph].rd?.[i]) &&
+    now - (ck?.pa || now) < BET * 1000 - 700;
   const left = (c, now) => (c.sec ? c.sec * 1000 + c.add - c.used - (c.at ? Math.max(0, now - c.at) : 0) : Infinity);
   // 局勢或在線的人有變時叫一次，回傳新的 ck。live：有人在線；auto：這一步是系統代行；anim：要不要預留動畫時間
   function step(ck, st, now, { live = true, auto = false, anim = true } = {}) {

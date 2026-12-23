@@ -237,7 +237,6 @@ function pop(B) {
   }
   return '';
 }
-<<<<<<< HEAD
 /* ---------- 娛樂場和馬場的面板 ---------- */
 const spotName = (cas, k) => (cas ? FACE[k] : HORSE[k][0]);
 const betText = (cas, b) =>
@@ -255,7 +254,7 @@ const betRows = (c, cas) =>
     .join('')}</ul>`;
 // 誰已經落好注
 const betWho = (c) =>
-  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? (c.bt?.[j] ? '落好注' : '唔參加') : bdLive(j) ? '諗緊' : '離線，唔等'}</b></span>`).join('')}</div>`;
+  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? (c.bt?.[j] ? '落好注' : '唔參加') : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線，唔等'}</b></span>`).join('')}</div>`;
 function betPanel(B) {
   const cas = !!B.cas,
     c = B.cas || B.race;
@@ -287,11 +286,6 @@ function betPanel(B) {
       : horses(1)
   }<div class="stk"><span>每下加</span>${[50, 100, 200].map((v) => `<button data-a="camt" data-i="${v}" aria-pressed="${c.v === v}">${v}</button>`).join('')}<input id="cv" inputmode="numeric" enterkeyhint="done" maxlength="6" aria-label="自訂每下加多少" placeholder="自訂" value="${c.v || ''}"></div><div class="tot"><span>${cas ? '可以押幾格。' : ''}已押 <b>${f(sum)}</b>，現金 ${f(cash)}</span><button data-a="cclr" ${sum ? '' : 'disabled'}>清除</button></div><button class="go" data-a="croll" ${sum > cash ? 'disabled' : ''}>${sum ? '落好注' : '今局唔參加'}</button>${RB() ? betWho(c) : ''}`;
 }
-=======
-// 馬場和娛樂場：等其他人下注
-const betWait = (c, t) =>
-  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? '好了' : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線'}</b></span>`).join('')}</div>${bdLead() ? `<button class="go" data-a="cgo">不等了，${t}</button>` : '<p class="sm">齊人就會自動開始。</p>'}`;
->>>>>>> origin/main
 const DOING = { roll: '準備擲骰', buy: '考慮買唔買', land: '睇緊呢格', shop: '揀緊道具' };
 // 擲骰：點一下就擲，按住可以蓄力（js/board-throw.js）
 const rollBtn = (t) =>
