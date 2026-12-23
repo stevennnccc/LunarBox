@@ -12,7 +12,7 @@ require('./room-server')(8796, async ({ phone, go, is, ROOT }) => {
     if (!code) await p.click('[data-a=jnew]');
     await p.fill('#jn', n);
     await p.click('[data-a=enter]');
-    await p.waitForSelector('.qrs svg');
+    await p.waitForSelector('.qrs img');
     code ||= (await p.textContent('.code')).trim();
     P.push(p);
     got.push(log);
