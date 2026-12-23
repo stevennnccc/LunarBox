@@ -105,7 +105,9 @@
 - `S.names`、`S.av`、`S.board` 在棋盤頁會換成房間的，離開時換回（`bdSwap()`、`bdOff()`）。
 - 擲骰先算好整個結果並送出，再播動畫（`turn()`、`walk()`、`play()`），所以動畫中途斷線不會停在一半。`mv` 記錄這次擲骰，其他手機見到新的 `mv.k` 就播同一段動畫。
 - 掛機由在線的手機負責（`bdTick()`、`bdAuto()`），按座位錯開半秒，版本號保證只會代行一次。
-- `st.at = {k, p, c}` 是最近一次停格：編號、人員、格號，給彩蛋用。
+- `st.at = {k, p, c}` 是最近一次停格：編號、人員、格號。伺服器見到 `k` 變大，就用 `EggRules.step()` 找彩蛋，找到就寫入 `st.egg`。
+
+**彩蛋的私隱**：伺服器的 `doc.eggs = {pool, hunt}` 不放在 `room` 裡，所以不會廣播。`pool` 是為下一盤藏的，`hunt` 是這一盤的。每個 `room`、`bd`、`bdok` 訊息附上 `eggs`，按收件人計算：`mine` 自己藏的、`n` 每人藏了幾個、`open` 已揭開的（完場是全部）、`all` 這一盤總數。手機送 `{t:'egg', egg}` 新增或修改，`{t:'egg', drop:編號}` 刪除，要在線才可以。
 - 別人送來的文字會先經過 `clean()`，去掉 HTML 符號。
 
 ## 行大運的地圖和提示
@@ -145,6 +147,7 @@
 | `edit/github.js` | GitHub API：讀 `main` 最新版本、一次 commit 多個檔案 |
 | `edit/preview.js` | 控制右邊的 iframe：放入修改、切換畫面、找出點了什麼 |
 | `edit/edit.js` | 欄位、修改清單、草稿、commit 流程、登入 |
+| `edit/theme.js` | 編輯頁的深色模式，在畫面出現之前套用。`edit/edit.css` 的兩段深色要一樣 |
 | `_headers` | Cloudflare 為 `/edit` 加的標頭，不讓其他網站嵌入 |
 | `js/preview.js` | 遊戲那邊：在編輯頁的 iframe 內用暫存記憶代替 `localStorage` |
 

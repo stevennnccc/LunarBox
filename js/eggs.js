@@ -6,10 +6,20 @@ const EGFX = {
 };
 const EGART = ['利是', '屋', '蛋糕', '心', '麻將', '桃', '風車', '奶茶', '煲', '葡撻', '熊貓', '波鞋'];
 const egIc = (a) => sv(Object.hasOwn(IC, a) ? IC[a] : IC.彩蛋);
-// 人員編號：房間用 B.ids，單人試玩用座位加一
-const egId = (B, i) => (B.ids ? B.ids[i] : i + 1);
+// 人員編號：房間用真的編號，單人試玩用座位加一
+const egId = (B, i) => (B.ids ? bdPid(i) : i + 1);
+const egMe = (i) => !i && !BD.spec;
 const egSeat = (B, id) => S.names.findIndex((_, i) => egId(B, i) === id);
-const egWho = (B, id) => ((i) => (i < 0 ? '新年彩蛋' : i ? E(S.names[i]) : '你'))(egSeat(B, id));
+const egWho = (B, id) => {
+  if (!id) return '新年彩蛋';
+  if (RB()) return id === NET.me ? '你' : E(RoomRules.person(NET.room, id)?.name || '已離開');
+  return egMe(egSeat(B, id)) ? '你' : E(S.names[egSeat(B, id)]);
+};
+// 已揭開的彩蛋和總數。房間由伺服器告訴我們，單人試玩看自己的棋局
+const egOpen = (B) =>
+  RB()
+    ? { L: NET.eggs?.open || [], n: NET.eggs?.all || 0 }
+    : { L: (B.eggs || []).filter((x) => x.f || B.ph === 'over'), n: B.eggs?.length || 0 };
 
 /* ---------- 遊戲中 ---------- */
 // 開局：帶入自己藏的，不夠就由系統補。局數愈長補得愈多
@@ -69,7 +79,7 @@ function egShow(x, who, by, still) {
 }
 const eggPop = (B, x) => {
   const g = B.egg,
-    me = !egSeat(B, g.f);
+    me = egMe(egSeat(B, g.f));
   return x(
     egShow(g, egWho(B, g.f), egWho(B, g.by), egLast === g.id && Date.now() - egTime > 2500) +
       (me ? '<button class="go" data-a="eggok">多謝！</button>' : ''),
@@ -78,6 +88,12 @@ const eggPop = (B, x) => {
 };
 // 每次重畫後：新的彩蛋才播聲和放煙花
 function eggFx() {
+  // 正在藏的時候，其他人開了局：寫好的留給下一盤，然後入局
+  if (ED?.el.open && BD.on && S.board?.ids) {
+    ED.look = 0;
+    EGD.ok();
+    if (ED?.el.open) ED.el.close();
+  }
   const g = cur() === 'board' && S.board?.egg;
   if (!g || g.id === egLast) return;
   egLast = g.id;
@@ -152,15 +168,15 @@ function fireworks() {
 }
 // 地圖中間：找到幾個，一按就看到是誰藏的
 const eggCount = (B) =>
-  B.eggs?.length
-    ? `<button class="egn" data-a="eggs">${egIc('彩蛋')}<b>彩蛋 ${B.eggs.filter((x) => x.f).length}／${B.eggs.length}</b></button>`
+  egOpen(B).n
+    ? `<button class="egn" data-a="eggs">${egIc('彩蛋')}<b>彩蛋 ${egOpen(B).L.filter((x) => x.f).length}／${egOpen(B).n}</b></button>`
     : '';
 const egRow = (B, x) =>
   `<li>${egIc(x.a)}<span class="x"><b>${C[x.c][0]}</b>　${egWho(B, x.by)}${x.by ? '藏' : ''}<br>「${E(x.w)}」<br><small>${x.f ? `${egWho(B, x.f)}搵到` : '冇人搵到'}</small></span></li>`;
 function eggSheet() {
   const B = S.board,
-    F = B.eggs.filter((x) => x.f),
-    n = B.eggs.length - F.length;
+    F = egOpen(B).L.filter((x) => x.f),
+    n = egOpen(B).n - F.length;
   sheet(
     `<h2>彩蛋</h2><p>${n ? `仲有 <b>${n}</b> 個未搵到。行到嗰格停低，就會打開。` : '全部搵晒！'}</p>${F.length ? `<ul class="egls">${F.map((x) => egRow(B, x)).join('')}</ul>` : ''}<button class="go" data-x="1">關閉</button>`,
     '彩蛋',
@@ -168,26 +184,40 @@ function eggSheet() {
 }
 // 完場：找到最多的人，以及全部彩蛋揭曉
 const eggAward = (B) => {
-  const n = S.names.map((_, i) => (B.eggs || []).filter((x) => x.f === egId(B, i)).length),
+  const n = S.names.map((_, i) => egOpen(B).L.filter((x) => x.f === egId(B, i)).length),
     m = Math.max(...n);
   return m ? [['搵蛋王', n.indexOf(m), `搵到 ${m} 個彩蛋`]] : [];
 };
 const eggEnd = (B) =>
-  B.eggs?.length ? `<h3 class="egh">彩蛋大揭曉</h3><ul class="egls">${B.eggs.map((x) => egRow(B, x)).join('')}</ul>` : '';
+  egOpen(B).n
+    ? `<h3 class="egh">彩蛋大揭曉</h3><ul class="egls">${egOpen(B)
+        .L.map((x) => egRow(B, x))
+        .join('')}</ul>`
+    : '';
 
 /* ---------- 開局前：藏 ---------- */
+// 自己藏的：在房間就是伺服器那一份，單人試玩存在這部裝置
+const egMine = () => (inRoom() ? NET.eggs?.mine || [] : S.eggs),
+  egBy = () => (inRoom() ? NET.me : 1);
+// 房間：先在手機改，再送給伺服器；伺服器回覆後以它為準
+const egSend = (m) => inRoom() && ws.send(JSON.stringify({ t: 'egg', ...m }));
+const egOffline = () => inRoom() && (NET.st !== 'on' || ws?.readyState !== 1);
+const egOthers = () => {
+  const L = NET.room.people.filter((p) => p.id !== NET.me && NET.eggs?.n[p.id]);
+  return L.length ? `<p class="ego">${L.map((p) => `${E(p.name)}藏咗 ${NET.eggs.n[p.id]} 個`).join('，')}</p>` : '';
+};
 const eggForm = () =>
-  `<h2>藏彩蛋</h2><p class="zt">揀一格，寫句祝福。開局之後有人行到嗰格停低，彩蛋就會打開。</p><div class="egf">${S.eggs
+  `<h2>藏彩蛋</h2><p class="zt">揀一格，寫句祝福。開局之後有人行到嗰格停低，彩蛋就會打開。</p><div class="egf">${egMine()
     .map(
       (x, k) =>
         `<button class="egr" data-a="egedit" data-i="${k}"><i>${egIc(x.a)}</i><span class="x"><b>${C[x.c][0]}</b>　${EGFX[x.e][0]}<br><small>「${E(x.w)}」</small></span><u>修改</u></button>`,
     )
     .join(
       '',
-    )}${S.eggs.length < EggRules.EACH ? `<button class="egadd" data-a="egnew">${egIc('彩蛋')}<b>${S.eggs.length ? '藏多一個' : '藏一個彩蛋'}</b></button>` : ''}<small>只會留喺你部機，搵到先會打開。藏得少，系統會幫手補幾個。</small></div>`;
+    )}${egMine().length < EggRules.EACH ? `<button class="egadd" data-a="egnew">${egIc('彩蛋')}<b>${egMine().length ? '藏多一個' : '藏一個彩蛋'}</b></button>` : ''}${inRoom() ? egOthers() : ''}<small>${inRoom() ? '其他人只會見到你藏咗幾多個，搵到先會揭開。自己藏嘅，自己搵唔到。' : '只會留喺你部機，搵到先會打開。'}藏得少，系統會幫手補幾個。</small></div>`;
 let ED = null;
 const egCats = () => [...new Set(EGG0.map((t) => t.n))];
-const egBusy = (c) => S.eggs.some((x) => x.c === c && x.id !== ED.x.id);
+const egBusy = (c) => egMine().some((x) => x.c === c && x.id !== ED.x.id);
 // 地圖一圈：可以點，可以用手指沿住圈拖，也可以逐格按
 const egRing = () =>
   `<div class="ering">${C.map(([n, , , g, a], c) => {
@@ -281,18 +311,22 @@ const EGD = {
   },
   del() {
     if (!ED.sure) return void (ED.sure = 1);
-    EggRules.drop(S.eggs, 1, ED.x.id);
+    if (egOffline()) return void (ED.msg = '未連線，請等一等再試');
+    EggRules.drop(egMine(), egBy(), ED.x.id);
+    egSend({ drop: ED.x.id });
     ED.el.close();
   },
   ok() {
-    if ((ED.msg = EggRules.put(S.eggs, 1, ED.x))) return;
+    if (egOffline()) return void (ED.msg = '未連線，請等一等再試');
+    if ((ED.msg = EggRules.put(egMine(), egBy(), ED.x))) return;
+    egSend({ egg: ED.x });
     snd('coin');
     ED.el.close();
   },
 };
 function eggEdit(k) {
   if (document.querySelector('dialog')) return;
-  const old = S.eggs[k],
+  const old = egMine()[k],
     el = document.createElement('dialog');
   el.id = 'egd';
   el.setAttribute('aria-label', old ? '改彩蛋' : '藏一個彩蛋');

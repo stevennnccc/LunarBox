@@ -30,6 +30,7 @@ const JOBS = [
   ['rooms-move'],
   ['rooms-items'],
   ['final'],
+  ['rooms-eggs'],
   ['festival'],
   ['pwa'],
   ['eggs'],

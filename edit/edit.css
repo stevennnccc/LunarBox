@@ -2,12 +2,63 @@
 :root {
   color-scheme: light;
   --red: #a81f1d;
-  --deep: #7d1315;
+  --hi: #a81f1d;
   --ink: #33070f;
   --soft: #74484d;
   --line: #e6cfcb;
   --bg: #fbf4f1;
   --gold: #e0b43c;
+  --card: #fff;
+  --side: #efe2de;
+  --field: #cfaeaa;
+  --tile: #fff;
+  --chg: #fff8e0;
+  --chg-line: #c08a00;
+  --hint: #7a5200;
+  --bad: #b3122a;
+  --warn: #fff0c4;
+  --flash: #ffeeb8;
+}
+/* 深色有兩段，內容要一樣：跟裝置，或者按「深色」指定 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --red: #7a1a1c;
+    --hi: #ff9d92;
+    --ink: #ffe9e4;
+    --soft: #d9a9a6;
+    --line: #56212a;
+    --bg: #17080a;
+    --card: #240d11;
+    --side: #1e0b0e;
+    --field: #7a3d45;
+    --tile: #f3e3dc;
+    --chg: #3d2c08;
+    --chg-line: #c08a00;
+    --hint: #f0c860;
+    --bad: #ff8d86;
+    --warn: #46330a;
+    --flash: #6a4f10;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --red: #7a1a1c;
+  --hi: #ff9d92;
+  --ink: #ffe9e4;
+  --soft: #d9a9a6;
+  --line: #56212a;
+  --bg: #17080a;
+  --card: #240d11;
+  --side: #1e0b0e;
+  --field: #7a3d45;
+  --tile: #f3e3dc;
+  --chg: #3d2c08;
+  --chg-line: #c08a00;
+  --hint: #f0c860;
+  --bad: #ff8d86;
+  --warn: #46330a;
+  --flash: #6a4f10;
 }
 * {
   box-sizing: border-box;
@@ -43,7 +94,7 @@ a.b {
   padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   cursor: pointer;
   text-decoration: none;
@@ -53,11 +104,12 @@ a.b {
 }
 button:hover,
 a.b:hover {
-  border-color: var(--red);
+  border-color: var(--hi);
 }
 button.go {
   background: var(--gold);
   border-color: var(--gold);
+  color: #33070f;
 }
 button:disabled {
   opacity: 0.5;
@@ -79,9 +131,9 @@ select {
   width: 100%;
   min-height: 40px;
   padding: 5px 10px;
-  border: 1px solid #cfaeaa;
+  border: 1px solid var(--field);
   border-radius: 8px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
 }
 textarea {
@@ -120,7 +172,7 @@ input[type='checkbox'] {
 }
 /* 未確認權限前，只顯示登入畫面 */
 .locked .state,
-.locked .top button,
+.locked .top button:not(#theme),
 .locked .switch,
 .locked .panes,
 body:not(.locked) .gate {
@@ -132,6 +184,9 @@ body:not(.locked) .gate {
   width: min(640px, 100%);
   margin: 0 auto;
   padding: 8px 20px 40px;
+}
+#theme {
+  margin-left: auto;
 }
 #why {
   font-weight: 700;
@@ -184,7 +239,7 @@ body:not(.locked) .gate {
   gap: 12px;
   padding: 12px;
   margin-bottom: 8px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
@@ -193,14 +248,14 @@ body:not(.locked) .gate {
   padding-top: 16px;
 }
 .item:focus-within {
-  border-color: var(--red);
+  border-color: var(--hi);
 }
 .item.flash {
   animation: flash 1.2s;
 }
 @keyframes flash {
   30% {
-    background: #ffeeb8;
+    background: var(--flash);
   }
 }
 .fs {
@@ -238,21 +293,21 @@ legend {
   display: block;
   font-style: normal;
   font-size: 13px;
-  color: #7a5200;
+  color: var(--hint);
 }
 .fd.chg input,
 .fd.chg textarea,
 .fd.chg select,
 .pic.chg {
-  border-color: #c08a00;
-  background: #fff8e0;
+  border-color: var(--chg-line);
+  background: var(--chg);
 }
 .fd.bad input,
 .fd.bad textarea {
-  border: 2px solid #c4122f;
+  border: 2px solid var(--bad);
 }
 .fd.bad em {
-  color: #b3122a;
+  color: var(--bad);
   font-weight: 700;
 }
 fieldset {
@@ -270,6 +325,13 @@ fieldset button {
   flex-direction: column;
   width: 62px;
   padding: 4px;
+}
+/* 圖案本身有深色線條，所以深色模式也放在淺色底 */
+.pic,
+.pic.chg,
+.icons button:not([aria-pressed='true']) {
+  background: var(--tile);
+  color: #33070f;
 }
 .pic svg,
 .icons svg {
@@ -299,7 +361,7 @@ fieldset button {
   margin: 10px 0;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #fff0c4;
+  background: var(--warn);
 }
 .note {
   margin: 0;
@@ -325,7 +387,7 @@ fieldset button {
 }
 .sw {
   padding: 10px 12px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
@@ -336,7 +398,7 @@ fieldset button {
   gap: 8px;
   padding: 12px 16px;
   border-left: 1px solid var(--line);
-  background: #efe2de;
+  background: var(--side);
 }
 .bar {
   display: flex;
@@ -357,7 +419,7 @@ fieldset button {
 }
 .tip.hot {
   font-weight: 700;
-  color: #b3122a;
+  color: var(--bad);
 }
 .stage {
   flex: 1;
@@ -385,6 +447,7 @@ dialog {
   padding: 22px;
   border: 0;
   border-radius: 16px;
+  background: var(--card);
   color: var(--ink);
 }
 dialog::backdrop {
@@ -440,7 +503,7 @@ dialog h2 {
   vertical-align: -2px;
 }
 .err {
-  color: #b3122a;
+  color: var(--bad);
   font-weight: 700;
 }
 .sm {
@@ -453,7 +516,7 @@ dialog h2 {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--red);
+  color: var(--hi);
   text-decoration: underline;
 }
 .steps li {
@@ -490,8 +553,9 @@ dialog h2 {
   }
   .state {
     order: 5;
-    flex: 1 1 60%;
+    flex: 1 1 30%;
   }
+  #theme,
   #logout {
     order: 6;
   }

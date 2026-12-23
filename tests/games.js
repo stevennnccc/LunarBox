@@ -89,6 +89,8 @@ const mode = process.argv[2];
     await p.click('[data-a=back]');
     console.log((await st()).dice.b);
     await shot('dice1');
+    // 連玩很多局，不等動畫
+    await p.emulateMedia({ reducedMotion: 'reduce' });
     let bad = 0;
     await p.evaluate(() => {
       const o = setTimeout;

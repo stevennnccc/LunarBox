@@ -13,6 +13,7 @@ const BD = {
   fly: '', // 已送出、未確認的局勢
   redo: null, // 鬥快的動作，被退回時再試一次
   t0: 0, // 局勢上次改變的時間
+  off: 0, // 找到彩蛋的人何時離線
   out: new Set(), // 開局前：不玩的人
   max: 15,
   deal: true,
@@ -175,7 +176,8 @@ function bdHear(m, live) {
     // 停在藏了彩蛋的格子時，伺服器會加上 egg
     if (m.bd.st.egg && !S.board.egg) {
       S.board.egg = clean(m.bd.st.egg);
-      BD.last = JSON.stringify(bdOut());
+      // 送出期間自己可能又按了一步，所以記住伺服器那一份，不是現在這一份
+      BD.last = JSON.stringify(m.bd.st);
       if (!anim) upd();
     }
     return bdSync();
@@ -219,6 +221,10 @@ function bdHear(m, live) {
 function bdAuto() {
   const B = S.board,
     n = S.names[B.turn];
+  if (B.egg) {
+    eggOk();
+    return upd();
+  }
   B.auto = bdLive(B.turn) ? 0 : 1;
   if (B.ph === 'roll') {
     say(`系統代${n}行動`);
@@ -239,11 +245,18 @@ function bdAuto() {
   else if (['cas2', 'race2'].includes(B.ph)) A.ccont();
   upd();
 }
-const bdWho = () => (S.board.ph === 'offer' ? S.board.offer.j : S.board.turn);
+const bdWho = () => (S.board.egg ? Math.max(0, egSeat(S.board, S.board.egg.f)) : S.board.ph === 'offer' ? S.board.offer.j : S.board.turn);
 // 還有多少秒代行。沒有倒數就回傳 Infinity
 function bdLeft() {
   const B = S.board,
     gone = !bdLive(bdWho());
+  if (B.egg) {
+    // 離線由斷線那刻起計，否則彩蛋開了一會後，稍為斷一斷線就會即時被收起
+    BD.off = gone ? BD.off || Date.now() : 0;
+    if (B.hold) return Infinity;
+    return Math.min(15 - (Date.now() - BD.t0) / 1000, gone ? 5 - (Date.now() - BD.off) / 1000 : 15);
+  }
+  BD.off = 0;
   if (B.hold || B.ph === 'over') return Infinity;
   const max =
     B.ph === 'auc' ? LAST : B.ph === 'bill' && !B.bill.s ? 2 : B.ph === 'bill' && B.bill.s === 1 ? 20 : gone ? (B.auto ? 3 : AWAY) : IDLE;
@@ -270,6 +283,7 @@ function bdIdle(left) {
     w = bdWho(),
     s = Math.max(0, Math.ceil(left));
   if (B.hold) return '<b>已暫停倒數</b><button data-a="hold">繼續</button>';
+  if (B.egg) return '';
   if (B.ph === 'auc') return `<b>${B.auc.by < 0 ? '等人出價' : '一次…兩次…'}</b><span>${s} 秒後${B.auc.by < 0 ? '流拍' : '成交'}</span>`;
   if (B.ph === 'bill' || B.ph === 'over') return '';
   if (!bdLive(w)) return `<b>${E(S.names[w])}離線</b><span>${s} 秒後由系統代行</span><button data-a="hold">等佢</button>`;
@@ -290,7 +304,7 @@ function lobby(L) {
         `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，屬${ZOO[p.zoo][0]}` : ''}</small></button>`,
     )
     .join('')}</div><p class="sm">點一下可以剔走這盤不玩的人。未入房的親友，可以在<a href="#home">首頁</a>掃 QR code。</p>
-<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${[10, 15, 25].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${BD.max === n}">${n} 輪</button>`).join('')}</div>${finHint(BD.max)}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${BD.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>${zooPick()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。輪數和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${[10, 15, 25].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${BD.max === n}">${n} 輪</button>`).join('')}</div>${finHint(BD.max)}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${BD.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。輪數和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
@@ -428,6 +442,9 @@ function boardAction(a) {
     if (cellView) return fn(d);
     if (anim || NET.st !== 'on' || (BD.spec && !(a === 'again' && B.ph === 'over'))) return 1;
     if (!ANYONE.includes(a) && !(LEAD.includes(a) ? bdLead() : B.turn === 0)) return 1;
+    // 彩蛋未收起之前，只可以由找到的人按「多謝」
+    if (B.egg && !['eggok', 'hold', 'again'].includes(a)) return 1;
+    if (a === 'eggok' && !egMe(egSeat(B, B.egg?.f))) return 1;
     BD.redo = RACE.includes(a) ? [a, { ...d }] : null;
     if (B.turn === 0) B.auto = 0;
     return fn(d);
