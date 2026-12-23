@@ -138,6 +138,7 @@
 | `edit/github.js` | GitHub API：讀 `main` 最新版本、一次 commit 多個檔案 |
 | `edit/preview.js` | 控制右邊的 iframe：放入修改、切換畫面、找出點了什麼 |
 | `edit/edit.js` | 欄位、修改清單、草稿、commit 流程、登入 |
+| `edit/theme.js` | 編輯頁的深色模式，在畫面出現之前套用。`edit/edit.css` 的兩段深色要一樣 |
 | `_headers` | Cloudflare 為 `/edit` 加的標頭，不讓其他網站嵌入 |
 | `js/preview.js` | 遊戲那邊：在編輯頁的 iframe 內用暫存記憶代替 `localStorage` |
 
