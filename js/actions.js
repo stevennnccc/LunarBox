@@ -484,6 +484,10 @@ const A = {
     S.theme = k[(k.indexOf(S.theme) + 1) % k.length];
     themeSet();
   },
+  solo() {
+    soloOpen();
+    return 1;
+  },
   sound() {
     soundOpen();
     return 1;
@@ -798,6 +802,7 @@ app.addEventListener('keydown', (e) => {
   }
 });
 addEventListener('hashchange', () => {
+  testEnd();
   if (!busy) draw();
   else setTimeout(draw, 950);
 });

@@ -24,7 +24,9 @@ let ws = null,
   late = 0,
   sent = new Set();
 const ROOMY = ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally'];
-const inRoom = () => !!(NET.code && NET.room && NET.me);
+const member = () => !!(NET.code && NET.room && NET.me);
+// 在房間裡也可以去測試模式跟電腦玩，那時畫面當作不在房間，但仍然保持連線和原來的位置
+const inRoom = () => !NET.test && member();
 const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
 const netKeep = () => {
   try {
@@ -94,7 +96,7 @@ document.addEventListener('visibilitychange', () => {
   wake();
 });
 const flush = () => {
-  if (NET.st !== 'on' || !inRoom() || ws?.readyState !== 1) return;
+  if (NET.st !== 'on' || !member() || ws?.readyState !== 1) return;
   for (const { op } of pending())
     if (!sent.has(op.id)) {
       sent.add(op.id);
@@ -104,7 +106,7 @@ const flush = () => {
 function hear(m) {
   if (m.t === 'room') {
     const had = NET.room && NET.me === m.me && NET.room.code === m.room.code ? new Set(NET.room.tx.map((x) => x.id)) : null,
-      first = !inRoom(),
+      first = !member(),
       live = NET.st === 'on';
     NET.st = 'on';
     tries = 0;
@@ -113,6 +115,7 @@ function hear(m) {
     const old = had && live && NET.room.tb;
     Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs });
     netKeep();
+    if (NET.test) return flush(); // 正在跟電腦玩，不要換走畫面。離開測試時會重新取房間的資料
     // 剛連線：不補播動畫。離線時自己有下注的那一局，就直接顯示結果
     if (!old)
       for (const g of ['fish', 'dice']) {
@@ -165,7 +168,7 @@ function hear(m) {
       retry = setTimeout(connect, 8000);
     } else {
       NET.st = 'gone';
-      if (!inRoom()) {
+      if (!member()) {
         NET.err = `找不到房間 ${NET.code}。請檢查房號，或者房間已經過期。`;
         NET.code = '';
         netKeep();
@@ -355,7 +358,7 @@ const dot = (id) => {
 const RV = {
   home: (
     L,
-  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}
+  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}${soloB()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.people.length} 人</h3><div class="ps">${L.people.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
@@ -383,13 +386,9 @@ ${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">�
 const LV0 = {
   home: () =>
     V.home()
-      .replace(/<section class="card">[\s\S]*?<\/section>/, roomCard())
+      .replace(/<section class="card">[\s\S]*?<\/section>/, soloB() + roomCard())
       .replace(/<p class="on-red">[\s\S]*?<\/p>/, '')
-      .replace('規則與賠率', '規則和使用須知')
-      .replace(
-        /<\/p>$/,
-        ` <button class="ghost mt" data-a="${NET.test ? 'testoff' : 'teston'}">測試模式：${NET.test ? '開' : '關'}</button></p>`,
-      ),
+      .replace('規則與賠率', '規則和使用須知'),
   join() {
     const make = S.jmode === 'new',
       g = NET.guest,
@@ -407,15 +406,47 @@ ${NET.err ? `<p class="hint win" role="alert">${E(NET.err)}</p>` : ''}${
 ${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocomplete="off" maxlength="6" placeholder="例如：阿晴" value="${E(S.me)}"><h3>選一個頭像</h3>${faces}<button class="go" data-a="enter" ${NET.busy ? 'disabled' : ''}>${NET.busy ? '請等一等…' : make ? '開房' : '加入'}</button><p class="sm" style="margin:12px 0 0">請用暱稱。只供親友私下娛樂，網頁只記數，不處理付款。<a href="#rules">使用須知</a></p>` : ''}</section>`;
   },
 };
-// 測試模式：不開房，對手由電腦代替。只有自己按「測試模式」才會進入，親友掃碼進房不會見到
+// 測試模式：對手由電腦代替。只有自己按「跟電腦試玩」才會進入，回到首頁就結束，真房間不會有電腦
 const SOLO = ['mahjong', 'settle', 'fish', 'dice', 'tally', 'board'];
 const testBar = () =>
-  '<div class="net off tst"><b>測試模式</b><span>對手全部是電腦，不會記入任何房間。</span><button data-a="testoff">離開測試</button></div>';
+  `<div class="net off tst"><b>測試模式</b><span>對手全部是電腦，不會記入任何房間。${member() ? `你在房間 ${NET.code} 的位置仍然保留。` : ''}</span><button data-a="testoff">離開測試</button></div>`;
+const soloB = () => '<button class="solo" data-a="solo"><b>跟電腦試玩</b><small>一個人都玩到，不用開房</small></button>';
+const SOLOS = [
+  ['fish', '魚蝦蟹', '電腦會落注，你可以做莊或者做閒'],
+  ['dice', '賭大小', '電腦會落注，你可以做莊或者做閒'],
+  ['board', '行大運', '同三個電腦玩家行棋、買舖、起樓'],
+];
+function soloOpen() {
+  if (document.querySelector('dialog')) return;
+  const e = document.createElement('dialog');
+  e.id = 'solo';
+  e.className = 'pop';
+  e.setAttribute('aria-label', '跟電腦試玩');
+  e.innerHTML = `<h2>跟電腦試玩</h2><p>揀一個遊戲。對手全部是電腦，輸贏不會記入房間。</p>${SOLOS.map(([k, n, d]) => `<button class="snr" data-v="${k}"><span class="x"><b>${n}</b><small>${d}</small></span><i>開始</i></button>`).join('')}<button class="go" data-v="x">返回</button>`;
+  e.addEventListener('click', (v) => {
+    const k = v.target.closest('[data-v]')?.dataset.v;
+    if (v.target !== e && !k) return;
+    e.close();
+    if (!SOLOS.some((x) => x[0] === k)) return;
+    NET.test = 1;
+    location.hash = k;
+  });
+  e.addEventListener('close', () => e.remove());
+  document.body.append(e);
+  e.showModal();
+}
+addEventListener('hashchange', () => document.getElementById('solo')?.close());
+// 離開遊戲頁就結束測試。原本在房間的人，重新取一次房間的最新資料
+function testEnd() {
+  if (!NET.test || [...SOLO, 'players', 'rules'].includes(cur())) return;
+  NET.test = 0;
+  if (member()) connect();
+}
 const NAME = { mahjong: '麻將記帳', settle: '結算', fish: '魚蝦蟹', dice: '賭大小', tally: '結算', board: '行大運' };
 const roomCard = () =>
   `<section class="card"><h2>和親友一起玩</h2><p>開一個房間，大家用自己的手機加入。不用下載，也不用註冊。</p><div class="row wrap"><button class="go x" data-a="jnew">開新房間</button><button class="x" data-a="jold">輸入房號加入</button></div>${NET.err ? `<p class="hint win" role="status">${E(NET.err)}</p>` : ''}</section>`;
 const gate = (h) =>
-  `${head(NAME[h])}${roomCard()}<p class="on-red">${NAME[h]}要先開房，或者加入親友的房間。</p><p class="foot"><button class="ghost" data-a="teston">測試模式（對手是電腦）</button></p>`;
+  `${head(NAME[h])}${roomCard()}<p class="on-red">${NAME[h]}要先開房，或者加入親友的房間。</p><button class="solo" data-a="teston"><b>跟電腦試玩</b><small>一個人都玩到，不用開房</small></button>`;
 const page = (h) => {
   if (NET.boot && h !== 'rules')
     return `${h === 'home' ? '' : head(NAME[h] || 'LunarBox')}<section class="card"><p role="status">連線中…</p></section>`;
@@ -649,7 +680,6 @@ const JA = {
     scrollTo(0, 0);
   },
   testoff() {
-    NET.test = 0;
     location.hash = 'home';
   },
   jnew() {

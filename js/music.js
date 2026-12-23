@@ -85,6 +85,7 @@ function soundOpen() {
   clearTimeout(tm);
   const e = document.createElement('dialog');
   e.id = 'snds';
+  e.className = 'pop';
   e.setAttribute('aria-label', '聲音');
   const show = () =>
     (e.innerHTML = `<h2>聲音</h2>${SOUNDS.filter(([k]) => !window.LB_ALONE || k === 'sfx')
