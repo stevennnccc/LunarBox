@@ -109,6 +109,7 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await A.mouse.up();
   for (const p of [A, B, C]) await p.waitForSelector('.thr .dmo');
   is('其他手機見到同樣力度', (await C.textContent('.tq')).includes('大力試搖'));
+  is('其他手機的動畫也是大力', await C.locator('.thr.hard').count(), 1);
   is('放手只搖一次', (await tb(B)).dice.demo.i, 2);
   for (const p of [A, B, C]) await p.click('.thr');
   // 同時下注
