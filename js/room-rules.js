@@ -36,8 +36,9 @@
     bank: 0,
     den: [10, 20, 50, 100],
     cap: 0,
-    fish: { n: 1, b: {}, last: null },
-    dice: { n: 1, b: {}, last: null, hist: [] },
+    // open 是哪個莊家已經開枱。未開枱不可以下注，讓莊家先試搖一把給大家看
+    fish: { n: 1, b: {}, last: null, open: 0, demo: null },
+    dice: { n: 1, b: {}, last: null, open: 0, demo: null, hist: [] },
   });
   const total = (b) => Object.values(b || {}).reduce((a, x) => a + x, 0);
   const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
@@ -69,7 +70,10 @@
     if (!seated) return '先填本金入座';
     if (op.k === 'bank') {
       if (!(op.who in t.buy)) return '這個人未入座，不能做莊';
-      if (op.who !== t.bank) clearBets(t);
+      if (op.who !== t.bank) {
+        clearBets(t);
+        for (const x of GAMES) t[x].open = 0;
+      }
       t.bank = op.who;
       return '';
     }
@@ -90,9 +94,24 @@
     const g = op.g,
       G = GAMES.includes(g) && t[g];
     if (!G) return '不認識這個遊戲';
+    // 試搖：只給大家看，不計輸贏。結果和之後真正開骰的那一把無關，那一把要到開骰時才擲
+    if (op.k === 'try') {
+      if (op.n !== G.n) return '';
+      if (by !== t.bank && (!ctx.online || ctx.online(t.bank))) return ctx.dice ? '由莊家試搖' : '';
+      if (Object.keys(G.b).length) return '已經有人下注，這局不能再試搖';
+      if (op.skip) {
+        G.open = t.bank;
+        return '';
+      }
+      if (!ctx.dice) return '';
+      G.demo = { i: (G.demo?.i || 0) + 1, n: G.n, by: t.bank, r: ctx.dice().map((x) => x + (g === 'dice' ? 1 : 0)) };
+      G.open = t.bank;
+      return '';
+    }
     if (op.k === 'bet') {
       if (op.n !== G.n) return '這局已經開骰，請下一局再下注';
       if (!op.b || typeof op.b !== 'object' || Array.isArray(op.b)) return '下注的資料不對';
+      if (G.open !== t.bank) return '等莊家先試搖一把，看完才下注';
       const why = total(op.b) ? betError(room, by, g, op.b, ctx.pay) : '';
       if (why) return why;
       if (total(op.b)) G.b[by] = { ...op.b };
@@ -125,7 +144,7 @@
     }
     return '不認識這個動作';
   };
-  const TABLE = ['buyin', 'bank', 'rule', 'close', 'bet', 'roll'];
+  const TABLE = ['buyin', 'bank', 'rule', 'close', 'try', 'bet', 'roll'];
   const used = (room, id) =>
     room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) ||
     !!(room.tb && id in room.tb.buy) ||

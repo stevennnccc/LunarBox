@@ -1,5 +1,6 @@
 // 按鈕動作、輸入、啟動
 /* ---------- 操作 ---------- */
+const toss = (g) => [0, 0, 0].map(() => R(6) + (g === 'dice' ? 1 : 0));
 const app = document.getElementById('app');
 let busy = 0,
   lastT = '',
@@ -226,6 +227,7 @@ const A = {
   bank(d) {
     S.bank = +d.i;
     clearBets();
+    S.fish.open = S.dice.open = -1;
   },
   closeTable() {
     if (!S.sure) {
@@ -297,6 +299,24 @@ const A = {
       G.st = Object.entries(G.b);
     }
   },
+  // 試搖一把給大家看，不計輸贏
+  try(d) {
+    const g = d.g,
+      G = S[g],
+      r = toss(g);
+    busy = 1;
+    app.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    showRoll(r, g, `莊家 ${E(S.names[S.bank])}試搖`, tolddemo(g, r), 1).then(() => {
+      busy = 0;
+      G.open = S.bank;
+      G.demo = { n: G.n, r };
+      draw();
+    });
+    return 1;
+  },
+  free(d) {
+    S[d.g].open = S.bank;
+  },
   roll(d) {
     const g = d.g,
       G = S[g],
@@ -311,20 +331,14 @@ const A = {
     }
     busy = 1;
     app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-    const r = [0, 0, 0].map(() => R(6) + (g === 'dice' ? 1 : 0)),
+    const r = toss(g),
       w = all.map((b) => win(g, b, r)),
       n = r[0] + r[1] + r[2],
       tri = r[0] === r[1] && r[1] === r[2];
     w[S.bank] -= w.reduce((a, b) => a + b, 0);
     const me = w[0],
       on = sum(G.b) || S.bank === 0;
-    showRoll(
-      r,
-      g,
-      `莊家 ${E(S.names[S.bank])}開骰`,
-      `<b>${g === 'dice' ? `${n} 點 ${tri ? '圍骰' : n > 10 ? '大' : '小'}` : r.map((x) => FACE[x]).join('、')}</b>${on ? `<strong class="${me > 0 ? 'up' : me < 0 ? 'dn' : ''}">${me > 0 ? `你贏了 ${f(me)}` : me < 0 ? `你輸了 ${f(-me)}` : '你打平'}</strong>` : ''}`,
-      1,
-    ).then(() => {
+    showRoll(r, g, `莊家 ${E(S.names[S.bank])}開骰`, told(g, r, me, on, S.bank === 0 ? null : G.b), 1).then(() => {
       busy = 0;
       G.r = r;
       G.w = w;
@@ -346,7 +360,7 @@ const A = {
   next(d) {
     const G = S[d.g];
     if (sum(G.b)) G.last = G.b;
-    Object.assign(G, { b: {}, st: [], done: 0, o: null });
+    Object.assign(G, { b: {}, st: [], done: 0, o: null, demo: null, old: G.r });
   },
   face(d) {
     const w = +d.w;

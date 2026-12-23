@@ -123,7 +123,11 @@ function hear(m) {
         TB.seen[g] = L ? L.n - (had && L.n > TB.seen[g] && m.me in L.w ? 1 : 0) : 0;
       }
     const g = cur();
-    if (old && m.room.tb && TB.seen[g] !== undefined && m.room.tb[g].last && m.room.tb[g].last.n !== old[g].last?.n) return rolled(g);
+    if (old && m.room.tb && TB.seen[g] !== undefined) {
+      const T = m.room.tb[g];
+      if (T.last && T.last.n !== old[g].last?.n) return rolled(g);
+      if (T.demo && T.demo.i !== old[g].demo?.i) return tried(g);
+    }
     if (g === 'board') bdHear(m, live);
     if (had && m.room.tx.some((x) => !had.has(x.id) && !x.x && x.by !== m.me && x.t === m.me)) snd('coin');
     if (first && cur() === 'join') location.hash = 'home';
@@ -279,6 +283,9 @@ function tableView({ people, tb }, ix) {
       msg: TB.msg[g] || '',
       hist: G.hist || [],
       n: G.n,
+      open: ix.get(G.open) ?? -2,
+      demo: G.demo,
+      old: L?.r,
     };
   }
   return v;
@@ -290,20 +297,24 @@ function rolled(g) {
   app.querySelectorAll('button').forEach((b) => (b.disabled = true));
   const { r, w, b, bank, n } = NET.room.tb[g].last,
     me = w[NET.me] || 0,
-    t = r[0] + r[1] + r[2],
-    tri = r[0] === r[1] && r[1] === r[2],
     name = RoomRules.person(NET.room, bank)?.name || '';
   if (b[NET.me]) TB.last[g] = b[NET.me];
   TB.seen[g] = n - 1;
   TB.st[g] = [];
   TB.msg[g] = '';
-  showRoll(
-    r,
-    g,
-    `莊家 ${E(name)}開骰`,
-    `<b>${g === 'dice' ? `${t} 點 ${tri ? '圍骰' : t > 10 ? '大' : '小'}` : r.map((x) => FACE[x]).join('、')}</b>${NET.me in w ? `<strong class="${me > 0 ? 'up' : me < 0 ? 'dn' : ''}">${me > 0 ? `你贏了 ${f(me)}` : me < 0 ? `你輸了 ${f(-me)}` : '你打平'}</strong>` : ''}`,
-    1,
-  ).then(() => {
+  showRoll(r, g, `莊家 ${E(name)}開骰`, told(g, r, me, NET.me in w, b[NET.me]), 1).then(() => {
+    busy = 0;
+    flush();
+    draw();
+  });
+}
+// 莊家試搖：每部手機都見到，不計輸贏
+function tried(g) {
+  const { r, by } = NET.room.tb[g].demo;
+  busy = 1;
+  document.getElementById('intro')?.close();
+  app.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  showRoll(r, g, `莊家 ${E(RoomRules.person(NET.room, by)?.name || '')}試搖`, tolddemo(g, r), 1).then(() => {
     busy = 0;
     flush();
     draw();
@@ -611,6 +622,13 @@ const RA = {
       Object.assign(b, TB.last[d.g]);
       st.push(...Object.entries(b));
     }),
+  try(d) {
+    if (NET.st !== 'on') TB.msg[d.g] = '未連線，連線後才可以試搖';
+    else send({ k: 'try', g: d.g, n: look().tb[d.g].n });
+  },
+  free(d) {
+    send({ k: 'try', g: d.g, n: look().tb[d.g].n, skip: 1 });
+  },
   roll(d) {
     if (NET.st !== 'on') TB.msg[d.g] = '未連線，連線後才可以開骰';
     else send({ k: 'roll', g: d.g, n: look().tb[d.g].n });
