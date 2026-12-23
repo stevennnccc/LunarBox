@@ -46,7 +46,8 @@
 }
 body {
   margin: 0;
-  background: radial-gradient(130% 560px at 50% -80px, #ffffff2e, #fff0) no-repeat var(--red);
+  /* 頂邊一定是 --red，和狀態列、#sbar 同色，不會見到一條線 */
+  background: radial-gradient(130% 260px at 50% 260px, #ffffff2e, #fff0) no-repeat var(--red);
   color: var(--ink);
   font:
     16px/1.55 'Noto Sans TC',
@@ -64,7 +65,7 @@ main {
   min-height: 100vh;
   min-height: 100dvh;
 }
-/* 狀態列底下的一條底色，和頁頂同色。內容捲上去時就不會和時間、電量疊在一起 */
+/* 狀態列底下的一條底色。內容捲上去時就不會和時間、電量疊在一起 */
 #sbar {
   position: fixed;
   top: 0;
@@ -72,17 +73,36 @@ main {
   right: 0;
   z-index: 40;
   height: env(safe-area-inset-top, 0px);
-  background: radial-gradient(130% 560px at 50% -80px, #ffffff2e, #fff0) no-repeat var(--red);
+  background: var(--red);
 }
-/* iPhone 的 Safari 沒有給狀態列高度，但會把貼住頂部的固定元素的底色伸延上去，所以留 4px */
+/* iPhone 的 Safari 沒有給狀態列高度，但頂部有固定元素時，狀態列會變成實色，所以留 4px */
 @supports (-webkit-touch-callout: none) {
-  @media not all and (display-mode: standalone) {
-    #sbar {
-      height: max(4px, env(safe-area-inset-top, 0px));
-      background: var(--red);
-      background: color-mix(in srgb, #fff 15%, var(--red));
-    }
+  #sbar {
+    height: max(4px, env(safe-area-inset-top, 0px));
   }
+}
+/* 長按不要選字、拉起圖片或彈出連結預覽。輸入欄、房號和 QR code 例外：QR code 要可以長按識別和儲存 */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+a,
+img,
+svg {
+  -webkit-user-drag: none;
+}
+input,
+textarea,
+select,
+.code {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.qrs img {
+  -webkit-user-drag: auto;
+  -webkit-touch-callout: default;
 }
 h1,
 .d {
@@ -3947,10 +3967,11 @@ td:last-child {
   border-radius: 12px;
   overflow: hidden;
 }
-.qrs svg {
+.qrs img {
   width: 100%;
   height: 100%;
   display: block;
+  image-rendering: pixelated;
 }
 .live,
 .away {

@@ -71,7 +71,7 @@ const errs = [],
     await A.fill('#jn', '阿晴');
     await shot(A, 'new');
     await A.click('[data-a=enter]');
-    await A.waitForSelector('.qrs svg');
+    await A.waitForSelector('.qrs img');
     const code = (await A.textContent('.code')).trim();
     is('房號是六個數字', /^\d{6}$/.test(code), true);
     is('網址帶房號', new URL(A.url()).search, '?r=' + code);
@@ -94,7 +94,7 @@ const errs = [],
     await B.fill('#jn', '阿樂');
     await shot(B, 'join');
     await B.click('[data-a=enter]');
-    await B.waitForSelector('.qrs svg');
+    await B.waitForSelector('.qrs img');
     await B.click('[data-a=share]');
     await B.waitForFunction(() => document.getElementById('cm').textContent);
     is('WeChat 分享有替代方法', /複製/.test(await B.textContent('#cm')), true);
@@ -106,7 +106,7 @@ const errs = [],
     await C.waitForSelector('#jn');
     await C.fill('#jn', '阿康');
     await C.click('[data-a=enter]');
-    await C.waitForSelector('.qrs svg');
+    await C.waitForSelector('.qrs img');
     await A.waitForFunction(() => NET.online.length === 3);
     await shot(A, 'home');
     // 4 同時記帳
@@ -177,7 +177,7 @@ const errs = [],
     const D = await phone();
     await D.goto(`${ROOT}/?r=${code}`);
     await D.locator('[data-a=claim]', { hasText: '新朋友' }).click();
-    await D.waitForSelector('.qrs svg');
+    await D.waitForSelector('.qrs img');
     is('認回名字', await D.evaluate(() => look().people[0].name), '新朋友');
     is('人數沒有增加', await D.evaluate(() => NET.room.people.length), 4);
     await shot(C, 'players');
@@ -202,7 +202,7 @@ const errs = [],
     await D.waitForSelector('[role=alert]');
     is('錯誤房號有提示', (await D.textContent('[role=alert]')).includes('找不到房間'), true);
     await D.fill('#jc', code);
-    await D.waitForSelector('.qrs svg');
+    await D.waitForSelector('.qrs img');
     is('輸入舊房號即回到自己', await D.evaluate(() => look().people[0].name), '新朋友');
     // 11 電腦版面和左右捲動
     for (const w of [360, 760, 1440]) {
