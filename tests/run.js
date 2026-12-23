@@ -14,6 +14,7 @@ const TYPE = {
 };
 const JOBS = [
   ['games', 'logic'],
+  ['random'],
   ['games', 'table'],
   ['games', 'board'],
   ['games', 'width'],
@@ -30,6 +31,7 @@ const JOBS = [
   ['phone'],
   ['rooms-move'],
   ['rooms-items'],
+  ['rooms-random'],
   ['final'],
   ['rooms-eggs'],
   ['festival'],

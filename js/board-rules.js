@@ -55,10 +55,12 @@ const newBoard = () => ({
   msg: '',
   view: -1,
 });
+// 抽一張：decks 只記住還剩哪些，抽的一刻才決定是哪一張，所以沒有人可以預先知道下一張
 const draw1 = (k, n) => {
   const D = S.board.decks;
-  if (!D[k].length) D[k] = shuf([...Array(n).keys()]);
-  return D[k].pop();
+  D[k] = D[k].filter((x) => x < n);
+  if (!D[k].length) D[k] = [...Array(n).keys()];
+  return D[k].splice(R(D[k].length), 1)[0];
 };
 // 節日和生肖。沒有生肖的舊存檔會當作沒有能力
 const ZV = { 起點: 50, 籤: 50, 孖寶: 50, 三輪: 30, 食福: 60 };
@@ -211,15 +213,16 @@ function gotoCell(i, c) {
   B.pos[i] = c;
 }
 // 先算好整個回合的結果，再播動畫。所以動畫中途斷線或離開，局勢都不會停在一半
-// pw 是力度（0 至 100），只影響骰子動畫和聲音，點數一律由 R() 決定
-function turn(n, pw = -1) {
+// pw 是力度（0 至 100），只影響骰子動畫和聲音。點數在真人房間由伺服器擲（v），測試模式由 R() 決定
+function turn(n, pw = -1, v = null) {
   const B = S.board;
   if (anim || B.egg || B.ph !== 'roll') return;
+  if (RB() && !n && !v) return bdRoll((v) => turn(0, pw, v));
   const i = B.turn,
     from = B.pos[i],
     one = B.fx === 'one' && !B.jail[i] && !n;
   Object.assign(B, { sub: '', view: -1, msg: '', foc: -1, toast: '', fl: [] });
-  B.d = n ? [n - Math.max(1, n - 6), Math.max(1, n - 6)] : one ? [R(6) + 1] : [R(6) + 1, R(6) + 1];
+  B.d = n ? [n - Math.max(1, n - 6), Math.max(1, n - 6)] : (v || [R(6) + 1, R(6) + 1]).slice(0, one ? 1 : 2);
   if (n) itLog(2, 'use', i, -1, n, destOf(i, n));
   const two = !n && !one && B.d[0] === B.d[1],
     path = walk(i, two);
@@ -706,14 +709,16 @@ function block(i, c) {
   say(`${S.names[i]}在${C[c][0]}放了掘路牌`);
   itLog(3, 'use', i, -1, 0, c);
 }
-function game() {
+function game(v) {
   const B = S.board,
     c = B.cas || B.race,
     cas = !!B.cas;
+  if (!c || c.r) return;
+  if (RB() && !v) return bdRoll(game);
   if (!c.v || B.cash[0] < c.v) c.f = -1;
   if (!RB()) c.vs = S.names.map((_, i) => (i ? 100 : c.v));
   if (!RB()) c.o[0] = c.f;
-  c.r = cas ? [R(6), R(6), R(6)] : shuf([0, 1, 2, 3]);
+  c.r = v || (cas ? [R(6), R(6), R(6)] : shuf([0, 1, 2, 3]));
   c.w = S.names.map((_, i) => {
     const k = c.o[i],
       v = c.vs[i];
@@ -783,16 +788,17 @@ function end() {
     }
     if (X.pot) {
       let L = S.names.map((_, j) => j);
-      const s = all(0);
+      const s = all(0),
+        t = S.names.map(() => []); // 打和再擲的人，每次的點數都寫出來
       do {
-        for (const j of L) s[j] = R(6) + R(6) + 2;
+        for (const j of L) t[j].push((s[j] = R(6) + R(6) + 2));
         const m = Math.max(...L.map((j) => s[j]));
         L = L.filter((j) => s[j] === m);
       } while (L.length > 1);
       const v = B.pot + X.pot;
       B.pot = 0;
       B.cash[L[0]] += v;
-      S.names.forEach((_, j) => (fd[j] = `擲出 ${s[j]}${j === L[0] ? `，贏走獎池 +${v}` : ''}`));
+      S.names.forEach((_, j) => (fd[j] = `擲出 ${t[j].join('，再擲 ')}${j === L[0] ? `，贏走獎池 +${v}` : ''}`));
     }
   }
   // 清倉拍賣：看完大事就開始
