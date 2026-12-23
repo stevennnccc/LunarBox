@@ -6,7 +6,7 @@ import '../js/pay-rules.js';
 import { parse, plain } from '../edit/source.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
-const { newRoom, addPerson, apply, person } = globalThis.RoomRules;
+const { newRoom, addPerson, apply, person, boardError } = globalThis.RoomRules;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
 // 每粒骰子是 0 至 5，六個結果機會一樣
@@ -176,6 +176,20 @@ export class Room extends DurableObject {
       }
       ws.serializeAttachment({ ...a, me: id });
       return this.tell();
+    }
+    // 行大運：base 是手機以為的版本。別人快一步就退回，並附上最新局勢
+    if (m.t === 'bd') {
+      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
+      const now = room.bd || { rev: 0, st: null };
+      if (m.base !== now.rev || boardError(room, m.st, a.me)) return this.send(ws, { t: 'bdno', bd: now });
+      room.bd = { rev: now.rev + 1, by: a.me, st: m.st };
+      this.save();
+      this.send(ws, { t: 'bdok', bd: room.bd });
+      for (const o of this.ctx.getWebSockets()) {
+        const p = o !== ws && o.deserializeAttachment()?.me;
+        if (p && person(room, p)) this.send(o, { t: 'bd', bd: room.bd });
+      }
+      return;
     }
     if (m.t === 'op') {
       if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', id: m.op?.id, msg: '你已經不在這個房間' });
