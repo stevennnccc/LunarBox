@@ -45,7 +45,7 @@ require('../js/clock-rules.js');
     const x = C.findIndex((y) => y[1] === 'x');
     B.pos[0] = x;
     land(0);
-    B.cas = { v: 100, f: 0, o: [0, 1, 2, 3], r: null };
+    B.cas = { v: 100, my: [], bt: [0, 1, 2, 3].map((k) => [0, 1, 2, 3, 4, 5].map((x) => (x === k ? 100 : 0))), rd: [1, 1, 1, 1], r: null };
     B.ph = 'cas';
     game([5, 5, 5]);
     B.card = ['c', LOTS.findIndex((y) => y[2].m < 0)];

@@ -225,6 +225,9 @@
       if (st.auc.by === s) st.auc.by = -1;
       if (st.auc.out) st.auc.out[s] = 1;
     }
+    // 娛樂場和馬場未開：他的注取消
+    const bet = st.cas || st.race;
+    if (bet && !bet.r && bet.bt) bet.bt[s] = 0;
     if (st.offer && (st.offer.i === s || st.offer.j === s)) {
       st.offer = null;
       st.ph = 'roll';

@@ -134,6 +134,8 @@ export class Room extends DurableObject {
   early(m) {
     const { ck, room } = this.doc,
       st = room.bd?.st;
+    // 還在等人下注：不可以開骰或起步，誰要求都一樣
+    if (ClockRules.waiting(st, ck, this.online(), Date.now())) return m.t === 'bdr' || (!!m.st && m.st.ph !== st.ph);
     return (
       !!m.auto &&
       !!ck &&

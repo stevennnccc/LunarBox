@@ -49,7 +49,7 @@ function bdTurn(st, k) {
     B.offer.i = ix(B.offer.i);
     B.offer.j = ix(B.offer.j);
   }
-  for (const f of ['cas', 'race']) if (B[f]) for (const x of ['o', 'vs', 'rd', 'w']) B[f][x] = arr(B[f][x]);
+  for (const f of ['cas', 'race']) if (B[f]) for (const x of ['bt', 'rd', 'w']) B[f][x] = arr(B[f][x]);
   for (const h of B.hist || []) h.d = arr(h.d);
   for (const e of [...(B.inc || []), ...(B.its || []), ...(B.potL || [])]) {
     e.i = ix(e.i);
@@ -73,7 +73,7 @@ function bdOut() {
   for (const f of ['cas', 'race'])
     if (B[f]) {
       B[f] = { ...B[f] };
-      delete B[f].f;
+      delete B[f].my;
       delete B[f].v;
     }
   if (B.hist) B.hist = B.hist.slice(0, 12);
@@ -101,7 +101,12 @@ function bdLoad(bd) {
   const B = bdTurn(clean(bd.st), BD.me);
   for (const k of LOCAL) B[k] = old ? old[k] : { who: -1, view: -1, sub: '', msg: '', tab: 'rank', tr: null }[k];
   if (old && (old.turn !== B.turn || old.ph !== B.ph)) Object.assign(B, { sub: '', msg: '', tr: null });
-  for (const f of ['cas', 'race']) if (B[f]) Object.assign(B[f], { f: old?.[f]?.f ?? -1, v: old?.[f]?.v ?? 100 });
+  for (const f of ['cas', 'race'])
+    if (B[f])
+      Object.assign(B[f], {
+        my: old?.[f]?.my || (f === 'cas' ? [0, 0, 0, 0, 0, 0] : [0, 0, 0, 0]).map((_, k) => B[f].bt?.[0]?.[k] || 0),
+        v: old?.[f]?.v ?? 100,
+      });
   S.board = B;
   mapSet(B.big);
   bdNames();
@@ -320,10 +325,27 @@ function bdPage() {
 }
 
 /* ---------- 按鈕 ---------- */
-const VIEWS = ['tab', 'who', 'findme', 'zin', 'zout', 'zoom', 'ev', 'intro', 'sound', 'theme', 'unsub', 'cface', 'camt', 'clock', 'guide'],
-  ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'offer', 'offerx', 'hold', 'more', 'sec', 'nudge', 'again', 'eggok'],
-  LEAD = ['news', 'billok', 'ccont', 'cgo'],
-  RACE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'hold', 'more', 'sec'];
+const VIEWS = [
+    'tab',
+    'who',
+    'findme',
+    'zin',
+    'zout',
+    'zoom',
+    'ev',
+    'intro',
+    'sound',
+    'theme',
+    'unsub',
+    'cface',
+    'camt',
+    'cclr',
+    'clock',
+    'guide',
+  ],
+  ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'cedit', 'offer', 'offerx', 'hold', 'more', 'sec', 'nudge', 'again', 'eggok'],
+  LEAD = ['news', 'billok', 'ccont'],
+  RACE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'cedit', 'hold', 'more', 'sec'];
 // 房間版才不同的動作，其餘用 actions.js 的
 const BA = {
   bid(d) {
@@ -347,17 +369,19 @@ const BA = {
     const B = S.board;
     if (B.ph === 'bill' && B.bill.s === 1 && B.cash[0] >= B.bill.v) billWin(0);
   },
+  // 決定了就送出。齊人之後，由倒數（js/board-clock.js）開始
   croll() {
-    const B = S.board,
-      c = B.cas || B.race;
+    const c = S.board.cas || S.board.race;
     if (!c || c.r || c.rd[0]) return;
-    const ok = c.f >= 0 && c.v > 0 && c.v <= B.cash[0];
-    c.o[0] = ok ? c.f : -1;
-    c.vs[0] = ok ? c.v : 0;
-    c.rd[0] = 1;
-    if (S.names.every((_, j) => c.rd[j] || !bdLive(j))) game();
+    betDone();
   },
-  cgo: () => game(),
+  // 倒數完之前可以改注
+  cedit() {
+    const c = S.board.cas || S.board.race;
+    if (!c || c.r || !c.rd[0]) return;
+    c.rd[0] = 0;
+    c.bt[0] = 0;
+  },
   deal() {
     const B = S.board,
       { j, g, t, v } = B.tr;
