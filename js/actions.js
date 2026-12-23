@@ -318,6 +318,21 @@ const A = {
     w[S.bank] -= w.reduce((a, b) => a + b, 0);
     const me = w[0],
       on = sum(G.b) || S.bank === 0;
+    // 先記下結果再播動畫，動畫途中重新整理也不會變成沒有開過
+    G.r = r;
+    G.w = w;
+    w.forEach((v, i) => {
+      S.chips[i] += v;
+    });
+    G.done = 1;
+    G.msg = '';
+    const X = S[g === 'dice' ? 'fish' : 'dice'];
+    if (!X.done) Object.assign(X, { b: {}, st: [], o: null, msg: '' });
+    if (g === 'dice') {
+      G.hist.unshift([n, +tri]);
+      G.hist.length = Math.min(20, G.hist.length);
+    }
+    keep();
     showRoll(
       r,
       g,
@@ -326,19 +341,6 @@ const A = {
       1,
     ).then(() => {
       busy = 0;
-      G.r = r;
-      G.w = w;
-      w.forEach((v, i) => {
-        S.chips[i] += v;
-      });
-      G.done = 1;
-      G.msg = '';
-      const X = S[g === 'dice' ? 'fish' : 'dice'];
-      if (!X.done) Object.assign(X, { b: {}, st: [], o: null, msg: '' });
-      if (g === 'dice') {
-        G.hist.unshift([n, +tri]);
-        G.hist.length = Math.min(20, G.hist.length);
-      }
       draw();
     });
     return 1;

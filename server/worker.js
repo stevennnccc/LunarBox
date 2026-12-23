@@ -8,36 +8,20 @@ import { parse, plain } from '../edit/source.js';
 import eggText from '../data/eggs.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
-const { newRoom, addPerson, apply, person, boardError } = globalThis.RoomRules,
+const { newRoom, addPerson, apply, person, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
   EggRules = globalThis.EggRules;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
-// 每粒骰子是 0 至 5，六個結果機會一樣
-const dice = () => {
-  const out = [],
-    a = new Uint8Array(1);
-  while (out.length < 3) {
-    crypto.getRandomValues(a);
-    if (a[0] < 252) out.push(a[0] % 6);
-  }
-  return out;
-};
 // 系統補位的彩蛋只用第一類範本
 const EGG0 = plain(parse('eggs.js', eggText).EGG0),
-  eggTpl = EGG0.filter((t) => t.n === EGG0[0].n),
-  rnd = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  eggTpl = EGG0.filter((t) => t.n === EGG0[0].n);
 const DAY = 864e5,
   KEEP = 14 * DAY, // 最後一次改動之後保留多久
   MAX_SOCKETS = 40,
   MAX_MESSAGE = 40000;
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
-const randomCode = () => {
-  const a = new Uint32Array(1);
-  do crypto.getRandomValues(a);
-  while (a[0] >= 4294800000); // 900000 的倍數，令每個號碼機會一樣
-  return String(100000 + (a[0] % 900000));
-};
+const randomCode = () => String(100000 + rnd(900000));
 const hash = async (s) => {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -193,7 +177,10 @@ export class Room extends DurableObject {
     if (m.t === 'bd') {
       if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
       const now = room.bd || { rev: 0, st: null };
-      if (m.base !== now.rev || boardError(room, m.st, a.me)) return this.send(ws, { t: 'bdno', bd: now });
+      // 這個版本已經擲了骰：新局勢一定要用那個結果，不可以當沒有擲過（結束整盤除外）
+      const { roll } = this.doc,
+        dodge = m.st && roll?.rev === now.rev && !usedRoll(now.st, m.st, roll.v);
+      if (m.base !== now.rev || boardError(room, m.st, a.me) || dodge) return this.send(ws, { t: 'bdno', bd: now });
       EggRules.step(this.doc.eggs, now.st, m.st, eggTpl, rnd);
       room.bd = { rev: now.rev + 1, by: a.me, st: m.st };
       this.save();
@@ -203,6 +190,19 @@ export class Room extends DurableObject {
         if (p && person(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p) });
       }
       return;
+    }
+    // 行大運擲骰：由伺服器擲。同一個版本只擲一次，重新整理或重送都是同一個結果
+    if (m.t === 'bdr') {
+      const now = room.bd;
+      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
+      if (!now?.st) return this.send(ws, { t: 'bdno', bd: now || { rev: 0, st: null } });
+      if (this.doc.roll?.rev !== now.rev) {
+        const v = m.base === now.rev && now.st.ids.includes(a.me) && !now.st.egg && boardRoll(now.st);
+        if (!v) return this.send(ws, { t: 'bdno', bd: now });
+        this.doc.roll = { rev: now.rev, v };
+        this.save();
+      }
+      return this.send(ws, m.base === now.rev ? { t: 'bdr', base: now.rev, v: this.doc.roll.v } : { t: 'bdno', bd: now });
     }
     // 藏彩蛋：egg 是新增或修改，drop 是刪除。別人只會知道每人藏了幾個
     if (m.t === 'egg') {
