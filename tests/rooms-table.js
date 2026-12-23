@@ -98,8 +98,18 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   is('試搖不計輸贏', [Object.values(d1.dice.demo.r).length, d1.dice.last, d1.dice.n], [3, null, 1]);
   is('試搖後籌碼不變', d1.chips, d1.buy);
   is('籌碼面額出現', await B.locator('[data-a=chip]').count(), 4);
-  await A.click('[data-a=try]'); // 未有人下注，可以再試搖
+  // 未有人下注，可以再試搖。這次按住蓄力，其他手機見到同樣力度
+  await A.waitForTimeout(100);
+  await A.screenshot({ path: 'rt_again.png' });
+  const h = await A.locator('.thw[data-a=try]').boundingBox();
+  await A.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
+  await A.mouse.down();
+  await A.waitForTimeout(1500);
+  is('按住時顯示力度', (await A.textContent('.thw[data-a=try]')).includes('大力'));
+  await A.mouse.up();
   for (const p of [A, B, C]) await p.waitForSelector('.thr .dmo');
+  is('其他手機見到同樣力度', (await C.textContent('.tq')).includes('大力試搖'));
+  is('放手只搖一次', (await tb(B)).dice.demo.i, 2);
   for (const p of [A, B, C]) await p.click('.thr');
   // 同時下注
   await B.click('[data-a=chip][data-i="50"]');
