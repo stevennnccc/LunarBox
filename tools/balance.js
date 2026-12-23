@@ -14,6 +14,7 @@ const root = path.join(__dirname, '..'),
 // 只提供規則需要的東西，沒有畫面。真人房間模式：規則不會自動出價或行動
 const HEAD = `
   const document = { addEventListener() {}, querySelector() {}, getElementById() {} };
+  const addEventListener = () => {};
   let S, seed = 1;
   const R = (n) => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -59,13 +60,12 @@ const PLAY = `
       B.cash[i] -= R10(C[m][2] * 0.55);
       own(m)[2] = 0;
     }
-    if (use(i, 4)) beg(i);
-    if (use(i, 3)) block(i, mine(i).sort((a, b) => rent(b) - rent(a))[0] ?? stepOf(B.pos[i], -10));
+    while (P.item !== 0 && botItem(i)) if (B.ph !== 'roll') return -1; // 坐了的士，不用擲骰
     if (B.jail[i]) {
       if (B.free[i]) B.free[i]--, (B.jail[i] = 0);
       else if (B.round < B.max - 3 && B.cash[i] > 700) pay(i, 100), (B.jail[i] = 0);
     }
-    if (!B.jail[i] && use(i, 2)) {
+    if (!B.jail[i] && !B.fast && use(i, 2)) {
       const s = (n) => { const c = destOf(i, n), o = own(c); return o ? (o[0] === i ? 0 : -rent(c)) : C[c][1] === 'p' ? 200 : C[c][1] === 'y' ? B.pot : 0; };
       return [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort((a, b) => s(b) - s(a))[0];
     }
@@ -97,7 +97,7 @@ const PLAY = `
       if (B.ph === 'news') newsOk();
       else if (B.ph === 'buy') buy(P.buy && B.cash[i] >= ask(c) + 100);
       else if (B.ph === 'card') card();
-      else if (B.ph === 'shop') { const k = R(5); shop(B.cash[i] > shopv(k) + 400 ? k : -1); }
+      else if (B.ph === 'shop') { const k = B.goods[R(B.goods.length)]; shop(B.cash[i] > shopv(k) + 400 ? k : -1); }
       else if (B.ph === 'land') end();
       else if (B.ph === 'bill') {
         const L = S.names.map((_, j) => j).filter((j) => B.cash[j] >= B.bill.v);
@@ -117,7 +117,8 @@ const PLAY = `
         if (w.length) { A.by = w[R(w.length)]; A.v += 10; }
         else { delete A.l; closeAuc(); }
       } else if (B.ph === 'roll') {
-        turn(before(i, P));
+        const n = before(i, P);
+        if (n >= 0) turn(n);
         if (B.cash.some((x) => x < 0)) throw new Error('負數現金');
       } else throw new Error(B.ph);
     }
@@ -174,6 +175,7 @@ function report(sim, games, rounds = [10, 15, 25], people = [2, 3, 4]) {
         大酒樓: +avg(G.map((g) => g.hotel)).toFixed(1),
         不起樓: odd({ build: 0 }).toFixed(2),
         不買舖: odd({ buy: 0 }).toFixed(2),
+        不用道具: odd({ item: 0 }).toFixed(2),
         起到盡: odd({ keep: 50 }).toFixed(2),
       });
     }

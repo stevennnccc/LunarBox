@@ -4981,6 +4981,23 @@ div.itc {
   font-size: 13px;
   font-weight: 500;
 }
+/* 揀一個人：頭像、名字和會怎樣 */
+.rmt.aim {
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+}
+.rmt.aim button {
+  justify-items: center;
+}
+.rmt.aim .tkn {
+  position: static;
+}
+/* 今次擲骰已經有的效果 */
+.ith.on > span {
+  padding: 3px 10px 3px 5px;
+  border-radius: 999px;
+  background: #17614a;
+  color: #fff;
+}
 /* 用了道具：在畫面頂，寫明對誰有什麼效果，點一下就收起 */
 #itfx {
   position: fixed;
