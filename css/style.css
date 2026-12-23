@@ -983,7 +983,7 @@ select {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 1020px;
+  width: var(--mw, 1020px);
   height: 1020px;
   transform-origin: 0 0;
   transition: transform 0.3s ease-out;
@@ -5347,10 +5347,18 @@ div.itc {
   height: var(--mh);
 }
 .world .mid3 {
+  width: calc(var(--mw, 1020px) - 264px);
   height: calc(var(--mh) - 264px);
 }
 .tall :is(.ttl3, .p1, .p2, .egn, .ban) {
   margin-top: 155px;
+}
+.tall.max :is(.ttl3, .p1, .p2, .egn, .ban) {
+  margin-top: 420px;
+}
+.long .ttl3 {
+  left: 0;
+  right: 0;
 }
 @media (max-width: 999px) {
   .cbox > .cam:not(.whom) {
@@ -6026,6 +6034,9 @@ div.itc {
   .potm {
     left: 50%;
     transform: translateX(-50%);
+  }
+  .long .potm {
+    left: 16%;
   }
 }
 

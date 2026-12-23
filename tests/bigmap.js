@@ -39,65 +39,99 @@ const { chromium } = require('playwright');
   is('短盤的終局提示跟着改', (await p.textContent('.fh')).includes('最後 5 輪'));
   await p.click('[data-a=max][data-i="50"]');
   is('按選項會清走自己填的', (await max()) === 50 && (await p.inputValue('#maxv')) === '');
-  is('藏彩蛋仍然用標準地圖', await p.evaluate(() => C.length === N));
-  await p.click('[data-a=bstart]');
-  const r = await p.evaluate(() => {
-    clearTimeout(tm);
-    const B = S.board,
-      L = C.length,
-      o = { len: L, more: MORE.length };
-    o.once = new Set(ROUTE).size === L && ROUTE.length === L && ROUTE.every((c) => C[c]);
-    // 右邊和左邊一樣長，四個角仍然是起點、差館、大橋口岸、茶餐廳
-    o.corner = ROUTE.filter((c) => !edge(c)[1])
-      .map((c) => C[c][1])
-      .join('');
-    o.loop = ROUTE.every((c) => stepOf(c, L) === c && stepOf(stepOf(c, 7), -7) === c);
-    // 每格的位置不重疊，相鄰的格貼住
-    const at = ROUTE.map((c) => document.querySelector(`.sq[data-i="${c}"]`).getBoundingClientRect());
-    o.places = new Set(at.map((q) => Math.round(q.left) + ',' + Math.round(q.top))).size === L;
-    o.next = at.every((q, k) => {
-      const n = at[(k + 1) % L];
-      return Math.max(Math.abs(q.left - n.left), Math.abs(q.top - n.top)) < 1.1 * Math.max(q.width, q.height);
+  is('藏彩蛋用選了的地圖', await p.evaluate(() => C.length === N + MORE.length));
+  is('彩蛋規則的格數和三張地圖一樣', await p.evaluate(() => EggRules.SIZES.every((n, k) => n === N + mapMore(k).length)));
+  // 特大地圖：可以藏在新格，轉回細地圖會提示
+  await p.click('[data-a=big][data-i="2"]');
+  await p.click('[data-a=egnew]');
+  is('可以藏在特大地圖任何一格', (await p.locator('.ering > button').count()) === 60);
+  await p.click('.ering > [data-i="57"]');
+  is(
+    '寫明揀了哪格',
+    (await p.textContent('.emid')).includes('荔枝碗') || (await p.textContent('.emid')).includes('利是'),
+    await p.textContent('.emid'),
+  );
+  await p.click('[data-g=ok]');
+  await p.click('[data-a=big][data-i="1"]');
+  is('轉了細一級的地圖，寫明會搬格', (await p.textContent('.egr')).includes('搬去另一格'));
+  for (const big of [2, 1]) {
+    const t = big > 1 ? '特大地圖：' : '大地圖：';
+    await p.click(`[data-a=big][data-i="${big}"]`);
+    await p.click('[data-a=bstart]');
+    const r = await p.evaluate(() => {
+      clearTimeout(tm);
+      const B = S.board,
+        L = C.length,
+        o = { len: L, more: mapMore(S.board.big).length };
+      o.once = new Set(ROUTE).size === L && ROUTE.length === L && ROUTE.every((c) => C[c]);
+      // 右邊和左邊一樣長，四個角仍然是起點、差館、大橋口岸、茶餐廳
+      o.corner = ROUTE.filter((c) => !edge(c)[1])
+        .map((c) => C[c][1])
+        .join('');
+      o.loop = ROUTE.every((c) => stepOf(c, L) === c && stepOf(stepOf(c, 7), -7) === c);
+      // 每格的位置不重疊，相鄰的格貼住
+      const at = ROUTE.map((c) => document.querySelector(`.sq[data-i="${c}"]`).getBoundingClientRect());
+      o.places = new Set(at.map((q) => Math.round(q.left) + ',' + Math.round(q.top))).size === L;
+      o.next = at.every((q, k) => {
+        const n = at[(k + 1) % L];
+        return Math.max(Math.abs(q.left - n.left), Math.abs(q.top - n.top)) < 1.1 * Math.max(q.width, q.height);
+      });
+      const { left, top, right, bottom } = document.querySelector('.world').getBoundingClientRect();
+      o.inside = at.every((q) => q.left >= left - 1 && q.top >= top - 1 && q.right <= right + 1 && q.bottom <= bottom + 1);
+      // 走完一圈只過一次起點
+      Object.assign(B, { turn: 0, ph: 'roll', block: -1, fx: '', jail: [0, 0, 0, 0], own: {} });
+      B.pos[0] = ROUTE[L - 3];
+      B.d = [2, 3];
+      B.cash[0] = 5000;
+      const go = goPay(0),
+        path = walk(0, false);
+      o.path = path.join() === [L - 2, L - 1, 0, 1, 2].map((k) => ROUTE[k]).join();
+      o.paid =
+        B.cash[0] === 5000 + go &&
+        go === [MONEY.go, MONEY.goBig, MONEY.goMax][B.big] + (zo(0, '鼠') ? ZV.起點 : 0) + (B.day === 'd1' ? 88 : 0);
+      // 由新的格去標準地圖的格：越過起點才派錢
+      const cash = (from, to) => {
+        B.pos[0] = from;
+        const c = B.cash[0];
+        gotoCell(0, to);
+        return B.cash[0] - c;
+      };
+      o.ahead = cash(40, 16) === 0; // 高士德去新馬路，未過起點
+      o.over = cash(44, 9) === go; // 媽閣去紅街市，過起點
+      o.groups = Object.keys(GC)
+        .filter((g) => g > 'H' && (g < 'K' || S.board.big > 1))
+        .every((g) => grp(g).length === 3);
+      return o;
     });
-    const { left, top, right, bottom } = document.querySelector('.world').getBoundingClientRect();
-    o.inside = at.every((q) => q.left >= left - 1 && q.top >= top - 1 && q.right <= right + 1 && q.bottom <= bottom + 1);
-    // 走完一圈只過一次起點
-    Object.assign(B, { turn: 0, ph: 'roll', block: -1, fx: '', jail: [0, 0, 0, 0], own: {} });
-    B.pos[0] = ROUTE[L - 3];
-    B.d = [2, 3];
-    B.cash[0] = 5000;
-    const go = goPay(0),
-      path = walk(0, false);
-    o.path = path.join() === [L - 2, L - 1, 0, 1, 2].map((k) => ROUTE[k]).join();
-    o.paid = B.cash[0] === 5000 + go;
-    // 由新的格去標準地圖的格：越過起點才派錢
-    const cash = (from, to) => {
-      B.pos[0] = from;
-      const c = B.cash[0];
-      gotoCell(0, to);
-      return B.cash[0] - c;
-    };
-    o.ahead = cash(40, 16) === 0; // 高士德去新馬路，未過起點
-    o.over = cash(44, 9) === go; // 媽閣去紅街市，過起點
-    o.groups = ['I', 'J'].every((g) => grp(g).length === 3);
-    return o;
-  });
-  is('格數', r.len === 40 + r.more, r.len);
-  for (const [k, n] of [
-    ['once', '每格在路上出現一次'],
-    ['loop', '走一圈返回原位，後退正確'],
-    ['places', '格子不重疊'],
-    ['next', '下一格就在旁邊'],
-    ['inside', '所有格都在地圖內'],
-    ['path', '擲骰沿新次序行走'],
-    ['paid', '過起點只派一次'],
-    ['ahead', '未過起點不派錢'],
-    ['over', '越過起點派錢'],
-    ['groups', '兩個新顏色區各三間'],
-  ])
-    is(n, r[k]);
-  is('四個角不變', r.corner === 'sqby', r.corner);
+    is(t + '格數', r.len === 40 + r.more, r.len);
+    for (const [k, n] of [
+      ['once', '每格在路上出現一次'],
+      ['loop', '走一圈返回原位，後退正確'],
+      ['places', '格子不重疊'],
+      ['next', '下一格就在旁邊'],
+      ['inside', '所有格都在地圖內'],
+      ['path', '擲骰沿新次序行走'],
+      ['paid', '過起點只派一次'],
+      ['ahead', '未過起點不派錢'],
+      ['over', '越過起點派錢'],
+      ['groups', '新顏色區各三間'],
+    ])
+      is(t + n, r[k]);
+    is(t + '四個角不變', r.corner === 'sqby', r.corner);
 
+    if (big > 1) {
+      is('電腦玩特大地圖是打橫的，窄畫面是打直的', await p.evaluate(() => mapW() > mapH()));
+      await p.screenshot({ path: 'bigmap_max.png' });
+      await p.setViewportSize({ width: 700, height: 860 });
+      await p.waitForFunction(() => mapW() < mapH());
+      await p.setViewportSize({ width: 1440, height: 860 });
+      await p.waitForFunction(() => mapW() > mapH());
+      await p.evaluate(() => {
+        A.again();
+        draw();
+      });
+    }
+  }
   // 重新載入，地圖不變
   await p.evaluate(() => {
     Object.assign(S.board, { ph: 'roll', own: { 47: [0, 0, 0] }, pos: [47, 44, 40, 0], turn: 0 });
@@ -106,7 +140,7 @@ const { chromium } = require('playwright');
   });
   await p.reload();
   await p.click('[data-a=oldgo]');
-  is('重新載入後仍是大地圖', (await p.locator('.sq').count()) === r.len && (await p.locator('#at0').textContent()) === '新口岸');
+  is('重新載入後仍是大地圖', (await p.locator('.sq').count()) === 48 && (await p.locator('#at0').textContent()) === '新口岸');
   await p.click('.card [data-a=again], .foot [data-a=again]');
   is('再玩一盤，仍然選了大地圖', (await p.locator('[data-a=big][data-i="1"]').getAttribute('aria-pressed')) === 'true');
   await p.click('[data-a=big][data-i="0"]');

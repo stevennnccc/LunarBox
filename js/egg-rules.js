@@ -2,7 +2,8 @@
 // 彩蛋是 { id, by, c, a, w, e, f }：編號、誰藏（0 是系統）、第幾格、圖案、祝福、驚喜、誰找到（0 是未找到）
 // 人用固定編號，由 1 開始。未找到的彩蛋只可以傳給藏的人
 (() => {
-  const CELLS = 40,
+  const SIZES = [40, 48, 60], // 標準、大地圖、特大地圖各有幾多格，要和 data/places.js 一樣
+    CELLS = SIZES[2],
     EACH = 5, // 每人最多藏幾個
     WORDS = 40, // 祝福最多幾個字
     FX = ['lai', 'fire', 'card'];
@@ -47,8 +48,15 @@
     return { ...x };
   };
   // 大家藏得不夠時，由系統補幾個，放在未有彩蛋的格
-  const fill = (list, want, tpl, rnd) => {
-    const free = [...Array(CELLS).keys()].filter((c) => c && !list.some((x) => x.c === c));
+  // big 是這一盤的地圖。藏在這張地圖沒有的格，就搬去另一格，o 記住原來那格
+  const fill = (list, want, tpl, rnd, big) => {
+    const size = SIZES[big] || SIZES[0],
+      free = [...Array(size).keys()].filter((c) => c && !list.some((x) => x.c === c));
+    for (const x of list)
+      if (x.c >= size) {
+        x.o = x.c;
+        x.c = free.length ? free.splice(rnd(free.length), 1)[0] : 1 + rnd(size - 1);
+      }
     for (let k = list.length; k < want && tpl.length; k++) {
       const t = tpl[rnd(tpl.length)],
         [c] = free.splice(rnd(free.length), 1);
@@ -61,16 +69,17 @@
   const many = (max) => (max < 15 ? 3 : max < 25 ? 4 : max < 50 ? 5 : 8);
   // 棋局換了新局勢 st（was 是之前的）。開局就由 pool 搬去 hunt，停格就找，中途結束就把未找到的還給主人
   // 剛找到的會直接寫入 st.egg
+  const back = ({ o, ...x }) => (o ? { ...x, c: o } : x);
   const step = (E, was, st, tpl, rnd) => {
     if (!was && st) {
       E.hunt = E.pool;
       E.pool = [];
-      fill(E.hunt, many(st.max), tpl, rnd);
+      fill(E.hunt, many(st.max), tpl, rnd, st.big);
     }
     if (!st) {
       if (was && was.ph !== 'over')
         for (const x of E.hunt)
-          if (x.by && !x.f && !E.pool.some((y) => y.id === x.id) && E.pool.filter((y) => y.by === x.by).length < EACH) E.pool.push(x);
+          if (x.by && !x.f && !E.pool.some((y) => y.id === x.id) && E.pool.filter((y) => y.by === x.by).length < EACH) E.pool.push(back(x));
       E.hunt = [];
       return;
     }
@@ -88,5 +97,5 @@
     for (const x of E.pool) n[x.by] = (n[x.by] || 0) + 1;
     return { mine: E.pool.filter((x) => x.by === me), n, open: E.hunt.filter((x) => x.f || over), all: E.hunt.length };
   };
-  globalThis.EggRules = { room, step, tell, put, drop, find, fill, many, CELLS, EACH, WORDS, FX };
+  globalThis.EggRules = { room, step, tell, put, drop, find, fill, many, SIZES, CELLS, EACH, WORDS, FX };
 })();

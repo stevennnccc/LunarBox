@@ -296,7 +296,7 @@ function noteRoom() {
     dock = rect('.dockb'),
     wide = bigScreen();
   if (!mid || !cam || document.querySelector('.cbox > .crd')) return;
-  const k = mid.width / 756,
+  const k = mid.width / (mapW() - 264),
     // 看全圖時，棋子站在格子內側約 100 單位；近看時棋子也在那裏
     e = 104 * k,
     low = !wide && dock && !app.classList.contains('moving') ? dock.top : viewEnd(),

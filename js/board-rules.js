@@ -1,6 +1,6 @@
 // 行大運的規則
 /* ---------- 行大運：規則 ---------- */
-const N = 40, // 標準地圖的格數。大地圖多了 MORE，現在有幾多格要看 C.length
+const N = 40, // 標準地圖的格數。大地圖多了 MORE，特大地圖再多 EXTRA，現在有幾多格要看 C.length
   wait = (t) => new Promise((r) => setTimeout(r, t)),
   R10 = (x) => Math.max(10, Math.round(x / 10) * 10);
 let anim = 0,
@@ -8,15 +8,20 @@ let anim = 0,
   zoom = 1,
   drag = 0;
 /* ---------- 地圖大小 ---------- */
-// 格子編號：0 至 39 是標準地圖，40 起是大地圖多出的格。編號不等於走路的次序
+// 地圖編號 big：0 標準、1 大地圖、2 特大地圖
+// 格子編號：0 至 39 是標準地圖，40 起是 MORE，48 起是 EXTRA。編號不等於走路的次序
 // ROUTE 是走路的次序，AT[c] 是第 c 格在路上的位置
 const ROUTE = [],
   AT = [];
+const mapMore = (big) => [...(big ? MORE : []), ...(big > 1 ? EXTRA : [])],
+  // 第 c 格的資料，不理現在用哪張地圖
+  cellOf = (c) => C[c] || mapMore(2)[c - N];
 function mapSet(big) {
+  const more = mapMore(big);
   C.length = N;
-  if (big) C.push(...MORE);
+  C.push(...more);
   ROUTE.length = AT.length = 0;
-  for (let c = 0; c < N; c++) ROUTE.push(c, ...(big ? MORE.map((_, k) => N + k).filter((x) => C[x][6] === c) : []));
+  for (let c = 0; c < N; c++) ROUTE.push(c, ...more.map((_, k) => N + k).filter((x) => C[x][6] === c));
   ROUTE.forEach((c, k) => (AT[c] = k));
 }
 mapSet(0);
@@ -149,7 +154,8 @@ const rentMul = (c) => {
   return Math.min(RENTCAP, e * fin().rent);
 };
 // 經過起點收多少
-const goPay = (i) => (S.board.big ? MONEY.goBig : MONEY.go) * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
+const goPay = (i) =>
+  [MONEY.go, MONEY.goBig, MONEY.goMax][+S.board.big || 0] * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
 const passGo = (i) => {
   const x = goPay(i);
   inc(i, i, x, 'go', 0);

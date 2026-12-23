@@ -2,6 +2,7 @@
 const NAMES = [
   'C',
   'MORE',
+  'EXTRA',
   'GC',
   'LV',
   'LOTS',
@@ -130,7 +131,7 @@ const bill = (t, g) => board({ ph: 'bill', bill: { v: 120, won: 0, s: 2, w: 0, t
 // 每種內容最適合在哪個畫面看
 const SCENE = {
   place(i) {
-    board({ view: +i, big: +(+i > 39) });
+    board({ view: +i, big: +(+i > 39) + +(+i > 47) });
     G.look(0);
   },
   map() {
@@ -222,7 +223,7 @@ export const camera = (a) => G?.press(a);
 export const forget = () => (now = '');
 
 // 遊戲的格子編號，40 起是大地圖多出的格
-const cellAt = (c) => (c > 39 ? `MORE.${c - 40}.0` : `C.${c}.0`);
+const cellAt = (c) => (c > 47 ? `EXTRA.${c - 48}.0` : c > 39 ? `MORE.${c - 40}.0` : `C.${c}.0`);
 // 大事編號之中，終局大事接在 NEWS 後面
 const newsAt = (n) => {
   const k = n - G.data.NEWS.length;

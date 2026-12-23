@@ -58,8 +58,8 @@ function potLive() {
       : '<p>暫時未有人畀錢入獎池。</p>'
   }`;
 }
-// 未開局就兩張地圖都寫
-const goTxt = () => (S.board.ph === 'pick' ? `${MONEY.go}，大地圖派 ${MONEY.goBig}` : f(goPay(0)));
+// 未開局就三張地圖都寫
+const goTxt = () => (S.board.ph === 'pick' ? `${MONEY.go}，大地圖派 ${MONEY.goBig}，特大地圖派 ${MONEY.goMax}` : f(goPay(0)));
 const ABOUT = {
   s: () => `經過或者停低，都派你 ${goTxt()}。`,
   x: (c) =>
@@ -225,7 +225,7 @@ function guideParts() {
         .flatMap((g) => grp(g))
         .map(
           (c) =>
-            `<li><i class="sw" style="background:${GC[C[c][3]]}"></i><b class="x">${C[c][0]}${!live && c >= N ? '（大地圖）' : ''}<small>空舖租 ${baseRent(c, 0)}，大酒樓租 ${baseRent(c, 4)}</small></b><span>${C[c][2]} 蚊</span></li>`,
+            `<li><i class="sw" style="background:${GC[C[c][3]]}"></i><b class="x">${C[c][0]}${live || c < N ? '' : c < N + MORE.length ? '（大地圖同特大地圖）' : '（特大地圖）'}<small>空舖租 ${baseRent(c, 0)}，大酒樓租 ${baseRent(c, 4)}</small></b><span>${C[c][2]} 蚊</span></li>`,
         )
         .join('')}</ul>`,
     ],
@@ -287,8 +287,8 @@ const guideBody = (open = 'win') =>
 // 不在棋局時（「規則與賠率」頁）：用一盤未開始的局來讀數值
 function guideStatic() {
   const old = S.board,
-    big = C.length > N;
-  mapSet(1); // 兩張地圖的舖位都列出來
+    big = EggRules.SIZES.indexOf(C.length);
+  mapSet(2); // 三張地圖的舖位都列出來
   S.board = { ...newBoard(), max: old?.max || 15 };
   try {
     return guideBody('');

@@ -183,14 +183,16 @@ const FORM = {
             .map((_, j) => item('C', a + j, 0, `第 ${a + j + 1} 格`))
             .join('')}`,
       )
-      .join('')}<h2>大地圖多出的格</h2><p class="lead">只有開局選「大地圖」才會出現。</p>${data.MORE.map((x, i) =>
+      .join('')}<h2>大地圖多出的格</h2><p class="lead">開局選「大地圖」或「特大地圖」才會出現。</p>${data.MORE.map((x, i) =>
       item('MORE', i, data.C.length, `在${E(data.C[x[6]][0])}之後`),
+    ).join('')}<h2>特大地圖再多出的格</h2><p class="lead">只有開局選「特大地圖」才會出現。</p>${data.EXTRA.map((x, i) =>
+      item('EXTRA', i, data.C.length + data.MORE.length, `在${E(data.C[x[6]][0])}之後`),
     ).join('')}<h2>顏色區</h2><p class="lead">同一種顏色有兩間就可以起樓。</p><div class="grid">${Object.keys(data.GC)
       .map(
         (g) =>
           `<div class="sw" data-s="map">${color(
             `GC.${g}`,
-            [...data.C, ...data.MORE]
+            [...data.C, ...data.MORE, ...data.EXTRA]
               .filter((x) => x[3] === g)
               .map((x) => E(x[0]))
               .join('、'),
@@ -251,7 +253,7 @@ const FORM = {
         `<div class="item flat" data-s="gift:${i}"><div class="fs">${card(`GIFT.${i}`, ['get', 'item', 'free'])}</div>${del('GIFT', i)}</div>`,
     ).join('')}<button class="add" data-do="add" data-i="GIFT">＋ 加一份回禮</button>`,
   money: () =>
-    `<p class="lead">這些數字會真正改變遊戲。租金愈高，愈容易有人破產。</p><h2>本金和起點</h2><div class="item flat" data-s="start"><div class="fs">${num('MONEY.start', '開局本金', { min: 500, max: 9000, step: 100, unit: '元' })}${num('MONEY.go', '經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}${num('MONEY.goBig', '大地圖經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}</div></div><h2>舖位租金</h2><p class="lead">是舖價的百分之幾。舖價在「地圖」分頁改。</p><div class="item flat" data-s="rent"><div class="fs">${data.RENT.map(
+    `<p class="lead">這些數字會真正改變遊戲。租金愈高，愈容易有人破產。</p><h2>本金和起點</h2><div class="item flat" data-s="start"><div class="fs">${num('MONEY.start', '開局本金', { min: 500, max: 9000, step: 100, unit: '元' })}${num('MONEY.go', '經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}${num('MONEY.goBig', '大地圖經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}${num('MONEY.goMax', '特大地圖經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}</div></div><h2>舖位租金</h2><p class="lead">是舖價的百分之幾。舖價在「地圖」分頁改。</p><div class="item flat" data-s="rent"><div class="fs">${data.RENT.map(
       (_, i) => num(`RENT.${i}`, data.LV[i], { min: 1, max: 500, unit: '%' }),
     ).join('')}</div></div><h2>交通租金</h2><div class="item flat" data-s="ride"><div class="fs">${data.RIDE.map((_, i) =>
       num(`RIDE.${i}`, `有 ${i + 1} 條`, { min: 10, max: 2000, step: 10, unit: '元' }),
@@ -359,7 +361,7 @@ const deck = (k) =>
     .join('')}<button class="add" data-do="add" data-i="${k}">＋ 加一張${DECK[k]}</button>`;
 
 const TABS = {
-  map: ['地圖', ['C', 'MORE', 'GC']],
+  map: ['地圖', ['C', 'MORE', 'EXTRA', 'GC']],
   LOTS: ['求籤', ['LOTS']],
   LAIS: ['利是', ['LAIS']],
   news: ['全城大事', ['NEWS', 'EVT', 'BAN', 'FIRE', 'FOOD']],
@@ -424,6 +426,7 @@ function describe({ path, from, to }) {
   const label = {
     C: () => `${row(base.C, `第 ${+i + 1} 格`)}${{ 0: '名稱', 2: '價錢', 4: '圖案', 5: '生意' }[j]}`,
     MORE: () => `${row(base.MORE, '大地圖')}${{ 0: '名稱', 2: '價錢', 4: '圖案', 5: '生意' }[j]}`,
+    EXTRA: () => `${row(base.EXTRA, '特大地圖')}${{ 0: '名稱', 2: '價錢', 4: '圖案', 5: '生意' }[j]}`,
     GC: () => '顏色區',
     LV: () => '樓層名稱',
     LOTS: () => `${row(base.LOTS, '求籤')}${['標題', '內容', '效果'][j]}`,
@@ -440,7 +443,7 @@ function describe({ path, from, to }) {
     GIFT: () => `${row(base.GIFT, '回禮')}${['標題', '內容', '效果'][j]}`,
     IT: () => `${row(base.IT, '道具')}${{ 0: '名稱', 1: '圖案', 2: '價錢', 3: '說明' }[j]}`,
     HORSE: () => `${row(base.HORSE, '馬')}${['名稱', '顏色'][j]}`,
-    MONEY: () => ({ start: '開局本金', go: '經過起點領', goBig: '大地圖經過起點領' })[i],
+    MONEY: () => ({ start: '開局本金', go: '經過起點領', goBig: '大地圖經過起點領', goMax: '特大地圖經過起點領' })[i],
     RENT: () => `「${base.LV[i]}」租金（舖價的 %）`,
     RIDE: () => `有 ${+i + 1} 條交通的租金`,
     FINAL: () => `${row(base.FINAL, '終局')}${{ 0: '標題', 1: '說明', 3: '圖案', 4: '詳細說明' }[j] || FINUM[path.split('.')[3]]?.[0]}`,
@@ -581,7 +584,7 @@ function check(e) {
     return +v % +step ? `要是 ${step} 的倍數` : '';
   }
   if (!v) return '不可以留空';
-  return /^(C|MORE)\.\d+\.0$/.test(p) && ['C', 'MORE'].some((k) => data[k].some((c, i) => `${k}.${i}.0` !== p && c[0] === v))
+  return /^(C|MORE|EXTRA)\.\d+\.0$/.test(p) && ['C', 'MORE', 'EXTRA'].some((k) => data[k].some((c, i) => `${k}.${i}.0` !== p && c[0] === v))
     ? '已經有同名的格子'
     : '';
 }
@@ -776,6 +779,7 @@ function box(html) {
 const TITLE = {
   C: 'places',
   MORE: 'places',
+  EXTRA: 'places',
   GC: 'colours',
   LV: 'places',
   LOTS: 'cards',

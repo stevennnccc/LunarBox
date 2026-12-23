@@ -19,7 +19,7 @@ const ok = (n, x, more = '') => {
   ok('不可以改別人的', put(L, 2, egg()) !== '' && L[0].by === 1);
   ok(
     '格號、驚喜、空白祝福都會檢查',
-    [{ c: 40 }, { c: 1.5 }, { e: 'x' }, { w: '  ' }, { id: '<b>' }].every((o) => put(L, 1, egg({ id: 'egg-bbbb', ...o }))),
+    [{ c: 60 }, { c: 1.5 }, { e: 'x' }, { w: '  ' }, { id: '<b>' }].every((o) => put(L, 1, egg({ id: 'egg-bbbb', ...o }))),
   );
   put(L, 3, egg({ id: 'egg-long', c: 9, w: '福'.repeat(99), by: 1, f: 3 }));
   ok('不可以冒認或預先標明找到，字數有上限', L[1].by === 3 && L[1].f === 0 && [...L[1].w].length === 40);
@@ -35,6 +35,17 @@ const ok = (n, x, more = '') => {
   ok('不可以刪別人的', L.length === 2);
   fill(L, 5, [{ a: '利是', w: '新年快樂', e: 'lai' }], rnd);
   ok('系統補夠，位置不重複', L.length === 5 && new Set(L.map((x) => x.c)).size === 5);
+  // 三張地圖不同大小：藏在沒有的格，開局會搬，中途結束就還原
+  ok('格數和地圖資料一樣', EggRules.SIZES.join() === [40, 48, 60].join());
+  for (const [big, n] of [40, 48, 60].entries()) {
+    const X = room(),
+      s0 = { ids: [1, 2], max: 10, ph: 'roll', big };
+    put(X.pool, 1, egg({ id: 'egg-xxl', c: 55 }));
+    step(X, null, s0, [{ a: '利是', w: '系統', e: 'lai' }], rnd);
+    ok(`${n} 格地圖：彩蛋全部在地圖內`, X.hunt.length === 3 && X.hunt.every((x) => x.c > 0 && x.c < n) && (n < 60 || X.hunt[0].c === 55));
+    step(X, s0, null, [], rnd);
+    ok(`${n} 格地圖：中途結束，還原藏的位置`, X.pool.length === 1 && X.pool[0].c === 55 && !X.pool[0].o);
+  }
   // 房間：一盤由開始到結束
   const H = room(),
     T = [{ a: '利是', w: '系統祝福', e: 'lai' }],

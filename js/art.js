@@ -18,6 +18,12 @@ const IC = {
   廟: `<path d="M5 14h22v14H5Z" fill="#c9302b"/><path d="M1 14q5-1 7-6h16q2 5 7 6l-1 2H2Z" fill="#17614a"/><path d="M7 8q9-6 18 0Z" fill="#e0b43c"/><path d="M12 19q4-4 8 0v9h-8Z" fill="#33070f"/><path d="M7 18h3v10H7Zm15 0h3v10h-3Z" fill="#ffd23f"/><path d="M3 28h26v3H3Z" fill="#a89a8c"/>`,
   噴水: `<path d="M16 24V7M16 9Q9 2 6 14m10-5q7-7 10 5M16 13q-4-3-6 6m6-6q4-3 6 6" stroke="#3a9bd0" stroke-width="2.500" fill="none" stroke-linecap="round"/><path d="M2 21h28l-4 8H6Z" fill="#a89a8c"/><path d="M4 21h24l-1 3H5Z" fill="#7fd0f0"/>`,
   火鍋: `<path d="M10 9q-3-3 0-6m6 6q-3-3 0-6m6 6q-3-3 0-6" stroke="#a89a8c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M3 14h26q0 11-9 11h-8q-9 0-9-11Z" fill="#5a5560"/><path d="M4 12h24v4H4Z" fill="#d7262b"/><path d="M16 12h12v4H16Z" fill="#fff0b0"/><path d="M0 15h4v3H0Zm28 0h4v3h-4Z" fill="#33070f"/><path d="M11 30q-1-4 2-5 0 2 2 1 1-1 1-2 4 2 5 6Z" fill="#f2a52c"/>`,
+  鳥籠: `<path d="M16 5V1" stroke="#8a5522" stroke-width="2.5"/><path d="M5 27V14Q5 4 16 4t11 10v13Z" fill="#f6dfa8" stroke="#8a5522" stroke-width="2.500"/><path d="M8 20q0-6 6-6 2-3 5-1l3 1-3 1q1 7-6 7-4 0-5-2Z" fill="#fff" stroke="#6b7a8a"/><circle cx="18" cy="13.500" r="1" fill="#33070f"/><path d="M10.500 5v22M16 4v23m5.500-22v22" stroke="#8a5522" stroke-width="1.200"/><path d="M3 26h26v4H3Z" fill="#8a5522"/>`,
+  糖水: `<path d="M11 9q-3-3 0-6m5 6q-3-3 0-6m5 6q-3-3 0-6" stroke="#a89a8c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M3 14h26q0 12-10 12h-6Q3 26 3 14Z" fill="#fff" stroke="#2f6fb5" stroke-width="2"/><ellipse cx="16" cy="14" rx="13" ry="4.500" fill="#8a2f1f"/><circle cx="11" cy="13" r="2.600" fill="#fff"/><circle cx="17" cy="15" r="2.600" fill="#ffd9e0"/><circle cx="21.500" cy="12.500" r="2.400" fill="#fff"/><path d="M8 21q4 3 8 0t8 0" stroke="#2f6fb5" stroke-width="1.500" fill="none"/><path d="M11 26h10v4H11Z" fill="#2f6fb5"/>`,
+  花樽: `<path d="M11 2h10v3l-2 4q8 4 8 11 0 6-5 10H10Q5 26 5 20 5 13 13 9l-2-4Z" fill="#fff" stroke="#1f58b5" stroke-width="2"/><path d="M12 6h8M9 28h14" stroke="#1f58b5" stroke-width="2"/><path d="M16 13q4 3 0 6-4-3 0-6Zm-6 7q4-3 6 0-3 4-6 0Zm12 0q-4-3-6 0 3 4 6 0Zm-6 1q3 3 0 5-3-2 0-5Z" fill="#1f58b5"/>`,
+  沙灘: `<circle cx="25" cy="7" r="5" fill="#ffd23f"/><path d="M0 16q4-4 8 0t8 0 8 0 8 0v9H0Z" fill="#3a9bd0"/><path d="M0 20q4-3 8 0t8 0 8 0 8 0" stroke="#fff" stroke-width="2" fill="none"/><path d="M0 24q16-5 32 0v8H0Z" fill="#f2cf87"/><path d="M9 28Q9 16 12 9" stroke="#8a5522" stroke-width="2.500" fill="none"/><path d="M12 9Q7 4 1 9q6-1 11 0Zm0 0q-1-7 7-7-5 3-7 7Zm0 0q7-2 9 5-5-4-9-5Zm0 0Q6 10 5 16q3-5 7-7Z" fill="#3a7d44"/>`,
+  木船: `<path d="M15 3v17" stroke="#6b3a1c" stroke-width="2.500"/><path d="M17 4q10 3 10 14H17Z" fill="#c98a45"/><path d="M17 8h7m-7 4h9" stroke="#8a5522" stroke-width="1.300"/><path d="M13 6 5 18h8Z" fill="#f2e3c2" stroke="#8a5522"/><path d="M1 20h30l-5 8H7Z" fill="#8a4a22"/><path d="M3 23h26" stroke="#ffd23f" stroke-width="1.800"/><path d="M0 29q4-3 8 0t8 0 8 0 8 0v3H0Z" fill="#3a9bd0"/>`,
+  綠屋: `<path d="M2 14h28v16H2Z" fill="#4fa37a"/><path d="M0 14 6 6h20l6 8Z" fill="#b5452f"/><path d="M10 9h12v5H10Z" fill="#4fa37a"/><path d="M9 9l7-6 7 6Z" fill="#b5452f"/><path d="M4 18h6v7H4Zm18 0h6v7h-6Z" fill="#fff"/><path d="M5.500 19.500h3V24h-3Zm18 0h3V24h-3Z" fill="#2b5a73"/><path d="M12 30V20q4-4 8 0v10Z" fill="#fff"/><path d="M13.500 30v-9q2.500-2 5 0v9Z" fill="#6b3a1c"/><path d="M0 14h32" stroke="#fff" stroke-width="2"/>`,
   菜籃: `<path d="M9 14Q4 6 9 3q5 2 4 10m1 1Q12 4 18 1q5 5 1 13" fill="#3a9a4d"/><circle cx="23" cy="11" r="5" fill="#e0572f"/><path d="M23 7V4" stroke="#3a7d44" stroke-width="2"/><path d="M2 14h28l-4 16H6Z" fill="#c98a45"/><path d="M4 20h24M5 25h22M11 14l1 16m9-16-1 16" stroke="#8a5522" stroke-width="1.500"/>`,
   三燈: `<path d="M16 31V9M6 14q0-4 10-4t10 4" stroke="#3f4a46" stroke-width="2.500" fill="none"/><path d="M10 31h12" stroke="#3f4a46" stroke-width="3"/><g fill="#ffd94f" stroke="#c98a1f" stroke-width="1.200"><circle cx="16" cy="6" r="4.500"/><circle cx="6" cy="17" r="4.500"/><circle cx="26" cy="17" r="4.500"/></g>`,
   紅樓: `<path d="M1 14h30v16H1Z" fill="#b53a2b"/><path d="M11 5h10v25H11Z" fill="#cf4a37"/><path d="M10 5h12l-6-4Z" fill="#8d2a1f"/><circle cx="16" cy="11" r="3.300" fill="#fff"/><path d="M16 9v2h1.500" stroke="#33070f" stroke-width="1"/><path d="M4 18h4v5H4Zm20 0h4v5h-4Z" fill="#ffe08a"/><path d="M13.500 30v-8h5v8Z" fill="#5a1c14"/><path d="M1 14h10m10 0h10" stroke="#f3ead9" stroke-width="1.800"/>`,
@@ -130,6 +136,19 @@ ${win(136, 106, 20, 32, '#5a4488')}<circle cx="178" cy="118" r="15" fill="none" 
 <g transform="translate(-30 291) scale(1.900)">${IC.三巴}</g><path d="M-36 351h73l6 8h-85Z" fill="#cfae7a"/><path d="M-42 359h85l6 8h-97Z" fill="#b8955f"/>
 <g transform="translate(186 277) scale(1.700 2.810)">${IC.塔}</g>
 <path d="M-90 367h390v${tall ? 120 : 60}H-90Z" fill="#f4ede0"/><path d="${(tall ? [376, 388, 400, 412, 424, 436, 448, 460, 472, 484] : [376, 388, 400]).map((y) => `M-90 ${y}${'q9.750-8 19.500 0t19.500 0'.repeat(10)}`).join('')}" stroke="#22252c" stroke-width="5" fill="none"/>${tall ? TALLROAD : ''}`;
+// 特大地圖直放：上面再多一截夜空，下面多一條街的檔口
+const MAXART = (fw) =>
+  `<path d="M-90-210h390V-88H-90Z" fill="#152a55"/>${[
+    [-40, -150, 20, '#ff8fa3'],
+    [40, -118, 13, '#ffd45e'],
+    [112, -160, 17, '#9be0d0'],
+    [186, -112, 14, '#ff8fa3'],
+    [250, -152, 20, '#ffd45e'],
+  ]
+    .map((x) => fw(...x))
+    .join(
+      '',
+    )}<path d="M-90 486h390v150H-90Z" fill="#f4ede0"/><path d="${[496, 508, 520, 532, 544, 556, 568, 580, 592, 604, 616].map((y) => `M-90 ${y}${'q9.750-8 19.500 0t19.500 0'.repeat(10)}`).join('')}" stroke="#22252c" stroke-width="5" fill="none"/><g transform="translate(0 118)">${STALL(-36, '#17614a', '花樽')}${STALL(40, '#e0b43c', '糖水')}${STALL(116, '#c9302b', '包')}${STALL(192, '#1f58b5', '魚蛋')}</g>`;
 const SCENE = (VB, mid) => {
   const win = (x, y, w, h, c) => {
     let o = '';
@@ -148,7 +167,10 @@ const SCENE = (VB, mid) => {
   return `<svg class="scene" viewBox="${VB}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#152a55"/><stop offset="1" stop-color="#8a3a62"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c5a80"/><stop offset="1" stop-color="#0e3a5c"/></linearGradient></defs>
 ${
   mid
-    ? MIDART(win, fw, mid > 1)
+    ? mid > 3
+      ? // 打橫的特大地圖：左右各反轉一次，風景接得上
+        ['', 'translate(-180) scale(-1 1)', 'translate(600) scale(-1 1)'].map((t) => `<g transform="${t}">${MIDART(win, fw)}</g>`).join('')
+      : MIDART(win, fw, mid > 1) + (mid > 2 ? MAXART(fw) : '')
     : `<path d="M-90-60h390v200H-90Z" fill="url(#sky)"/>${fw(48, 30, 20, '#ffd45e')}${fw(160, 24, 16, '#ff8fa3')}${fw(108, 16, 11, '#9be0d0')}
 <path d="M-90 100q50-30 90-22 40-34 80-14 40-30 80-6 40-14 130 20v62H-90Z" fill="#2b2350"/>
 ${win(-60, 88, 26, 50, '#4a3a78')}${win(-30, 72, 20, 66, '#5a4488')}${win(-6, 92, 20, 46, '#4a3a78')}${win(16, 70, 18, 68, '#6a4b90')}${win(37, 84, 20, 54, '#3d3168')}
@@ -165,4 +187,6 @@ ${win(134, 78, 20, 60, '#4a3a78')}<path d="M118 66 300 54" stroke="#e6f3ff" stro
 };
 const HERO = SCENE('0 0 210 406'),
   MID = SCENE('-90 0 390 406', 1),
-  MIDTALL = SCENE('-90 -80 390 563', 2);
+  MIDTALL = SCENE('-90 -80 390 563', 2),
+  MIDMAX = SCENE('-90 -200 390 823', 3),
+  MIDLONG = SCENE('-323 0 857 406', 4);

@@ -83,8 +83,8 @@ const { chromium } = require('playwright');
 
   const cellW = (await box('.sq')).width;
   // 標準和大地圖都要逐格檢查
-  for (const big of [0, 1]) {
-    const map = big ? '大地圖：' : '';
+  for (const big of [0, 1, 2]) {
+    const map = ['', '大地圖：', '特大地圖：'][big];
     await set({ big });
     // 每一格：最長的地名、樓層、租金、獎池都留在格內，近看和全圖都一樣
     const out = await p.evaluate(() => {
@@ -145,7 +145,30 @@ const { chromium } = require('playwright');
     });
     is(map + '四個棋子同一格，也不蓋住那一格', !hide.length, hide.join('、'));
 
-    if (big) {
+    if (big > 1) {
+      // 整張地圖比畫面高：行到下面那一排，會捲到看得見
+      const low = await p.evaluate(async () => {
+        const B = S.board,
+          at = ROUTE.findIndex((c) => C[c][1] === 'b') + 3;
+        Object.assign(B, { ph: 'roll', turn: 0, pos: [ROUTE[at - 3], 0, 0, 0], own: {}, foc: -1 });
+        zoom = pref = 1;
+        camReset();
+        draw();
+        scrollTo(0, 0);
+        document.querySelector('.cbox').scrollIntoView({ block: 'start' });
+        B.pos[0] = ROUTE[at];
+        draw();
+        clearTimeout(tm);
+        await new Promise((ok) => setTimeout(ok, 1200));
+        const q = document.querySelector(`.sq[data-i="${ROUTE[at]}"]`).getBoundingClientRect(),
+          d = document.querySelector('.dockb').getBoundingClientRect();
+        return [q.top, q.bottom, d.top];
+      });
+      is('特大地圖：棋子停低的格不會被按鈕欄遮住', low[1] <= low[2] && low[0] > 0, low);
+      is('特大地圖：格子和標準地圖一樣大', Math.abs((await box('.sq')).width - cellW) < 1, cellW);
+      await p.screenshot({ path: 'phone_max.png' });
+    }
+    if (big === 1) {
       await p.evaluate(() => {
         draw();
         clearTimeout(tm);

@@ -27,7 +27,7 @@ function eggStart() {
   const B = S.board,
     sys = EGG0.filter((t) => t.n === EGG0[0]?.n);
   B.eggs = S.eggs.map((x) => ({ ...x, by: 1, f: 0 }));
-  EggRules.fill(B.eggs, EggRules.many(B.max), sys, R);
+  EggRules.fill(B.eggs, EggRules.many(B.max), sys, R, B.big);
 }
 // 有人停在一格。單人試玩時，自己藏的自己也可以找到，方便試效果
 function eggAt(i, c) {
@@ -210,7 +210,7 @@ const eggForm = () =>
   `<h2>藏彩蛋</h2><p class="zt">揀一格，寫句祝福。開局之後有人行到嗰格停低，彩蛋就會打開。</p><div class="egf">${egMine()
     .map(
       (x, k) =>
-        `<button class="egr" data-a="egedit" data-i="${k}"><i>${egIc(x.a)}</i><span class="x"><b>${C[x.c][0]}</b>　${EGFX[x.e][0]}<br><small>「${E(x.w)}」</small></span><u>修改</u></button>`,
+        `<button class="egr" data-a="egedit" data-i="${k}"><i>${egIc(x.a)}</i><span class="x"><b>${cellOf(x.c)[0]}</b>　${EGFX[x.e][0]}<br><small>${C[x.c] ? '' : '今張地圖冇呢格，開局會自動搬去另一格。<br>'}「${E(x.w)}」</small></span><u>修改</u></button>`,
     )
     .join(
       '',
@@ -220,16 +220,17 @@ const egCats = () => [...new Set(EGG0.map((t) => t.n))];
 const egBusy = (c) => egMine().some((x) => x.c === c && x.id !== ED.x.id);
 // 地圖一圈：可以點，可以用手指沿住圈拖，也可以逐格按
 const egRing = () =>
-  // 只列標準地圖的格：開局前未知會用哪張地圖，這些格兩張地圖都有
-  `<div class="ering">${C.slice(0, N)
-    .map(([n, , , g, a], c) => {
-      const p = box(c).replace(/([\d.]+)px/g, (_, v) => (v / 10.2).toFixed(3) + '%');
-      return `<button data-g="c" data-i="${c}" style="${p};--g:${GC[g] || '#8a7f80'}" aria-label="${n}" aria-pressed="${ED.x.c === c}" ${egBusy(c) ? 'disabled' : ''}>${sv(IC[a])}</button>`;
-    })
-    .join('')}<div class="emid"></div></div>`;
+  // 用現在選的地圖。別人開局時選了另一張，沒有那格的彩蛋會自動搬去另一格
+  `<div class="ering" style="aspect-ratio:${mapW()}/${mapH()}">${C.map(([n, , , g, a], c) => {
+    const p = box(c).replace(
+      /(\w+):([\d.]+)px/g,
+      (_, k, v) => `${k}:${((v * 100) / (/^(left|width)$/.test(k) ? mapW() : mapH())).toFixed(3)}%`,
+    );
+    return `<button data-g="c" data-i="${c}" style="${p};--g:${GC[g] || '#8a7f80'}" aria-label="${n}" aria-pressed="${ED.x.c === c}" ${egBusy(c) ? 'disabled' : ''}>${sv(IC[a])}</button>`;
+  }).join('')}<div class="emid"></div></div>`;
 const egMid = () => {
   const c = ED.x.c;
-  return `${sv(IC[C[c][4]])}<b class="d">${C[c][0]}</b><small>第 ${c + 1} 格</small><div class="row"><button data-g="step" data-i="-1" aria-label="上一格">‹</button><button data-g="step" data-i="1" aria-label="下一格">›</button></div>`;
+  return `${sv(IC[C[c][4]])}<b class="d">${C[c][0]}</b><small>第 ${AT[c] + 1} 格</small><div class="row"><button data-g="step" data-i="-1" aria-label="上一格">‹</button><button data-g="step" data-i="1" aria-label="下一格">›</button></div>`;
 };
 function egDraw() {
   const { x, sure, msg, look } = ED,
@@ -287,7 +288,7 @@ const EGD = {
   },
   step(i) {
     let c = ED.x.c;
-    do c = (c + +i + N) % N;
+    do c = stepOf(c, +i);
     while (egBusy(c));
     egCell(c);
     ED.el.querySelector(`[data-g=step][data-i="${i}"]`).focus({ preventScroll: true });
@@ -334,9 +335,11 @@ function eggEdit(k) {
   el.id = 'egd';
   el.setAttribute('aria-label', old ? '改彩蛋' : '藏一個彩蛋');
   ED = { el, old, k: 0, cat: '', x: old ? { ...old } : { id: newId(), c: 0, w: '', a: '利是', e: 'lai' } };
-  if (!old) {
-    do ED.x.c = 1 + R(N - 1);
+  if (!C[ED.x.c] || !old) {
+    do ED.x.c = 1 + R(C.length - 1);
     while (egBusy(ED.x.c));
+  }
+  if (!old) {
     if (EGG0.length) egTpl(EGG0[0].n);
   }
   document.body.append(el);
