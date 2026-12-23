@@ -49,6 +49,7 @@ const JOBS = [
   ['editor'],
   ['lang'],
   ['rooms-lang'],
+  ['rooms-react'],
 ];
 const only = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });

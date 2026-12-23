@@ -5,12 +5,13 @@ import '../js/room-rules.js';
 import '../js/pay-rules.js';
 import '../js/egg-rules.js';
 import '../js/clock-rules.js';
+import '../js/react-rules.js';
 import { parse, plain } from '../edit/source.js';
 import eggText from '../data/eggs.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
 const { newRoom, addPerson, apply, members, member, seated, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
-  { EggRules, ClockRules } = globalThis;
+  { EggRules, ClockRules, ReactRules } = globalThis;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
 // 系統補位的彩蛋只用第一類範本
@@ -52,6 +53,7 @@ export default {
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.fx = new Map(); // 每人最近按表情的時間，不用存檔
     this.table();
     const row = ctx.storage.sql.exec('SELECT json FROM doc WHERE id = 1').toArray()[0];
     // room 會傳給手機；keys（裝置密鑰的雜湊值）和 ops（處理過的動作編號）只留在這裡
@@ -244,6 +246,18 @@ export class Room extends DurableObject {
         ws,
         m.base === now.rev ? { t: 'bdr', base: now.rev, v: this.doc.roll.v } : { t: 'bdno', bd: now, time: this.time() },
       );
+    }
+    // 即時表情：只轉發，不寫入房間。按得太密就不理
+    if (m.t === 'fx') {
+      const now = Date.now(),
+        L = this.fx.get(a.me) || [];
+      if (!a.me || !member(room, a.me) || !ReactRules.ok(m.k) || ReactRules.wait(L, now, 700)) return;
+      this.fx.set(a.me, [...L, now].slice(-ReactRules.MOST));
+      for (const o of this.ctx.getWebSockets()) {
+        const p = o.deserializeAttachment()?.me;
+        if (p && member(room, p)) this.send(o, { t: 'fx', k: m.k, by: a.me });
+      }
+      return;
     }
     // 藏彩蛋：egg 是新增或修改，drop 是刪除。別人只會知道每人藏了幾個
     if (m.t === 'egg') {

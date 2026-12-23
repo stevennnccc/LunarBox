@@ -32,7 +32,8 @@ function draw() {
     h +
     (h === 'board' ? ((inRoom() ? BD.on : S.board && S.board.ph !== 'pick') ? ' wide' : ' pickp') : '') +
     (BD.on && BD.spec ? ' spec' : '');
-  app.innerHTML = page(h);
+  app.innerHTML = rxSlot(page(h));
+  rx.sync();
   {
     const w = document.getElementById('wd');
     if (w) {
@@ -62,6 +63,7 @@ function draw() {
   if (h !== seen) {
     seen = h;
     scrollTo(0, 0);
+    if (h === 'board') scrollTo(0, boardTop());
   } else {
     const e = id ? document.getElementById(id) : q && app.querySelector(q);
     if (e) {

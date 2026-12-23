@@ -1,0 +1,167 @@
+// 即時表情：全部手機都見到、不蓋住任何東西、不可以洗版、國語版
+require('./room-server')(8804, async ({ party, go, is }) => {
+  const names = ['阿晴', '阿樂', '小美', '志豪'],
+    { L } = await party(names, { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }),
+    [A, B, C, D] = L,
+    all = (fn, x) => Promise.all(L.map((p) => p.evaluate(fn, x))),
+    press = async (p, k) => {
+      await p.click('#rx .rxt');
+      await p.click(`#rx .rxp [data-rx="${k}"]`);
+    },
+    // 表情列有沒有和其他東西重疊。頁面可以捲動，所以只檢查固定或黏住的東西，和捲到最底時的最後一格
+    clash = (p) =>
+      p.evaluate(() => {
+        const r = document.getElementById('rx').getBoundingClientRect(),
+          out = [],
+          hit = (q) => {
+            for (const e of document.querySelectorAll(q)) {
+              const b = e.getBoundingClientRect();
+              if (b.height && b.right > r.left + 1 && b.left < r.right - 1 && b.bottom > r.top + 1 && b.top < r.bottom - 1)
+                out.push(q + ' ' + e.className);
+            }
+          };
+        hit('.dock');
+        hit('.tbar');
+        if (innerWidth < 1000) scrollTo(0, 1e6);
+        hit('#app > :not(.rxs)');
+        hit('.dock');
+        scrollTo(0, 0);
+        if (document.documentElement.scrollWidth > innerWidth) out.push('太闊');
+        return out;
+      });
+
+  is('首頁沒有表情列', await A.locator('#rx:visible').count(), 0);
+  // 四個人在四個不同的遊戲
+  for (const [i, h] of ['mahjong', 'fish', 'dice', 'board'].entries()) await go(L[i], h);
+  for (const p of L) await p.waitForSelector('#rx:visible');
+  await press(B, 0);
+  await Promise.all(L.map((p) => p.waitForSelector('.rxi')));
+  is(
+    '在不同遊戲的手機都見到誰按了什麼',
+    await all(() => document.querySelector('.rxi').innerText.replace(/\s+/g, ' ').trim()),
+    Array(4).fill('恭喜 阿樂'),
+  );
+  is('按完就收起選擇', await B.locator('#rx.open').count(), 0);
+  is('要等一等才可以再按', [await B.isDisabled('.rxt'), (await B.innerText('.rxt')).includes('秒')], [true, true]);
+  await Promise.all(L.map((p) => p.waitForSelector('.rxi', { state: 'detached' })));
+  is('過一會自動收起', true);
+
+  // 幾個人按同一款：合併成一個
+  await Promise.all([A, C, D].map((p) => press(p, 3)));
+  await A.waitForFunction(() => document.querySelector('.rxi small')?.innerText === '3 個人');
+  is('同一款合併成一個', await A.locator('.rxi').count(), 1);
+  // 不同款：放不下就收起最舊的，不會超出畫面
+  await A.waitForSelector('.rxi', { state: 'detached' });
+  await Promise.all(L.map((p, i) => p.evaluate((k) => ws.send(JSON.stringify({ t: 'fx', k })), i)));
+  await A.waitForTimeout(500);
+  is(
+    '不會超出那一行',
+    await A.evaluate(() => {
+      const l = document.querySelector('.rxl');
+      return l.childElementCount > 0 && l.scrollWidth <= l.clientWidth + 1;
+    }),
+  );
+
+  // 不經按鈕直接狂送，伺服器也會擋住；亂寫的內容不理
+  await A.waitForTimeout(3600);
+  const seen = await A.evaluate(
+    () =>
+      new Promise((ok) => {
+        let n = 0;
+        ws.addEventListener('message', (e) => e.data.includes('"t":"fx"') && n++);
+        for (let i = 0; i < 30; i++) ws.send(JSON.stringify({ t: 'fx', k: 1 }));
+        for (const k of [-1, 99, '1', null, '<b>']) ws.send(JSON.stringify({ t: 'fx', k }));
+        setTimeout(() => ok(n), 800);
+      }),
+  );
+  is('狂送 30 次只當一次', seen, 1);
+  is('連線沒有斷', await A.evaluate(() => NET.st), 'on');
+
+  // 位置：每個遊戲、手機和電腦
+  for (const p of L) {
+    await go(p, 'fish');
+    await p.click('[data-a=bamt][data-i="500"]');
+    await p.click('[data-a=buyin]');
+  }
+  for (const h of ['mahjong', 'settle', 'fish', 'dice', 'tally', 'board']) {
+    await go(A, h);
+    await A.waitForTimeout(150);
+    is(`手機 ${h}：沒有重疊`, await clash(A), []);
+  }
+  for (const p of L) await go(p, 'board');
+  await A.click('[data-a=bstart]');
+  for (const p of L) await p.waitForSelector('.crd.deal');
+  // 402×714 是 iPhone 有網址列時的可見範圍
+  await A.setViewportSize({ width: 402, height: 714 });
+  await go(A, 'fish');
+  await go(A, 'board');
+  await A.waitForTimeout(200);
+  is(
+    '一打開就見到整張棋盤和倒數',
+    await A.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      return [r('.tbar').top >= 0, r('.ply').top >= r('.tbar').bottom, r('#wd').bottom <= r('.dockb').top + 8];
+    }),
+    [true, true, true],
+  );
+  await A.screenshot({ path: 'react-open.png' });
+  const turn = L[(await all(() => S.board.turn === 0)).indexOf(true)];
+  await turn.click('.crd [data-a=news]');
+  await Promise.all(L.map((p) => p.waitForFunction(() => S.board.ph === 'roll')));
+  await A.waitForTimeout(300);
+  await press(A, 4);
+  await Promise.all(L.map((p) => p.waitForSelector('.rxi')));
+  is('行大運：沒有重疊', await Promise.all(L.map(clash)), [[], [], [], []]);
+  is(
+    '通知和表情列不重疊',
+    await turn.evaluate(() => {
+      const n = document.getElementById('myturn')?.getBoundingClientRect(),
+        r = document.getElementById('rx').getBoundingClientRect();
+      return !n || n.bottom <= r.top;
+    }),
+  );
+  await turn.screenshot({ path: 'react-board.png' });
+  // 開骰的大畫面出現時，一樣看得見
+  await A.waitForTimeout(3600);
+  await turn.evaluate(() => void showRoll([3, 4], '', '測試', '7 步', 0, -1, 3000));
+  await press(B, 1);
+  await turn.waitForSelector('.rxi');
+  is(
+    '擲骰時也看得見',
+    await turn.evaluate(() => {
+      const r = document.querySelector('.rxi').getBoundingClientRect();
+      return !!document.elementFromPoint(r.left + 20, r.top + r.height / 2).closest('#rx');
+    }),
+  );
+  // 電腦版面
+  await B.setViewportSize({ width: 1280, height: 800 });
+  for (const h of ['mahjong', 'settle', 'fish', 'dice', 'tally', 'board']) {
+    await go(B, h);
+    await B.waitForTimeout(150);
+    is(`電腦 ${h}：沒有重疊`, await clash(B), []);
+    await B.screenshot({ path: `react-pc-${h}.png` });
+  }
+
+  // 國語版、窄手機
+  await C.setViewportSize({ width: 320, height: 568 });
+  await C.evaluate(() => Lang.set('cmn'));
+  await C.click('#rx .rxt');
+  await C.screenshot({ path: 'react-pick.png' });
+  is('國語版', await C.innerText('.rxp [data-rx="5"]'), '快一點');
+  is(
+    '窄手機：六款都放得下',
+    await C.evaluate(() =>
+      [...document.querySelectorAll('.rxp button')].every(
+        (b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth,
+      ),
+    ),
+  );
+  // 首頁和測試模式沒有
+  await go(A, 'home');
+  await A.waitForTimeout(100);
+  is('離開遊戲就收起', await A.locator('#rx:visible').count(), 0);
+  await A.evaluate(() => (NET.test = 1));
+  await go(A, 'fish');
+  await A.waitForTimeout(150);
+  is('跟電腦玩時沒有', await A.locator('#rx:visible').count(), 0);
+});

@@ -28,6 +28,7 @@
 | `js/board-net.js` | 行大運真人連線：座位轉換、同步、系統代行、開局前 |
 | `js/clock-rules.js` | 回合計時的計算，手機和伺服器共用 |
 | `js/board-clock.js` | 頂部的倒數、改時間、夠鐘代行 |
+| `js/react-rules.js`、`js/react.js` | 即時表情：次數限制（手機和伺服器共用）、表情列和圖案 |
 | `js/board-guide.js` | 詳細規則、每格說明、獎池來源 |
 | `js/vendor/qrcode.js` | qrcode-generator 2.0.4，MIT 授權，原封不動 |
 | `data/notice.js` | 使用須知 |
@@ -81,12 +82,14 @@
 | `{t:'join', name, av}` | 加入做新的人 |
 | `{t:'claim', who}` | 認回名單上離線的人 |
 | `{t:'op', op}` | 一個動作，見下面 |
+| `{t:'fx', k}` | 即時表情，`k` 是款式編號 |
 
 | 伺服器送出 | 意思 |
 | --- | --- |
 | `{t:'room', me, on, room}` | 整個房間的最新狀態。`me` 是自己的編號，`on` 是在線的人 |
 | `{t:'guest', on, people}` | 未加入，只看到名單，看不到帳目 |
 | `{t:'ok', id}`、`{t:'no', id, msg}` | 動作成功或失敗 |
+| `{t:'fx', k, by}` | 有人按了表情。只轉發，不存檔，按得太密就不理 |
 | `{t:'gone'}`、`{t:'full'}` | 房間不存在或已過期、連線太多 |
 
 **動作**（`js/room-rules.js` 的 `apply`）：`tx` 記帳、`del` 刪指定紀錄、`restore` 復原某次刪除、`edit` 改名或頭像、`add` 代人加入、`rm` 移除（只接受 `boss()`）。賭枱：`buyin` 入座或加本金、`bank` 選莊、`rule` 面額和上限、`try` 試搖或直接開枱（`skip`）、`bet` 送出今局整份注、`roll` 開骰、`close` 收檔。
@@ -137,6 +140,13 @@
 - 獎池：`pay()` 沒有收款人就放入獎池，第四個參數是原因，記在 `B.potL`，寫在規則的「獎池」。
 - 對話框用 `sheet(h, name, 1)`，別人行動時就不會被關上。
 - 終局：`data/final.js` 的 `FINAL` 接在 `NEWS` 後面編號，讀大事一律用 `NW()` 和 `evt()`。`fin()` 回傳現在的租金、起點和起樓上限。`B.bn` 是今回合起了幾層，`B.sale` 是看完大事後要拍賣的格。
+
+## 即時表情
+
+- `#rx` 在 `#app` 外面，`draw()` 不會換走它，所以動畫不會重來。`rx.sync()` 在每次重畫後決定顯示與否。
+- 手機：固定在最底，`html.rxon` 的 `--rx` 是它的高度。新加黏在底部的東西，`bottom` 要加上 `var(--rx)`；計算可用的畫面底部用 `viewEnd()`，不要用 `innerHeight`。
+- 電腦：`rxSlot()` 在標題下面留空位 `.rxs`，`#rx` 對準它。
+- 加一款表情：加在 `RX` 最後（次序就是編號），並改 `js/react-rules.js` 的 `KINDS`。
 
 ## 介面語言
 
