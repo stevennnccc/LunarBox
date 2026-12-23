@@ -34,6 +34,7 @@ const JOBS = [
   ['notes'],
   ['bigmap'],
   ['rooms-move'],
+  ['rooms-turn'],
   ['rooms-items'],
   ['rooms-random'],
   ['rooms-clock'],

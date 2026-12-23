@@ -2531,7 +2531,8 @@ select {
     max-width: 1900px;
     padding: 12px 16px;
     grid-template-columns: minmax(0, 1fr) 430px;
-    grid-template-rows: repeat(6, max-content) 1fr;
+    /* 右邊有幾多項會變（例如收爐倒數），行數要留夠，餘下的高度全部放在最底 */
+    grid-template-rows: repeat(16, max-content) 1fr;
   }
   .wide > * {
     grid-column: 2;
@@ -4507,14 +4508,16 @@ td:last-child {
   height: 38px;
   transform-origin: 50% 50%;
   transform: translate(-50%, -50%) rotate(var(--r)) translateY(-50px);
+  opacity: var(--tip, 1);
 }
 .pw.go2 .tip {
   display: none;
 }
 .pw .you {
   bottom: auto;
-  top: calc(var(--uy) * -44px);
-  left: calc(var(--ux) * -44px);
+  top: var(--yy);
+  left: var(--yx);
+  font-style: normal;
   font-size: 26px;
   line-height: 32px;
   transform: translate(-50%, -50%);
@@ -5589,8 +5592,10 @@ div.itc {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.tr .eq i {
+.tr .eq span + i {
   margin-left: 0.25em;
+}
+.tr .eq i {
   color: #b3122a;
   font-size: 1.25em;
   font-style: normal;
@@ -6260,7 +6265,9 @@ div.itc {
 /* ---------- 通知：地圖正中的空位，不蓋住格子、棋子和按鈕（js/board-item.js 的 notePlace）---------- */
 #itfx,
 #bb,
-#cashin {
+#cashin,
+#potwin,
+#myturn {
   position: fixed;
   z-index: 60;
   top: 0;
@@ -6403,5 +6410,259 @@ div.itc {
 @media (min-width: 1000px) {
   #bd {
     --bd: 66px;
+  }
+}
+
+/* 輪到你、贏走獎池 */
+#myturn,
+#potwin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #33070f;
+  background: #ffd23f;
+  font-weight: 900;
+  cursor: pointer;
+}
+#myturn {
+  font-size: 32px;
+  border-color: #c9302b;
+}
+#potwin {
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  font-size: 22px;
+  text-align: center;
+  border: 5px solid #c9302b;
+  box-shadow:
+    0 0 0 4px #fff,
+    0 0 40px 10px #ffd23fb0;
+}
+#potwin strong {
+  font-size: 48px;
+  line-height: 1.1;
+  color: #a81f1c;
+}
+#potwin.sm {
+  padding: 6px;
+  font-size: 18px;
+}
+#potwin.sm strong {
+  font-size: 32px;
+}
+#potwin.strip {
+  flex-direction: row;
+  gap: 8px;
+  padding: 4px 8px;
+  border-width: 3px;
+  font-size: 17px;
+}
+#potwin.strip strong {
+  font-size: 26px;
+}
+#myturn.strip {
+  padding: 2px 8px;
+  font-size: 22px;
+}
+:is(#potwin, #myturn) .tkn {
+  width: 36px;
+  height: 36px;
+}
+:is(#potwin, #myturn) .tkn svg {
+  width: 26px;
+  height: 26px;
+}
+@media (min-width: 1000px) {
+  #potwin:not(.sm, .strip) {
+    font-size: 30px;
+  }
+  #potwin:not(.sm, .strip) strong {
+    font-size: 72px;
+  }
+}
+/* 地圖上的獎池：左下的空位，靠近新勝利那一角 */
+.potm {
+  position: absolute;
+  left: 112px;
+  bottom: 112px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 6px 16px 6px 10px;
+  border: 5px solid #ffd23f;
+  border-radius: 20px;
+  background: #4a0a12;
+  color: #fff;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+.potm svg {
+  flex: none;
+  width: 66px;
+  height: 56px;
+}
+.potm b {
+  display: block;
+  color: #ffd23f;
+  font-size: 48px;
+  font-weight: 900;
+}
+.up:is(.potm, #idle)::after {
+  content: attr(data-up);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #ffd23f;
+  color: #33070f;
+  font-size: 44px;
+  font-weight: 900;
+}
+#idle {
+  position: relative;
+}
+#idle.up::after {
+  bottom: auto;
+  top: 100%;
+  font-size: 18px;
+}
+.up:is(.potm, #idle) {
+  animation: potup 0.5s;
+}
+.coinf {
+  position: fixed;
+  z-index: 61;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #8a4b00;
+  border-radius: 50%;
+  background: #ffd23f;
+  pointer-events: none;
+}
+@keyframes potup {
+  40% {
+    scale: 1.18;
+  }
+}
+/* 輪到自己擲骰：按鈕有白圈，會一明一暗 */
+.dockb .go[data-a='broll'] {
+  outline: 4px solid #fff;
+  outline-offset: 1px;
+  animation: rollme 1.1s ease-in-out infinite alternate;
+}
+@keyframes rollme {
+  to {
+    outline-color: #ffd23f;
+    box-shadow: 0 0 22px 6px #ffd23fb0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dockb .go[data-a='broll'],
+  .up:is(.potm, #idle) {
+    animation: none;
+  }
+}
+@media (min-width: 1000px) {
+  .ov:not(.tall) ~ :is(.zm, .zb) {
+    top: 52%;
+  }
+  .potm {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* 有卡片或近看沒有空位時：通知放在地圖下面寫消息的那一行，排成一行或兩行 */
+#itfx.strip,
+#cashin.strip,
+#potwin.strip,
+#myturn.strip {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 2px 10px;
+  padding: 2px 10px;
+  overflow: hidden;
+  border-width: 3px;
+}
+#cashin.strip {
+  flex-wrap: nowrap;
+}
+#itfx.strip .ie {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#itfx.strip .ie:not(:last-child),
+#itfx.strip small,
+#itfx.strip .iw > span > span:not(.tkn) {
+  display: none;
+}
+#itfx.strip .ih {
+  gap: 6px;
+}
+#itfx.strip .ih > svg {
+  width: 22px;
+  height: 22px;
+}
+#itfx.strip .ih b {
+  font-size: 15px;
+  line-height: 1.2;
+}
+#itfx.strip .iw {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+}
+#itfx.strip .iw > span {
+  gap: 4px;
+  padding: 0 8px 0 2px;
+  font-size: 15px;
+}
+#itfx.strip .iw .tkn {
+  width: 22px;
+  height: 22px;
+  border-width: 2px;
+}
+#itfx.strip .iw .tkn svg {
+  width: 16px;
+  height: 16px;
+}
+
+#cashin.strip .ci {
+  line-height: 1.2;
+}
+@media (max-width: 999px) {
+  #cashin.strip .ci,
+  #cashin.strip .ci > b:first-child,
+  #itfx.strip .ih b,
+  #itfx.strip .iw > span {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #itfx.strip,
+  #cashin.strip {
+    padding: 0 6px;
+  }
+  #itfx.strip .iw strong {
+    font-size: 14px;
+  }
+  /* 頂部倒數那一行不蓋住最上面的格子 */
+  .cbox {
+    scroll-margin-top: calc(62px + env(safe-area-inset-top, 0px));
   }
 }

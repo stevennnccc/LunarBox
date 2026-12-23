@@ -47,6 +47,7 @@ function view() {
   w.style.transform = `translate(${r(W / 2 - X * vs) - W / 2}px,${r(H / 2 + dy - Y * vs) - H / 2}px) scale(${vs})`;
   const z = document.querySelector('.zm');
   if (z) z.textContent = zoom ? '近看' : '全圖';
+  notePlace();
 }
 // 放大縮小，以 at（滑鼠或兩指中間）為中心，那一點不會移位
 function zoomBy(m, at) {
