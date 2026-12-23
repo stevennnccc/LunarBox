@@ -175,7 +175,13 @@ require('./room-server')(8795, async ({ party, go, is }) => {
   const got = await O.evaluate(() => S.board.cash[0] - 1000);
   is('業主的手機彈出收租', pop.includes('收租') && pop.includes('紅街市') && pop.includes('+' + got));
   is('付租的人沒有這個提示', await T.locator('#cashin').count(), 0);
-  is('提示蓋不住地圖中間的按鈕', await O.evaluate(() => document.getElementById('cashin').getBoundingClientRect().bottom < 170));
+  is(
+    '提示蓋不住地圖中間的按鈕',
+    await O.evaluate(() => {
+      const [a, z] = ['#cashin', '.cam > .zm'].map((q) => document.querySelector(q).getBoundingClientRect());
+      return a.bottom <= z.top || a.top >= z.bottom;
+    }),
+  );
   await O.screenshot({ path: 'rm_rent.png' });
   await O.click('#cashin');
   is('點一下就收起', await O.locator('#cashin').count(), 0);

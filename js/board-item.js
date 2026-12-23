@@ -173,7 +173,6 @@ function itOff() {
   clearTimeout(itT);
   itL = [];
   document.getElementById('itfx')?.remove();
-  document.documentElement.style.removeProperty('--ith');
   itGlow();
 }
 // 頂部的玩家卡，把受影響的人圈起來
@@ -186,22 +185,68 @@ function itGlow() {
       b?.classList.toggle('bad', !ok);
     }
 }
-// 放在地圖正中（海面那一段沒有格子和棋子）。中間有卡片時就放在卡片上面，不遮住按鈕
-function itPlace(e) {
-  const cam = document.getElementById('cam')?.getBoundingClientRect(),
-    card = document.querySelector('.cbox > .crd')?.getBoundingClientRect(),
-    root = document.documentElement.style;
-  if (!cam) return;
-  const w = Math.min(cam.width * 0.76, 400);
-  e.style.width = w + 'px';
-  const h = e.offsetHeight,
-    y = card ? card.top - h - 8 : cam.top + cam.height * 0.46 - h / 2,
-    top = Math.max(10, Math.min(y, innerHeight - h - 10));
-  e.style.cssText = `left:${cam.left + cam.width / 2}px;top:max(${top}px, env(safe-area-inset-top, 0px));width:${w}px`;
-  // 收錢提示在最頂：會重疊的話，排在這個下面
-  if (top < 120) root.setProperty('--ith', top + e.offsetHeight + 'px');
-  else root.removeProperty('--ith');
+// 全部通知（道具、起樓、收錢）共用的位置：地圖正中的空位，四邊留給格子和棋子，不蓋住按鈕
+// 近看、有卡片，或者地圖中間不在畫面時，改放在頂部倒數那一行，向上伸展
+const NOTES = ['itfx', 'bb', 'cashin'];
+function notePlace() {
+  const L = NOTES.map((k) => document.getElementById(k)).filter(Boolean),
+    mid = document.querySelector('.mid3')?.getBoundingClientRect();
+  if (!L.length || !mid) return;
+  const bar = document.getElementById('tbar')?.getBoundingClientRect(),
+    dock = document.querySelector('.dockb')?.getBoundingClientRect(),
+    top0 = bigScreen() || !bar ? 8 : Math.min(bar.bottom, innerHeight / 3),
+    k = mid.width / 756,
+    // 棋子站在格子內側，約 100 單位；按鈕在下面
+    btn = [...document.querySelectorAll('.cam > .zm, .cam > .zb')]
+      .map((e) => e.getBoundingClientRect())
+      .filter((q) => q.height && q.left < mid.right && q.right > mid.left && q.top > mid.top + mid.height / 2),
+    y0 = mid.top + 104 * k,
+    y1 = Math.min(mid.bottom - 104 * k, ...btn.map((q) => q.top - 6)),
+    low = dock && !bigScreen() && !app.classList.contains('moving') ? dock.top : innerHeight,
+    over = zoom && zf[1] < 1.01 && !document.querySelector('.cbox > .crd'),
+    x = mid.left + mid.width / 2,
+    w = mid.width - 208 * k;
+  for (const e of L) {
+    e.classList.remove('strip', 'sm');
+    e.style.cssText = `left:${x}px;width:${Math.min(w, 420)}px`;
+  }
+  const gap = 6,
+    sum = (a) => a.reduce((p, q) => p + q + gap, -gap),
+    size = () => L.map((e) => e.offsetHeight);
+  let hs = size(),
+    n = L.length;
+  // 中間放不下，先用細一級的字；再放不下，就由最後一個開始移去頂部
+  if (sum(hs) > y1 - y0) {
+    L.forEach((e) => e.classList.add('sm'));
+    hs = size();
+  }
+  while (n && sum(hs.slice(0, n)) > y1 - y0) n--;
+  let y = y0 + (y1 - y0 - sum(hs.slice(0, n))) / 2;
+  if (!over || y < top0 || y + sum(hs.slice(0, n)) > low) n = 0;
+  // 頂部：第一個的底邊貼住倒數那一行，其餘向上疊；上面沒有位就排在下面
+  const q = bar || mid;
+  let up = q.bottom + gap,
+    down = 0;
+  L.forEach((e, i) => {
+    if (i < n) {
+      e.style.top = y + 'px';
+      y += hs[i] + gap;
+      return;
+    }
+    e.classList.add('strip');
+    e.style.cssText = `left:${q.left + q.width / 2}px;width:${Math.min(q.width, 560)}px`;
+    const h = e.offsetHeight,
+      t = up - gap - h;
+    if (t >= 6) up = t;
+    const top = t >= 6 ? t : down ? down + gap : 6;
+    if (t < 6) up = 0;
+    down = Math.max(down, top + h);
+    e.style.top = top + 'px';
+  });
 }
+addEventListener('scroll', notePlace, { passive: true });
+addEventListener('resize', () => requestAnimationFrame(notePlace));
+document.addEventListener('transitionend', (e) => e.target.id === 'wd' && notePlace());
 function itShow(L) {
   const old = document.getElementById('itfx');
   itL = (old ? [...itL, ...L] : L).slice(-3);
@@ -222,7 +267,7 @@ function itShow(L) {
     .join('');
   e.onclick = itOff;
   document.body.append(e);
-  itPlace(e);
+  notePlace();
   itGlow();
   snd('chip');
   clearTimeout(itT);
