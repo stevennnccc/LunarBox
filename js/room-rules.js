@@ -285,6 +285,7 @@
       room.people = [person(room, by)];
       room.tx = [];
       delete room.tb;
+      delete room.lk; // 今晚財神的排名
       room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
       room.wipe = (room.wipe || 0) + 1;
     } else return '不認識這個動作';
