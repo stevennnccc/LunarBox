@@ -42,6 +42,7 @@ const JOBS = [
   ['rooms-turn'],
   ['rooms-bets'],
   ['rooms-show'],
+  ['rooms-old'],
   ['rooms-items'],
   ['rooms-random'],
   ['rooms-clock'],

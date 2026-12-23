@@ -127,6 +127,7 @@ const { chromium } = require('playwright');
   await p.click('[data-a=billok]');
   await open([1000, 1000, 1000, 1000]);
   await p.reload();
+  await p.click('[data-a=oldgo]');
   await p.waitForSelector('[data-a=billok]', { timeout: 8000 });
   ok('重新整理後繼續', 1);
   console.log('festival errs', e);

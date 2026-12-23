@@ -186,7 +186,7 @@ const snd = (() => {
 // 棋盤畫面更新時，按局勢變化播音效
 function cue() {
   const B = S.board;
-  if (cur() !== 'board' || !B) {
+  if (!onBoard()) {
     cueB = null;
     return;
   }

@@ -39,6 +39,7 @@ const { chromium } = require('playwright');
           [K, ph],
         );
         await p.reload();
+        await p.click('[data-a=oldgo]');
         await p.waitForTimeout(400);
         const face = p.locator('[data-a=cface]'),
           is = (n, a, b) => {

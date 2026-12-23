@@ -350,6 +350,7 @@ const VIEWS = [
     'cclr',
     'clock',
     'guide',
+    'oldgo',
   ],
   ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'cedit', 'offer', 'offerx', 'hold', 'more', 'sec', 'nudge', 'again', 'eggok'],
   LEAD = ['news', 'showok', 'billok', 'ccont'],

@@ -34,6 +34,7 @@ const { chromium } = require('playwright');
           [K, o],
         );
         await p.reload();
+        if (await p.locator('[data-a=oldgo]').count()) await p.click('[data-a=oldgo]');
         await p.waitForTimeout(600);
       };
       const own = {};
