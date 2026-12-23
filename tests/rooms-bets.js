@@ -60,8 +60,8 @@ require('./room-server')(8833, async ({ party, go, is }) => {
     await T.waitForTimeout(1200);
     await T.evaluate(() => {
       window.got = [];
-      if (!window.hooked) ws.addEventListener('message', (e) => e.data[0] === '{' && window.got.push(JSON.parse(e.data).t));
-      window.hooked = 1;
+      if (window.hooked !== ws) ws.addEventListener('message', (e) => e.data[0] === '{' && window.got.push(JSON.parse(e.data).t));
+      window.hooked = ws;
       ws.send(JSON.stringify({ t: 'bdr', base: BD.rev, auto: 0 }));
       ws.send(JSON.stringify({ t: 'bdr', base: BD.rev, auto: 1 }));
       const st = bdOut();
