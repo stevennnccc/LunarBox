@@ -42,8 +42,8 @@ const begSum = (j) => Math.min(150, S.board.cash[j]);
 // 走 n 步會停在哪一格，計算掘路牌
 function destOf(i, n) {
   const B = S.board;
-  for (let k = 1; k <= n; k++) if ((B.pos[i] + k) % N === B.block) return B.block;
-  return (B.pos[i] + n) % N;
+  for (let k = 1; k <= n; k++) if (stepOf(B.pos[i], k) === B.block) return B.block;
+  return stepOf(B.pos[i], n);
 }
 // 停在那一格對自己有什麼結果，用幾個字說明
 function cellTip(c) {
@@ -100,7 +100,7 @@ function itSub(B, back) {
     ]
       .map((n) => {
         const c = destOf(0, n);
-        return `<button data-a="remote" data-i="${n}"><small>${n} 步${c === (B.pos[0] + n) % N ? '' : '，掘路停低'}</small><b>${C[c][0]}</b><small>${cellTip(c)}</small></button>`;
+        return `<button data-a="remote" data-i="${n}"><small>${n} 步${c === stepOf(B.pos[0], n) ? '' : '，掘路停低'}</small><b>${C[c][0]}</b><small>${cellTip(c)}</small></button>`;
       })
       .join('')}</div>`;
   // 掘路牌：租金最貴的自己舖位最着數

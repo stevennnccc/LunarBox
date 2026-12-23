@@ -8,6 +8,7 @@
 | `data/places.js` | 行大運 40 格的名稱、價錢、顏色區 |
 | `data/cards.js` | 求籤、利是、全城大事、道具、馬名 |
 | `data/odds.js` | 骰寶賠率 |
+| `data/money.js` | 行大運的本金、起點、舖位和交通租金。改完用 `node tools/balance.js` 模擬 2 至 4 人的對局 |
 | `data/eggs.js` | 彩蛋的祝福範本 |
 | `js/pay-rules.js` | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用 |
 | `js/core.js` | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算 |
@@ -119,6 +120,7 @@
 - `js/board-cam.js`：鏡頭、手勢和行走。`zoom` 是現在的看法，`pref` 是玩家自己選的，`cam0` 是玩家拖到的位置。改鏡頭只用 `camHome()`、`camReset()`，不要在別人行動時改 `zoom`，否則畫面會突然跳。
 - 手勢的監聽放在 `document`，由 `#app` 接管手指（`setPointerCapture`），因為 `draw()` 會換走整張地圖。`.cam.free` 時才擋住瀏覽器捲動。
 - `js/board-money.js`：規則用 `inc()` 把收錢的事記在 `B.inc`（有遞增編號 `n`，`i`、`j` 是座位），每部手機自己記住顯示到第幾件。
+- 大地圖：多出的格在 `data/places.js` 的 `MORE`，編號由 40 起。`mapSet(big)` 會改 `C` 的長度，所以 `C[c]` 照用。編號不等於走路的次序，前進、後退一定要用 `stepOf(c, n)`，比較先後用 `AT[c]`，不可以寫 `(c + n) % N`。局面用 `S.board.big` 記住是哪張地圖。
 - 格子版面規則寫在 `js/board-view.js` 的 `place()` 前面和 `css/style.css` 的「格子版面規則」。改了格子內容，要跑 `npm test -- phone`。
 - `tests/contrast.js`：量度文字和底色的對比度，可以在其他測試用。
 - `js/board-item.js`：道具的說明、用之前的確認和用完的提示。規則用 `itLog()` 記在 `B.its`，做法和 `B.inc` 一樣。加道具一律用 `itGet()`。`B.bby` 是放掘路牌的人。

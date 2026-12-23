@@ -12,7 +12,7 @@ const mode = process.argv[2];
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const p = await NI(c.newPage());
   p.on('pageerror', (e) => errs.push(e.message));
-  p.on('console', (m) => m.type() === 'error' && !m.location().url.endsWith('/api/health') && errs.push(m.text()));
+  p.on('console', (m) => m.type() === 'error' && !/\/(api\/health|version\.json)(\?|$)/.test(m.location().url) && errs.push(m.text()));
   const go = async (h) => {
       await p.evaluate((h) => (location.hash = h), h);
       await p.waitForTimeout(200);
@@ -195,7 +195,13 @@ const mode = process.argv[2];
     await p.emulateMedia({ reducedMotion: 'reduce' });
     await p.reload();
     await go('board');
-    await p.click(`[data-a=max][data-i="${[10, 15, 25][seed % 3]}"]`);
+    // 種子 3 或以上用大地圖
+    const big = +(seed > 2);
+    await p.click(`[data-a=big][data-i="${big}"]`);
+    await p
+      .locator('[data-a=max]')
+      .nth(seed % 3)
+      .click();
     await p.click('[data-a=bstart]');
     const seen = {},
       t0 = Date.now();

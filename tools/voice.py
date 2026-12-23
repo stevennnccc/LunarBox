@@ -30,7 +30,7 @@ RATE = 44100
 # 只取 INTRO 這個表。它用到的資料檔要先載入
 READ = """
 const fs = require('fs'), vm = require('vm');
-const data = ['odds', 'places', 'cards', 'final', 'festival'].map((f) => fs.readFileSync(`data/${f}.js`, 'utf8')).join('\\n');
+const data = ['odds', 'money', 'places', 'cards', 'final', 'festival'].map((f) => fs.readFileSync(`data/${f}.js`, 'utf8')).join('\\n');
 const intro = fs.readFileSync('js/intro.js', 'utf8').split('const NOI')[0];
 console.log(vm.runInNewContext(`${data}\\n${intro}
 JSON.stringify(Object.fromEntries(Object.entries(INTRO).flatMap(([k, L]) => L.map((p, i) => [k + (i + 1), p[3]]))))`, {}));

@@ -1,6 +1,7 @@
 // 控制右邊的預覽：把修改放進遊戲，切換到相關畫面，並找出使用者點了什麼
 const NAMES = [
   'C',
+  'MORE',
   'GC',
   'LV',
   'LOTS',
@@ -20,6 +21,11 @@ const NAMES = [
   'GIFT',
   'ODDS',
   'SUM',
+  'MONEY',
+  'RENT',
+  'RIDE',
+  'FINAL',
+  'FINBONUS',
   'EGG0',
   'NOTICE',
 ];
@@ -124,7 +130,7 @@ const bill = (t, g) => board({ ph: 'bill', bill: { v: 120, won: 0, s: 2, w: 0, t
 // 每種內容最適合在哪個畫面看
 const SCENE = {
   place(i) {
-    board({ view: +i });
+    board({ view: +i, big: +(+i > 39) });
     G.look(0);
   },
   map() {
@@ -165,6 +171,25 @@ const SCENE = {
     board({ view: c, own: { [c]: [0, 1, 0] } });
     G.look(0);
   },
+  rent() {
+    const c = G.data.C.findIndex((x) => x[1] === 'p');
+    board({ view: c, own: { [c]: [0, 2, 0] } });
+    G.look(0);
+  },
+  ride() {
+    const c = G.data.C.findIndex((x) => x[1] === 't');
+    board({ view: c });
+    G.look(0);
+  },
+  start() {
+    board({ view: 0 });
+    G.look(0);
+  },
+  final(i) {
+    const F = G.data.FINAL[i],
+      n = G.data.NEWS.length + +i;
+    board({ ph: 'news', max: 15, round: 16 - F[5].long, news: n, fx: F[2], hist: [{ r: 16 - F[5].long, n, d: G.S.names.map(() => '') }] });
+  },
   odds() {
     G.S.buy[0] ??= G.S.chips[0] = 1000;
     go('dice');
@@ -196,6 +221,13 @@ export const moved = () => !!G?.moving;
 export const camera = (a) => G?.press(a);
 export const forget = () => (now = '');
 
+// 遊戲的格子編號，40 起是大地圖多出的格
+const cellAt = (c) => (c > 39 ? `MORE.${c - 40}.0` : `C.${c}.0`);
+// 大事編號之中，終局大事接在 NEWS 後面
+const newsAt = (n) => {
+  const k = n - G.data.NEWS.length;
+  return k < 0 ? { tab: 'news', focus: `NEWS.${n}.0` } : { tab: 'money', focus: `FINAL.${k}.0` };
+};
 // 點了遊戲畫面的哪一樣？回傳 { tab, focus }，focus 是左邊欄位的位置
 export function pick(el) {
   if (!el.closest || !G) return null;
@@ -215,14 +247,14 @@ export function pick(el) {
       return { tab: 'fest', focus: 'NOBROOM.1' };
     if (B.ph === 'card')
       return { tab: B.card[0] === 'c' ? 'LOTS' : 'LAIS', focus: `${B.card[0] === 'c' ? 'LOTS' : 'LAIS'}.${B.card[1]}.1` };
-    if (B.ph === 'news') return { tab: 'news', focus: `NEWS.${B.news}.0` };
-    if (['buy', 'land'].includes(B.ph)) return { tab: 'map', focus: `C.${B.pos[0]}.0` };
-    if (B.ph === 'auc') return { tab: 'map', focus: `C.${B.auc.c}.0` };
+    if (B.ph === 'news') return newsAt(B.news);
+    if (['buy', 'land'].includes(B.ph)) return { tab: 'map', focus: cellAt(B.pos[0]) };
+    if (B.ph === 'auc') return { tab: 'map', focus: cellAt(B.auc.c) };
   }
-  if ((e = at('[data-a=ev],.ban'))) return B ? { tab: 'news', focus: `NEWS.${B.hist?.[+(i(e) || 0)]?.n ?? B.news}.0` } : null;
+  if ((e = at('[data-a=ev],.ban'))) return B ? newsAt(B.hist?.[+(i(e) || 0)]?.n ?? B.news) : null;
   if (at('.egf')) return { tab: 'egg', focus: 'EGG0.0.w' };
-  if ((e = at('[data-a=cell]'))) return { tab: 'map', focus: `C.${i(e)}.0` };
-  if (at('.deed,.rt') && B?.view >= 0) return { tab: 'map', focus: `C.${B.view}.0` };
+  if ((e = at('[data-a=cell]'))) return { tab: 'map', focus: cellAt(+i(e)) };
+  if (at('.deed,.rt') && B?.view >= 0) return { tab: 'map', focus: cellAt(B.view) };
   if ((e = at('[data-a=shop]')) && +i(e) >= 0) return { tab: 'more', focus: `IT.${i(e)}.0` };
   if (B?.race && (e = at('[data-a=cface]'))) return { tab: 'more', focus: `HORSE.${i(e)}.0` };
   if ((e = at('.felt [data-a=put]'))) {

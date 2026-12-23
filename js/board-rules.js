@@ -1,12 +1,27 @@
 // 行大運的規則
 /* ---------- 行大運：規則 ---------- */
-const N = 40,
+const N = 40, // 標準地圖的格數。大地圖多了 MORE，現在有幾多格要看 C.length
   wait = (t) => new Promise((r) => setTimeout(r, t)),
   R10 = (x) => Math.max(10, Math.round(x / 10) * 10);
 let anim = 0,
   tm = 0,
   zoom = 1,
   drag = 0;
+/* ---------- 地圖大小 ---------- */
+// 格子編號：0 至 39 是標準地圖，40 起是大地圖多出的格。編號不等於走路的次序
+// ROUTE 是走路的次序，AT[c] 是第 c 格在路上的位置
+const ROUTE = [],
+  AT = [];
+function mapSet(big) {
+  C.length = N;
+  if (big) C.push(...MORE);
+  ROUTE.length = AT.length = 0;
+  for (let c = 0; c < N; c++) ROUTE.push(c, ...(big ? MORE.map((_, k) => N + k).filter((x) => C[x][6] === c) : []));
+  ROUTE.forEach((c, k) => (AT[c] = k));
+}
+mapSet(0);
+// 由第 c 格走 n 步（負數是後退）會到哪一格
+const stepOf = (c, n) => ROUTE[(AT[c] + (n % ROUTE.length) + ROUTE.length) % ROUTE.length];
 const all = (v) => S.names.map(() => v);
 // 真人房間（js/board-net.js）：每個座位都是真人，0 號仍然是這部手機的人。測試模式只有 0 號是真人
 const RB = () => BD.on,
@@ -24,9 +39,10 @@ const newBoard = () => ({
   ph: 'pick',
   tok: S.names.map((_, i) => i),
   max: 15,
+  big: 0,
   deal: true,
   pos: all(0),
-  cash: all(2000),
+  cash: all(MONEY.start),
   jail: all(0),
   free: all(0),
   broke: all(0),
@@ -99,7 +115,7 @@ const rentMul = (c) => {
   return Math.min(RENTCAP, e * fin().rent);
 };
 // 經過起點收多少
-const goPay = (i) => 200 * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
+const goPay = (i) => MONEY.go * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
 const passGo = (i) => {
   const x = goPay(i);
   inc(i, i, x, 'go', 0);
@@ -118,14 +134,14 @@ const grp = (g) => C.map((x, c) => c).filter((c) => C[c][3] === g),
 const mul = () => ({ half: 0.5, up: 1.3 })[S.board.fx] || 1,
   price = (c) => R10(C[c][2] * mul()),
   bcost = (c) => R10(C[c][2] * 0.5 * mul() * (own(c) && zo(own(c)[0], '牛') ? 0.9 : 1));
-const baseRent = (c, l) => R10(C[c][2] * [0.15, 0.5, 1.1, 1.9, 2.8][l]);
+const baseRent = (c, l) => R10((C[c][2] * RENT[l]) / 100);
 function rent(c) {
   const B = S.board,
     [o, l, m] = own(c);
   if (m || B.fx === 'closed') return 0;
   let r =
     C[c][1] === 't'
-      ? [40, 80, 160, 300][C.filter((x, j) => x[1] === 't' && own(j) && own(j)[0] === o).length - 1]
+      ? RIDE[C.filter((x, j) => x[1] === 't' && own(j) && own(j)[0] === o).length - 1]
       : baseRent(c, l) * (!l && full(o, C[c][3]) ? 2 : 1);
   r *= rentMul(c);
   if (zo(o, '虎')) r *= 1.1;
@@ -209,7 +225,7 @@ function toJail(i) {
 }
 function gotoCell(i, c) {
   const B = S.board;
-  if (c <= B.pos[i]) passGo(i);
+  if (AT[c] <= AT[B.pos[i]]) passGo(i);
   B.pos[i] = c;
 }
 // 先算好整個回合的結果，再播動畫。所以動畫中途斷線或離開，局勢都不會停在一半
@@ -265,7 +281,7 @@ function walk(i, two) {
     }
   }
   for (let k = 0; k < s; k++) {
-    const p = (B.pos[i] = (B.pos[i] + 1) % N);
+    const p = (B.pos[i] = stepOf(B.pos[i], 1));
     path.push(p);
     if (!p) passGo(i);
     if (B.block === p) {
@@ -306,7 +322,7 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
   }
   // 行走時，底部的按鈕欄不蓋住地圖，並先捲到看得見整張地圖（骰子正蓋住畫面，不會見到捲動）
   app.classList.add('moving');
-  document.querySelector('.cbox')?.scrollIntoView({ block: 'nearest' });
+  document.querySelector('.cbox')?.scrollIntoView({ block: B.big && !bigScreen() ? 'start' : 'nearest' });
   app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
   view();
   // 擲骰之前用的道具，先給大家看清楚
@@ -487,12 +503,12 @@ function card() {
     return end();
   }
   if (e.back) {
-    B.pos[i] = (B.pos[i] + N - e.back) % N;
+    B.pos[i] = stepOf(B.pos[i], -e.back);
     return land(i);
   }
   if (e.near) {
     let c = B.pos[i];
-    do c = (c + 1) % N;
+    do c = stepOf(c, 1);
     while (C[c][1] !== 't');
     gotoCell(i, c);
     return land(i);
@@ -939,7 +955,7 @@ function bots() {
         if (use(i, 4)) beg(i);
         if (use(i, 3)) {
           const o = mine(i);
-          block(i, o.length ? o[R(o.length)] : (c + 30) % N);
+          block(i, o.length ? o[R(o.length)] : stepOf(c, -10));
         }
         if (B.jail[i]) {
           if (B.free[i]) {
