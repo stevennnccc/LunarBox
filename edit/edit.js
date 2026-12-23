@@ -132,6 +132,7 @@ const color = (p, label) =>
   `<label class="fd c" data-w="${p}"><span>${label}</span><input type="color" data-p="${p}" value="${full(get(p))}"><em></em></label>`;
 const full = (c) => (c.length === 4 ? '#' + [...c.slice(1)].map((x) => x + x).join('') : c);
 
+const EGGFX = { lai: '派利是', fire: '全場煙花', card: '抽利是卡' };
 const FORM = {
   map() {
     const zone = [
@@ -229,10 +230,14 @@ const FORM = {
         `<div class="item flat" data-s="odds">${num(`SUM.${g[0]}`, g.length > 2 ? '9 至 12' : g.join('、'), { max: 999, unit: '倍' })}</div>`,
     ).join('')}</div>`,
   egg: () =>
-    `<p class="warn">這些內容會公開在 GitHub，請不要寫親友的真實姓名、地址或資料。想用私人版本，可以在遊戲開局前的「自訂彩蛋」填，只會存在自己的手機。</p>${data.EGG0.map(
+    `<p class="warn">這些內容會公開在 GitHub，請不要寫親友的真實姓名、地址或資料。寫給親友的祝福，請在遊戲開局前的「藏彩蛋」填，只會留在自己的手機。</p><p class="lead">玩家藏彩蛋時可以選的範本。同一個類別可以有幾句，按「換一句」會輪流出現。第一個類別也用來補位：玩家藏得不夠時，系統會自動藏幾個。</p>${data.EGG0.map(
       (x, i) =>
-        `<div class="item flat" data-s="egg"><div class="fs">${txt(`EGG0.${i}.n`, '去哪裡拜年', { max: 8 })}${txt(`EGG0.${i}.w`, '一句祝福', { max: 24, cls: 'w' })}</div>${data.EGG0.length > 1 ? `<button class="del" data-do="del" data-i="EGG0.${i}">刪除</button>` : ''}</div>`,
-    ).join('')}${data.EGG0.length < pv.maxEggs() ? '<button class="add" data-do="add" data-i="EGG0">＋ 加一個彩蛋</button>' : ''}`,
+        `<div class="item" data-s="egg:${i}">${pic(`EGG0.${i}.a`)}<div class="fs">${txt(`EGG0.${i}.n`, '類別', { max: 6 })}<label class="fd" data-w="EGG0.${i}.e"><span>驚喜</span><select data-p="EGG0.${i}.e">${Object.entries(
+          EGGFX,
+        )
+          .map(([k, n]) => `<option value="${k}" ${k === x.e ? 'selected' : ''}>${n}</option>`)
+          .join('')}</select><em></em></label>${txt(`EGG0.${i}.w`, '祝福語', { max: 40, cls: 'w' })}</div>${del('EGG0', i)}</div>`,
+    ).join('')}<button class="add" data-do="add" data-i="EGG0">＋ 加一句</button>`,
   notice: () =>
     `<p class="lead">顯示在規則頁。Commit 時會同時更新 README 裡的同一段。</p>${data.NOTICE.map(
       (x, i) =>
@@ -314,12 +319,12 @@ const FIRST = {
   fest: 'fday:d1',
   more: 'item',
   odds: 'odds',
-  egg: 'egg',
+  egg: 'egg:0',
   notice: 'notice',
   theme: 'theme:light',
 };
 // 可以刪除的內容，刪除後預覽顯示旁邊那一項
-const NEXT = { LOTS: 'LOTS', LAIS: 'LAIS', BILLSAY: 'say', GIFT: 'gift' };
+const NEXT = { LOTS: 'LOTS', LAIS: 'LAIS', BILLSAY: 'say', GIFT: 'gift', EGG0: 'egg' };
 
 /* ---------- 修改清單 ---------- */
 const cut = (v) => {
@@ -339,14 +344,14 @@ function describe({ path, from, to }) {
         {
           LOTS: '求籤',
           LAIS: '利是',
-          EGG0: '彩蛋',
+          EGG0: '彩蛋範本',
           NOTICE: '使用須知',
           BILLSAY: '搶埋單的話',
           GIFT: '回禮',
           FIRE: '煙花匯演三倍租金',
           FOOD: '美食節三倍租金',
         }[k] || k,
-      show = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x[0] : x.n),
+      show = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x[0] : `${x.n}「${x.w}」`),
       less = from.filter((x) => !to.some((y) => same(x, y))).map(show),
       more = to.filter((x) => !from.some((y) => same(x, y))).map(show);
     return [
@@ -375,7 +380,7 @@ function describe({ path, from, to }) {
     HORSE: () => `${row(base.HORSE, '馬')}${['名稱', '顏色'][j]}`,
     ODDS: () => `賠率「${i}」`,
     SUM: () => `總和 ${sumGroup(i).join('、')} 的賠率`,
-    EGG0: () => `第 ${+i + 1} 個彩蛋`,
+    EGG0: () => `第 ${+i + 1} 個彩蛋範本${{ n: '類別', a: '圖案', w: '祝福語', e: '驚喜' }[j]}`,
     NOTICE: () => `使用須知第 ${+i + 1} 點`,
     THEME: () => `顏色「${THEMES[i.replace(/\d+$/, '')] || i}」${/0$/.test(i) ? '' : '（深色模式）'}`,
   }[k];
@@ -576,7 +581,7 @@ const NEW = {
   LAIS: () => ['利是', '寫下發生什麼事', { m: 100 }],
   BILLSAY: () => '新的一句',
   GIFT: () => ['回禮', '寫下收到什麼', { m: 100 }],
-  EGG0: () => ({ n: '新地點', w: '新年快樂！' }),
+  EGG0: () => ({ n: data.EGG0.at(-1)?.n || '拜年', a: '利是', w: '新年快樂！', e: 'lai' }),
   NOTICE: () => '新的一點',
 };
 const DO = {
@@ -718,7 +723,7 @@ const TITLE = {
   HORSE: 'horses',
   ODDS: 'odds',
   SUM: 'odds',
-  EGG0: 'easter eggs',
+  EGG0: 'egg templates',
   NOTICE: 'notice',
   THEME: 'colours',
 };
@@ -734,7 +739,7 @@ function review(note = '') {
     return `<li><div><b>${E(n)}</b><span><s>${sw(a)}${E(a)}</s> → <ins>${sw(b)}${E(b)}</ins></span></div>${follows(c) ? '<small>跟著地名更新</small>' : `<button data-back="${i}">還原</button>`}</li>`;
   }).join('')}</ul>${pub ? '<p class="warn">彩蛋會公開在 GitHub，請確認沒有親友的真實資料。</p>' : ''}
 <label class="fd w"><span>Commit 訊息（英文）</span><input id="msg" maxlength="100" value="${E(message())}"></label>
-<p class="err" id="err" role="alert"></p><div class="row"><button data-x>繼續修改</button><button class="go" id="send">Commit 到 GitHub</button></div><p class="sm">${gh.token.get() ? '已連接 GitHub。<button class="ln" id="forget">中斷連接</button>' : '第一次 commit 前要連接 GitHub。'}　<button class="ln" id="manual">不連接，自己貼到 GitHub</button></p>`).onclick =
+<p class="err" id="err" role="alert"></p><div class="row"><button data-x>繼續修改</button><button class="go" id="send">Commit 到 GitHub</button></div>`).onclick =
     (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -753,49 +758,20 @@ function review(note = '') {
           1,
         );
         review();
-      } else if (b.id === 'forget') {
-        gh.token.clear();
-        review();
-      } else if (b.id === 'manual') manual();
-      else if (b.id === 'send') gh.token.get() ? send($('msg').value.trim() || message()) : connect($('msg').value.trim());
+      } else if (b.id === 'send') send($('msg').value.trim() || message());
     };
 }
 $('review').onclick = () => review();
 
-// 連接 GitHub：開一個只可以改這個 repo 的權杖
-function connect(msg) {
-  box(`<h2>連接 GitHub</h2><p>只需要做一次。這條「權杖」只可以改 ${gh.REPO} 的檔案，90 日後自動失效。</p><ol class="steps">
-<li><a class="b" href="${E(gh.TOKEN_URL)}" target="_blank" rel="noopener">打開 GitHub 的權杖頁</a><br>名稱、期限和權限已經填好。</li>
-<li>在 <b>Repository access</b> 選 <b>Only select repositories</b>，再選 <b>${gh.REPO.split('/')[1]}</b>。</li>
-<li>拉到最下面按 <b>Generate token</b>，複製那串 <code>github_pat_</code> 開頭的字。</li>
-<li>貼在這裡：<input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="權杖"></li></ol>
-<label class="ck"><input type="checkbox" id="mem" checked> 記住在這部電腦（公用電腦請不要選）</label><p class="sm">權杖只會存在這個瀏覽器，只傳給 GitHub。不要貼到對話或傳給別人。</p>
-<p class="err" id="err" role="alert"></p><div class="row"><button id="bk">返回</button><button class="go" id="ok">連接並 Commit</button></div>`).onclick =
-    async (e) => {
-      const id = e.target.closest('button')?.id;
-      if (id === 'bk') return review();
-      if (id !== 'ok') return;
-      const t = $('tok').value.trim(),
-        mem = $('mem').checked;
-      if (!/^(github_pat_|gh[a-z]_)\w+$/.test(t)) return ($('err').textContent = '這串字不像權杖，請複製整串再貼一次。');
-      e.target.disabled = true;
-      try {
-        await gh.checkToken(t);
-        gh.token.set(t, mem);
-        send(msg || message());
-      } catch (x) {
-        e.target.disabled = false;
-        $('err').textContent = why(x);
-      }
-    };
-  $('tok').focus();
-}
+const limited = (x) => [403, 429].includes(x.status) && /rate limit/i.test(x.message);
 const why = (x) =>
   x.status === 401
     ? '權杖無效或已過期，請重新開一條。'
-    : x.status === 403 || x.status === 404
-      ? `權杖不可以寫入這個 repo。請檢查第 2 步有沒有選 ${gh.REPO.split('/')[1]}，或者 GitHub 暫時限制了次數，過一會再試。`
-      : `未能完成：${x.message}`;
+    : limited(x)
+      ? 'GitHub 暫時限制了次數，過一會再試。'
+      : x.status === 403 || x.status === 404
+        ? `這條權杖不可以寫入這個 repo。請檢查第 2 步有沒有選 ${gh.REPO.split('/')[1]}。`
+        : `未能完成：${x.message}`;
 
 // 把修改放到 GitHub 最新版本上，回傳要更新的檔案
 async function prepare() {
@@ -846,7 +822,10 @@ async function send(msg, again) {
   } catch (x) {
     // 剛好有人同時推了新版本：重新合併一次
     if (x.status === 422 && !again) return send(msg, 1);
-    if (x.status === 401) gh.token.clear();
+    if (x.status === 401) {
+      gh.token.clear();
+      return lock(why(x) + ' 你的修改仍然保留，登入後可以繼續。');
+    }
     review();
     $('err').textContent = why(x) + ' 你的修改仍然保留在這裡。';
   }
@@ -859,31 +838,6 @@ function take(r) {
   store();
   keepPlace(render);
   pv.push(data);
-}
-
-// 不用權杖的方法：逐個檔案複製，到 GitHub 網頁貼上
-async function manual() {
-  box('<h2>準備檔案…</h2>');
-  try {
-    const r = await prepare(),
-      L = Object.entries(r.files);
-    box(
-      `<h2>自己貼到 GitHub</h2><p>每個檔案做一次：按「複製」，打開 GitHub，在編輯框按 Ctrl+A 全選，再按 Ctrl+V 貼上，然後按 Commit changes。</p><ul class="diff">${L.map(([p], i) => `<li><div><b>${E(p)}</b></div><button data-cp="${i}">複製</button><a class="b" href="https://github.com/${gh.REPO}/edit/${gh.BRANCH}/${p}" target="_blank" rel="noopener">打開 GitHub</a></li>`).join('')}</ul><p class="sm">完成後重新載入這一頁，就會看到最新內容。</p><p class="err" id="err" role="alert"></p><button id="bk">返回</button>`,
-    ).onclick = async (e) => {
-      const b = e.target.closest('button');
-      if (b?.id === 'bk') return review();
-      if (!b?.dataset.cp) return;
-      try {
-        await navigator.clipboard.writeText(L[b.dataset.cp][1]);
-        b.textContent = '已複製';
-      } catch {
-        $('err').textContent = '瀏覽器不讓網頁複製，請用 Chrome 或 Edge 再試。';
-      }
-    };
-  } catch (x) {
-    review();
-    $('err').textContent = why(x);
-  }
 }
 
 /* ---------- 啟動 ---------- */
@@ -914,10 +868,57 @@ async function start() {
   tip0();
   pv.show(FIRST[tab], data);
 }
-const g = $('game');
-g.addEventListener('load', loaded);
-if (g.contentDocument?.readyState === 'complete' && g.contentWindow.location.href !== 'about:blank') loaded();
-start().catch((x) => {
-  console.error(x);
-  status('讀不到內容：' + x.message);
+
+/* ---------- 登入 ---------- */
+// 這裡只決定顯示哪個畫面。真正把關的是 GitHub：權杖沒有寫入權限，就算繞過這一頁也 commit 不到
+let begun = false;
+function lock(msg) {
+  $('box').close();
+  document.body.classList.add('locked');
+  $('why').textContent = msg;
+  $('login').hidden = false;
+  $('ok').disabled = false;
+}
+async function unlock(t, mem) {
+  $('why').textContent = '正在向 GitHub 確認權限…';
+  $('ok').disabled = true;
+  try {
+    await gh.checkToken(t);
+  } catch (x) {
+    // 只是連不上或次數太多，就保留已記住的權杖，讓他再試
+    if ([401, 403, 404].includes(x.status) && !limited(x)) gh.token.clear();
+    return lock(why(x) + (gh.token.get() ? ' 可以直接再按「登入」重試。' : ''));
+  }
+  if (mem !== undefined) gh.token.set(t, mem);
+  $('tok').value = '';
+  document.body.classList.remove('locked');
+  if (begun) return fit();
+  begun = true;
+  $('game').addEventListener('load', loaded);
+  $('game').src = 'index.html?preview=1';
+  start().catch((x) => {
+    console.error(x);
+    status('讀不到內容：' + x.message);
+  });
+}
+$('mk').href = gh.TOKEN_URL;
+$('rp').textContent = gh.REPO.split('/')[1];
+$('login').onsubmit = (e) => {
+  e.preventDefault();
+  const v = $('tok').value.trim(),
+    old = gh.token.get();
+  if (!v && old) return unlock(old);
+  // 舊式權杖（ghp_）可以改你所有的 repo，權限太大，所以不收
+  if (!/^github_pat_\w+$/.test(v)) return ($('why').textContent = '這串字不像第 1 步開的權杖。請複製 github_pat_ 開頭的整串字再貼一次。');
+  unlock(v, $('mem').checked);
+};
+$('logout').onclick = () => {
+  gh.token.clear();
+  location.reload();
+};
+// 在另一個分頁登出，這一頁也要登出
+addEventListener('storage', (e) => {
+  if (e.key === gh.TOKEN_KEY && !e.newValue && !gh.token.get()) location.reload();
 });
+if (gh.token.get()) unlock(gh.token.get());
+else lock('你還未登入。');

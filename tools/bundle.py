@@ -28,7 +28,7 @@ html = re.sub(
 # 單一檔案不能安裝，拿走安裝用的檔案
 html = re.sub(r'\s*<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>', '', html)
 code = '\n'.join(source(n) for n in names)
-html = html.replace('</body>', '<script>\n{\n' + code + '}\n</script>\n  </body>')
+html = html.replace('</body>', '<script>\nwindow.LB_ALONE = 1;\n{\n' + code + '}\n</script>\n  </body>')
 out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(html, encoding='utf-8')

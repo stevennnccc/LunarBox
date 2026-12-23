@@ -27,6 +27,7 @@ const JOBS = [
   ['rooms-board'],
   ['festival'],
   ['pwa'],
+  ['eggs'],
   ['editor'],
 ];
 const only = process.argv.slice(2);
