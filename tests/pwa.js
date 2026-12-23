@@ -46,7 +46,18 @@ const site = () =>
     await p.goto(s.url + '/' + (o.at || ''));
     return p;
   };
-  const kept = (p, v) => p.waitForFunction(async (v) => (await caches.keys()).join() === 'lunarbox:' + v, v, { timeout: 10000 });
+  // 等到新的一套完整留低，舊的刪走
+  const kept = async (p, v) => {
+    for (let i = 0; i < 80; i++) {
+      const ok = await p.evaluate(
+        async (n) => (await caches.keys()).join() === n && !!(await (await caches.open(n)).match('/')),
+        'lunarbox:' + v,
+      );
+      if (ok) return;
+      await p.waitForTimeout(100);
+    }
+    throw new Error('沒有留低 ' + v);
+  };
   // 當作過了兩分鐘，再回到這一頁
   const later = (p) =>
     p.evaluate(() => {

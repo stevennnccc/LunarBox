@@ -7,7 +7,11 @@ addEventListener('install', () => skipWaiting());
 addEventListener('activate', (e) => e.waitUntil(Promise.all([clients.claim(), registration.navigationPreload?.enable()]).catch(() => {})));
 
 const isGame = (u) => (u.pathname === '/' || u.pathname === '/index.html') && !u.searchParams.has('preview');
-const newest = async () => (await caches.keys()).filter((n) => n.startsWith(PRE)).pop();
+// 首頁最後才放入，所以有首頁的才是完整的一套
+const whole = async (n) => !!(await (await caches.open(n)).match('/'));
+const newest = async () => {
+  for (const n of (await caches.keys()).filter((n) => n.startsWith(PRE)).reverse()) if (await whole(n)) return n;
+};
 const kept = async (path) => {
   const n = await newest();
   return n ? (await caches.open(n)).match(path) : undefined;
@@ -59,7 +63,7 @@ async function save(v) {
       if (!r.ok) throw new Error(path);
       return r;
     };
-  if ((await caches.keys()).includes(name)) return;
+  if ((await newest()) === name) return;
   const page = await get('/'),
     list = [...(await page.clone().text()).matchAll(/(?:src|href)="([^":]+)"/g)].map((m) => new URL(m[1], location.origin).pathname),
     files = await Promise.all([...new Set([...list, '/logo.png'])].map(async (p) => [p, await get(p)]));
@@ -67,7 +71,8 @@ async function save(v) {
   if ((await (await get('/version.json')).json()).v !== v) return;
   const c = await caches.open(name);
   try {
-    await Promise.all([['/', page], ...files].map(([p, r]) => c.put(p, r)));
+    await Promise.all(files.map(([p, r]) => c.put(p, r)));
+    await c.put('/', page);
   } catch {
     return caches.delete(name);
   }

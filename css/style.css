@@ -465,6 +465,13 @@ select {
   position: relative;
   border: 3px solid transparent;
 }
+/* 不能按的時候照樣看得清楚；開骰後只有沒中的變淡 */
+.bets button:disabled {
+  opacity: 1;
+}
+.bets:has(.hit) button:not(.hit) {
+  opacity: 0.6;
+}
 .bets button.hit {
   border-color: var(--gold);
   background: #ffe9a8;
@@ -3801,7 +3808,10 @@ td:last-child {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-#a2hs {
+/* 最後剩下一個的時候佔滿整行 */
+#a2hs,
+.pg-home > .foot > :nth-child(odd):last-child,
+.pg-home > .foot > :nth-child(odd):has(+ #a2hs) {
   grid-column: 1 / -1;
 }
 /* 「音效：開」已經寫明，不用再加金色框，才會和旁邊的按鈕一樣大 */
