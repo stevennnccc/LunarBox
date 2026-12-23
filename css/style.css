@@ -2724,174 +2724,179 @@ select {
 .e-r q {
   top: 74% !important;
 }
-.egg {
-  position: absolute;
-  width: 64px;
-  height: 86px;
-  min-height: 0;
-  padding: 0 2px;
-  background: none;
-  border-radius: 6px;
-  touch-action: none;
-}
-.egg::after {
-  content: '';
-  position: absolute;
-  inset: -16px;
-}
-.egg svg {
-  width: 100%;
-  height: 100%;
-}
-.eg {
-  text-align: center;
-  position: relative;
-}
-.eg svg {
-  width: 110px;
-  height: 146px;
-  margin: 4px 6px;
-}
-.eg strong {
-  font-size: 28px;
-  color: #b3122a;
-}
-.eg small {
-  display: block;
-  margin: 8px 0 12px;
-}
-.cf {
-  position: absolute;
+/* 彩蛋：打開的卡、煙花、地圖中間的計數 */
+.fwk {
+  position: fixed;
   inset: 0;
-  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  z-index: 50;
   pointer-events: none;
 }
-.cf i {
+.egx {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: center;
+}
+.shell {
+  position: relative;
+  width: 132px;
+  height: 132px;
+}
+.shell > * {
   position: absolute;
-  top: -16px;
-  width: 9px;
-  height: 15px;
-  background: #c9302b;
+  inset: 0;
+  display: grid;
+  place-items: center;
 }
-.cf i:nth-child(3n) {
-  background: #e0b43c;
+.shell svg,
+.crd .shell svg {
+  width: 116px;
+  height: 116px;
 }
-.cf i:nth-child(3n + 1) {
-  background: #2c8c4c;
+.shell i:nth-child(1) {
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 84% 44%, 67% 54%, 50% 44%, 33% 54%, 16% 44%, 0 52%);
+  transform: translate(-18px, -42px) rotate(-28deg);
+  opacity: 0;
 }
-.cf i:nth-child(1) {
-  left: 0%;
-  animation-delay: 0s;
+.shell i:nth-child(2) {
+  clip-path: polygon(0 52%, 16% 44%, 33% 54%, 50% 44%, 67% 54%, 84% 44%, 100% 52%, 100% 100%, 0 100%);
+  transform: translateY(26px);
+  z-index: 1;
 }
-.cf i:nth-child(2) {
-  left: 37%;
-  animation-delay: 0.13s;
+.shell span {
+  transform: translateY(-16px);
 }
-.cf i:nth-child(3) {
-  left: 74%;
-  animation-delay: 0.26s;
+.shell span svg,
+.crd .shell span svg {
+  width: 88px;
+  height: 88px;
 }
-.cf i:nth-child(4) {
-  left: 14%;
-  animation-delay: 0.39s;
+.egin {
+  display: grid;
+  gap: 8px;
+  width: 100%;
 }
-.cf i:nth-child(5) {
-  left: 51%;
-  animation-delay: 0.52s;
+.crd .egw,
+.egw {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
-.cf i:nth-child(6) {
-  left: 88%;
-  animation-delay: 0.65s;
-}
-.cf i:nth-child(7) {
-  left: 28%;
-  animation-delay: 0.78s;
-}
-.cf i:nth-child(8) {
-  left: 65%;
-  animation-delay: 0.91s;
-}
-.cf i:nth-child(9) {
-  left: 5%;
-  animation-delay: 1.04s;
-}
-.cf i:nth-child(10) {
-  left: 42%;
-  animation-delay: 1.17s;
-}
-.cf i:nth-child(11) {
-  left: 79%;
-  animation-delay: 1.3s;
-}
-.cf i:nth-child(12) {
-  left: 19%;
-  animation-delay: 0.03s;
-}
-.cf i:nth-child(13) {
-  left: 56%;
-  animation-delay: 0.16s;
-}
-.cf i:nth-child(14) {
-  left: 93%;
-  animation-delay: 0.29s;
-}
-.cf i:nth-child(15) {
-  left: 33%;
-  animation-delay: 0.42s;
-}
-.cf i:nth-child(16) {
-  left: 70%;
-  animation-delay: 0.55s;
-}
-.cf i:nth-child(17) {
-  left: 10%;
-  animation-delay: 0.68s;
-}
-.cf i:nth-child(18) {
-  left: 47%;
-  animation-delay: 0.81s;
-}
-.cf i:nth-child(19) {
-  left: 84%;
-  animation-delay: 0.94s;
-}
-.cf i:nth-child(20) {
-  left: 24%;
-  animation-delay: 1.07s;
-}
-.cf i:nth-child(21) {
-  left: 61%;
-  animation-delay: 1.2s;
-}
-.cf i:nth-child(22) {
-  left: 1%;
-  animation-delay: 1.33s;
-}
-.cf i:nth-child(23) {
-  left: 38%;
-  animation-delay: 0.06s;
-}
-.cf i:nth-child(24) {
-  left: 75%;
-  animation-delay: 0.19s;
+.crd.eggc {
+  width: min(330px, 92%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cf i {
-    animation: cf 2.4s linear 2 both;
+  .egx:not(.still) i:nth-child(1) {
+    animation:
+      egsh 0.8s ease-in-out,
+      egup 0.5s 0.8s ease-out both;
   }
-  .tw {
-    animation: tw 3.2s ease-in-out infinite;
+  .egx:not(.still) i:nth-child(2) {
+    animation:
+      egsh 0.8s ease-in-out,
+      egdn 0.5s 0.8s ease-out both;
+  }
+  .egx:not(.still) .shell span {
+    animation: egpop 0.6s 0.85s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+  .egx:not(.still) .egin {
+    animation: egfade 0.4s 1.15s both;
   }
 }
-@keyframes cf {
-  to {
-    transform: translateY(420px) rotate(520deg);
+@keyframes egsh {
+  20%,
+  60% {
+    transform: rotate(-9deg);
+  }
+  40%,
+  80% {
+    transform: rotate(9deg);
+  }
+  0%,
+  100% {
+    transform: none;
   }
 }
-@keyframes tw {
-  50% {
-    fill: #c98f1c;
+@keyframes egup {
+  from {
+    transform: none;
+    opacity: 1;
   }
+}
+@keyframes egdn {
+  from {
+    transform: none;
+  }
+}
+@keyframes egpop {
+  from {
+    transform: translateY(20px) scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes egfade {
+  from {
+    opacity: 0;
+  }
+}
+.egn {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 18px 4px 10px;
+  border-radius: 16px;
+  border: 3px solid #e0b43c;
+  background: #fffaf0;
+  color: #33070f;
+  font-size: 24px;
+  line-height: 1.25;
+  text-align: left;
+}
+.egn svg {
+  width: 48px;
+  height: 48px;
+}
+.ov .egn {
+  font-size: 36px;
+}
+.egx > b.d {
+  font-size: 28px;
+}
+.ttl > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.egls {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.egls li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.egls svg {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.egh {
+  margin: 6px 0 4px;
 }
 .when {
   display: block;
@@ -3569,61 +3574,256 @@ header h1 {
   color: #33070f;
   padding: 4px 8px;
 }
-.egt {
+/* 藏彩蛋：開局前的清單和編輯畫面 */
+.egf {
+  margin-bottom: 16px;
+  display: grid;
+  gap: 10px;
+}
+.egr {
   width: 100%;
   display: flex;
   align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
   text-align: left;
-  margin-bottom: 12px;
-  padding: 10px 14px;
+  font-weight: 400;
+  line-height: 1.4;
 }
-.egt > .x {
+.egr .x {
   flex: 1;
+  overflow-wrap: anywhere;
 }
-.egt u {
+.egr svg {
+  width: 44px;
+  height: 44px;
+  display: block;
+}
+.egr u {
   flex: none;
   text-decoration: none;
   font-weight: 700;
-  padding: 8px 16px;
+  padding: 6px 14px;
   border-radius: 10px;
   background: #e0b43c;
   color: #33070f;
 }
-.egf {
-  margin-bottom: 14px;
-  display: grid;
-  gap: 12px;
-}
-.egr {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  border: 2px solid var(--line);
-  border-radius: 14px;
-  padding: 10px;
-}
-.egr > i {
-  flex: none;
-}
-.egr i svg {
-  width: 44px;
-  height: 58px;
-  display: block;
-}
-.egr label {
-  font-size: 14px;
-  font-weight: 700;
-}
-.egr input {
+.egadd {
   width: 100%;
-  min-height: 44px;
-  margin-bottom: 6px;
-  font: inherit;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  padding: 4px 10px;
+  min-height: 60px;
+  gap: 10px;
+  border: 3px dashed var(--gold);
+  font-size: 18px;
+}
+.egadd svg {
+  width: 36px;
+  height: 36px;
+}
+#egd {
+  width: min(520px, 100% - 16px);
+  max-height: calc(100vh - 20px);
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 4px solid #e0b43c;
+  border-radius: 20px;
   background: var(--paper);
   color: var(--ink);
+  padding: 14px 14px 0;
+  font: inherit;
+}
+#egd::backdrop {
+  background: #2a0407bb;
+}
+#egd h2 {
+  margin: 0;
+}
+#egd h3 {
+  margin: 20px 0 8px;
+  font-size: 18px;
+}
+#egd small {
+  color: var(--soft);
+}
+#egd label {
+  display: block;
+  margin: 12px 0 4px;
+  font-weight: 700;
+}
+.egl {
+  align-items: center;
+  margin: 12px 0 6px;
+}
+#egd .egl label {
+  margin: 0;
+}
+.egl button {
+  min-height: 40px;
+  padding: 4px 14px;
+}
+#egd textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 18px;
+  padding: 8px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  resize: none;
+  margin-bottom: 8px;
+}
+#egd .go,
+.egd {
+  width: 100%;
+}
+#egd .row .go {
+  width: auto;
+}
+.egd {
+  margin-top: 16px;
+}
+.egt,
+.ege {
+  display: grid;
+  gap: 8px;
+}
+.egt {
+  grid-template-columns: 1fr 1fr;
+}
+#egd :is(.egt, .ega, .ege) button {
+  border: 3px solid transparent;
+  gap: 8px;
+}
+#egd :is(.egt, .ega, .ege) [aria-pressed='true'] {
+  border-color: #c9302b;
+  background: #ffe08a;
+  color: #33070f;
+}
+#egd .egt button {
+  padding: 6px 8px;
+  white-space: nowrap;
+}
+#egd .ege [aria-pressed='true'] small {
+  color: #6d4046;
+}
+.egt svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+.ega {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+#egd .ega button {
+  padding: 4px;
+  min-height: 52px;
+}
+.ega svg {
+  width: 36px;
+  height: 36px;
+}
+#egd .ege button {
+  justify-content: flex-start;
+  text-align: left;
+  line-height: 1.35;
+}
+.ege svg {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.ering {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: #d8eedd;
+}
+.ering > button {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #fff;
+  border-bottom: 4px solid var(--g);
+  border-radius: 3px;
+  background: #fffaf0;
+  touch-action: none;
+}
+.ering > button svg {
+  width: 74%;
+  height: 74%;
+  max-width: 34px;
+  pointer-events: none;
+}
+.ering > button:disabled {
+  opacity: 0.35;
+}
+.ering > [aria-pressed='true'] {
+  z-index: 2;
+  background: #ffd23f;
+  border: 3px solid #c9302b;
+  transform: scale(1.35);
+}
+.emid {
+  position: absolute;
+  inset: 15%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  color: #33070f;
+  text-align: center;
+}
+.emid > svg {
+  width: 72px;
+  height: 72px;
+}
+.emid b {
+  font-size: 32px;
+}
+#egd .emid small {
+  color: #5a3a3f;
+}
+.emid button {
+  width: 64px;
+  font-size: 28px;
+}
+.egb {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 14px -14px 0;
+  padding: 10px 14px 14px;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+}
+.egb p {
+  margin: 0;
+  color: var(--win);
+  font-weight: 700;
+}
+.egb p:not(:empty) {
+  margin-bottom: 8px;
+}
+.egtip {
+  text-align: center;
+  font-weight: 700;
+}
+#egd > .go {
+  margin: 16px 0 14px;
+}
+#egd .gf {
+  color: #33070f;
+}
+#egd .gf svg {
+  width: 44px;
+  height: 44px;
+  flex: none;
 }
 .qr {
   width: 104px;
@@ -3977,9 +4177,6 @@ td:last-child {
 /* 空白的提示不佔位置；小按鈕的字不拆行 */
 .hint:empty {
   display: none;
-}
-.egr > button {
-  white-space: nowrap;
 }
 @media (min-width: 1000px) {
   .pg-fish:has(.set),

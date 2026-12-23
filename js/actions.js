@@ -39,6 +39,7 @@ function draw() {
   }
   keep();
   cue();
+  eggFx();
   bots();
   introAuto();
   if (h !== seen) {
@@ -361,6 +362,7 @@ const A = {
       B.logs = ['每人派了兩間舖，由你先擲骰'];
     }
     festive();
+    eggStart();
     B.ph = 'deal';
   },
   tab(d) {
@@ -398,10 +400,6 @@ const A = {
   },
   ev(d) {
     evOpen(+d.i);
-    return 1;
-  },
-  egg(d) {
-    if (!drag && !anim && S.board.ph !== 'over') eggOpen(+d.i);
     return 1;
   },
   zoom() {
@@ -471,15 +469,6 @@ const A = {
     A.build({ i: c });
     note('');
     end();
-  },
-  ego() {
-    S.ego = !S.ego;
-  },
-  ega() {
-    S.eggs.push({ n: '', w: '' });
-  },
-  egd(d) {
-    S.eggs.splice(+d.i, 1);
   },
   intro() {
     introOpen(cur());
@@ -641,6 +630,7 @@ const A = {
     S.board = B;
   },
 };
+Object.assign(A, EGA);
 // 雙指縮放和滑鼠滾輪
 const pt = new Map();
 let gap = 0;
@@ -732,9 +722,6 @@ app.addEventListener('input', (e) => {
       const b = document.getElementById(i);
       if (b) b.disabled = !+S.amt;
     }
-  } else if (d.eg) {
-    S.eggs[+d.eg][d.f] = t.value;
-    keep();
   } else if (t.id === 'cv') {
     t.value = t.value.replace(/\D/g, '');
     const c = S.board.cas || S.board.race;
@@ -828,6 +815,7 @@ function start(d) {
     o.chips = o.buy.map((x) => x || 0);
   }
   if (o && o.board && o.board.v !== 3) o.board = null;
+  eggOld(o);
   S = Object.assign(FRESH(), o || {});
   S.fp = -1;
   while (S.av.length < S.names.length) S.av.push(freeAv());

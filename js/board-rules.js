@@ -10,7 +10,7 @@ let anim = 0,
   drag = 0;
 const all = (v) => S.names.map(() => v);
 const shuf = (a) => {
-  for (let i = a.length; i > 1; ) {
+  for (let i = a.length; i > 1;) {
     const j = R(i--);
     [a[i], a[j]] = [a[j], a[i]];
   }
@@ -183,7 +183,7 @@ function gotoCell(i, c) {
 }
 async function turn(n) {
   const B = S.board;
-  if (anim || B.ph !== 'roll') return;
+  if (anim || B.egg || B.ph !== 'roll') return;
   anim = 1;
   const i = B.turn,
     still = matchMedia('(prefers-reduced-motion:reduce)').matches,
@@ -292,6 +292,7 @@ function land(i) {
     [n, k, v] = C[p],
     o = own(p);
   note(`，到了${n}`);
+  eggAt(i, p);
   B.ph = 'roll';
   B.disc = 0;
   if (k === 'p' || k === 't') {
@@ -757,6 +758,7 @@ function botPlan(i) {
 }
 function bots() {
   clearTimeout(tm);
+  if (S.board?.egg) return eggRun();
   billRun();
   const B = S.board;
   if (document.querySelector('dialog') || anim || cur() !== 'board' || !B || !B.turn || !['roll', 'buy', 'shop', 'card'].includes(B.ph))

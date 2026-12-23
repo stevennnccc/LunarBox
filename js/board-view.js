@@ -1,4 +1,4 @@
-// 行大運的畫面和彩蛋
+// 行大運的畫面。彩蛋在 js/eggs.js
 /* ---------- 行大運：畫面 ---------- */
 const ctr = (p) => {
   const s = (p / 10) | 0,
@@ -173,6 +173,8 @@ function billPop(B, x) {
 function pop(B) {
   const i = B.turn,
     x = (h, c = '') => `<div class="crd ${c}" role="dialog">${h}</div>`;
+  // 彩蛋蓋在原本的卡上面，按「好」之後原本的卡才出現
+  if (B.egg) return eggPop(B, x);
   if (B.ph === 'deal')
     return x(
       `<b class="d">${B.deal ? '開局派舖' : '準備開局'}</b>${dayBar(B.day)}<div class="dl">${S.names
@@ -253,6 +255,7 @@ function dock(B) {
   const me = B.turn === 0,
     i = B.turn,
     p = B.pos[i];
+  if (B.egg) return '<p class="sm">睇吓棋盤上面嘅彩蛋。</p>';
   if (B.ph === 'cas' || B.ph === 'cas2') {
     const c = B.cas;
     return `<b>娛樂場：全部人玩一局魚蝦蟹</b>${
@@ -429,53 +432,6 @@ function sheet(h, name) {
   e.showModal();
 }
 addEventListener('hashchange', () => document.getElementById('evd')?.close());
-// 彩蛋：地圖上藏了幾棟屋，每盤每棟可以拜年一次，全部拜訪過有團圓利是。地點和祝福由玩家自己填
-const EGP = [
-  [806, 268, '#5b6fa8'],
-  [168, 612, '#b5654a'],
-  [262, 650, '#4f8a7a'],
-  [716, 268, '#8a5aa0'],
-  [330, 268, '#a8823a'],
-  [352, 575, '#3f7fa0'],
-];
-const EGG = () => S.eggs.map((e, k) => ({ ...e, k, c: EGP[k][2] })).filter((e) => e.n.trim());
-const FLAT = (c) =>
-  `<svg viewBox="0 0 60 80" aria-hidden="true"><path d="M8 8h44v72H8Z" fill="${c}"/><path d="M38 8h14v72H38Z" fill="#0003"/><path d="M5 4h50v6H5Z" fill="#f3e6cf"/><path d="M14 16h8v8h-8Zm12 0h8v8h-8Zm14 0h7v8h-7ZM14 30h8v8h-8Zm26 0h7v8h-7ZM14 44h8v8h-8Zm12 0h8v8h-8Z" fill="#ffe08a"/><path class="tw" d="M26 30h8v8h-8Zm14 14h7v8h-7Z" fill="#fff6c9"/><path d="M22 58h16v22H22Z" fill="#7d1216"/><path d="m30 60 6 6-6 6-6-6Z" fill="#e0b43c"/><path d="M17 58h4v18h-4Zm22 0h4v18h-4Z" fill="#e0392f"/></svg>`;
-const eggs = () =>
-  EGG()
-    .map(
-      ({ k, c }) =>
-        `<button class="egg" data-a="egg" data-i="${k}" style="left:${EGP[k][0]}px;top:${EGP[k][1]}px" aria-label="一棟屋">${FLAT(c)}</button>`,
-    )
-    .join('');
-function eggOpen(k) {
-  const B = S.board,
-    g = (B.egg ||= {}),
-    L = EGG(),
-    e = L.find((x) => x.k === k);
-  if (!e) return;
-  const n = E(e.n),
-    first = !g[k];
-  let all = 0;
-  if (first) {
-    g[k] = 1;
-    B.cash[0] += 88;
-    say(`${S.names[0]}去${e.n}拜年，得利是 88`);
-    if (L.length > 1 && L.every((x) => g[x.k])) {
-      all = 1;
-      B.cash[0] += 188;
-      say(`${S.names[0]}全部拜過年，團圓利是 188`);
-    }
-    keep();
-  }
-  const left = L.filter((x) => !g[x.k]).length;
-  sheet(
-    `<div class="eg ${all ? 'all3' : ''}">${all ? `<div class="cf">${'<i></i>'.repeat(24)}</div>` : ''}${all ? L.map((x) => FLAT(x.c)).join('') : FLAT(e.c)}<h2>${all ? '大團圓' : n + '拜年'}</h2><p>${all ? `${L.map((x) => E(x.n)).join('、')}都拜過年，一家人齊齊整整。` : first ? '一開門，全屋人已經坐好等你。' : '已經拜過年，入去坐低飲杯茶。'}</p>${first ? `${e.w.trim() ? `<p class="me">「${E(e.w)}」</p>` : ''}<strong class="num">利是 +88${all ? '<br>團圓利是 +188' : ''}</strong>` : ''}${left ? `<small>地圖上還有 ${left} 棟屋等你拜年</small>` : ''}</div><button class="go" data-x="1">${first ? '多謝' : '關閉'}</button>`,
-    e.n + '拜年',
-  );
-}
-const eggForm = () =>
-  `<button class="egt" data-a="ego" aria-expanded="${!!S.ego}"><span class="x"><b>自訂彩蛋</b><br><small>地圖上藏了 ${EGG().length} 棟屋，地點和祝福可以自己寫</small></span><u>${S.ego ? '收起' : '修改'}</u></button>${S.ego ? `<div class="egf">${S.eggs.map((e, k) => `<div class="egr"><i>${FLAT(EGP[k][2])}</i><div class="x"><label for="en${k}">去哪裡拜年？</label><input id="en${k}" data-eg="${k}" data-f="n" maxlength="8" value="${E(e.n)}" placeholder="例如 外婆家"><label for="ew${k}">一句祝福</label><input id="ew${k}" data-eg="${k}" data-f="w" maxlength="24" value="${E(e.w)}" placeholder="例如 龍馬精神"></div><button data-a="egd" data-i="${k}" aria-label="刪除第 ${k + 1} 個彩蛋">刪除</button></div>`).join('')}${S.eggs.length < EGP.length ? '<button data-a="ega">加一個彩蛋</button>' : ''}<small>只存在這部裝置。填大概地區就可以，不用寫真實地址。</small></div>` : ''}`;
 const chipsOf = (i) =>
   mine(i)
     .sort((a, b) => (C[a][3] || 'Z').localeCompare(C[b][3] || 'Z') || a - b)
@@ -528,7 +484,7 @@ ${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i
     },
   ).join(
     '',
-  )}<div class="mid3">${MID}<span class="d ttl3">行大運</span>${BAN[B.fx] && !over ? `<span class="ban">${BAN[B.fx]}</span>` : ''}<span class="pile p1">${sv(IC.籤)}求籤</span><span class="pile p2">${sv(IC.利是)}利是</span></div>${eggs()}</div>
+  )}<div class="mid3">${MID}<span class="d ttl3">行大運</span>${BAN[B.fx] && !over ? `<span class="ban">${BAN[B.fx]}</span>` : ''}<span class="pile p1">${sv(IC.籤)}求籤</span><span class="pile p2">${sv(IC.利是)}利是</span>${eggCount(B)}</div></div>
 ${Object.keys(B.own)
   .map((c) => label(+c, B))
   .join(
@@ -543,9 +499,10 @@ ${
         ['包租公包租婆', top(B.earn), `收租 ${f(Math.max(...B.earn))}`],
         ['過路提款機', top(B.paid), `付租 ${f(Math.max(...B.paid))}`],
         ['最大慈善家', rank[rank.length - 1][0], '總資產最低'],
+        ...eggAward(B),
       ]
         .map(([t, i, d]) => `<div>${tkn(i, 'big')}<b>${t}</b><span>${E(S.names[i])}</span><small>${d}</small></div>`)
-        .join('')}</div><button class="go" data-a="again">再玩一盤</button></section>`
+        .join('')}</div>${eggEnd(B)}<button class="go" data-a="again">再玩一盤</button></section>`
     : B.who >= 0
       ? `<div class="dock dockb">${folio(B.who, B, rank)}${!B.turn && B.ph === 'roll' ? '<button class="go" data-a="broll">擲骰</button>' : ''}</div>`
       : B.view >= 0 && B.ph !== 'buy'

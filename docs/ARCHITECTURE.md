@@ -8,7 +8,7 @@
 | `data/places.js` | 行大運 40 格的名稱、價錢、顏色區 |
 | `data/cards.js` | 求籤、利是、全城大事、道具、馬名 |
 | `data/odds.js` | 骰寶賠率 |
-| `data/eggs.js` | 預設彩蛋 |
+| `data/eggs.js` | 彩蛋的祝福範本 |
 | `js/pay-rules.js` | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用 |
 | `js/core.js` | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算 |
 | `js/art.js`、`js/icons.js` | 全部 SVG 插圖 |
@@ -17,7 +17,9 @@
 | `js/dice.js` | 立體骰子，用 SVG 投影畫出 |
 | `js/table.js` | 魚蝦蟹和賭大小的賭枱、擲骰大畫面 |
 | `js/board-rules.js` | 行大運的規則和模擬對手 |
-| `js/board-view.js` | 行大運的地圖、彈出卡、彩蛋 |
+| `js/board-view.js` | 行大運的地圖、彈出卡 |
+| `js/egg-rules.js` | 彩蛋規則：藏、找到、補位、誰可以看到什麼。純計算，手機和伺服器共用 |
+| `js/eggs.js` | 彩蛋畫面：藏、預覽、打開、煙花、完場揭曉 |
 | `js/pages.js` | 首頁、加入、麻將、結算、規則等畫面，表 `V` |
 | `js/room-rules.js` | 房間規則，純計算，手機和伺服器共用 |
 | `js/net.js` | 連線、離線等待、加入、分享，以及房間版的首頁、成員、麻將、結算 |
@@ -48,7 +50,7 @@
 - `tx[]`：麻將紀錄 `{f:[付錢的人], t:收錢的人, v:金額, at:時間}`。
 - `buy[]`、`chips[]`、`bank`、`den[]`、`cap`：本金、現有籌碼、莊家、面額、上限。
 - `fish`、`dice`：下注 `b`、對手下注 `o`、結果 `r`。
-- `eggs[]`：彩蛋 `{n:地點, w:祝福}`。
+- `eggs[]`：自己藏的彩蛋 `{id, by, c:格號, a:圖案, w:祝福, e:驚喜, f:誰找到}`。開局時複製到 `board.eggs` 再補位。剛找到、未按「多謝」的放在 `board.egg`，蓋在原本的卡上面，不改變 `ph`。
 - `seen{}`、`say`、`voice`、`mute`：看過的介紹、自動讀、聲音、靜音。
 - `board`：行大運。`ph` 是階段，例如 `pick`、`roll`、`buy`、`land`、`auc`、`news`、`cas`、`race`、`over`；`pos[]` 位置；`cash[]` 現金；`own{格:[主人, 樓層 0–4, 按揭]}`；`turn`、`round`、`max`；`fx` 今輪大事。
 
