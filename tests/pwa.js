@@ -23,7 +23,7 @@ const site = () =>
     const srv = http.createServer((q, r) => {
       if (s.down) return q.socket.destroy();
       const u = new URL(q.url, 'http://x').pathname;
-      if (u === '/version.json') return r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ v: s.v }));
+      if (u === '/version.json') return r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ v: s.v, at: s.at }));
       const f = path.join(root, u === '/' ? 'index.html' : u === '/edit' ? 'edit.html' : u);
       if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
       let b = fs.readFileSync(f);
@@ -181,6 +181,82 @@ const site = () =>
       is('沒有瀏海的手機不受影響', await p.evaluate(() => sbar.offsetHeight), 0);
       s.srv.close();
     },
+    async 長按不會拉起圖片() {
+      const s = await site(),
+        c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
+        p = await c.newPage();
+      await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+      await p.goto(s.url + '/');
+      await kept(p, 'one');
+      // 當作已經在一個房間裡，首頁才有 QR code
+      await p.evaluate(() => {
+        const room = RoomRules.newRoom('123456', Date.now());
+        RoomRules.addPerson(room, '阿晴', 0);
+        localStorage.setItem('lunarbox-net', JSON.stringify({ key: 'k'.repeat(64), code: '123456', room, me: 1 }));
+      });
+      s.down = true;
+      await p.reload();
+      await p.waitForSelector('.qrs img');
+      const stopped = (sel) =>
+        p.evaluate(
+          (q) =>
+            ['dragstart', 'contextmenu'].map(
+              (t) => !document.querySelector(q).dispatchEvent(new Event(t, { bubbles: true, cancelable: true })),
+            ),
+          sel,
+        );
+      for (const q of ['.box a path', '.brand img', '.foot a']) is('長按沒有反應 ' + q, await stopped(q), [true, true]);
+      is('QR code 可以長按', await stopped('.qrs img'), [false, false]);
+      is('QR code 是清楚的圖片', await p.evaluate(() => document.querySelector('.qrs img').naturalWidth >= 200), true);
+      const sel = (q) => p.evaluate((x) => getComputedStyle(document.querySelector(x)).userSelect, q);
+      is('文字不會被選取，房號可以', [await sel('.brand p'), await sel('.code')], ['none', 'text']);
+      await p.evaluate(() => (location.hash = 'players'));
+      await p.screenshot({ path: 'pwa_hold.png' });
+      s.srv.close();
+    },
+    async 版本號和最新內容() {
+      const s = await site();
+      s.at = new Date(2027, 1, 6, 9, 5).getTime();
+      const p = await phone(s),
+        n = await p.evaluate(() => UPDATES.length),
+        ver = () => p.locator('#ver').innerText();
+      await p.waitForFunction(() => document.querySelector('#ver small').textContent);
+      is('首頁顯示版本號和更新時間', (await ver()).replace(/\s+/g, ' '), `版本 1.${n} 睇最新內容 2月6日 09:05 更新`);
+      is('第一次來沒有提示', await p.locator('#wnew').count(), 0);
+      await p.click('#ver');
+      is('列出最近更新', await p.locator('#evd .upd > li').count(), Math.min(n, 8));
+      is('由最頂開始看', await p.evaluate(() => evd.scrollTop), 0);
+      is('最新的在最上面', await p.locator('#evd .upd > li > b').first().textContent(), await p.evaluate(() => UPDATES[0].t));
+      await p.waitForTimeout(400);
+      await p.screenshot({ path: 'pwa_updates.png' });
+      await p.click('#evd .go');
+      const back = async (hash = '') => {
+        await p.evaluate((k) => {
+          localStorage.setItem('lunarbox-news', UPDATES.length - 1);
+          history.replaceState(null, '', '/' + k);
+        }, hash);
+        await p.reload();
+        await p.waitForSelector('#app > *');
+      };
+      await back();
+      is('更新後第一次打開有提示', await p.locator('#wnew').count(), 1);
+      await p.screenshot({ path: 'pwa_wnew.png', fullPage: true });
+      await p.click('[data-a=news0]');
+      is('可以關掉', await p.locator('#wnew').count(), 0);
+      await p.reload();
+      await p.waitForSelector('#ver');
+      is('只提示一次', await p.locator('#wnew').count(), 0);
+      await back('#mahjong');
+      is('玩的時候不提示', await p.locator('#wnew, #ver').count(), 0);
+      is(
+        '每項都有日期、標題和一至三點',
+        await p.evaluate(
+          () => UPDATES.filter((u) => !/^\d{4}-\d\d-\d\d$/.test(u.d) || !u.t || !(u.l.length >= 1 && u.l.length <= 3)).length,
+        ),
+        0,
+      );
+      s.srv.close();
+    },
     async 安裝說明() {
       const s = await site(),
         UA = {
@@ -223,7 +299,11 @@ const site = () =>
       is('已經在畫面上的不會再動', await p.locator('#amt.m-in').count(), 0);
       await p.click('#give');
       is('只有新紀錄會動', await p.locator('.rd.m-row').count(), 1);
-      is('彈出差額', await p.locator('.who .m-num').evaluateAll((L) => L.map((e) => e.dataset.d)), ['+100']);
+      is(
+        '有變的數字會跳，但不彈出東西',
+        await p.locator('.who .m-num').evaluateAll((L) => L.map((e) => getComputedStyle(e, '::after').content)),
+        ['none'],
+      );
       await p.click('header a');
       await p.waitForTimeout(50);
       is('返回', await p.evaluate(() => app.dataset.go), 'back');

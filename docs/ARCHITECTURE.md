@@ -121,13 +121,14 @@
 `js/motion.js` 用 `MutationObserver` 留意 `draw()` 換掉 `#app` 的內容，再比較前後畫面。`draw()` 和按鈕動作不用理會動畫。
 
 - 換了頁：`#app` 加 `data-go="in"` 或 `"back"`。
-- 同一頁：新出現的東西加 `m-in`、`m-pop` 或 `m-row`，數字變了加 `m-num`，並用 `data-d` 顯示差額。要讓新的東西會動，在 `parts()` 或 `ZONE` 加一行。
+- 同一頁：新出現的東西加 `m-in`、`m-pop` 或 `m-row`，數字變了加 `m-num`，只是跳一下。不要在數字旁邊再彈出東西，會蓋住文字。要讓新的東西會動，在 `parts()` 或 `ZONE` 加一行。
 - 其他檔案想在每次重畫後做事，用 `afterDraw.push(函數)`。
 - 行大運棋盤、骰子和彩蛋有自己的動畫，不在這裡。
 
 ## 加到主畫面和更新
 
 - **版本**：`wrangler.jsonc` 的 `build` 在上線前執行 `tools/version.js`，按遊戲檔案內容寫出 `version.json`。只改文件或編輯頁，版本不變。`npm test` 的網站沒有這個檔案時，更新和離線功能不會啟動。
+- **版本號和最新內容**：內容在 `data/updates.js`，版本號是 `1.` 加上項目數量。更新時間是 `version.json` 的 `at`，即最後一次改遊戲檔案的 commit 時間。`js/pwa.js` 在首頁底部加 `#ver`，以前玩過的人更新後第一次打開首頁會見到 `#wnew`，只提示一次。
 - **檢查更新**：`js/pwa.js` 在回到畫面、換頁和每十分鐘比較一次版本，最多每分鐘一次。在 `CALM_PAGES` 就自動重新載入，其他頁只提示。這部分不靠 service worker，所以 iPhone 的 WeChat 也有。
 - **離線**：`sw.js` 有網絡就一定用網站上的檔案；沒有網絡，或者五秒都打不開，才用留低的一套，而且整套用同一個版本。檔案清單由 `index.html` 讀出來，加新檔案不用改。
 - `sw.js` 不處理 `/edit`、`edit/`、`?preview` 的 iframe 和 `/api/`。
