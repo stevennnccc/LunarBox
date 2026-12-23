@@ -97,6 +97,9 @@ const snd = (() => {
     lose() {
       run([392, 330, 262], 0.15, 0.35, 0.13, 'triangle');
     },
+    tick() {
+      tone(1050, 0, 0.07, 0.12, 'square');
+    },
     step() {
       tone(520, 0, 0.05, 0.07, 'triangle', 700);
     },

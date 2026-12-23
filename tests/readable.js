@@ -17,7 +17,9 @@ const collect = () => {
     add = (e, t, r, cs) => {
       const x = r.left + r.width / 2,
         y = r.top + r.height / 2;
-      if (r.width < 3 || r.height < 6 || x < 0 || y < 0 || x > innerWidth || y > innerHeight || cs.visibility === 'hidden') return;
+      // 只露出一半的字量不準：截圖外面是黑色
+      if (r.width < 3 || r.height < 6 || x < 0 || r.top < 0 || x > innerWidth || r.bottom > innerHeight || cs.visibility === 'hidden')
+        return;
       const top = document.elementFromPoint(x, y);
       if (top && !e.contains(top) && !top.contains(e) && !top.closest('#sbar') && getComputedStyle(e).pointerEvents !== 'none') return; // 被彈窗蓋住
       const svg = e instanceof SVGElement,

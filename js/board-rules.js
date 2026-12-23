@@ -23,6 +23,23 @@ mapSet(0);
 // 由第 c 格走 n 步（負數是後退）會到哪一格
 const stepOf = (c, n) => ROUTE[(AT[c] + (n % ROUTE.length) + ROUTE.length) % ROUTE.length];
 const all = (v) => S.names.map(() => v);
+// 規則頁（js/board-guide.js）和規則讀同一份，所以改了這裡，說明也會跟着變
+// jail 離開差館、tries 擲孖寶的次數、port 大橋口岸、broke 破產重新領多少、card 道具滿了或未有舖時改領多少
+// floor 拍賣底價、sell 拆賣一層、mort 按揭、redeem 贖回：都是舖價的比例。bill 搶埋單的最少和最多、half 起樓費
+const RULE = {
+  jail: 100,
+  tries: 3,
+  port: 100,
+  broke: 500,
+  card: 100,
+  floor: 0.4,
+  sell: 0.25,
+  mort: 0.5,
+  redeem: 0.55,
+  build: 0.5,
+  bill: [60, 160],
+  items: 3,
+};
 // 真人房間（js/board-net.js）：每個座位都是真人，0 號仍然是這部手機的人。測試模式只有 0 號是真人
 const RB = () => BD.on,
   human = (i) => !i || RB();
@@ -39,6 +56,7 @@ const newBoard = () => ({
   ph: 'pick',
   tok: S.names.map((_, i) => i),
   max: 15,
+  sec: S.sec,
   big: 0,
   deal: true,
   pos: all(0),
@@ -133,7 +151,7 @@ const grp = (g) => C.map((x, c) => c).filter((c) => C[c][3] === g),
   full = (i, g) => mine(i, g).length === grp(g).length;
 const mul = () => ({ half: 0.5, up: 1.3 })[S.board.fx] || 1,
   price = (c) => R10(C[c][2] * mul()),
-  bcost = (c) => R10(C[c][2] * 0.5 * mul() * (own(c) && zo(own(c)[0], '牛') ? 0.9 : 1));
+  bcost = (c) => R10(C[c][2] * RULE.build * mul() * (own(c) && zo(own(c)[0], '牛') ? 0.9 : 1));
 const baseRent = (c, l) => R10((C[c][2] * RENT[l]) / 100);
 function rent(c) {
   const B = S.board,
@@ -149,7 +167,9 @@ function rent(c) {
   return R10(r);
 }
 const worth = (i) =>
-  S.board.cash[i] - 500 * S.board.broke[i] + mine(i).reduce((a, c) => a + C[c][2] * (own(c)[2] ? 0.5 : 1) + own(c)[1] * C[c][2] * 0.5, 0);
+  S.board.cash[i] -
+  RULE.broke * S.board.broke[i] +
+  mine(i).reduce((a, c) => a + C[c][2] * (own(c)[2] ? 0.5 : 1) + own(c)[1] * C[c][2] * 0.5, 0);
 const note = (t) => {
     S.board.logs[0] += t;
   },
@@ -173,7 +193,13 @@ const canBuild = (i, c) => {
   return m.length > 1 && !m.some((x) => own(x)[2]) && o[1] <= Math.min(...m.map((x) => own(x)[1]));
 };
 const canMort = (i, c) => own(c) && own(c)[0] === i && !own(c)[2] && (!C[c][3] || mine(i, C[c][3]).every((x) => !own(x)[1]));
-function pay(i, v, to = -1) {
+// 獎池的進出，最近幾筆寫在規則的「獎池」。v 是正數即放入，負數即贏走；y 是原因
+function potLog(i, v, y) {
+  if (v) (S.board.potL ||= []).unshift({ i, v, y });
+  if (S.board.potL?.length > 8) S.board.potL.length = 8;
+}
+// to 是收錢的人；沒有就放入獎池，why 是放入獎池的原因
+function pay(i, v, to = -1, why = '') {
   const B = S.board;
   v = Math.round(v);
   let sold = 0;
@@ -183,14 +209,14 @@ function pay(i, v, to = -1) {
       h = m.filter((c) => own(c)[1]).sort((a, b) => own(b)[1] - own(a)[1] || C[a][2] - C[b][2])[0];
     if (h !== undefined) {
       own(h)[1]--;
-      B.cash[i] += C[h][2] / 4;
+      B.cash[i] += C[h][2] * RULE.sell;
       sold++;
       continue;
     }
     const q = m.filter((c) => !own(c)[2]).sort((a, b) => C[a][2] - C[b][2])[0];
     if (q === undefined) break;
     own(q)[2] = 1;
-    B.cash[i] += C[q][2] / 2;
+    B.cash[i] += C[q][2] * RULE.mort;
     mg.push(C[q][0]);
   }
   if (sold) note(`，${S.names[i]}拆賣 ${sold} 層樓`);
@@ -198,14 +224,17 @@ function pay(i, v, to = -1) {
   const x = Math.min(v, B.cash[i]);
   B.cash[i] -= x;
   if (to >= 0) B.cash[to] += x;
-  else B.pot += x;
+  else {
+    B.pot += x;
+    potLog(i, x, why);
+  }
   if (x < v) {
     for (const c of mine(i))
       if (to >= 0) B.own[c] = [to, 0, own(c)[2]];
       else delete B.own[c];
     B.broke[i]++;
-    B.cash[i] = 500;
-    note(`，${S.names[i]}破產，舖位${to >= 0 ? '歸' + S.names[to] : '充公'}，親友夾 500 給他重新開始`);
+    B.cash[i] = RULE.broke;
+    note(`，${S.names[i]}破產，舖位${to >= 0 ? '歸' + S.names[to] : '充公'}，親友夾 ${RULE.broke} 給他重新開始`);
   }
   return x;
 }
@@ -257,10 +286,10 @@ function walk(i, two) {
     if (two) {
       B.jail[i] = 0;
       note('，擲到孖寶，即時離開差館');
-    } else if (++B.jail[i] > 3) {
+    } else if (++B.jail[i] > RULE.tries) {
       B.jail[i] = 0;
-      pay(i, 100);
-      note('，付 100 離開差館');
+      pay(i, RULE.jail, -1, '離開差館');
+      note(`，付 ${RULE.jail} 離開差館`);
     } else {
       note('，擲不到孖寶，留在差館');
       end();
@@ -414,7 +443,7 @@ function land(i) {
     B.ph = 'card';
     return;
   } else if (k === 'f') {
-    if (B.items[i].length < 3 && B.cash[i] >= shopv(0)) {
+    if (B.items[i].length < RULE.items && B.cash[i] >= shopv(0)) {
       B.ph = 'shop';
       return;
     }
@@ -431,17 +460,18 @@ function land(i) {
     if (zo(i, '雞')) note('，屬雞唔使交');
     else {
       note(`，付 ${v} 入獎池`);
-      pay(i, v);
+      pay(i, v, -1, n);
     }
   } else if (k === 'j') toJail(i);
   else if (k === 'q') note('，只是路過探班');
   else if (k === 'b') {
-    B.cash[i] += 100;
-    note('，過關順利，領車馬費 100');
+    B.cash[i] += RULE.port;
+    note(`，過關順利，領車馬費 ${RULE.port}`);
   } else if (k === 'y') {
     if (B.pot) {
       B.cash[i] += B.pot;
       note(`，贏走獎池 ${B.pot}`);
+      potLog(i, -B.pot, n);
       B.pot = 0;
     } else note('，獎池還是空的，歎杯奶茶');
     S.names.forEach((_, j) => {
@@ -467,14 +497,14 @@ function card() {
   B.card = null;
   note(`，${t}`);
   if (e.m > 0) B.cash[i] += e.m + (zo(i, '龍') ? ZV.籤 : 0);
-  else if (e.m) pay(i, -e.m);
+  else if (e.m) pay(i, -e.m, -1, t);
   if (e.each) each(i, e.each);
-  if (e.fix) pay(i, e.fix * mine(i).reduce((a, c) => a + own(c)[1], 0));
+  if (e.fix) pay(i, e.fix * mine(i).reduce((a, c) => a + own(c)[1], 0), -1, t);
   if (e.free) B.free[i]++;
   if (e.item) {
     const z = R(5);
     if (itGet(i, z)) note(`：${IT[z][0]}`);
-    else B.cash[i] += 100;
+    else B.cash[i] += RULE.card;
   }
   if (e.up) {
     const c = mine(i)
@@ -484,8 +514,8 @@ function card() {
       own(c)[1]++;
       note(`，${C[c][0]}加建一層`);
     } else {
-      B.cash[i] += 100;
-      note('，未有舖，改領 100');
+      B.cash[i] += RULE.card;
+      note(`，未有舖，改領 ${RULE.card}`);
     }
   }
   if (e.down) {
@@ -558,7 +588,7 @@ const lim = (j, c) =>
 // sale：每輪開始的清倉拍賣，完成後由原本那個人擲骰，不會跳過他
 function auction(c, sale) {
   const B = S.board,
-    v = R10(C[c][2] * 0.4);
+    v = R10(C[c][2] * RULE.floor);
   if (RB()) {
     B.auc = { c, v, by: -1, out: all(0), sale };
     B.ph = 'auc';
@@ -624,7 +654,7 @@ function closeAuc() {
 // 付錢的人抽一份回禮。won 是剛贏走的獎池，寫在通知上
 function openBill(won) {
   const B = S.board,
-    v = 60 + R(11) * 10;
+    v = RULE.bill[0] + R((RULE.bill[1] - RULE.bill[0]) / 10 + 1) * 10;
   if (!B.cash.some((x) => x >= v)) return 0;
   B.bill = { v, won, s: 0, w: -1 };
   B.ph = 'bill';
@@ -643,7 +673,7 @@ function billWin(w) {
   }
   b.t = R(BILLSAY.length);
   b.g = R(GIFT.length);
-  pay(w, b.v);
+  pay(w, b.v, -1, '搶埋單');
   const [, t, e] = GIFT[b.g];
   note(`，${S.names[w]}搶贏埋單，付 ${b.v}，${t}`);
   if (e.m) B.cash[w] += e.m;
@@ -651,7 +681,7 @@ function billWin(w) {
   if (e.item) {
     const z = R(5);
     if (itGet(w, z)) b.it = z;
-    else B.cash[w] += 100;
+    else B.cash[w] += RULE.card;
   }
 }
 let bt = 0;
@@ -742,7 +772,7 @@ function game(v) {
   });
   c.w.forEach((v, i) => {
     if (v > 0) B.cash[i] += v;
-    else if (v) pay(i, -v);
+    else if (v) pay(i, -v, -1, cas ? '娛樂場' : '馬場');
   });
   B.ph += '2';
 }
@@ -789,8 +819,8 @@ function end() {
     mo = S.names.map((_, j) => mine(j).filter((c) => own(c)[2]).length),
     had = B.items.map((x) => x.length);
   if (fx === 'give') S.names.forEach((_, j) => (B.cash[j] += 200));
-  if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * mine(j).reduce((a, c) => a + own(c)[1], 0)));
-  if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mine(j).filter((c) => own(c)[2]).length));
+  if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * mine(j).reduce((a, c) => a + own(c)[1], 0), -1, t));
+  if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mine(j).filter((c) => own(c)[2]).length, -1, t));
   if (fx === 'item') S.names.forEach((_, j) => itGet(j, R(5)));
   if (fx === 'robin') pay(r[0], 200, r[r.length - 1]);
   // 終局大事即時結算的部分
@@ -812,6 +842,7 @@ function end() {
         L = L.filter((j) => s[j] === m);
       } while (L.length > 1);
       const v = B.pot + X.pot;
+      potLog(L[0], -v, FINAL[F][0]);
       B.pot = 0;
       B.cash[L[0]] += v;
       S.names.forEach((_, j) => (fd[j] = `擲出 ${t[j].join('，再擲 ')}${j === L[0] ? `，贏走獎池 +${v}` : ''}`));
@@ -900,8 +931,8 @@ function botPlan(i) {
     did = 1;
   }
   const m = mine(i).find((c) => own(c)[2]);
-  if (m !== undefined && B.cash[i] > C[m][2] * 0.55 + 500) {
-    B.cash[i] -= R10(C[m][2] * 0.55);
+  if (m !== undefined && B.cash[i] > C[m][2] * RULE.redeem + 500) {
+    B.cash[i] -= R10(C[m][2] * RULE.redeem);
     own(m)[2] = 0;
     say(`${S.names[i]}贖回${C[m][0]}`);
   }
@@ -963,9 +994,9 @@ function bots() {
             B.jail[i] = 0;
             say(`${S.names[i]}用了保釋紙`);
           } else if (B.cash[i] > 700) {
-            pay(i, 100);
+            pay(i, RULE.jail, -1, '離開差館');
             B.jail[i] = 0;
-            say(`${S.names[i]}付 100 離開差館`);
+            say(`${S.names[i]}付 ${RULE.jail} 離開差館`);
           }
         }
         turn(!B.jail[i] && use(i, 2) ? R(11) + 2 : 0);

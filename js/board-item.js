@@ -25,7 +25,7 @@ function itLog(k, y, i, j, v, c) {
 // 加一件道具；滿三件就加不到
 function itGet(i, k) {
   const B = S.board;
-  if (B.items[i].length > 2) return 0;
+  if (B.items[i].length >= RULE.items) return 0;
   B.items[i].push(k);
   itLog(k, 'get', i, -1, 0, -1);
   return 1;
@@ -58,7 +58,7 @@ function cellTip(c) {
       f: '買道具',
       c: '抽籤',
       g: '抽利是',
-      b: '領 100',
+      b: `領 ${RULE.port}`,
       j: '去差館',
       q: '路過，冇事',
       k: '魚蝦蟹',
