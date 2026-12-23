@@ -18,6 +18,7 @@
 | 求籤、利是、全城大事、道具、馬名 | `data/cards.js` |
 | 骰寶賠率 | `data/odds.js` |
 | 預設彩蛋 | `data/eggs.js` |
+| 使用須知 | `data/notice.js`，README 也有同一份 |
 | 開場介紹的文字和語音稿 | `js/intro.js` |
 
 ## 要小心

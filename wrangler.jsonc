@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lunarbox",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  // 網頁檔案由同一個服務提供；.assetsignore 列出不上傳的檔案
+  "assets": { "directory": "./", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

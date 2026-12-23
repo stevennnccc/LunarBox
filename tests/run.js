@@ -22,6 +22,7 @@ const JOBS = [
   ['bets'],
   ['board-states'],
   ['desktop'],
+  ['rooms'],
 ];
 const only = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });

@@ -18,12 +18,18 @@
 | `js/board-rules.js` | 行大運的規則和模擬對手 |
 | `js/board-view.js` | 行大運的地圖、彈出卡、彩蛋 |
 | `js/pages.js` | 首頁、加入、麻將、結算、規則等畫面，表 `V` |
+| `js/room-rules.js` | 房間規則，純計算，手機和伺服器共用 |
+| `js/net.js` | 連線、離線等待、加入、分享，以及房間版的首頁、成員、麻將、結算 |
+| `js/vendor/qrcode.js` | qrcode-generator 2.0.4，MIT 授權，原封不動 |
+| `data/notice.js` | 使用須知 |
+| `server/worker.js` | 房間伺服器 |
+| `wrangler.jsonc`、`.assetsignore` | Cloudflare 設定，以及不上傳的檔案 |
 | `js/actions.js` | 按鈕動作表 `A`、輸入處理、機械人回合、啟動 |
 | `css/style.css` | 全部樣式 |
 | `tests/` | Playwright 檢查，`tests/run.js` 是入口 |
 | `tools/bundle.py` | 合成單一 HTML |
 
-檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`actions.js` 最後。
+檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`net.js` 要在 `pages.js` 之後，`actions.js` 最後。
 
 ## 運作方式
 
@@ -46,8 +52,37 @@
 
 改了格式要寫轉換，在 `actions.js` 的 `start()`。`board.v` 不是 3 就會重開一局。
 
-## 第 2 步要注意
+## 房間
 
-- 規則函數直接讀寫全域 `S`，未和畫面完全分開。做多人版時，要把 `core.js` 和 `board-rules.js` 改成「輸入狀態和動作，輸出新狀態」。
-- 骰子結果要由一個可信的地方產生，不可以由每部手機自己決定。
-- 模擬對手的部分（`bots`、`others`、拍賣和交易的 AI）要換成真人。
+每個房間是一個 Durable Object，名稱就是房號。伺服器是帳目的唯一標準。
+
+**連線**：`POST /api/rooms` 開房。`GET /api/rooms/房號/ws` 是 WebSocket。只接受同一網站的請求。
+
+| 手機送出 | 意思 |
+| --- | --- |
+| `{t:'hello', key}` | 每次連線先送。`key` 是裝置密鑰，伺服器只存雜湊值 |
+| `{t:'join', name, av}` | 加入做新的人 |
+| `{t:'claim', who}` | 認回名單上離線的人 |
+| `{t:'op', op}` | 一個動作，見下面 |
+
+| 伺服器送出 | 意思 |
+| --- | --- |
+| `{t:'room', me, on, room}` | 整個房間的最新狀態。`me` 是自己的編號，`on` 是在線的人 |
+| `{t:'guest', on, people}` | 未加入，只看到名單，看不到帳目 |
+| `{t:'ok', id}`、`{t:'no', id, msg}` | 動作成功或失敗 |
+| `{t:'gone'}`、`{t:'full'}` | 房間不存在或已過期、連線太多 |
+
+**動作**（`js/room-rules.js` 的 `apply`）：`tx` 記帳、`del` 刪指定紀錄、`restore` 復原某次刪除、`edit` 改名或頭像、`add` 代人加入、`rm` 移除。
+
+**不漏帳、不重複**：每個動作有隨機編號。手機先把動作存進 `localStorage['lunarbox-op:房號:編號']`，收到 `ok` 才刪除。重新連線時全部重送，伺服器記住最近 1,000 個編號，重複的不會再算。畫面用同一份規則，把未送出的動作先算進去，並標明「等待送出」。
+
+**畫面怎樣接上**：舊畫面用「第幾個人」，房間用固定的人員編號。`net.js` 的 `withRoom()` 會在產生畫面時，暫時把房間資料換成舊格式，0 號永遠是自己，完成後換回。`page()` 選擇房間版或單機版，`action()` 選擇按鈕動作。
+
+**刪除**：用 alarm，最後一次改動後 14 日清走。
+
+## 第 3、4 步要注意
+
+- 魚蝦蟹、賭大小和行大運的規則函數直接讀寫全域 `S`，未和畫面分開。做多人版時，要像 `room-rules.js` 一樣，改成手機和伺服器共用的純計算。
+- 骰子結果一定由伺服器用 `crypto.getRandomValues` 產生。
+- 模擬對手（`bots`、`others`、拍賣和交易的 AI）要換成真人，並想好有人離線時怎樣繼續。
+- 玩家顏色現在按「第幾個人」分配，每部手機看到的不同。遊戲要改成按人員編號。

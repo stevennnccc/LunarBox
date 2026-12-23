@@ -7,7 +7,7 @@ let busy = 0,
 const cur = () => {
   const h = location.hash.slice(1);
   if (h === 'tally' && S.buy[0] == null) return 'dice';
-  return Object.hasOwn(V, h) ? h : 'home';
+  return Object.prototype.hasOwnProperty.call(V, h) ? h : 'home';
 };
 const keep = () => {
   try {
@@ -25,7 +25,7 @@ function draw() {
           (a.dataset.w !== undefined ? `[data-w="${a.dataset.w}"]` : '')
         : '';
   app.className = 'pg-' + h + (h === 'board' ? (S.board && S.board.ph !== 'pick' ? ' wide' : ' pickp') : '');
-  app.innerHTML = V[h]();
+  app.innerHTML = page(h);
   {
     const w = document.getElementById('wd');
     if (w) {
@@ -46,7 +46,10 @@ function draw() {
     scrollTo(0, 0);
   } else {
     const e = id ? document.getElementById(id) : q && app.querySelector(q);
-    if (e) e.focus({ preventScroll: true });
+    if (e) {
+      e.focus({ preventScroll: true });
+      if (e.setSelectionRange && e.type === 'text') e.setSelectionRange(e.value.length, e.value.length);
+    }
   }
 }
 const reset = () => {
@@ -122,11 +125,7 @@ const A = {
         m.style.whiteSpace = 'pre-line';
         m.textContent = '不能自動複製，請長按選取：\n' + txt;
       };
-    try {
-      navigator.clipboard.writeText(txt).then(() => (m.textContent = '已複製，可以貼到群組。'), no);
-    } catch {
-      no();
-    }
+    copyText(txt).then((ok) => (ok ? (m.textContent = '已複製，可以貼到群組。') : no()));
     return 1;
   },
   add() {
@@ -697,7 +696,7 @@ app.addEventListener('click', (e) => {
     const a = b.dataset.a;
     if (['put', 'chip', 'bid'].includes(a)) snd('chip');
     else if (['give', 'all', 'buyin', 'topup'].includes(a)) snd('coin');
-    if (!A[a](b.dataset)) draw();
+    if (!action(a)(b.dataset)) draw();
   }
 });
 app.addEventListener('input', (e) => {
@@ -736,11 +735,27 @@ app.addEventListener('input', (e) => {
       if (S.chip === S.den[d.den]) S.chip = v;
       S.den[d.den] = v;
     }
-  } else if (d.n) S.names[d.n] = t.value.trim() || '第' + (+d.n + 1) + '位';
+  } else if (t.id === 'jc' && NET.on) {
+    t.value = t.value.replace(/\D/g, '');
+    S.jc = t.value;
+    NET.err = '';
+    if (t.value.length === 6 && t.value !== NET.code) {
+      goRoom(t.value);
+      netDraw();
+    }
+  } else if (d.n && inRoom()) return;
+  else if (d.n) S.names[d.n] = t.value.trim() || '第' + (+d.n + 1) + '位';
   else if (t.id === 'jn') S.me = t.value;
   keep();
 });
 app.addEventListener('change', (e) => {
+  if (e.target.dataset.n && inRoom()) {
+    NET.msg = '';
+    send({ k: 'edit', who: +e.target.dataset.n, name: e.target.value });
+    e.target.blur();
+    netDraw();
+    return;
+  }
   if (e.target.id === 'mix') {
     S.mix = e.target.checked;
     draw();
@@ -748,6 +763,7 @@ app.addEventListener('change', (e) => {
     S.board.deal = e.target.checked;
     keep();
   } else if (e.target.id === 'from') {
+    e.target.blur();
     S.from = +e.target.value;
     if (S.to === S.from) S.to = -1;
     S.msg = '';
@@ -756,7 +772,7 @@ app.addEventListener('change', (e) => {
 });
 app.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'amt' && +S.amt) {
-    log([S.from]);
+    action('give')({});
     draw();
   }
 });
@@ -794,3 +810,4 @@ function start(d) {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 hot?.ready ? hot.ready(start) : start(hot?.data);
+netStart();

@@ -1,0 +1,188 @@
+// LunarBox 房間伺服器（Cloudflare Workers + Durable Objects）
+// 每個房間是一個 Room 物件，所有改動按次序處理，再即時傳給房內每部手機
+import { DurableObject } from 'cloudflare:workers';
+import '../js/room-rules.js';
+
+const { newRoom, addPerson, apply, person } = globalThis.RoomRules;
+const DAY = 864e5,
+  KEEP = 14 * DAY, // 最後一次改動之後保留多久
+  MAX_SOCKETS = 40,
+  MAX_MESSAGE = 40000;
+
+const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
+const randomCode = () => {
+  const a = new Uint32Array(1);
+  do crypto.getRandomValues(a);
+  while (a[0] >= 4294800000); // 900000 的倍數，令每個號碼機會一樣
+  return String(100000 + (a[0] % 900000));
+};
+const hash = async (s) => {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+};
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url),
+      path = url.pathname;
+    if (path === '/api/health') return json({ ok: true });
+    // 只接受由自己網站發出的請求
+    const origin = request.headers.get('origin');
+    if (!origin || new URL(origin).host !== url.host) return json({ error: '不接受這個來源' }, 403);
+    if (path === '/api/rooms' && request.method === 'POST') {
+      for (let i = 0; i < 8; i++) {
+        const code = randomCode();
+        if (await env.ROOMS.getByName(code).create(code)) return json({ code });
+      }
+      return json({ error: '暫時開不到房間，請再試一次' }, 503);
+    }
+    const m = path.match(/^\/api\/rooms\/(\d{6})\/ws$/);
+    if (m && request.headers.get('upgrade')?.toLowerCase() === 'websocket') return env.ROOMS.getByName(m[1]).fetch(request);
+    return json({ error: '找不到' }, 404);
+  },
+};
+
+export class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.table();
+    const row = ctx.storage.sql.exec('SELECT json FROM doc WHERE id = 1').toArray()[0];
+    // room 會傳給手機；keys（裝置密鑰的雜湊值）和 ops（處理過的動作編號）只留在這裡
+    this.doc = row ? JSON.parse(row.json) : null;
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+  }
+  table() {
+    this.ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS doc (id INTEGER PRIMARY KEY, json TEXT NOT NULL)');
+  }
+  save() {
+    this.doc.last = Date.now();
+    this.ctx.storage.sql.exec('INSERT OR REPLACE INTO doc (id, json) VALUES (1, ?)', JSON.stringify(this.doc));
+  }
+  async create(code) {
+    if (this.doc) return false;
+    this.table();
+    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [] };
+    this.save();
+    await this.ctx.storage.setAlarm(Date.now() + KEEP);
+    return true;
+  }
+  async alarm() {
+    if (!this.doc) return;
+    const due = this.doc.last + KEEP;
+    if (due > Date.now() + 1000) return this.ctx.storage.setAlarm(due);
+    for (const ws of this.ctx.getWebSockets()) this.gone(ws);
+    this.doc = null;
+    await this.ctx.storage.deleteAll();
+  }
+  gone(ws) {
+    this.send(ws, { t: 'gone' });
+    try {
+      ws.close(4004, 'gone');
+    } catch {}
+  }
+  async fetch() {
+    const [client, server] = Object.values(new WebSocketPair());
+    if (!this.doc || this.ctx.getWebSockets().length >= MAX_SOCKETS) {
+      server.accept();
+      this.send(server, this.doc ? { t: 'full' } : { t: 'gone' });
+      server.close(this.doc ? 4008 : 4004, 'closed');
+    } else this.ctx.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  send(ws, m) {
+    try {
+      ws.send(JSON.stringify(m));
+    } catch {}
+  }
+  online(except) {
+    const s = new Set();
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws !== except && ws.readyState === 1 && ws.deserializeAttachment();
+      if (a?.me) s.add(a.me);
+    }
+    return [...s];
+  }
+  // 傳給每部手機。未加入的人只看到名單，看不到帳目
+  tell(except) {
+    const on = this.online(except),
+      { room } = this.doc;
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === except) continue;
+      const me = ws.deserializeAttachment()?.me;
+      if (me && person(room, me)) this.send(ws, { t: 'room', me, on, room });
+      else if (ws.deserializeAttachment()?.key) {
+        if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
+        this.send(ws, { t: 'guest', on, people: room.people });
+      }
+    }
+  }
+  async webSocketMessage(ws, raw) {
+    let m;
+    try {
+      if (typeof raw !== 'string' || raw.length > MAX_MESSAGE) throw 0;
+      m = JSON.parse(raw);
+    } catch {
+      return ws.close(1008, 'bad message');
+    }
+    if (!m || typeof m !== 'object') return ws.close(1008, 'bad message');
+    if (m.t === 'hello') {
+      if (typeof m.key !== 'string' || m.key.length < 20 || m.key.length > 100) return ws.close(1008, 'bad key');
+      const key = await hash(m.key);
+      if (!this.doc) return this.gone(ws);
+      const me = this.doc.keys[key];
+      ws.serializeAttachment({ key, me: me && person(this.doc.room, me) ? me : 0 });
+      return this.tell();
+    }
+    if (!this.doc) return this.gone(ws);
+    const a = ws.deserializeAttachment();
+    if (!a?.key) return ws.close(1008, 'hello first');
+    const { room, keys, ops } = this.doc;
+    if (m.t === 'join' || m.t === 'claim') {
+      let id = keys[a.key];
+      if (!id || !person(room, id)) {
+        if (m.t === 'join') {
+          const p = addPerson(room, m.name, m.av);
+          if (typeof p === 'string') return this.send(ws, { t: 'no', msg: p });
+          id = p.id;
+          room.rev++;
+        } else {
+          // 換了手機的人，或者由別人代加的人，可以認回自己；正在線的人不可以被頂替
+          if (!person(room, m.who)) return this.send(ws, { t: 'no', msg: '這個人不在房間裡' });
+          if (this.online().includes(m.who)) return this.send(ws, { t: 'no', msg: '這個人正在線上，請選自己的名字' });
+          id = m.who;
+          for (const k in keys) if (keys[k] === id) delete keys[k];
+          for (const o of this.ctx.getWebSockets()) {
+            const b = o.deserializeAttachment();
+            if (b?.me === id) o.serializeAttachment({ ...b, me: 0 });
+          }
+        }
+        keys[a.key] = id;
+        this.save();
+      }
+      ws.serializeAttachment({ ...a, me: id });
+      return this.tell();
+    }
+    if (m.t === 'op') {
+      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', id: m.op?.id, msg: '你已經不在這個房間' });
+      const id = m.op?.id;
+      if (ops.includes(id)) return this.send(ws, { t: 'ok', id });
+      const err = apply(room, m.op, a.me, Date.now());
+      if (err) return this.send(ws, { t: 'no', id, msg: err });
+      ops.push(id);
+      if (ops.length > 1000) ops.splice(0, ops.length - 1000);
+      this.save();
+      // 先傳新狀態，再確認這個動作，手機才不會閃一下
+      this.tell();
+      return this.send(ws, { t: 'ok', id });
+    }
+  }
+  webSocketClose(ws, code) {
+    try {
+      code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code) ? ws.close(code) : ws.close();
+    } catch {}
+    if (this.doc) this.tell(ws);
+  }
+  webSocketError(ws) {
+    if (this.doc) this.tell(ws);
+  }
+}

@@ -1,11 +1,13 @@
 # 給接手的 AI
 
-你不需要之前的對話紀錄。先讀這頁，再按次序讀 `docs/SPEC.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。要檢查的話，用 `docs/REVIEW.md`。
+你不需要之前的對話紀錄。先讀這頁，再按次序讀 `docs/SPEC.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。要上線的話，看 `docs/DEPLOY.md`。要檢查的話，用 `docs/REVIEW.md`。
 
 ## 一分鐘了解
 
 - 這是一個純靜態網頁：HTML、CSS、原生 JavaScript，沒有框架，也沒有編譯步驟。`index.html` 按次序載入 `data/*.js` 和 `js/*.js`。
-- 第 1 步（單機試玩版）完成。第 2 步（多部手機的真實房間和麻將記帳）由專案主人批准開始，連線服務未選定。
+- 第 1 步（單機試玩版）完成。第 2 步（多人房間和麻將記帳）程式完成，未上線，未用真手機試。
+- 房間伺服器是 `server/worker.js`，用 Cloudflare Workers 和 Durable Objects。沒有伺服器時，網頁會自動變回單機試玩。
+- 親友主要用 WeChat 掃 QR code 打開，人都在港澳。每個新功能都要想到 WeChat 內置瀏覽器：沒有 `navigator.share`、剪貼簿或語音時，要有替代方法。
 - 專案主人不看程式碼，用 Windows 電腦試玩，用繁體中文溝通。
 
 ## 工作規則
@@ -32,8 +34,8 @@
 ## 跑起來和測試
 
 ```sh
-python3 -m http.server 8000      # 試玩
 npm install && npx playwright install chromium
+npm run dev                      # 有房間功能的試玩，http://localhost:8787
 npm test                         # 全部檢查，約一分鐘
 npm test -- games:table people   # 只跑其中幾項
 npm run bundle                   # 合成一個 dist/index.html

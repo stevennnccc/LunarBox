@@ -1,19 +1,22 @@
 {
   "name": "lunarbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "新年和親友一起玩的網頁",
   "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "test": "node tests/run.js",
     "bundle": "python3 tools/bundle.py",
-    "format": "prettier --write data js css tests"
+    "format": "prettier --write data js css tests server index.html"
   },
   "prettier": {
     "printWidth": 140,
     "singleQuote": true
   },
   "devDependencies": {
-    "playwright": "^1.56.0",
-    "prettier": "^3.8.1"
+    "playwright": "1.63.0",
+    "prettier": "^3.8.1",
+    "wrangler": "^4.177.0"
   }
 }

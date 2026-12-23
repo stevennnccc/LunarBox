@@ -1,0 +1,12 @@
+.*
+node_modules
+private
+dist
+docs
+tests
+tools
+server
+*.md
+package.json
+package-lock.json
+wrangler.jsonc
