@@ -13,7 +13,7 @@
 | `js/core.js` | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算 |
 | `js/art.js`、`js/icons.js` | 全部 SVG 插圖 |
 | `js/state.js` | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()` |
-| `js/avatar.js`、`js/sound.js`、`js/intro.js` | 頭像、音效、開場介紹和語音 |
+| `js/avatar.js`、`js/sound.js`、`js/intro.js`、`js/music.js` | 頭像、音效、開場介紹和語音、背景音樂和聲音設定 |
 | `js/dice.js` | 立體骰子，用 SVG 投影畫出 |
 | `js/table.js` | 魚蝦蟹和賭大小的賭枱、擲骰大畫面 |
 | `js/board-rules.js` | 行大運的規則和模擬對手 |
@@ -32,6 +32,9 @@
 | `js/actions.js` | 按鈕動作表 `A`、輸入處理、機械人回合、啟動 |
 | `css/style.css` | 全部樣式 |
 | `tests/` | Playwright 檢查，`tests/run.js` 是入口 |
+| `audio/` | 背景音樂 `bgm.mp3`，和開場介紹的粵語音檔（檔名是遊戲名加頁數） |
+| `tools/bgm.py` | 重新產生背景音樂。改旋律在檔案開頭 |
+| `tools/voice.py` | 重錄粵語音檔 |
 | `tools/bundle.py` | 合成單一 HTML |
 
 檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`net.js` 要在 `pages.js` 之後，`actions.js` 最後。
@@ -56,7 +59,7 @@
 - `buy[]`、`chips[]`、`bank`、`den[]`、`cap`：本金、現有籌碼、莊家、面額、上限。
 - `fish`、`dice`：下注 `b`、對手下注 `o`、結果 `r`。
 - `eggs[]`：自己藏的彩蛋 `{id, by, c:格號, a:圖案, w:祝福, e:驚喜, f:誰找到}`。開局時複製到 `board.eggs` 再補位。剛找到、未按「多謝」的放在 `board.egg`，蓋在原本的卡上面，不改變 `ph`。
-- `seen{}`、`say`、`voice`、`mute`：看過的介紹、自動讀、聲音、靜音。
+- `seen{}`、`say`、`mute`、`bgm`：看過的介紹、自動讀、音效靜音、背景音樂（`null` 是未選，由 `bgmOn()` 決定）。
 - `board`：行大運。`ph` 是階段，例如 `pick`、`roll`、`buy`、`land`、`auc`、`news`、`cas`、`race`、`over`；`pos[]` 位置；`cash[]` 現金；`own{格:[主人, 樓層 0–4, 按揭]}`；`turn`、`round`、`max`；`fx` 今輪大事。
 
 改了格式要寫轉換，在 `actions.js` 的 `start()`。`board.v` 不是 3 就會重開一局。

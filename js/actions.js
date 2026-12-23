@@ -45,6 +45,7 @@ function draw() {
   }
   keep();
   cue();
+  music.sync();
   eggFx();
   if (BD.on) bdSync();
   bots();
@@ -483,9 +484,9 @@ const A = {
     S.theme = k[(k.indexOf(S.theme) + 1) % k.length];
     themeSet();
   },
-  mute() {
-    S.mute = !S.mute;
-    if (!S.mute) snd('coin');
+  sound() {
+    soundOpen();
+    return 1;
   },
   pass() {
     buy(0);

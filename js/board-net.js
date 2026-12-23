@@ -302,7 +302,7 @@ function bdPage() {
 }
 
 /* ---------- 按鈕 ---------- */
-const VIEWS = ['tab', 'who', 'findme', 'zin', 'zout', 'zoom', 'ev', 'intro', 'mute', 'theme', 'unsub', 'cface', 'camt'],
+const VIEWS = ['tab', 'who', 'findme', 'zin', 'zout', 'zoom', 'ev', 'intro', 'sound', 'theme', 'unsub', 'cface', 'camt'],
   ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'offer', 'offerx', 'hold', 'more', 'again', 'eggok'],
   LEAD = ['news', 'billok', 'ccont', 'cgo'],
   RACE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'hold', 'more'];

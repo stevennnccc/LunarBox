@@ -70,7 +70,7 @@ npm run dev
 - **AI 或工程師**：先讀 [AGENTS.md](AGENTS.md)，再看[程式結構](docs/ARCHITECTURE.md)和[檢查清單](docs/REVIEW.md)。
 - **想改地名、價錢或卡片文字**：看[自己改內容](docs/EDITING.md)，在瀏覽器就可以改。
 
-原生 HTML、CSS 和 JavaScript，沒有框架。房間用 Cloudflare Workers 和 Durable Objects。圖案和音效都由程式畫出和合成。
+原生 HTML、CSS 和 JavaScript，沒有框架。房間用 Cloudflare Workers 和 Durable Objects。圖案、音效和背景音樂都由程式畫出和合成。
 
 ## 使用須知和免責聲明
 
@@ -84,4 +84,4 @@ npm run dev
 
 這是一般說明，未經律師審閱，不是法律意見。
 
-QR code 由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT 授權）產生。
+QR code 由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT 授權）產生。粵語介紹用 [canto-tts](https://pypi.org/project/canto-tts/)（Apache-2.0）合成，不是真人聲音。背景音樂為本專案原創，由程式合成。
