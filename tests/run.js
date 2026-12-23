@@ -19,6 +19,7 @@ const JOBS = [
   ['games', 'board'],
   ['games', 'width'],
   ['games', 'sim', '1'],
+  ['games', 'sim', '3'],
   ['intro'],
   ['music'],
   ['people'],
