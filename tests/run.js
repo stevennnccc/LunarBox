@@ -46,6 +46,7 @@ const JOBS = [
   ['eggs'],
   ['editor'],
   ['lang'],
+  ['rooms-lang'],
 ];
 const only = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
