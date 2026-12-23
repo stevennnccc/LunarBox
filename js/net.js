@@ -114,6 +114,7 @@ function hear(m) {
     NET.err = '';
     const old = had && live && NET.room.tb;
     Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs });
+    clockTake(m);
     netKeep();
     if (NET.test) return flush(); // 正在跟電腦玩，不要換走畫面。離開測試時會重新取房間的資料
     // 剛連線：不補播動畫。離線時自己有下注的那一局，就直接顯示結果
@@ -135,6 +136,7 @@ function hear(m) {
   } else if (/^bd/.test(m.t)) {
     const old = NET.eggs;
     if (m.eggs) NET.eggs = m.eggs;
+    clockTake(m);
     if (!inRoom()) return;
     bdHear(m);
     // 自己開局或完場時，彩蛋的數目由伺服器回覆才知道

@@ -2,6 +2,7 @@
 const { spawn } = require('child_process'),
   http = require('http'),
   fs = require('fs'),
+  os = require('os'),
   path = require('path');
 const root = path.join(__dirname, '..'),
   out = path.join(__dirname, 'out');
@@ -34,6 +35,8 @@ const JOBS = [
   ['rooms-move'],
   ['rooms-items'],
   ['rooms-random'],
+  ['rooms-clock'],
+  ['guide'],
   ['final'],
   ['rooms-eggs'],
   ['festival'],
@@ -53,28 +56,30 @@ const srv = http.createServer((q, r) => {
 srv.listen(0, '127.0.0.1', async () => {
   const ROOT = `http://127.0.0.1:${srv.address().port}`;
   const jobs = JOBS.filter((j) => !only.length || only.includes(j[0]) || only.includes(j.join(':')));
-  const bad = await Promise.all(
-    jobs.map(
-      ([n, ...a]) =>
-        new Promise((ok) => {
-          let log = '';
-          const c = spawn(process.execPath, [path.join(__dirname, n + '.js'), ...a], {
-            cwd: out,
-            env: { ...process.env, ROOT },
-            timeout: 150000,
-          });
-          c.stdout.on('data', (d) => (log += d));
-          c.stderr.on('data', (d) => (log += d));
-          c.on('close', (code) => {
-            const name = [n, ...a].join('-'),
-              pass = code === 0 && /err(or)?s \[\]/.test(log) && !/bad [1-9]|overflow/.test(log);
-            fs.writeFileSync(path.join(out, name + '.txt'), log);
-            console.log((pass ? '通過 ' : '失敗 ') + name + (pass ? '' : '\n' + log.slice(-1200)));
-            ok(!pass);
-          });
-        }),
-    ),
-  );
+  // 不要全部一齊跑：每項都會開瀏覽器，太多會互相拖慢到超時
+  const bad = [],
+    one = ([n, ...a]) =>
+      new Promise((ok) => {
+        let log = '';
+        const c = spawn(process.execPath, [path.join(__dirname, n + '.js'), ...a], {
+          cwd: out,
+          env: { ...process.env, ROOT },
+          timeout: 150000,
+        });
+        c.stdout.on('data', (d) => (log += d));
+        c.stderr.on('data', (d) => (log += d));
+        c.on('close', (code) => {
+          const name = [n, ...a].join('-'),
+            pass = code === 0 && /err(or)?s \[\]/.test(log) && !/bad [1-9]|overflow/.test(log);
+          fs.writeFileSync(path.join(out, name + '.txt'), log);
+          console.log((pass ? '通過 ' : '失敗 ') + name + (pass ? '' : '\n' + log.slice(-1200)));
+          ok(!pass);
+        });
+      }),
+    lane = async () => {
+      while (jobs.length) bad.push(await one(jobs.shift()));
+    };
+  await Promise.all(Array.from({ length: os.cpus().length }, lane));
   srv.close();
   process.exit(bad.some(Boolean) ? 1 : 0);
 });

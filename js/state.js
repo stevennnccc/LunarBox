@@ -23,6 +23,7 @@ const FRESH = () => ({
   eggs: [],
   zoo: -1,
   day: 'auto',
+  sec: 60,
   theme: 'auto',
   from: 0,
   to: -1,

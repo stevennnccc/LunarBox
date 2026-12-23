@@ -394,6 +394,7 @@ const A = {
     festive();
     eggStart();
     B.ph = 'deal';
+    seen = ''; // 由開局前轉入棋盤，回到頁頂
   },
   ranks() {
     rankOpen();
@@ -582,17 +583,17 @@ const A = {
       m = mine(0, C[c][3]).filter((x) => own(x)[1] > own(c)[1]).length;
     if (m || !own(c)[1]) return;
     own(c)[1]--;
-    S.board.cash[0] += C[c][2] / 4;
+    S.board.cash[0] += C[c][2] * RULE.sell;
   },
   mort(d) {
     const c = +d.i;
     if (!canMort(0, c)) return;
     own(c)[2] = 1;
-    S.board.cash[0] += C[c][2] / 2;
+    S.board.cash[0] += C[c][2] * RULE.mort;
   },
   redeem(d) {
     const c = +d.i,
-      v = R10(C[c][2] * 0.55);
+      v = R10(C[c][2] * RULE.redeem);
     if (S.board.cash[0] < v) return;
     own(c)[2] = 0;
     S.board.cash[0] -= v;
@@ -631,9 +632,9 @@ const A = {
   },
   bail() {
     const B = S.board;
-    pay(0, 100);
+    pay(0, RULE.jail, -1, '離開差館');
     B.jail[0] = 0;
-    say(`${S.names[0]}付 100 離開差館`);
+    say(`${S.names[0]}付 ${RULE.jail} 離開差館`);
   },
   usefree() {
     const B = S.board;
@@ -665,7 +666,7 @@ const A = {
     S.board = B;
   },
 };
-Object.assign(A, EGA);
+Object.assign(A, EGA, CKA, GDA);
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {

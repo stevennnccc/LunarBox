@@ -4,12 +4,13 @@ import { DurableObject } from 'cloudflare:workers';
 import '../js/room-rules.js';
 import '../js/pay-rules.js';
 import '../js/egg-rules.js';
+import '../js/clock-rules.js';
 import { parse, plain } from '../edit/source.js';
 import eggText from '../data/eggs.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
 const { newRoom, addPerson, apply, person, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
-  EggRules = globalThis.EggRules;
+  { EggRules, ClockRules } = globalThis;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
 // 系統補位的彩蛋只用第一類範本
@@ -113,14 +114,41 @@ export class Room extends DurableObject {
   eggs(me) {
     return EggRules.tell(this.doc.eggs, me, this.doc.room.bd?.st?.ph === 'over');
   }
+  // 行大運的回合計時。全部玩家都離線就停，有人回來再繼續。o.auto：系統代行的一步；o.moved：局勢有變
+  clock(on, o = {}) {
+    const st = this.doc.room.bd?.st;
+    if (!st) return (this.doc.ck = null);
+    const live = st.ids.some((id) => on.includes(id)),
+      now = Date.now(),
+      c = ClockRules.step(this.doc.ck, st, now, { live, auto: o.auto });
+    c.live = live;
+    if (o.moved || !c.ch) c.ch = now;
+    this.doc.ck = c;
+  }
+  // 附在每個局勢後面，手機按它倒數
+  time() {
+    return this.doc.ck ? { ck: this.doc.ck, now: Date.now() } : undefined;
+  }
+  // 系統代行，但是時間未到，而且輪到的人仍然在線
+  early(m) {
+    const { ck, room } = this.doc,
+      st = room.bd?.st;
+    return !!m.auto && !!ck && ClockRules.runs(st) && this.online().includes(st.ids[st.turn]) && ClockRules.left(ck, Date.now()) > 700;
+  }
   // 傳給每部手機。未加入的人只看到名單，看不到帳目
   tell(except) {
     const on = this.online(except),
-      { room } = this.doc;
+      { room, ck } = this.doc,
+      st = room.bd?.st;
+    // 進行中的一盤：第一次計時，或者由有人變成沒有人在線（或相反）
+    if (st && st.ph !== 'over' && (!ck || ck.live !== st.ids.some((id) => on.includes(id)))) {
+      this.clock(on);
+      this.save();
+    }
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const me = ws.deserializeAttachment()?.me;
-      if (me && person(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me) });
+      if (me && person(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time() });
       else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
         this.send(ws, { t: 'guest', on, people: room.people });
@@ -180,14 +208,17 @@ export class Room extends DurableObject {
       // 這個版本已經擲了骰：新局勢一定要用那個結果，不可以當沒有擲過（結束整盤除外）
       const { roll } = this.doc,
         dodge = m.st && roll?.rev === now.rev && !usedRoll(now.st, m.st, roll.v);
-      if (m.base !== now.rev || boardError(room, m.st, a.me) || dodge) return this.send(ws, { t: 'bdno', bd: now });
+      if (m.base !== now.rev || boardError(room, m.st, a.me) || dodge || this.early(m))
+        return this.send(ws, { t: 'bdno', bd: now, time: this.time() });
       EggRules.step(this.doc.eggs, now.st, m.st, eggTpl, rnd);
       room.bd = { rev: now.rev + 1, by: a.me, st: m.st };
+      this.clock(this.online(), { auto: !!m.auto, moved: true });
       this.save();
-      this.send(ws, { t: 'bdok', bd: room.bd, eggs: this.eggs(a.me) });
+      const time = this.time();
+      this.send(ws, { t: 'bdok', bd: room.bd, eggs: this.eggs(a.me), time });
       for (const o of this.ctx.getWebSockets()) {
         const p = o !== ws && o.deserializeAttachment()?.me;
-        if (p && person(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p) });
+        if (p && person(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p), time });
       }
       return;
     }
@@ -197,12 +228,15 @@ export class Room extends DurableObject {
       if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
       if (!now?.st) return this.send(ws, { t: 'bdno', bd: now || { rev: 0, st: null } });
       if (this.doc.roll?.rev !== now.rev) {
-        const v = m.base === now.rev && now.st.ids.includes(a.me) && !now.st.egg && boardRoll(now.st);
-        if (!v) return this.send(ws, { t: 'bdno', bd: now });
+        const v = m.base === now.rev && now.st.ids.includes(a.me) && !now.st.egg && !this.early(m) && boardRoll(now.st);
+        if (!v) return this.send(ws, { t: 'bdno', bd: now, time: this.time() });
         this.doc.roll = { rev: now.rev, v };
         this.save();
       }
-      return this.send(ws, m.base === now.rev ? { t: 'bdr', base: now.rev, v: this.doc.roll.v } : { t: 'bdno', bd: now });
+      return this.send(
+        ws,
+        m.base === now.rev ? { t: 'bdr', base: now.rev, v: this.doc.roll.v } : { t: 'bdno', bd: now, time: this.time() },
+      );
     }
     // 藏彩蛋：egg 是新增或修改，drop 是刪除。別人只會知道每人藏了幾個
     if (m.t === 'egg') {
