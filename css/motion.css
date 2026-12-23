@@ -397,3 +397,45 @@
     transform: translate(4px, -3px);
   }
 }
+
+/* 即時表情：頭像先跳一下，表情由頭像彈出來 */
+@media (prefers-reduced-motion: no-preference) {
+  .rxa .av:last-child {
+    animation: rx-hop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .rxb {
+    animation: rx-out 0.55s 0.08s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+    transform-origin: -28px 50%;
+  }
+  .rxb > svg {
+    animation: rx-nod 0.5s 0.5s ease-in-out 3;
+  }
+  .k4 .rxb > svg,
+  .k5 .rxb > svg {
+    animation: rx-shake 0.16s 0.5s linear 8;
+  }
+}
+@keyframes rx-hop {
+  from {
+    transform: scale(0.3);
+  }
+}
+@keyframes rx-out {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-20deg);
+  }
+}
+@keyframes rx-nod {
+  50% {
+    transform: translateY(-3px) rotate(10deg) scale(1.08);
+  }
+}
+@keyframes rx-shake {
+  25% {
+    transform: translateX(-2px) rotate(-5deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(5deg);
+  }
+}

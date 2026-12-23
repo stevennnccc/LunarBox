@@ -120,6 +120,7 @@ const flush = () => {
     }
 };
 function hear(m) {
+  if (m.t === 'fx') return rx.hear(m); // 即時表情，見 js/react.js
   if (m.t === 'room') {
     const had = NET.room && NET.me === m.me && NET.room.code === m.room.code ? new Set(NET.room.tx.map((x) => x.id)) : null,
       first = !member(),
