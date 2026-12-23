@@ -1,0 +1,44 @@
+# 給接手的 AI
+
+你不需要之前的對話紀錄。先讀這頁，再按次序讀 `docs/SPEC.md`、`docs/ROADMAP.md`、`docs/ARCHITECTURE.md`。要檢查的話，用 `docs/REVIEW.md`。
+
+## 一分鐘了解
+
+- 這是一個純靜態網頁：HTML、CSS、原生 JavaScript，沒有框架，也沒有編譯步驟。`index.html` 按次序載入 `data/*.js` 和 `js/*.js`。
+- 第 1 步（單機試玩版）完成。第 2 步（多部手機的真實房間和麻將記帳）由專案主人批准開始，連線服務未選定。
+- 專案主人不看程式碼，用 Windows 電腦試玩，用繁體中文溝通。
+
+## 工作規則
+
+1. **每次做完一件事，就在 `docs/CHANGELOG.md` 最上面加一條**：日期、改了什麼、為什麼、怎樣檢查過。這是專案主人的要求。
+2. 要求和規則有改動時，同一次 commit 更新 `docs/SPEC.md`。「已確認」的要求不要自行改變，有疑問先問專案主人。
+3. 改完要跑測試，見下面。沒有試過的東西要寫明沒有試過。
+4. **不要把親友的資料放進 repo**：真名、住處、工作、截圖、對話都不可以，commit 訊息也一樣。私人內容放在 `private/`（已在 `.gitignore`）。這個 repo 之後可能會公開，舊 commit 也會一併公開。
+5. 不處理真錢，不接支付。只記數和計算結算。
+6. 不要放密碼、API key 或 token。
+7. 只用原創或自己畫的圖。不要用 Monopoly 的名稱、版面、卡片文字或圖案，也不要用品牌標誌。
+
+## 介面要求（專案主人多次強調）
+
+- 每樣東西都要明顯、直覺，一眼看懂。不要只靠顏色，要同時寫名字。
+- 標示、棋子和樓房不可以蓋住舖名。
+- 樓要畫在所屬的格子內，並寫明層數。
+- 骰子向上那面就是結果，畫面不可以有黑邊或破口。
+- 文字要清晰。地圖不要用 3D 傾斜（`rotateX`、`perspective`），瀏覽器會先畫小圖再放大，文字會糊。
+- 手機和電腦都要好用。電腦版面由 1000 px 起分左右兩欄。
+- 用港澳用語，例如「舖位」「起樓」「派利是」。介面文字用書面中文，語音稿用口語廣東話。
+
+## 跑起來和測試
+
+```sh
+python3 -m http.server 8000      # 試玩
+npm install && npx playwright install chromium
+npm test                         # 全部檢查，約一分鐘
+npm test -- games:table people   # 只跑其中幾項
+npm run bundle                   # 合成一個 dist/index.html
+npm run format                   # 排版
+```
+
+測試會自己開一個本機網站，截圖和紀錄放在 `tests/out/`。測試要用 http 開，不要用 `file://`：Chromium 用 `file://` 快速重新整理時，會偶然讀不到剛寫入的 localStorage。
+
+測試會先設定 `localStorage['lunarbox-nointro']='1'`，否則開場介紹會擋住按鈕。

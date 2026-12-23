@@ -1,0 +1,78 @@
+// 魚蝦蟹圖案、骰點、首頁糖果盒
+/* ---------- 圖 ---------- */
+const ART = [
+  `<path d="M44 32 61 17q-5 15 0 30Z" fill="#8e0a20"/><path d="M4 33C14 12 38 12 50 32 38 53 14 53 4 33Z" fill="#e0283f"/><path d="M4 33c11 9 32 11 46-1C38 53 14 53 4 33Z" fill="#ab1229"/><path d="M20 19q8 13 0 28M29 22q5 5 0 10m0 2q5 5 0 10m8-18q5 5 0 10" fill="none" stroke="#ffc9b8" stroke-width="2.5"/><circle cx="13" cy="29" r="3.6" fill="#fff"/><circle cx="12.500" cy="29" r="1.800" fill="#33070f"/>`,
+  `<path d="M44 15C60 6 62 20 60 30M42 13C52 1 62 4 63 10" fill="none" stroke="#c74a10" stroke-width="2"/><path d="M46 19C20 10 8 30 20 45c5 6 13 7 19 5" fill="none" stroke="#f4742b" stroke-width="15" stroke-linecap="round"/><path d="m30 10-2 15M18 17l9 10M9 29l14 3M12 44l12-6M25 56l4-13" stroke="#ffd2ae" stroke-width="2.500"/><path d="m40 44 15-6-3 10 6 8-18-2Z" fill="#c74a10"/><path d="m33 30 5 7m-9-3 4 8m5-17 6 6" stroke="#c74a10" stroke-width="2.500"/><circle cx="46" cy="17" r="2.500" fill="#33070f"/>`,
+  `<path d="M14 40 3 45m13 2L7 55m43-15 11 5m-13 2 9 8M17 28 9 19m38 9 8-9" stroke="#a63a0a" stroke-width="4" stroke-linecap="round"/><path d="M3 17C2 6 12 3 17 8l-6 6 8 1C18 23 6 25 3 17Zm58 0C62 6 52 3 47 8l6 6-8 1c1 8 13 10 16 2Z" fill="#e85d1c"/><ellipse cx="32" cy="38" rx="21" ry="15" fill="#e85d1c"/><path d="M11 39c6 8 36 8 42 0-1 19-41 19-42 0Z" fill="#b8420c"/><path d="M26 26v-7m12 7v-7" stroke="#a63a0a" stroke-width="3"/><circle cx="26" cy="17" r="4" fill="#33070f"/><circle cx="38" cy="17" r="4" fill="#33070f"/><path d="M26 41q6 5 12 0" stroke="#fff" stroke-width="2.500" fill="none"/>`,
+  `<path d="M40 38C44 14 58 10 62 20c-6 0-4 6-1 10-6-2-5 6-3 12-6 6-14 4-18-4Z" fill="#17614a"/><path d="M12 17c6-8 18-4 18 6 4 9 14 8 24 11-2 16-14 22-26 20C14 52 14 34 12 17Z" fill="#e0b43c"/><path d="M26 34c8-3 16 0 22 2-4 10-18 12-22-2Z" fill="#d97a00"/><path d="M12 14C8 4 15 5 17 8c1-6 7-5 6 0 5-2 6 3 3 6Z" fill="#d7192f"/><path d="M13 18 3 22l9 4Z" fill="#c74a10"/><path d="M12 27c-4 6 2 9 4 3Z" fill="#d7192f"/><circle cx="18" cy="18" r="2.300" fill="#33070f"/><path d="M28 54v7m8-8v8m-12 0h16" stroke="#c74a10" stroke-width="3"/>`,
+  `<path d="M32 12c0-6 4-9 9-8" fill="none" stroke="#6b4a12" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="21" r="11" fill="#3f9a55"/><circle cx="32" cy="43" r="18" fill="#3f9a55"/><path d="M43 21c0 6-4 9-5 10 16 6 16 28-6 30 14-10 12-22 1-29 7-4 8-9 5-19q5 3 5 8Z" fill="#23703a"/><path d="M19 32q13 7 26 0" stroke="#d7192f" stroke-width="5" fill="none"/><path d="m32 35-6 11m6-11 5 11" stroke="#d7192f" stroke-width="3"/>`,
+  `<circle cx="32" cy="33" r="28" fill="#c97a00"/><circle cx="32" cy="31" r="28" fill="#e0b43c"/><circle cx="32" cy="31" r="23" fill="none" stroke="#c97a00" stroke-width="2.500"/><path d="M23 22h18v18H23Z" fill="#8e0a20"/><path d="M32 11v7m0 26v7M12 31h7m26 0h7" stroke="#8a4a00" stroke-width="4"/>`,
+];
+const ic = (i) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[i]}</svg>`;
+const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const pip = (n) =>
+  `<svg viewBox="0 0 64 64" role="img" aria-label="${n} 點">${P[n].map((p) => `<circle cx="${14 + (p % 3) * 18}" cy="${14 + ((p / 3) | 0) * 18}" r="${n === 1 ? 10 : 6.5}" fill="${n === 1 || n === 4 ? '#d7192f' : '#33070f'}"/>`).join('')}</svg>`;
+const dieG = (x, y, s, n) =>
+  `<g transform="translate(${x} ${y}) rotate(${s})"><path d="M-17-13q0-6 6-6h24q6 0 6 6v28q0 6-6 6h-24q-6 0-6-6Z" fill="#e3bdb8"/><rect x="-19" y="-20" width="36" height="36" rx="7" fill="#fff"/>${P[n].map((p) => `<circle cx="${-10 + (p % 3) * 9}" cy="${-11 + ((p / 3) | 0) * 9}" r="${n === 1 ? 5.5 : 3.3}" fill="${n === 1 || n === 4 ? '#d7192f' : '#33070f'}"/>`).join('')}</g>`;
+function tile(x, y, r, t, c) {
+  return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-13" y="-16" width="30" height="40" rx="5" fill="#17614a"/><rect x="-16" y="-20" width="30" height="40" rx="5" fill="#fff"/>${t ? `<text x="-1" y="9" text-anchor="middle" font-size="24" font-weight="900" fill="${c}">${t}</text>` : `<path d="M-11-15H9V15H-11Z" fill="none" stroke="${c}" stroke-width="2.500"/><path d="M-7.500-11.500h13v23h-13Z" fill="none" stroke="${c}" stroke-width="1"/>`}</g>`;
+}
+function sec(q) {
+  const c = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ][q],
+    a = 168,
+    b = 66,
+    g = 7,
+    o = Math.sqrt(a * a - g * g),
+    i = Math.sqrt(b * b - g * g),
+    p = (x, y) => `${200 + c[0] * x} ${200 + c[1] * y}`,
+    w = q % 2 ? 1 : 0;
+  return `M${p(o, g)}A${a} ${a} 0 0 ${1 - w} ${p(g, o)}L${p(g, i)}A${b} ${b} 0 0 ${w} ${p(i, g)}Z`;
+}
+const BOX = () => `<svg class="box" viewBox="0 0 400 412" role="group" aria-label="糖果盒，選一格開始玩">
+<circle cx="200" cy="212" r="196" fill="#5d0513"/><circle cx="200" cy="200" r="196" fill="#c9302b"/><circle cx="200" cy="200" r="187" fill="none" stroke="#e0b43c" stroke-width="4"/><circle cx="200" cy="200" r="176" fill="#5d0513"/>
+${[...Array(24)].map((_, i) => `<circle cx="${(200 + 181.5 * Math.cos((i * Math.PI) / 12)).toFixed(1)}" cy="${(200 + 181.5 * Math.sin((i * Math.PI) / 12)).toFixed(1)}" r="2.600" fill="#e0b43c"/>`).join('')}
+${[
+  [
+    'mahjong',
+    '麻將記帳',
+    '#ffdcd8',
+    tile(-30, -14, -12, '中', '#d7192f') + tile(6, -20, 4, '發', '#17614a') + tile(38, -6, 16, '', '#1c4fa0'),
+  ],
+  [
+    'fish',
+    '魚蝦蟹',
+    '#ffe6c2',
+    `<g transform="translate(-54 -46) scale(.92)">${ART[0]}</g><g transform="translate(4 -34) scale(.82)">${ART[2]}</g>`,
+  ],
+  [
+    'board',
+    '行大運',
+    '#d8eedd',
+    `<g transform="translate(-56 -34) scale(1.750)">${IC.三巴}</g><g transform="translate(2 -22) scale(1.500)">${TK[0][1]}</g>`,
+  ],
+
+  [
+    'dice',
+    '賭大小',
+    '#ffe9a8',
+    dieG(-28, -6, -14, 5) + dieG(18, -20, 10, 1) + dieG(38, 14, 24, 4).replace('translate(38 14)', 'translate(40 4) scale(.7)'),
+  ],
+]
+  .map(([h, n, c, a], q) => {
+    const x = [100, 300, 298, 102][q],
+      dn = q > 1;
+    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${[114, 284, 282, 122][q]} ${dn ? 298 : 116})">${a}</g><text x="${x}" y="${dn ? 250 : 162}" text-anchor="middle" class="d" font-size="22" fill="#43050f">${n}</text></a>`;
+  })
+  .join('')}
+<circle cx="200" cy="200" r="58" fill="#e0b43c"/><circle cx="200" cy="200" r="51" fill="#c9302b"/>
+<g transform="translate(200 202)"><path d="M-15-17C-40-34-46 2-28 6c8 1 11-8 4-11m9-12M15-17C40-34 46 2 28 6c-8 1-11-8-4-11" fill="none" stroke="#e0b43c" stroke-width="8" stroke-linecap="round"/><path d="M-16-4-32 9q10 6 18-3ZM16-4 32 9Q22 15 14 6Z" fill="#ffc9b8"/><path d="M-16-12C-16-30 16-30 16-12 18 8 10 32 0 32S-18 8-16-12Z" fill="#fff"/><path d="M4-25c14 2 12 12 12 17C17 14 9 32 0 32 12 18 12-8 4-25Z" fill="#f3d5cf"/><circle cx="-10" cy="-19" r="8" fill="#fff"/><circle cx="0" cy="-23" r="9" fill="#fff"/><circle cx="10" cy="-19" r="8" fill="#fff"/><circle cx="-7" cy="0" r="2.800" fill="#33070f"/><circle cx="7" cy="0" r="2.800" fill="#33070f"/><path d="M-5 18h10l-5 5Zm5 5v4" fill="#c4122d" stroke="#c4122d"/></g></svg>`;
+
+/* ---------- 畫面 ---------- */
+const muteB = () =>
+  `${INTRO[cur()] ? '<button class="ghost mt" data-a="intro">點玩？</button>' : ''}<button class="ghost mt" data-a="mute" aria-pressed="${!S.mute}">${S.mute ? '音效：關' : '音效：開'}</button>`;
+const head = (t, b = 'home') => `<header><a class="b" href="#${b}">返回</a><h1>${t}</h1>${muteB()}</header>`;

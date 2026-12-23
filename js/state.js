@@ -1,0 +1,85 @@
+// 遊戲狀態和小工具，存在瀏覽器 localStorage
+const FACE = ['魚', '蝦', '蟹', '雞', '葫蘆', '金錢'];
+const FRESH = () => ({
+  names: ['我', '阿明', '小美', '志豪'],
+  av: [0, 1, 2, 3],
+  jav: -1,
+  fp: -1,
+  code: '8168',
+  me: '',
+  tx: [
+    { f: [1, 2, 3], t: 0, v: 100, at: Date.now() - 94 * 6e4 },
+    { f: [0], t: 1, v: 300, at: Date.now() - 81 * 6e4 },
+    { f: [2], t: 1, v: 200, at: Date.now() - 63 * 6e4 },
+    { f: [3], t: 2, v: 150, at: Date.now() - 47 * 6e4 },
+    { f: [0], t: 3, v: 100, at: Date.now() - 28 * 6e4 },
+    { f: [2], t: 3, v: 100, at: Date.now() - 9 * 6e4 },
+  ],
+  mute: false,
+  say: true,
+  voice: '',
+  seen: {},
+  eggs: EGG0.map((e) => ({ ...e })),
+  ego: 0,
+  from: 0,
+  to: -1,
+  amt: '',
+  gone: null,
+  msg: '',
+  buy: [null, 2000, 300, 800],
+  chips: [0, 2000, 300, 800],
+  bank: 1,
+  bamt: '',
+  adding: 0,
+  pick: 0,
+  mix: false,
+  chip: 10,
+  den: [10, 20, 50, 100],
+  cap: 500,
+  cmb: [1, 2, 2],
+  fish: { b: {}, st: [], o: null, r: [1, 4, 2], w: [], done: 0, last: null, msg: '' },
+  dice: {
+    b: {},
+    st: [],
+    o: null,
+    r: [3, 5, 6],
+    w: [],
+    done: 0,
+    last: null,
+    msg: '',
+    hist: [
+      [14, 0],
+      [9, 0],
+      [7, 0],
+      [12, 0],
+      [15, 1],
+      [6, 0],
+      [11, 0],
+    ],
+  },
+  board: null,
+});
+const KEY = 'lunarbox-proto-1';
+let S;
+const R = (n) => {
+  const m = 2 ** 32 - (2 ** 32 % n),
+    a = new Uint32Array(1);
+  do crypto.getRandomValues(a);
+  while (a[0] >= m);
+  return a[0] % n;
+};
+const E = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const f = (n) => Math.abs(n).toLocaleString('en-US'),
+  sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + f(n),
+  cl = (n) => (n > 0 ? 'win' : n < 0 ? 'lose' : '');
+const av = (i) => `<span class="av" style="border-color:${COL[i]}" aria-hidden="true">${avp(S.av[i])}</span>`;
+const tots = () => {
+  const t = S.names.map(() => 0);
+  for (const x of S.tx)
+    for (const p of x.f) {
+      t[p] -= x.v;
+      t[x.t] += x.v;
+    }
+  return t;
+};
+const who = (x) => x.f.map((i) => S.names[i]).join('、');

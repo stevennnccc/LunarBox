@@ -1,0 +1,155 @@
+// 音效
+// 音效：全部即時合成，不用下載檔案；S.mute 為靜音
+let ac = null,
+  nb = null,
+  cueB = null;
+const snd = (() => {
+  const on = () => {
+    if (S.mute) return 0;
+    try {
+      ac ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch {
+      return 0;
+    }
+  };
+  const out = (t, d, v) => {
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+    g.connect(ac.destination);
+    return g;
+  };
+  const tone = (f, at, d, v = 0.16, type = 'sine', to) => {
+    const t = ac.currentTime + at,
+      o = ac.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    o.connect(out(t, d, v));
+    o.start(t);
+    o.stop(t + d + 0.02);
+  };
+  const hiss = (at, d, f, v = 0.2, q = 1.2) => {
+    if (!nb) {
+      nb = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+      const x = nb.getChannelData(0);
+      for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+    }
+    const t = ac.currentTime + at,
+      s = ac.createBufferSource(),
+      b = ac.createBiquadFilter();
+    s.buffer = nb;
+    b.type = 'bandpass';
+    b.frequency.value = f;
+    b.Q.value = q;
+    s.connect(b);
+    b.connect(out(t, d, v));
+    s.start(t);
+    s.stop(t + d + 0.02);
+  };
+  const knock = (at, v = 1) => {
+    hiss(at, 0.05, 2600, 0.5 * v, 1.5);
+    tone(420, at, 0.06, 0.2 * v, 'triangle', 180);
+  };
+  const run = (a, g, d, v, ty) => a.forEach((f, i) => tone(f, i * g, d, v, ty));
+  const F = {
+    shake() {
+      for (let i = 0; i < 8; i++) knock(i * 0.09, 0.55 + 0.3 * (i % 2));
+    },
+    roll(n = 2) {
+      for (let i = 0; i < n; i++) [0.6, 0.96, 1.16].forEach((x, k) => knock(x + i * 0.09, 1 / (k + 1)));
+    },
+    result() {
+      tone(660, 0, 0.18, 0.15, 'triangle');
+      tone(990, 0.1, 0.35, 0.15, 'triangle');
+    },
+    lucky() {
+      run([660, 880, 1100, 1320], 0.09, 0.3, 0.14, 'triangle');
+    },
+    win() {
+      run([523, 659, 784, 1047], 0.1, 0.35, 0.15, 'triangle');
+    },
+    lose() {
+      run([392, 330, 262], 0.15, 0.35, 0.13, 'triangle');
+    },
+    step() {
+      tone(520, 0, 0.05, 0.07, 'triangle', 700);
+    },
+    chip() {
+      hiss(0, 0.03, 5200, 0.25, 3);
+      tone(2300, 0.01, 0.07, 0.06, 'sine');
+    },
+    coin() {
+      tone(1320, 0, 0.08, 0.1, 'square');
+      tone(1760, 0.07, 0.3, 0.08, 'square');
+    },
+    pay() {
+      tone(700, 0, 0.12, 0.12, 'triangle', 420);
+      tone(420, 0.1, 0.2, 0.1, 'triangle', 260);
+    },
+    build() {
+      [0, 0.2, 0.4].forEach((x) => {
+        hiss(x, 0.07, 1400, 0.55, 1);
+        tone(230, x, 0.1, 0.25, 'square', 120);
+      });
+      tone(784, 0.62, 0.18, 0.14, 'triangle');
+      tone(1047, 0.74, 0.4, 0.14, 'triangle');
+    },
+    card() {
+      hiss(0, 0.16, 3400, 0.3, 0.7);
+      tone(880, 0.12, 0.25, 0.1, 'triangle');
+    },
+    news() {
+      [196, 294, 392].forEach((f) => tone(f, 0, 1.3, 0.12));
+      tone(588, 0.02, 0.9, 0.06);
+      hiss(0, 0.25, 5200, 0.12, 0.6);
+    },
+    jail() {
+      run([330, 311, 294, 277], 0.13, 0.2, 0.12, 'sawtooth');
+    },
+    gallop() {
+      for (let i = 0; i < 9; i++) {
+        knock(i * 0.24, 0.6);
+        knock(i * 0.24 + 0.08, 0.4);
+      }
+      [659, 784, 1047].forEach((f, i) => tone(f, 2.3 + i * 0.1, 0.3, 0.13, 'triangle'));
+    },
+    party() {
+      run([523, 659, 784, 1047, 784, 1047, 1319], 0.12, 0.35, 0.14, 'triangle');
+      for (let i = 0; i < 10; i++) hiss(0.1 + i * 0.09, 0.05, 3000 + i * 200, 0.3, 1);
+    },
+  };
+  return (k, n) => {
+    if (!on()) return;
+    try {
+      F[k]?.(n);
+    } catch {}
+  };
+})();
+// 棋盤畫面更新時，按局勢變化播音效
+function cue() {
+  const B = S.board;
+  if (cur() !== 'board' || !B) {
+    cueB = null;
+    return;
+  }
+  const n = { ph: B.ph, t: B.toast, c: B.cash[0], j: B.jail.join() },
+    o = cueB;
+  cueB = n;
+  if (!o) return;
+  if (n.ph !== o.ph && document.querySelector('.crd'))
+    document.getElementById('cam')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (o.ph === 'pick' || n.ph === 'pick') return;
+  if (n.ph !== o.ph && n.ph === 'over') return snd('party');
+  if (n.ph !== o.ph && n.ph === 'race2') return snd('gallop');
+  if (n.ph !== o.ph && n.ph === 'cas2') return snd('roll', 3);
+  if (n.t && n.t !== o.t) return snd('build');
+  if (n.ph !== o.ph && n.ph === 'news') return snd('news');
+  if (n.j !== o.j && B.jail.some((x, i) => x && !+o.j.split(',')[i])) return snd('jail');
+  if (n.ph !== o.ph && ['card', 'auc', 'offer'].includes(n.ph)) return snd('card');
+  if (n.c > o.c) snd('coin');
+  else if (n.c < o.c) snd('pay');
+}

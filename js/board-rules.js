@@ -1,0 +1,696 @@
+// 行大運的規則
+/* ---------- 行大運：規則 ---------- */
+const N = 40,
+  wait = (t) => new Promise((r) => setTimeout(r, t)),
+  R10 = (x) => Math.max(10, Math.round(x / 10) * 10);
+let anim = 0,
+  tm = 0,
+  zoom = 0,
+  pan = [0, 0],
+  drag = 0;
+const all = (v) => S.names.map(() => v);
+const shuf = (a) => {
+  for (let i = a.length; i > 1; ) {
+    const j = R(i--);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+const newBoard = () => ({
+  v: 3,
+  ph: 'pick',
+  tok: S.names.map((_, i) => i),
+  max: 15,
+  deal: true,
+  pos: all(0),
+  cash: all(2000),
+  jail: all(0),
+  free: all(0),
+  broke: all(0),
+  earn: all(0),
+  paid: all(0),
+  items: S.names.map(() => []),
+  own: {},
+  pot: 0,
+  block: -1,
+  turn: 0,
+  round: 1,
+  dbl: 0,
+  again: 0,
+  d: [3, 5],
+  logs: ['新年行大運，由你先擲骰'],
+  card: null,
+  cas: null,
+  race: null,
+  auc: null,
+  offer: null,
+  tr: null,
+  news: -1,
+  fx: '',
+  decks: { c: [], g: [], n: [] },
+  sub: '',
+  msg: '',
+  view: -1,
+});
+const draw1 = (k, n) => {
+  const D = S.board.decks;
+  if (!D[k].length) D[k] = shuf([...Array(n).keys()]);
+  return D[k].pop();
+};
+const own = (c) => S.board.own[c],
+  mine = (i, g) => C.map((x, c) => c).filter((c) => own(c) && own(c)[0] === i && (!g || C[c][3] === g));
+const grp = (g) => C.map((x, c) => c).filter((c) => C[c][3] === g),
+  full = (i, g) => mine(i, g).length === grp(g).length;
+const mul = () => ({ half: 0.5, up: 1.3 })[S.board.fx] || 1,
+  price = (c) => R10(C[c][2] * mul()),
+  bcost = (c) => R10(C[c][2] * 0.5 * mul());
+const baseRent = (c, l) => R10(C[c][2] * [0.15, 0.5, 1.1, 1.9, 2.8][l]);
+function rent(c) {
+  const B = S.board,
+    [o, l, m] = own(c);
+  if (m || B.fx === 'closed') return 0;
+  let r =
+    C[c][1] === 't'
+      ? [40, 80, 160, 300][C.filter((x, j) => x[1] === 't' && own(j) && own(j)[0] === o).length - 1]
+      : baseRent(c, l) * (!l && full(o, C[c][3]) ? 2 : 1);
+  if (B.fx === 'gold') r *= 2;
+  if ((B.fx === 'fire' && FIRE.includes(C[c][0])) || (B.fx === 'food' && FOOD.includes(C[c][0]))) r *= 3;
+  return r;
+}
+const worth = (i) =>
+  S.board.cash[i] - 500 * S.board.broke[i] + mine(i).reduce((a, c) => a + C[c][2] * (own(c)[2] ? 0.5 : 1) + own(c)[1] * C[c][2] * 0.5, 0);
+const note = (t) => {
+    S.board.logs[0] += t;
+  },
+  say = (t) => {
+    const L = S.board.logs;
+    L.unshift(t);
+    L.length = Math.min(6, L.length);
+  };
+const use = (i, k) => {
+  const a = S.board.items[i],
+    x = a.indexOf(k);
+  if (x < 0) return 0;
+  a.splice(x, 1);
+  return 1;
+};
+const canBuild = (i, c) => {
+  const o = own(c),
+    g = C[c][3];
+  if (!o || o[0] !== i || !g || o[1] > 3 || o[2]) return 0;
+  const m = mine(i, g);
+  return m.length > 1 && !m.some((x) => own(x)[2]) && o[1] <= Math.min(...m.map((x) => own(x)[1]));
+};
+const canMort = (i, c) => own(c) && own(c)[0] === i && !own(c)[2] && (!C[c][3] || mine(i, C[c][3]).every((x) => !own(x)[1]));
+function pay(i, v, to = -1) {
+  const B = S.board;
+  v = Math.round(v);
+  let sold = 0;
+  const mg = [];
+  while (B.cash[i] < v) {
+    const m = mine(i),
+      h = m.filter((c) => own(c)[1]).sort((a, b) => own(b)[1] - own(a)[1] || C[a][2] - C[b][2])[0];
+    if (h !== undefined) {
+      own(h)[1]--;
+      B.cash[i] += C[h][2] / 4;
+      sold++;
+      continue;
+    }
+    const q = m.filter((c) => !own(c)[2]).sort((a, b) => C[a][2] - C[b][2])[0];
+    if (q === undefined) break;
+    own(q)[2] = 1;
+    B.cash[i] += C[q][2] / 2;
+    mg.push(C[q][0]);
+  }
+  if (sold) note(`，${S.names[i]}拆賣 ${sold} 層樓`);
+  if (mg.length) note(`，${S.names[i]}按揭${mg.join('、')}`);
+  const x = Math.min(v, B.cash[i]);
+  B.cash[i] -= x;
+  if (to >= 0) B.cash[to] += x;
+  else B.pot += x;
+  if (x < v) {
+    for (const c of mine(i))
+      if (to >= 0) B.own[c] = [to, 0, own(c)[2]];
+      else delete B.own[c];
+    B.broke[i]++;
+    B.cash[i] = 500;
+    note(`，${S.names[i]}破產，舖位${to >= 0 ? '歸' + S.names[to] : '充公'}，親友夾 500 給他重新開始`);
+  }
+  return x;
+}
+const each = (i, v) =>
+  S.names.forEach((_, j) => {
+    if (j !== i) v > 0 ? pay(j, v, i) : pay(i, -v, j);
+  });
+function toJail(i) {
+  const B = S.board;
+  B.pos[i] = 10;
+  B.jail[i] = 1;
+  B.again = 0;
+  B.dbl = 0;
+  note('，要去差館協助調查');
+}
+function gotoCell(i, c) {
+  const B = S.board;
+  if (c <= B.pos[i]) {
+    B.cash[i] += 200;
+    note('，過起點領 200');
+  }
+  B.pos[i] = c;
+}
+async function turn(n) {
+  const B = S.board;
+  if (anim || B.ph !== 'roll') return;
+  anim = 1;
+  const i = B.turn,
+    still = matchMedia('(prefers-reduced-motion:reduce)').matches,
+    q = () => document.getElementById('bd');
+  B.sub = '';
+  B.view = -1;
+  B.msg = '';
+  B.foc = -1;
+  B.toast = '';
+  B.fl = [];
+  pan = [0, 0];
+  if (!i) B.who = -1;
+  if (!(B.who >= 0)) zoom = 0;
+  zf[1] = 1;
+  const one = B.fx === 'one' && !B.jail[i] && !n;
+  B.d = n ? [n - Math.max(1, n - 6), Math.max(1, n - 6)] : one ? [R(6) + 1] : [R(6) + 1, R(6) + 1];
+  const s = B.d.reduce((a, b) => a + b),
+    two = !n && !one && B.d[0] === B.d[1];
+  app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
+  view();
+  if (q())
+    await showRoll(
+      B.d,
+      'dice',
+      `${tkn(i, 'big')}${E(S.names[i])}擲骰`,
+      `<b>${B.d.length > 1 ? B.d.join('＋') + '＝' : ''}${s} 點</b>${two ? '<strong class="up">孖寶！</strong>' : ''}`,
+    );
+  if (S.board !== B) {
+    anim = 0;
+    return;
+  }
+  if (q()) {
+    q().innerHTML = dies(B.d);
+  }
+  say(`${S.names[i]}擲出 ${s}`);
+  B.again = 0;
+  if (B.jail[i]) {
+    if (two) {
+      B.jail[i] = 0;
+      note('，擲到孖寶，即時離開差館');
+    } else if (++B.jail[i] > 3) {
+      B.jail[i] = 0;
+      pay(i, 100);
+      note('，付 100 離開差館');
+    } else {
+      note('，擲不到孖寶，留在差館');
+      anim = 0;
+      end();
+      upd();
+      return;
+    }
+  } else if (two) {
+    if (++B.dbl > 2) {
+      note('，連續三次孖寶');
+      toJail(i);
+      anim = 0;
+      end();
+      upd();
+      return;
+    }
+    B.again = 1;
+    note('，孖寶可以再擲');
+  }
+  for (let k = 0; k < s; k++) {
+    const p = (B.pos[i] = (B.pos[i] + 1) % N);
+    if (!p) {
+      B.cash[i] += 200;
+      note('，過起點領 200');
+    }
+    const e = document.getElementById('tk' + i);
+    const at = document.getElementById('at' + i),
+      hr = document.getElementById('here');
+    if (at) at.textContent = C[p][0];
+    if (!i && hr) hr.style.cssText = box(p);
+    if (e) {
+      e.style.cssText = spot(i);
+      e.classList.remove('hop');
+      void e.offsetWidth;
+      e.classList.add('hop');
+    }
+    view();
+    if (!still) {
+      snd('step');
+      await wait(230);
+    }
+    if (S.board !== B) {
+      anim = 0;
+      return;
+    }
+    if (B.block === p) {
+      B.block = -1;
+      note('，遇上掘路要停低');
+      break;
+    }
+  }
+  land(i);
+  anim = 0;
+  upd();
+}
+const upd = () => (cur() === 'board' ? draw() : keep());
+function land(i) {
+  const B = S.board,
+    cash0 = B.cash[i],
+    p = B.pos[i],
+    [n, k, v] = C[p],
+    o = own(p);
+  note(`，到了${n}`);
+  B.ph = 'roll';
+  B.disc = 0;
+  if (k === 'p' || k === 't') {
+    if (!o) {
+      if (B.cash[i] >= price(p)) {
+        B.ph = 'buy';
+        return;
+      }
+      note('，錢不夠');
+      return auction(p);
+    }
+    if (o[0] !== i) {
+      let r = rent(p);
+      if (!r) note(o[2] ? '，舖頭按揭中，不用付租' : '，停工免租');
+      else if (use(i, 1)) note('，風車擋了租金');
+      else {
+        if (use(o[0], 0)) {
+          r *= 2;
+          note(`，${S.names[o[0]]}的桃花開了`);
+        }
+        note(`，付${S.names[o[0]]}租金 ${r}`);
+        const x = pay(i, r, o[0]);
+        B.paid[i] += x;
+        B.earn[o[0]] += x;
+      }
+    }
+  } else if (k === 'c' || k === 'g') {
+    B.card = [k, draw1(k, (k === 'c' ? LOTS : LAIS).length)];
+    B.ph = 'card';
+    return;
+  } else if (k === 'f') {
+    if (B.items[i].length < 3 && B.cash[i] >= 80) {
+      B.ph = 'shop';
+      return;
+    }
+    note('，逛了一圈');
+  } else if (k === 'k') {
+    B.ph = 'cas';
+    B.cas = { f: -1, v: 100, o: S.names.map((_, j) => (j && B.cash[j] >= 200 ? R(6) : -1)), r: null };
+    return;
+  } else if (k === 'h') {
+    B.ph = 'race';
+    B.race = { f: -1, v: 100, o: S.names.map((_, j) => (j && B.cash[j] >= 200 ? R(4) : -1)), r: null };
+    return;
+  } else if (k === 'x') {
+    note(`，付 ${v} 入獎池`);
+    pay(i, v);
+  } else if (k === 'j') toJail(i);
+  else if (k === 'q') note('，只是路過探班');
+  else if (k === 'b') {
+    B.cash[i] += 100;
+    note('，過關順利，領車馬費 100');
+  } else if (k === 'y') {
+    if (B.pot) {
+      B.cash[i] += B.pot;
+      note(`，贏走獎池 ${B.pot}`);
+      B.pot = 0;
+    } else note('，獎池還是空的，歎杯奶茶');
+  }
+  if (!i) {
+    B.land = { c: p, d: B.cash[0] - cash0, t: B.logs[0].split(`，到了${n}`).pop().replace(/^，/, '') };
+    B.ph = 'land';
+    return;
+  }
+  end();
+}
+function card() {
+  const B = S.board,
+    i = B.turn,
+    [k, x] = B.card,
+    [, t, e] = (k === 'c' ? LOTS : LAIS)[x];
+  B.card = null;
+  note(`，${t}`);
+  if (e.m > 0) B.cash[i] += e.m;
+  else if (e.m) pay(i, -e.m);
+  if (e.each) each(i, e.each);
+  if (e.fix) pay(i, e.fix * mine(i).reduce((a, c) => a + own(c)[1], 0));
+  if (e.free) B.free[i]++;
+  if (e.item) {
+    if (B.items[i].length < 3) {
+      const z = R(5);
+      B.items[i].push(z);
+      note(`：${IT[z][0]}`);
+    } else B.cash[i] += 100;
+  }
+  if (e.up) {
+    const c = mine(i)
+      .filter((c) => C[c][3] && own(c)[1] < 4 && !own(c)[2])
+      .sort((a, b) => C[b][2] - C[a][2])[0];
+    if (c !== undefined) {
+      own(c)[1]++;
+      note(`，${C[c][0]}加建一層`);
+    } else {
+      B.cash[i] += 100;
+      note('，未有舖，改領 100');
+    }
+  }
+  if (e.down) {
+    const r = S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a))[0],
+      c = mine(r)
+        .filter((c) => own(c)[1])
+        .sort((a, b) => own(b)[1] - own(a)[1])[0];
+    if (c !== undefined) {
+      own(c)[1]--;
+      note(`，${S.names[r]}的${C[c][0]}拆了一層`);
+    } else note('，沒有樓可以拆');
+  }
+  if (e.jail) {
+    toJail(i);
+    return end();
+  }
+  if (e.back) {
+    B.pos[i] = (B.pos[i] + N - e.back) % N;
+    return land(i);
+  }
+  if (e.near) {
+    let c = B.pos[i];
+    do c = (c + 1) % N;
+    while (C[c][1] !== 't');
+    gotoCell(i, c);
+    return land(i);
+  }
+  if (e.go !== undefined) {
+    gotoCell(i, e.go);
+    return e.go ? land(i) : end();
+  }
+  if (e.half) {
+    const f = C.map((x, c) => c).filter((c) => C[c][1] === 'p' && !own(c));
+    if (f.length) {
+      const c = f[R(f.length)];
+      if (B.cash[i] >= R10(price(c) / 2)) {
+        B.disc = 1;
+        B.pos[i] = c;
+        B.ph = 'buy';
+        note(`：${C[c][0]}`);
+        return;
+      }
+      note('，可惜錢不夠');
+    }
+  }
+  end();
+}
+const ask = (c) => (S.board.disc ? R10(price(c) / 2) : price(c));
+function buy(y) {
+  const B = S.board,
+    i = B.turn,
+    c = B.pos[i];
+  if (y) {
+    B.cash[i] -= ask(c);
+    take(i, c);
+    note('，買下了');
+    return end();
+  }
+  B.disc = 0;
+  note('，不買，公開拍賣');
+  auction(c);
+}
+function take(i, c) {
+  S.board.own[c] = [i, 0, 0];
+  if (C[c][3] && full(i, C[c][3])) note('，同色集齊');
+}
+// 拍賣：對手各有心理價位
+const lim = (j, c) =>
+  Math.min(S.board.cash[j] - 100, Math.round((C[c][2] * (0.6 + R(50) / 100) * (C[c][3] && mine(j, C[c][3]).length ? 1.4 : 1)) / 10) * 10);
+function auction(c) {
+  const B = S.board,
+    v = R10(C[c][2] * 0.4);
+  B.auc = { c, v, by: -1, l: S.names.map((_, j) => (j ? lim(j, c) : 0)) };
+  B.ph = 'auc';
+  raise();
+  if (B.cash[0] < B.auc.v + 10 && B.auc.by !== 0) closeAuc();
+}
+function raise() {
+  const A = S.board.auc,
+    w = A.l.map((x, j) => j).filter((j) => j && j !== A.by && A.l[j] >= A.v + (A.by < 0 ? 0 : 10));
+  if (!w.length) return 0;
+  A.by = w[R(w.length)];
+  A.v += A.by >= 0 && A.bid ? 10 : 0;
+  A.bid = 1;
+  return 1;
+}
+function bid(x) {
+  const B = S.board,
+    A = B.auc,
+    v = A.v + x;
+  if (v > B.cash[0]) return;
+  A.v = v;
+  A.by = 0;
+  A.bid = 1;
+  if (!raise()) closeAuc();
+}
+function closeAuc() {
+  const B = S.board,
+    A = B.auc;
+  if (A.by !== 0) {
+    const r = A.l
+      .map((x, j) => [x, j])
+      .filter(([x, j]) => j && x >= A.v)
+      .sort((a, b) => b[0] - a[0]);
+    if (r.length) {
+      A.by = r[0][1];
+      A.v = Math.max(A.v, r[1] ? Math.min(r[0][0], r[1][0] + 10) : A.v);
+    }
+  }
+  if (A.by >= 0 && B.cash[A.by] >= A.v) {
+    B.cash[A.by] -= A.v;
+    note(`，${S.names[A.by]}以 ${A.v} 投得${C[A.c][0]}`);
+    take(A.by, A.c);
+  } else note('，沒有人出價');
+  B.auc = null;
+  end();
+}
+function shop(k) {
+  const B = S.board,
+    i = B.turn;
+  if (k >= 0) {
+    B.cash[i] -= IT[k][2];
+    B.items[i].push(k);
+    note(`，買了${IT[k][0]}`);
+  }
+  end();
+}
+function beg(i) {
+  const B = S.board,
+    t = S.names
+      .map((_, j) => j)
+      .filter((j) => j !== i)
+      .sort((a, b) => B.cash[b] - B.cash[a])[0],
+    x = Math.min(150, B.cash[t]);
+  B.cash[t] -= x;
+  B.cash[i] += x;
+  say(`${S.names[i]}向${S.names[t]}討了 ${x} 利是`);
+}
+function game() {
+  const B = S.board,
+    c = B.cas || B.race,
+    cas = !!B.cas;
+  if (!c.v || B.cash[0] < c.v) c.f = -1;
+  c.r = cas ? [R(6), R(6), R(6)] : shuf([0, 1, 2, 3]);
+  c.w = S.names.map((_, i) => {
+    const k = i ? c.o[i] : c.f,
+      v = i ? 100 : c.v;
+    return k < 0 ? 0 : cas ? win('fish', { [k]: v }, c.r) : c.r[0] === k ? v * 3 : -v;
+  });
+  c.w.forEach((v, i) => {
+    if (v > 0) B.cash[i] += v;
+    else if (v) pay(i, -v);
+  });
+  B.ph += '2';
+}
+function end() {
+  const B = S.board;
+  B.ph = 'roll';
+  B.disc = 0;
+  if (B.again) {
+    B.again = 0;
+    return;
+  }
+  B.dbl = 0;
+  B.turn = (B.turn + 1) % S.names.length;
+  if (B.turn) return;
+  zoom = 1;
+  if (++B.round > B.max) {
+    B.round = B.max;
+    B.ph = 'over';
+    return;
+  }
+  B.news = draw1('n', NEWS.length);
+  const [t, , fx] = NEWS[B.news],
+    r = S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a));
+  B.fx = fx;
+  say(`全城大事：${t}`);
+  B.ph = 'news';
+  const fl = S.names.map((_, j) => mine(j).reduce((a, c) => a + own(c)[1], 0)),
+    mo = S.names.map((_, j) => mine(j).filter((c) => own(c)[2]).length),
+    had = B.items.map((x) => x.length);
+  if (fx === 'give') S.names.forEach((_, j) => (B.cash[j] += 200));
+  if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * mine(j).reduce((a, c) => a + own(c)[1], 0)));
+  if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mine(j).filter((c) => own(c)[2]).length));
+  if (fx === 'item')
+    S.names.forEach((_, j) => {
+      if (B.items[j].length < 3) B.items[j].push(R(5));
+    });
+  if (fx === 'robin') pay(r[0], 200, r[r.length - 1]);
+  (B.hist ||= []).unshift({
+    r: B.round,
+    n: B.news,
+    d: S.names.map((_, j) =>
+      fx === 'give'
+        ? '+200'
+        : fx === 'rain'
+          ? fl[j]
+            ? `${fl[j]} 層樓，−${40 * fl[j]}`
+            : '沒有樓，不用付'
+          : fx === 'rate'
+            ? mo[j]
+              ? `${mo[j]} 間按揭，−${50 * mo[j]}`
+              : '沒有按揭，不用付'
+            : fx === 'item'
+              ? B.items[j].length > had[j]
+                ? `得到${IT[B.items[j][had[j]]][0]}`
+                : '道具已滿 3 件'
+              : fx === 'robin'
+                ? j === r[0]
+                  ? '−200'
+                  : j === r[r.length - 1]
+                    ? '+200'
+                    : '沒有影響'
+                : '',
+    ),
+  });
+}
+/* 交易：對方按自己的得失決定 */
+const tv = (j, c, get) => {
+  const g = C[c][3],
+    n = g ? mine(j, g).filter((x) => x !== c).length : 0;
+  return C[c][2] * (own(c)[2] ? 0.5 : 1) * (1 + (n ? (n + 1 === grp(g).length ? 0.9 : 0.5) : 0)) * (get ? 1 : 1.15);
+};
+const free4 = (c) => !C[c][3] || grp(C[c][3]).every((x) => !own(x) || !own(x)[1]);
+const okFor = (j, give, get, cash) => get.reduce((a, c) => a + tv(j, c, 1), 0) + cash >= give.reduce((a, c) => a + tv(j, c, 0), 0);
+function swap(i, j, g, t, v) {
+  const B = S.board;
+  g.forEach((c) => (own(c)[0] = j));
+  t.forEach((c) => (own(c)[0] = i));
+  B.cash[i] -= v;
+  B.cash[j] += v;
+  say(
+    `${S.names[i]}和${S.names[j]}成交：${[...g, ...t].map((c) => C[c][0]).join('、')}${v ? `，${v > 0 ? S.names[i] : S.names[j]}補 ${f(v)}` : ''}`,
+  );
+}
+/* 電腦玩家 */
+function built(i, c) {
+  const B = S.board,
+    t = `${S.names[i]}在${C[c][0]}起到${LV[own(c)[1]]}`;
+  say(t);
+  B.toast = t;
+  B.foc = c;
+  (B.fl ||= []).push(c);
+}
+function botPlan(i) {
+  const B = S.board;
+  let did = 0;
+  for (let k = 0; k < 4; k++) {
+    const c = mine(i)
+      .filter((c) => canBuild(i, c) && B.cash[i] >= bcost(c) + 350)
+      .sort((a, b) => C[b][2] - C[a][2])[0];
+    if (c === undefined) break;
+    B.cash[i] -= bcost(c);
+    own(c)[1]++;
+    built(i, c);
+    did = 1;
+  }
+  const m = mine(i).find((c) => own(c)[2]);
+  if (m !== undefined && B.cash[i] > C[m][2] * 0.55 + 500) {
+    B.cash[i] -= R10(C[m][2] * 0.55);
+    own(m)[2] = 0;
+    say(`${S.names[i]}贖回${C[m][0]}`);
+  }
+  if (R(100) < 40) {
+    const w = C.map((x, c) => c).filter((c) => C[c][3] && own(c) && own(c)[0] !== i && mine(i, C[c][3]).length && free4(c));
+    if (w.length) {
+      const c = w[R(w.length)],
+        j = own(c)[0],
+        v = R10(C[c][2] * 1.5);
+      if (B.cash[i] > v + 200) {
+        if (j) {
+          if (okFor(j, [c], [], v)) {
+            swap(i, j, [], [c], v);
+          }
+        } else {
+          B.offer = { i, c, v };
+          B.ph = 'offer';
+          return 1;
+        }
+      }
+    }
+  }
+  return did;
+}
+function bots() {
+  clearTimeout(tm);
+  const B = S.board;
+  if (document.querySelector('dialog') || anim || cur() !== 'board' || !B || !B.turn || !['roll', 'buy', 'shop', 'card'].includes(B.ph))
+    return;
+  tm = setTimeout(
+    () => {
+      const i = B.turn,
+        c = B.pos[i];
+      if (S.board !== B || document.querySelector('dialog')) return;
+      if (B.ph === 'buy') buy(B.cash[i] >= ask(c) + 120);
+      else if (B.ph === 'card') card();
+      else if (B.ph === 'shop') {
+        const k = R(5);
+        shop(B.cash[i] > IT[k][2] + 400 ? k : -1);
+      } else {
+        if (B.planned !== B.round + '-' + i) {
+          B.planned = B.round + '-' + i;
+          if (botPlan(i)) {
+            upd();
+            return;
+          }
+        }
+        if (use(i, 4)) beg(i);
+        if (use(i, 3)) {
+          const o = mine(i);
+          B.block = o.length ? o[R(o.length)] : (c + 30) % N;
+        }
+        if (B.jail[i]) {
+          if (B.free[i]) {
+            B.free[i]--;
+            B.jail[i] = 0;
+            say(`${S.names[i]}用了保釋紙`);
+          } else if (B.cash[i] > 700) {
+            pay(i, 100);
+            B.jail[i] = 0;
+            say(`${S.names[i]}付 100 離開差館`);
+          }
+        }
+        turn(!B.jail[i] && use(i, 2) ? R(11) + 2 : 0);
+        return;
+      }
+      upd();
+    },
+    B.ph === 'card' ? 2300 : B.toast ? 1900 : 1100,
+  );
+}

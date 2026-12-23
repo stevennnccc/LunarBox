@@ -1,0 +1,252 @@
+// 開場介紹和語音
+// 開場圖文介紹：每個遊戲第一次打開時自動出現，之後按「點玩？」重看；語音用裝置內置的中文語音
+const chip2 = (v, c) => `<i class="ic" style="--c:${c}">${v}</i>`,
+  arw = '<i class="iaw">▶</i>',
+  card2 = (svg, t, s = '') => `<span class="icd">${svg}<b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>`,
+  tk2 = (k, c, you) => `<span class="tkn big itk" style="border-color:${c}">${avp(k)}${you ? '<b class="you2">你</b>' : ''}</span>`;
+const INTRO = {
+  home: [
+    [
+      () => '<img src="logo.png" alt="" class="ilg">',
+      '歡迎來到 LunarBox',
+      '新年和親友一起玩的糖果盒。每人用自己的手機加入，選一個頭像就可以開始。',
+      '歡迎嚟到 LunarBox！新年同親友一齊玩。每個人用自己部手機加入，揀個頭像就開始得。',
+    ],
+    [
+      () => `${card2(sv(TK[7][1]), '麻將記帳')}${card2(ic(2), '魚蝦蟹')}${card2(pip(6), '賭大小')}${card2(sv(TK[0][1]), '行大運')}`,
+      '四樣東西',
+      '點圓盤上的其中一格，就會打開麻將記帳、魚蝦蟹、賭大小，或者桌遊行大運。',
+      '入面有四樣嘢玩：麻將記帳、魚蝦蟹、賭大細，仲有行大運。想玩邊樣，撳嗰格就得。',
+    ],
+    [
+      () => `${tk2(1, COL[1])}<span class="icd"><b class="big2">250</b>${arw}<small>轉給</small></span>${tk2(2, COL[2])}`,
+      '最後一鍵結算',
+      '玩完按結算，會直接列出誰轉多少錢給誰。網頁只記數，不會收錢。',
+      '玩完撳結算，即刻話你知邊個要畀幾多錢邊個。呢度淨係幫你計數，唔會收錢。',
+    ],
+  ],
+  mahjong: [
+    [
+      () => `${tk2(0, COL[0], 1)}${arw}${tk2(1, COL[1])}`,
+      '第一步：點人',
+      '你要給誰錢，就點那個人的頭像。代別人記帳，可以在上面改付錢的人。',
+      '你要畀錢邊個，就撳嗰個人。幫人記數嘅話，喺上面改返邊個畀錢。',
+    ],
+    [
+      () =>
+        `<span class="icd"><b class="big2">100</b><small>記下</small></span>${arw}<span class="icd"><small>紀錄</small><b>我給阿明 100</b><small>${stamp(Date.now())}</small></span>`,
+      '第二步：輸入金額',
+      '輸入金額，按記下就完成。自摸的話，可以按每人都給。記錯了可以復原。',
+      '跟住打個銀碼，撳記下就搞掂。有人自摸，就撳每人都給。記錯咗都可以復原。',
+    ],
+    [
+      () => `${tk2(2, COL[2])}<span class="icd"><b class="big2">250</b>${arw}<small>轉給</small></span>${tk2(1, COL[1])}`,
+      '第三步：結算',
+      '打完牌按結算，馬上看到誰轉多少錢給誰。',
+      '打完牌撳結算，邊個畀幾多錢邊個，一眼睇晒。',
+    ],
+  ],
+  fish: [
+    [
+      () => `${chip2(500, '#c9302b')}${chip2(800, '#17614a')}${chip2(2000, '#1c4fa0')}`,
+      '先填本金',
+      '按自己的預算填本金，每人可以不同，中途也可以加。',
+      '先填今晚帶幾多錢玩。每個人可以唔同，中途都可以加。',
+    ],
+    [
+      () => `${chip2(10, '#c9302b')}${arw}${card2(ic(2), '蟹', '下注 10')}`,
+      '選金額，再點圖案',
+      '先選籌碼金額，再點你想押的圖案，可以押多過一款。',
+      '揀咗籌碼，再撳你想買嘅圖案。買幾多款都得。',
+    ],
+    [
+      () => cubes([2, 2, 0], 'fish'),
+      '開骰看結果',
+      '三粒骰有幾粒是你押的圖案，就賠幾倍。一粒也沒有，就輸掉下注。',
+      '開骰喇！三粒骰有幾多粒中你買嗰款，就賠幾多倍。一粒都冇，就輸咗。',
+    ],
+    [
+      () => `${tk2(1, COL[1])}<span class="icd"><b>枱面設定</b><small>莊家、籌碼、上限</small></span>`,
+      '輪流做莊',
+      '按枱面設定可以選誰做莊，也可以改籌碼面額和每局上限。',
+      '想換人做莊，撳枱面設定。籌碼幾錢、每局上限，都喺嗰度改。',
+    ],
+  ],
+  dice: [
+    [
+      () => `${chip2(500, '#c9302b')}${chip2(800, '#17614a')}${chip2(2000, '#1c4fa0')}`,
+      '先填本金',
+      '按自己的預算填本金，每人可以不同。這筆本金和魚蝦蟹共用。',
+      '先填今晚帶幾多錢玩。呢筆錢同魚蝦蟹一齊用。',
+    ],
+    [
+      () => `${card2('<b class="big2">小</b>', '4 至 10', '1 賠 1')}${card2('<b class="big2">大</b>', '11 至 17', '1 賠 1')}`,
+      '最簡單：押大小',
+      '三粒骰加起來，四至十點是小，十一至十七點是大。三粒一樣就大小都輸。',
+      '最簡單就係買大細。三粒骰加埋，四至十點係細，十一至十七點係大。三粒一樣，就大細通殺。',
+    ],
+    [
+      () => `${card2(pip(6), '三軍')}${card2(pip(3) + pip(3), '對子', '1 賠 8')}${card2('<b class="big2">10</b>', '總和', '1 賠 6')}`,
+      '想刺激一點',
+      '也可以押單一點數、對子、圍骰或者總和。越難中，賠得越多，每格都寫了賠率。',
+      '想刺激啲，可以買點數、對子、圍骰，或者總和。越難中，賠得越多。每格都寫咗賠幾多。',
+    ],
+    [
+      () => cubes([3, 5, 6], 'dice'),
+      '開骰',
+      '選好金額，點格子下注，再按開骰。中了的格子會變成黃色。',
+      '揀好銀碼，撳個格落注，再撳開骰。中咗嗰格會變黃色。',
+    ],
+  ],
+  board: [
+    [
+      () => [0, 9, 2, 3].map((k, i) => tk2(S.av[i] ?? k, COL[i], !i)).join(''),
+      '目標：做最有錢的人',
+      '輪流擲骰，由香港行到澳門。玩完所有輪數，總資產最高的人就贏。',
+      '大家輪流擲骰，由香港行到澳門。玩完之後，邊個最有錢，邊個就贏！',
+    ],
+    [
+      () => `${sv(TK[4][1])}${arw}${card2(sv(IC[C[8][4]]), C[8][0], C[8][2] + ' 元')}`,
+      '停在空舖：買不買？',
+      '停在沒有主人的舖位，會問你要不要買。不買的話，就公開拍賣。',
+      '停喺冇人買嘅舖，就會問你買唔買。你唔要，就拎出嚟拍賣。',
+    ],
+    [
+      () => `${tk2(1, COL[1])}${chip2('租', '#c9302b')}${arw}${tk2(0, COL[0], 1)}`,
+      '收租',
+      '別人停在你的舖位，就要付租給你。你停在別人的舖位，也要付租。',
+      '人哋停喺你間舖，就要交租畀你。你停喺人哋間舖，一樣要交租。',
+    ],
+    [
+      () => [1, 2, 3, 4].map((l) => HOUSE(l)).join(''),
+      '起樓，租金更高',
+      '同一種顏色有兩間，就可以起樓。最多三層，再起就變成大酒樓。',
+      '同一隻色有兩間舖，就起得樓。最多三層，再起就變大酒樓，收租收到笑。',
+    ],
+    [
+      () => `${sv(IC[NEWS[1][3]])}${sv(IC[NEWS[0][3]])}${sv(IC[NEWS[4][3]])}`,
+      '每輪一件全城大事',
+      '例如黃金周租金雙倍，八號風球全部停業。按看效果，就知道對你有什麼影響。',
+      '每一輪都有件大事。好似黃金周，租金雙倍；八號風球，全部停業。撳看效果，就知同你有咩關係。',
+    ],
+    [
+      () => `<span class="isq">${tk2(S.av[0], COL[0], 1)}</span>`,
+      '你在哪裡？',
+      '發光的格子，和掛著你字的棋子，就是你的位置。每人的位置也寫在上面的玩家欄。',
+      '搵唔到自己？發光嗰格，同埋掛住個「你」字嗰隻棋，就係你喇。',
+    ],
+  ],
+};
+const NOI = (() => {
+  try {
+    return localStorage.getItem('lunarbox-nointro');
+  } catch {
+    return 0;
+  }
+})();
+// 聲音：先找廣東話，再找其他中文；同一種語言先用較自然的雲端聲音
+const NAT = /natural|online|neural|premium|enhanced|google|siri/i,
+  YUE = (v) => /^(zh|yue)[-_]HK|^yue/i.test(v.lang);
+const zhs = () => {
+  try {
+    return speechSynthesis
+      .getVoices()
+      .filter((v) => /^(zh|yue)/i.test(v.lang))
+      .map((v) => [v, (YUE(v) ? 0 : /TW|MO/i.test(v.lang) ? 2 : 4) + (NAT.test(v.name) ? 0 : 1)])
+      .sort((a, b) => a[1] - b[1])
+      .map((x) => x[0]);
+  } catch {
+    return [];
+  }
+};
+const zhv = () => {
+    const L = zhs();
+    return L.find((v) => v.name === S.voice) || L[0] || null;
+  },
+  vname = (v) =>
+    `${YUE(v) ? '廣東話' : /TW|MO/i.test(v.lang) ? '國語' : '普通話'}：${v.name.replace(/Microsoft |Google |Online|\(Natural\).*| - .*/g, '').trim()}${NAT.test(v.name) ? '（較自然）' : ''}`;
+const hush = () => {
+  try {
+    speechSynthesis.cancel();
+  } catch {}
+};
+// 廣東話聲音讀口語稿，其他聲音讀畫面上的文字；自動讀出只用較自然的聲音，按「讀出來」就一定讀
+function speak(p, must) {
+  hush();
+  const v = zhv();
+  if (!must && (!S.say || !v || (!S.voice && !NAT.test(v.name)) || (navigator.userActivation && !navigator.userActivation.hasBeenActive)))
+    return;
+  try {
+    const u = new SpeechSynthesisUtterance(v && YUE(v) && p[3] ? p[3] : p[1] + '。' + p[2]);
+    u.lang = v ? v.lang : 'zh-HK';
+    if (v) u.voice = v;
+    u.rate = 1;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+function introOpen(h) {
+  if (!INTRO[h] || document.querySelector('dialog')) return;
+  clearTimeout(tm);
+  let n = 0;
+  const L = INTRO[h],
+    e = document.createElement('dialog');
+  e.id = 'intro';
+  e.setAttribute('aria-label', '玩法介紹');
+  document.body.append(e);
+  const say = (must) => speak(L[n], must),
+    show = () => {
+      const [a, t, d] = L[n],
+        V = zhs(),
+        no = !('speechSynthesis' in window) || (speechSynthesis.getVoices().length && !V.length);
+      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${d}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${no ? '<small class="ino">這部裝置沒有中文語音，請看文字。</small>' : `<div class="row ivo"><button data-v="r">讀出來</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>${V.length > 1 ? `<label class="ivs">聲音<select id="ivs">${V.map((v) => `<option ${v === zhv() ? 'selected' : ''} value="${E(v.name)}">${E(vname(v))}</option>`).join('')}</select></label>` : ''}`}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
+    };
+  e.addEventListener('click', (v) => {
+    const b = v.target.closest('[data-v]');
+    if (!b) return;
+    const k = b.dataset.v;
+    if (k === 'x' || (k === 'n' && n === L.length - 1)) return e.close();
+    if (k === 'n' || k === 'b') {
+      n += k === 'n' ? 1 : -1;
+      show();
+      say();
+    } else if (k === 't') {
+      S.say = !S.say;
+      keep();
+      S.say ? say() : hush();
+      show();
+    } else say(1);
+    e.querySelector(`[data-v="${k}"]`)?.focus();
+  });
+  e.addEventListener('change', (v) => {
+    if (v.target.id === 'ivs') {
+      S.voice = v.target.value;
+      S.say = true;
+      keep();
+      show();
+      say(1);
+    }
+  });
+  const vc = () => show();
+  try {
+    speechSynthesis.addEventListener('voiceschanged', vc);
+  } catch {}
+  e.addEventListener('close', () => {
+    hush();
+    try {
+      speechSynthesis.removeEventListener('voiceschanged', vc);
+    } catch {}
+    e.remove();
+    S.seen[h] = 1;
+    keep();
+    if (cur() === 'board' && !anim) upd();
+  });
+  show();
+  e.showModal();
+  e.querySelector('.go').focus();
+  say();
+}
+const introAuto = () => {
+  const h = cur();
+  if (!NOI && INTRO[h] && !S.seen[h] && !busy && (h !== 'board' || S.board?.ph === 'pick')) introOpen(h);
+};
+addEventListener('hashchange', () => document.getElementById('intro')?.close());
