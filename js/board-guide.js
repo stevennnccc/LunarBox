@@ -269,7 +269,7 @@ function guideParts() {
       'zoo',
       '燈',
       '生肖同節日',
-      `<div class="gz">${ZOO.map(([n, , t], i) => `<div class="${live && !BD.spec && B.zoo?.[0] === i ? 'on' : ''}"><b>${n}</b><span>${t}${live && !BD.spec && B.zoo?.[0] === i ? '（你）' : ''}</span></div>`).join('')}</div><h3>新年嗰幾日</h3><ul class="evr">${Object.values(
+      `<div class="gz">${ZOO.map(([n, , t], i) => `<div class="${live && !BD.spec && B.zoo?.[0] === i ? 'on' : ''}">${zpic(i)}<b>${n}</b><span>${t}${live && !BD.spec && B.zoo?.[0] === i ? '（你）' : ''}</span></div>`).join('')}</div><h3>新年嗰幾日</h3><ul class="evr">${Object.values(
         FDAY,
       )
         .map((x) => `<li><span class="x"><b>${x.t}</b><small>${x.e}</small></span></li>`)
