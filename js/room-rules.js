@@ -4,7 +4,7 @@
   const MAX_PEOPLE = 8,
     MAX_TX = 2000,
     MAX_AMOUNT = 9999999,
-    AVATARS = 24;
+    AVATARS = 25;
   const ID = /^[\w-]{6,40}$/;
   const cleanName = (n) =>
     typeof n === 'string'

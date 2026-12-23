@@ -17,6 +17,7 @@ const FRESH = () => ({
   ],
   mute: false,
   bgm: null,
+  vol: { bgm: 50, sfx: 70, say: 80 },
   say: true,
   seen: {},
   eggs: [],

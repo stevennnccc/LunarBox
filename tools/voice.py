@@ -76,12 +76,13 @@ def score(want, heard):
 
 
 def join(parts, target):
-    """去掉頭尾靜音，句子之間停 0.28 秒，統一音量。"""
+    """去掉頭尾靜音，句子之間停 0.3 秒，句子裡面的停頓縮到 0.12 秒，統一音量。停頓太長會聽來斷斷續續。"""
     trim = 'silenceremove=start_periods=1:start_threshold=-45dB'
+    tight = 'silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-38dB'
     chain = ''.join(
-        f'[{i}]aformat=channel_layouts=mono,{trim},areverse,{trim},areverse,apad=pad_dur=0.28[s{i}];' for i in range(len(parts))
+        f'[{i}]aformat=channel_layouts=mono,{trim},areverse,{trim},areverse,{tight},apad=pad_dur=0.3[s{i}];' for i in range(len(parts))
     )
-    chain += ''.join(f'[s{i}]' for i in range(len(parts))) + f'concat=n={len(parts)}:v=0:a=1,asetpts=N/SR/TB,loudnorm=I=-17:TP=-2'
+    chain += ''.join(f'[s{i}]' for i in range(len(parts))) + f'concat=n={len(parts)}:v=0:a=1,loudnorm=I=-17:TP=-2,aresample=44100,asetpts=N/SR/TB'
     inputs = [x for p in parts for x in ('-i', str(p))]
     subprocess.run(
         ['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', chain, '-ar', '44100', '-b:a', '64k', str(target)], check=True
@@ -90,6 +91,7 @@ def join(parts, target):
 
 def main():
     lines = json.loads(subprocess.run(['node', '-e', READ], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    lines['test'] = '而家係咁大聲，啱唔啱？'  # 調音量時試聽
     names = sys.argv[1:] or list(lines)
     tts, asr = CantoTTS(), quality._get_whisper_model()
     (ROOT / 'audio').mkdir(exist_ok=True)

@@ -147,19 +147,54 @@ const NOI = (() => {
   }
 })();
 // 聲音：預先錄好的粵語，檔名是 audio/遊戲名＋頁數.mp3，內容是每頁的第四項。改了文字就要重新錄，見 docs/EDITING.md
-const voice = window.LB_ALONE ? null : new Audio(); // 合成單檔沒有音檔，只顯示文字
-const hush = () => voice?.pause();
-// 瀏覽器不准網頁在使用者按過畫面之前發聲。被擋時回傳 false，由按鈕提示
-async function speak(id) {
-  if (!voice) return true;
-  voice.src = `audio/${id}.mp3`;
-  try {
-    await voice.play();
-    return true;
-  } catch (e) {
-    return e.name !== 'NotAllowedError';
-  }
-}
+const voice = (() => {
+  const kept = {}; // 已下載的
+  let src = null,
+    turn = 0; // 換頁快時，只播最後要的那一段
+  const load = (id) =>
+    (kept[id] ||= fetch(`audio/${id}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+      .then((b) => ac.decodeAudioData(b))
+      .catch(() => delete kept[id] && null));
+  const v = {
+    id: '',
+    on: false,
+    stop() {
+      turn++;
+      if (src) {
+        src.onended = null;
+        src.stop();
+        src = null;
+      }
+      v.on = false;
+      volSet('bgm', 1, 0.6);
+    },
+    // 瀏覽器不准網頁在使用者按過畫面之前發聲。被擋時回傳 false，由按鈕提示
+    async play(id, next) {
+      if (window.LB_ALONE || !audioOn()) return true; // 合成單檔沒有音檔，只顯示文字
+      v.stop();
+      const t = turn;
+      if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), new Promise((ok) => setTimeout(ok, 300))]);
+      if (ac.state !== 'running') return false;
+      const buf = await load(id);
+      if (!buf || t !== turn || document.hidden) return true;
+      src = ac.createBufferSource();
+      src.buffer = buf;
+      src.connect(outOf('say'));
+      src.onended = v.stop;
+      volSet('say', 1, 0.001);
+      volSet('bgm', LOW, 0.12); // 朗讀時音樂調低
+      src.start();
+      Object.assign(v, { id, on: true });
+      if (next) load(next);
+      return true;
+    },
+  };
+  document.addEventListener('visibilitychange', () => document.hidden && v.stop());
+  return v;
+})();
+const LOW = 0.15; // 朗讀時，音樂剩下平時的幾成
+const hush = () => voice.stop();
 function introOpen(h) {
   if (!INTRO[h] || document.querySelector('dialog')) return;
   clearTimeout(tm);
@@ -172,7 +207,7 @@ function introOpen(h) {
   let held = false; // 自動讀被瀏覽器擋住，等使用者按
   const say = async (must) => {
       if (!must && !S.say) return;
-      const ok = await speak(h + (n + 1));
+      const ok = await voice.play(h + (n + 1), L[n + 1] && h + (n + 2));
       if (held !== !ok && e.isConnected) {
         held = !ok;
         show();
@@ -180,7 +215,7 @@ function introOpen(h) {
     },
     show = () => {
       const [a, t, d0, y] = L[n];
-      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${y || d0}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${voice ? `<div class="row ivo"><button data-v="r" class="${held ? 'go x' : ''}">${held ? '撳一下，聽粵語介紹' : '再讀一次'}</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>` : ''}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
+      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${y || d0}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${!window.LB_ALONE ? `<div class="row ivo"><button data-v="r" class="${held ? 'go x' : ''}">${held ? '撳一下，聽粵語介紹' : '再讀一次'}</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>` : ''}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
     };
   e.addEventListener('click', (v) => {
     const b = v.target.closest('[data-v]');

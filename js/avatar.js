@@ -1,5 +1,5 @@
 // 頭像
-// 頭像：八個港澳小物、八隻動物、六個魚蝦蟹圖案、兩個賀年圖案
+// 頭像：八個港澳小物、八隻動物、六個魚蝦蟹圖案、兩個賀年圖案、一隻長頸恐龍。只可以加在最後，因為房間記住的是編號
 const eye = (y, a = 11, b = 21, r = 1.7) =>
   `<circle cx="${a}" cy="${y}" r="${r}" fill="#2b1a1a"/><circle cx="${b}" cy="${y}" r="${r}" fill="#2b1a1a"/>`;
 const ANI = [
@@ -36,8 +36,10 @@ const ANI = [
     `<circle cx="8.500" cy="9" r="5.500" fill="#56a845"/><circle cx="23.500" cy="9" r="5.500" fill="#56a845"/><ellipse cx="16" cy="19" rx="13" ry="10" fill="#56a845"/><circle cx="8.500" cy="8.500" r="3.400" fill="#fff"/><circle cx="23.500" cy="8.500" r="3.400" fill="#fff"/>${eye(8.5, 9, 23)}<path d="M8 20q8 6 16 0" stroke="#24571c" stroke-width="1.800" fill="none" stroke-linecap="round"/><circle cx="6.500" cy="19" r="1.800" fill="#f2a0a0"/><circle cx="25.500" cy="19" r="1.800" fill="#f2a0a0"/>`,
   ],
 ];
-const AVN = [...TK.map((x) => x[0]), ...ANI.map((x) => x[0]), ...FACE, '利是', '風車'];
-const avp = (k) => (k < 8 ? sv(TK[k][1]) : k < 16 ? sv(ANI[k - 8][1]) : k < 22 ? ic(k - 16) : sv(IC[AVN[k]] || IC.利是));
+const DINO = `<path d="M1 25q4 1 7-4 2-4 6-4h6q3 0 3-4V8q0-5 4-5 4 0 4 3 0 2-3 2-1 0-1 2v7q0 6-3 8v5h-4v-4h-5v4h-4v-5q-2 0-3-1-2 3-5 3Z" fill="#5cb85a" stroke="#2f7a3a" stroke-width="1" stroke-linejoin="round"/><path d="M11 23q4 2 9 0" stroke="#bfe8a8" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="13" cy="19.500" r="1.200" fill="#3f9448"/><circle cx="17" cy="19" r="1.400" fill="#3f9448"/><circle cx="20.600" cy="20" r="1" fill="#3f9448"/><circle cx="24.800" cy="11" r=".9" fill="#3f9448"/><circle cx="27" cy="5.200" r="1.100" fill="#2b1a1a"/><path d="M28.500 7.200q1 .2 1.700-.4" stroke="#24571c" stroke-width=".8" fill="none" stroke-linecap="round"/>`;
+const AVN = [...TK.map((x) => x[0]), ...ANI.map((x) => x[0]), ...FACE, '利是', '風車', '恐龍'];
+const avp = (k) =>
+  k < 8 ? sv(TK[k][1]) : k < 16 ? sv(ANI[k - 8][1]) : k < 22 ? ic(k - 16) : k === 24 ? sv(DINO) : sv(IC[AVN[k]] || IC.利是);
 const freeAv = () => {
   for (let k = 0; k < AVN.length; k++) if (!S.av.includes(k)) return k;
   return 0;

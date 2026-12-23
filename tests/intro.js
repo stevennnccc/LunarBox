@@ -41,13 +41,13 @@ const { chromium } = require('playwright');
         if (!r.ok()) e.push('欠錄音 ' + c);
       }
       await p.click('[data-v=r]');
-      await p.waitForFunction(() => voice.src.endsWith('board1.mp3') && voice.currentTime > 0.1);
+      await p.waitForFunction(() => voice.on && voice.id === 'board1');
       await p.click('#intro .go');
-      await p.waitForFunction(() => voice.src.endsWith('board2.mp3') && voice.currentTime > 0.1);
+      await p.waitForFunction(() => voice.on && voice.id === 'board2');
       await p.click('[data-v=t]');
       await p.click('#intro .go');
       await p.waitForTimeout(150);
-      if (!(await p.evaluate(() => voice.paused))) e.push(t + ' 關了自動讀仍然發聲');
+      if (await p.evaluate(() => voice.on)) e.push(t + ' 關了自動讀仍然發聲');
     }),
   );
   console.log('errs', e);
