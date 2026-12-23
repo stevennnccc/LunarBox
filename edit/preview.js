@@ -48,6 +48,7 @@ export function attach(frame) {
     look(all) { camReset(); zoom = pref = all ? 1 : 0; },
   })`);
   G.S.mute = true;
+  G.S.fish.open = G.S.dice.open = G.S.bank; // 直接見到可以下注的枱
   G.S.bgm = false;
 }
 export const ready = () => !!G;

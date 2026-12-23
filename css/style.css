@@ -5146,3 +5146,175 @@ html:has(#itfx) #cashin {
 .ply .ihit.bad {
   box-shadow: 0 0 0 4px #e2483d;
 }
+
+/* 開骰結果：大而平面的骰面，加一句讀法 */
+.fcs {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 3vw, 18px);
+}
+.fcs > span {
+  display: grid;
+  justify-items: center;
+  background: #fff;
+  color: #33070f;
+  border-radius: 18%;
+}
+.fcs svg {
+  display: block;
+  width: var(--f, 72px);
+  height: var(--f, 72px);
+}
+.fcs em {
+  font-style: normal;
+  font-weight: 900;
+  font-size: 18px;
+  padding-bottom: 6px;
+}
+.thr .fcs {
+  --f: clamp(84px, 24vw, 150px);
+  animation: pop2 0.3s both;
+}
+.cal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+}
+.cal b,
+.cal i {
+  font-style: normal;
+  font-size: 26px;
+  line-height: 1.2;
+  padding: 3px 14px;
+  border-radius: 12px;
+  background: #fff;
+  color: #33070f;
+  border: 0;
+  animation: none;
+}
+.cal b {
+  background: #ffd23f;
+}
+.cal .big {
+  background: #d7392f;
+  color: #fff;
+}
+.cal .sml {
+  background: #1c4fa0;
+  color: #fff;
+}
+.cal .tri {
+  background: #e0b43c;
+  color: #43050f;
+}
+.thr .cal b,
+.thr .cal i {
+  font-size: clamp(38px, 9vw, 66px);
+  padding: 4px 20px;
+}
+.rslt {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 6px 0;
+}
+.rslt strong {
+  font-size: 24px;
+  padding: 2px 18px;
+  border-radius: 12px;
+  background: #5a5560;
+  color: #fff;
+}
+.rslt .up {
+  background: #c9302b;
+}
+.rslt .dn {
+  background: #17614a;
+}
+.tr .dmo {
+  background: #1c4fa0;
+}
+.hts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  max-width: 480px;
+}
+.hts span {
+  background: #ffd23f;
+  color: #33070f;
+  font-weight: 700;
+  font-size: 17px;
+  border-radius: 99px;
+  padding: 2px 12px;
+}
+.tap {
+  opacity: 0.8;
+  font-size: 15px;
+}
+.prv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.prv .fcs {
+  --f: 30px;
+  gap: 5px;
+}
+.prv em {
+  display: none;
+}
+.prv .cal b,
+.prv .cal i {
+  font-size: 16px;
+  padding: 2px 9px;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thr .fcs {
+    animation: none;
+  }
+}
+
+/* 未開枱：格子變淡，一眼看出還未可以下注 */
+.shut [data-a='put'] {
+  opacity: 0.5;
+}
+
+/* 開骰大畫面：背景更暗，誰開骰寫成金框橫額，骰面加金框 */
+.thr.tb {
+  background: #160204ee;
+  gap: 16px;
+}
+.thr.tb .tq {
+  font-size: clamp(24px, 6.4vw, 38px);
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  padding: 6px 22px;
+  border-radius: 14px;
+  background: #c9302b;
+  border: 3px solid #ffd23f;
+}
+.thr.tb .fcs > span,
+.rslt .fcs > span {
+  border: 4px solid #ffd23f;
+  overflow: hidden;
+}
+.thr.tb .fcs > span {
+  border-width: 5px;
+  box-shadow: 0 0 28px #ffd23f73;
+}
+.thr.tb .fcs em,
+.rslt .fcs em {
+  display: none;
+}

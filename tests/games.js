@@ -62,6 +62,7 @@ const mode = process.argv[2];
     await shot('gate');
     await p.click('[data-a=bamt][data-i="500"]');
     await p.click('#bgo');
+    await p.click('[data-a=free]');
     await shot('dice');
     await p.click('[data-i=t6][data-a=put]');
     console.log('t6x10:', (await st()).dice.b);
@@ -105,6 +106,7 @@ const mode = process.argv[2];
         await bs.nth(Math.floor(Math.random() * (await bs.count()))).click();
         await p.click('[data-a=bankers]');
       }
+      if (await p.locator('[data-a=free]').count()) await p.click('[data-a=free]');
       const put = p.locator('[data-a=put]:not([disabled])');
       const n = await put.count();
       for (let k = 0; k < 3 && n; k++) await put.nth(Math.floor(Math.random() * n)).click();
@@ -165,6 +167,7 @@ const mode = process.argv[2];
     await go('dice');
     await p.click('[data-a=bamt][data-i="500"]');
     await p.click('#bgo');
+    await p.click('[data-a=free]');
     await p.click('[data-i=big][data-a=put]');
     await p.click('[data-a=roll]');
     for (const [k, w] of [
@@ -177,6 +180,7 @@ const mode = process.argv[2];
       await shot('d_' + k, nf);
     }
     await go('fish');
+    await p.click('[data-a=free]');
     await p.locator('[data-a=put]:not([disabled])').first().click();
     await p.click('[data-a=roll]');
     await p.waitForTimeout(3200);
