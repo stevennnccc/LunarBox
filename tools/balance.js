@@ -26,7 +26,7 @@ const HEAD = `
     // 真人房間由伺服器擲骰，這裡按同一規則直接給結果
     bdRoll = (go) => go(S.board.cas ? [R(6), R(6), R(6)] : S.board.race ? shuf([0, 1, 2, 3]) : [R(6) + 1, R(6) + 1]);
   const win = (g, b, r) => Object.entries(b).reduce((a, [k, v]) => a + v * (r.filter((x) => x === +k).length || -1), 0);
-  const f = String;
+  const f = String, FACE = [0, 1, 2, 3, 4, 5];
   let cam0 = 1;
 `;
 // 打法 P：build 會起樓、buy 會買舖、trade 會交易、keep 手上留多少現金
