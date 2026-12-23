@@ -13,6 +13,7 @@
 | `js/pay-rules.js` | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用 |
 | `js/core.js` | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算 |
 | `js/art.js`、`js/icons.js` | 全部 SVG 插圖 |
+| `js/zodiac.js` | 十二生肖的圖案。`zpic(編號)` 取圖，旁邊一定要寫生肖的字。五隻沿用 `js/avatar.js` 的動物 |
 | `js/state.js` | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()` |
 | `data/lang.js`、`js/lang.js` | 粵語和國語的對照表、切換介面語言，見下面 |
 | `js/avatar.js`、`js/sound.js`、`js/intro.js`、`js/music.js` | 頭像、音效、開場介紹和語音、背景音樂和聲音設定 |
@@ -121,6 +122,7 @@
 - 擲骰先算好整個結果並送出，再播動畫（`turn()`、`walk()`、`play()`），所以動畫中途斷線不會停在一半。`mv` 記錄這次擲骰，其他手機見到新的 `mv.k` 就播同一段動畫。
 - **計時**：伺服器在 `doc.ck` 記住這個回合用了多少時間（`ClockRules.step()`），每次傳局勢都附上 `time:{ck, now}`，手機用 `shift()` 換成自己的時鐘再倒數。伺服器沒有計時器，全部玩家離線就停。
 - 夠鐘由在線的手機代行（`clockTick()`、`bdAuto()`），按座位錯開半秒，版本號保證只會代行一次。代行的訊息有 `auto:1`，如果那人在線而時間未到，伺服器會退回。
+- 大家看完才繼續：`st.seen = { k, rd }`，`k` 是哪一步（`ClockRules.keyOf`），`rd[i]` 是 `ids[i]` 看完沒有。`k` 不是現在這一步就當沒有。每部手機由 `seeTick` 自動回報，伺服器用 `ClockRules.unseen` 拒絕提早跳過。只有 `seen` 變了的局勢不會重畫。
 - 時限是 `st.sec`（0 是不限時），`st.more` 變了就加時，`st.hold` 是暫停。拍賣、搶埋單等不計回合時間，各有自己的時限，見 `SHARED`、`LAST`。
 - `st.at = {k, p, c}` 是最近一次停格：編號、人員、格號。伺服器見到 `k` 變大，就用 `EggRules.step()` 找彩蛋，找到就寫入 `st.egg`。
 

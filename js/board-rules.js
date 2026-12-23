@@ -119,7 +119,7 @@ const benming = (i) => zo(i, lny()[1]);
 // 大事編號：先是 NEWS，之後接着 FINAL
 const NW = (k) => NEWS[k] || FINAL[k - NEWS.length],
   evt = (x) => EVT[x] || FINAL.find((e) => e[2] === x)?.[4] || '';
-const finLen = (max) => (FINLEN.find(([m]) => m === max) || [0, 5])[1],
+const finLen = (max) => ([...FINLEN].reverse().find(([m]) => m <= max) || [0, 5])[1],
   finLeft = () => S.board.max - S.board.round + 1,
   finAt = (e) => e[5][finLen(S.board.max) > 5 ? 'long' : 'short'];
 // 已經開始的終局大事合起來的效果。未到終局就全部是原本的數值
@@ -692,6 +692,7 @@ function openBill(won) {
   if (!B.cash.some((x) => x >= v)) return 0;
   B.bill = { v, won, s: 0, w: -1 };
   B.ph = 'bill';
+  see(); // 個個都見到張單，才可以開始搶
   return 1;
 }
 const billBots = () => S.names.map((_, j) => j).filter((j) => j && S.board.cash[j] >= S.board.bill.v);
@@ -701,6 +702,7 @@ function billWin(w) {
   if (B.ph !== 'bill' || b.s !== 1) return;
   b.s = 2;
   b.w = w;
+  see();
   if (w < 0) {
     note('，冇人埋單，茶餐廳請客');
     return;
@@ -735,7 +737,7 @@ function billRun() {
       } else billWin(L[R(L.length)]);
       upd();
     },
-    first ? 1100 + R(1300) : 800 + R(1200),
+    first ? 1800 + R(1200) : 1600 + R(1600),
   );
 }
 // 開局每人派兩間舖
@@ -1012,6 +1014,7 @@ function newRound() {
   B.low = fx === 'small' ? S.names.map((_, j) => +lagging().includes(j)) : null;
   say(`全城大事：${t}`);
   B.ph = 'news';
+  see();
   const fl = S.names.map((_, j) => mine(j).reduce((a, c) => a + own(c)[1], 0)),
     mo = S.names.map((_, j) => mine(j).filter((c) => own(c)[2]).length),
     had = B.items.map((x) => x.length);
@@ -1049,47 +1052,22 @@ function newRound() {
   // 終局大事即時結算的部分
   if (F >= 0) {
     // 每人派錢；step 是每低一個名次再多幾多
+    // 錢在大家看完這張卡之後才派（B.due）
+    const due = all(0);
     if (X.give)
       r.forEach((j, k) => {
-        const v = X.give + k * (X.step || 0);
-        B.cash[j] += v;
-        fd[j] = `+${v}`;
+        due[j] += X.give + k * (X.step || 0);
+        fd[j] = `+${due[j]}`;
       });
     if (X.help) {
       const v = R10(Math.max(X.help, ((worth(r[0]) - worth(last)) * (X.gap || 0)) / 100));
-      B.cash[last] += v;
+      due[last] += v;
       fd[last] = `貴人相助 +${v}`;
     }
-    // 首尾對決：最後一名贏了，兩個人的現金平分
-    if (X.duel && r.length > 1) {
-      const a = [0, 0].map(() => R(6) + R(6) + 2);
-      let [x, y] = a;
-      while (x === y) a.push((x = R(6) + R(6) + 2), (y = R(6) + R(6) + 2));
-      const top = r[0],
-        v = x > y ? Math.max(0, Math.floor((B.cash[top] - B.cash[last]) / 2)) : 0,
-        rolls = (k) => a.filter((_, i) => i % 2 === k).join('，再擲 ');
-      B.cash[top] -= v;
-      B.cash[last] += v;
-      fd.fill('沒有參加');
-      fd[last] = `擲出 ${rolls(0)}${x > y ? `，贏了，+${v}` : '，輸了，沒有損失'}`;
-      fd[top] = `擲出 ${rolls(1)}${x > y ? `，輸了，−${v}` : '，贏了，守住現金'}`;
-    }
-    if (X.pot) {
-      let L = seatsIn();
-      const s = all(0),
-        more = X.more ? lagging() : [], // 排在後面的人多擲一粒
-        t = S.names.map(() => []); // 打和再擲的人，每次的點數都寫出來
-      do {
-        for (const j of L) t[j].push((s[j] = R(6) + R(6) + 2 + (more.includes(j) ? R(6) + 1 : 0)));
-        const m = Math.max(...L.map((j) => s[j]));
-        L = L.filter((j) => s[j] === m);
-      } while (L.length > 1);
-      const v = B.pot + X.pot;
-      potLog(L[0], -v, FINAL[F][0]);
-      B.pot = 0;
-      B.cash[L[0]] += v;
-      seatsIn().forEach((j) => (fd[j] = `擲出 ${t[j].join('，再擲 ')}${j === L[0] ? `，贏走獎池 +${v}` : ''}`));
-    }
+    B.due = due.some(Boolean) ? due : null;
+    // 要擲骰的：先公布，之後全部手機一齊看擲骰，看完才派錢
+    B.sh = X.duel && r.length > 1 ? duelShow(r[0], last) : X.pot ? potShowdown(X) : null;
+    if (B.sh) B.sh.t.forEach((t, j) => (fd[j] = t.length ? `會擲 ${t[0].length} 粒骰` : '沒有參加'));
   }
   // 清倉拍賣：看完大事就開始
   const left = C.map((_, c) => c).filter((c) => C[c][1] === 'p' && !own(c));
@@ -1119,7 +1097,82 @@ function newRound() {
   });
 }
 // 看完大事：有清倉拍賣就先拍賣，否則開始擲骰
+// 這一步要等在線的人都看完
+function see() {
+  S.board.seen = { k: ClockRules.keyOf(S.board), rd: all(0) };
+}
+/* ---------- 終局擲骰：首尾對決、全城搶獎池 ----------
+   B.sh：y 種類、t 每人每次擲到的骰（沒有參加就是空的）、v 獎池原有、plus 加碼、a 和 z 是對決的第一名和最後一名
+   點數在開始時已經定了，大家看完才派錢 */
+const sumOf = (d) => d.reduce((a, x) => a + x, 0),
+  facesOf = (n) => Array.from({ length: n }, () => R(6) + 1);
+// 打和的人再擲，直到分到勝負
+function throwAll(L, n) {
+  const t = S.names.map(() => []);
+  do {
+    for (const j of L) t[j].push(facesOf(n(j)));
+    const m = Math.max(...L.map((j) => sumOf(t[j].at(-1))));
+    L = L.filter((j) => sumOf(t[j].at(-1)) === m);
+  } while (L.length > 1);
+  return t;
+}
+const duelShow = (a, z) => ({ y: 'duel', a, z, t: throwAll([a, z], () => 2) });
+function potShowdown(X) {
+  const more = X.more ? lagging() : []; // 排在後面的人多擲一粒
+  return { y: 'pot', v: S.board.pot, plus: X.pot, t: throwAll(seatsIn(), (j) => (more.includes(j) ? 3 : 2)) };
+}
+// 誰贏：先比第一次，打和就比下一次。擲完才離開的人不計
+function showWin(h) {
+  const L = h.t.map((_, j) => j).filter((j) => h.t[j].length && !bdGone(j)),
+    beat = (p, q) => {
+      for (let k = 0; k < Math.max(h.t[p].length, h.t[q].length); k++) {
+        const d = sumOf(h.t[p][k] || []) - sumOf(h.t[q][k] || []);
+        if (d) return d;
+      }
+      return 0;
+    };
+  return L.reduce((w, j) => (w < 0 || beat(j, w) > 0 ? j : w), -1);
+}
+// 對決平分現金，要搬多少錢。守住或有人離開就是 0
+const duelSum = (h) => (showWin(h) === h.z && !bdGone(h.a) ? Math.max(0, Math.floor((S.board.cash[h.a] - S.board.cash[h.z]) / 2)) : 0);
+function showEnd() {
+  const B = S.board,
+    h = B.sh,
+    w = showWin(h),
+    d = B.hist[0].d,
+    said = (j) => `擲出 ${h.t[j].map(sumOf).join('，再擲 ')}`;
+  if (h.y === 'duel') {
+    const v = duelSum(h),
+      won = w === h.z;
+    B.cash[h.a] -= v;
+    B.cash[h.z] += v;
+    d[h.z] = `${said(h.z)}${won ? `，贏了，+${v}` : '，輸了，沒有損失'}`;
+    d[h.a] = `${said(h.a)}${won ? `，輸了，−${v}` : '，贏了，守住現金'}`;
+    note(won ? `，${S.names[h.z]}贏了，平分現金` : `，${S.names[h.a]}守住現金`);
+  } else {
+    const v = B.pot + h.plus;
+    h.t.forEach((t, j) => t.length && (d[j] = said(j)));
+    if (w >= 0) {
+      potLog(w, -v, NW(B.news)[0]);
+      B.pot = 0;
+      B.cash[w] += v;
+      d[w] += `，贏走獎池 +${v}`;
+      note(`，${S.names[w]}贏走獎池 ${v}`);
+    }
+  }
+  B.sh = null;
+  saleGo();
+}
+// 看完大事：先派錢，要擲骰的就一齊看，之後才開始這一輪
 function newsOk() {
+  const B = S.board;
+  B.due?.forEach((v, j) => bdGone(j) || (B.cash[j] += v));
+  B.due = null;
+  if (!B.sh) return saleGo();
+  B.ph = 'show';
+  see();
+}
+function saleGo() {
   const B = S.board,
     c = B.sale;
   B.sale = -1;

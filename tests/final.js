@@ -69,6 +69,32 @@ const { chromium } = require('playwright'),
     }, max);
   is('15 輪的終局', await steps(15), ['1:1/1/1/0', '6:1.5/1/1/0', '9:1.5/1/1/1', '12:2/2/2/1', '15:2.5/2/2/1']);
   is('10 輪的終局', await steps(10), ['1:1/1/1/0', '6:1.5/1/1/0', '7:1.5/1/1/1', '8:2/2/2/1', '10:2.5/2/2/1']);
+  is('自己填 42 輪的終局', await steps(42), ['1:1/1/1/0', '33:1.5/1/1/0', '36:1.5/1/1/1', '39:2/2/2/1', '42:2.5/2/2/1']);
+  is('自己填 12 輪的終局', await steps(12), ['1:1/1/1/0', '8:1.5/1/1/0', '9:1.5/1/1/1', '10:2/2/2/1', '12:2.5/2/2/1']);
+  is(
+    '收爐獎金計算同色：大地圖的新區也計，標準地圖不多計',
+    await p.evaluate(() => {
+      const was = JSON.stringify(S.board),
+        out = [1, 0].map((big) => {
+          mapSet(big);
+          Object.assign(S.board, {
+            big,
+            max: 15,
+            round: 15,
+            turn: S.names.length - 1,
+            z: 0,
+            again: 0,
+            own: big ? { 40: [0, 0, 0], 41: [0, 0, 0], 43: [0, 0, 0] } : { 1: [0, 0, 0], 3: [0, 0, 0] },
+          });
+          end();
+          return S.board.bonus.map((x) => x[0]).join();
+        });
+      S.board = JSON.parse(was);
+      mapSet(S.board.big);
+      return out;
+    }),
+    ['1,0,0,0', '1,0,0,0'],
+  );
   is(
     '租金倍數有上限',
     await p.evaluate(() => {
@@ -98,12 +124,19 @@ const { chromium } = require('playwright'),
         );
         end();
         draw();
-        return { t: NW(S.board.news)[0], cash: S.board.cash, sale: S.board.sale, ph: S.board.ph, d: S.board.hist[0].d };
+        const wait = [S.board.cash.join(), S.board.ph]; // 看完才派錢：未按之前現金不變
+        if (o.go !== 0 && (S.board.due || S.board.sh)) {
+          newsOk();
+          if (S.board.ph === 'show') showEnd();
+        }
+        return { wait, t: NW(S.board.news)[0], cash: S.board.cash, sale: S.board.sale, ph: S.board.ph, d: S.board.hist[0].d };
       },
       [round, o],
     );
   let r = await to(6);
   is('倒數十輪：排得愈後派得愈多', [r.t, r.cash], ['收爐倒數', [1100, 1100, 1100, 1100]]);
+  is('派錢之前先公布', r.wait, ['900,800,700,600', 'news']);
+  await to(6, { go: 0 });
   await p.screenshot({ path: 'fin_start.png' });
   r = await to(9);
   is('清倉拍賣選了一間未賣出的舖', r.t === '清倉拍賣' && r.sale >= 0);
@@ -132,6 +165,19 @@ const { chromium } = require('playwright'),
     '搶獎池：前兩名擲兩粒，後兩名擲三粒',
     dice.every((x, j) => (j < 2 ? x >= 2 && x <= 12 : x >= 3 && x <= 18)),
   );
+
+  is('搶獎池：未看完之前沒有派錢', r.wait, ['900,800,700,600', 'news']);
+  // 測試模式：公布、一齊看擲骰、看完才可以繼續
+  await to(14, { pot: 120, go: 0 });
+  await p.click('.crd [data-a=news]');
+  is('擲骰時未派錢', await p.evaluate(() => [S.board.ph, S.board.pot, S.board.cash.join()]), ['show', 120, '900,800,700,600']);
+  is('未播完不可以跳過', await p.locator('[data-a=showok]').count(), 0);
+  await p.waitForSelector('[data-a=showok]', { timeout: 20000 });
+  await p.screenshot({ path: 'fin_show.png' });
+  const txt = await p.textContent('.crd.show');
+  is('寫明獎池、誰贏和為什麼', /獎池 120 ＋ 加碼 500 ＝ 620/.test(txt) && /擲到 \d+ 點，(最大|再擲贏咗)/.test(txt) && txt.includes('+620'));
+  await p.click('[data-a=showok]');
+  is('看完就派錢', await p.evaluate(() => [S.board.pot, S.board.cash.reduce((a, x) => a + x)]), [0, 3620]);
 
   // 幫落後的人追上的全城大事
   const news = async (fx, o = {}) =>

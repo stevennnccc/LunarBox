@@ -24,7 +24,7 @@ const BD = {
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
-  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low', 'slow', 'fw'];
+  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low', 'slow', 'due', 'fw'];
 // 把座位轉動 k 位。st 會複製一份，不改原來的
 function bdTurn(st, k) {
   const B = JSON.parse(JSON.stringify(st)),
@@ -40,6 +40,11 @@ function bdTurn(st, k) {
   if (B.bill) {
     B.bill.w = ix(B.bill.w);
     B.bill.no = arr(B.bill.no);
+  }
+  if (B.seen) B.seen.rd = arr(B.seen.rd);
+  if (B.sh) {
+    B.sh.t = arr(B.sh.t);
+    for (const x of ['a', 'z']) if (x in B.sh) B.sh[x] = ix(B.sh[x]);
   }
   if (B.auc) {
     B.auc.by = ix(B.auc.by);
@@ -171,15 +176,19 @@ function bdAsk() {
   if (ws?.readyState === 1 && NET.st === 'on') ws.send(JSON.stringify({ t: 'bdr', base: BD.rev, auto: BD.auto }));
 }
 // 換成較新的局勢；有人剛擲骰就先播動畫
-function bdTake(bd) {
+function bdTake(bd, soft) {
   if (!bd.st) {
     BD.rev = bd.rev;
     bdOff();
     if (!busy) draw();
     return;
   }
-  const k = S.board.mv?.k || 0;
+  const k = S.board.mv?.k || 0,
+    bare = () => JSON.stringify({ ...JSON.parse(BD.last || '{}'), seen: 0 }),
+    was = soft && bare();
   bdLoad(bd);
+  // 只是有人看完了：不用重畫，動畫才不會由頭再播
+  if (soft && was === bare()) return ckPaint();
   const m = S.board.mv;
   document.querySelector('#evd:not(.rks):not([data-stay])')?.close();
   if (m && m.k > k && !document.hidden) play(m);
@@ -257,7 +266,7 @@ function bdHear(m, live) {
     } else return;
   }
   if (anim) return;
-  if (bd.rev > BD.rev) bdTake(bd);
+  if (bd.rev > BD.rev) bdTake(bd, m.t === 'bd');
   else draw();
   if (m.t === 'room' && !live) bdAsk(); // 斷線前問了，未收到回覆
 }
@@ -287,6 +296,7 @@ function bdAuto(auto = 1) {
   else if (B.ph === 'shop') shop(-1);
   else if (B.ph === 'land') end();
   else if (['news', 'deal'].includes(B.ph)) newsOk();
+  else if (B.ph === 'show') showEnd();
   else if (B.ph === 'auc') closeAuc();
   else if (B.ph === 'bill') {
     if (!B.bill.s) B.bill.s = 1;
@@ -306,10 +316,10 @@ function lobby(L) {
   return `${head('行大運')}${netBar()}<section class="hero">${HERO}</section><section class="card"><h2>邊個一齊玩？</h2><div class="who seat">${L.act
     .map(
       (p, i) =>
-        `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，屬${ZOO[p.zoo][0]}` : ''}</small></button>`,
+        `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，<span class="zi">屬${ZOO[p.zoo][0]}${zpic(p.zoo)}</span>` : ''}</small></button>`,
     )
     .join('')}</div><p class="sm">點一下可以剔走這盤不玩的人。未入房的親友，可以在<a href="#home">首頁</a>掃 QR code。</p>
-${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數、時間和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 || maxBad() ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數、時間和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
@@ -345,7 +355,7 @@ const VIEWS = [
     'guide',
   ],
   ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'cedit', 'offer', 'offerx', 'hold', 'more', 'sec', 'nudge', 'again', 'eggok'],
-  LEAD = ['news', 'billok', 'ccont'],
+  LEAD = ['news', 'showok', 'billok', 'ccont'],
   RACE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'cedit', 'hold', 'more', 'sec'];
 // 房間版才不同的動作，其餘用 actions.js 的
 const BA = {
@@ -420,6 +430,7 @@ const LA = {
     BD.out.has(id) ? BD.out.delete(id) : BD.out.add(id);
   },
   max(d) {
+    maxT = null;
     BD.max = +d.i;
   },
   big(d) {
@@ -431,7 +442,8 @@ const LA = {
   },
   bstart() {
     const people = bdSeats();
-    if (people.length < 2 || NET.st !== 'on') return;
+    if (people.length < 2 || NET.st !== 'on' || maxBad()) return;
+    maxT = null;
     // 隨機由一個人先行，之後按名單次序
     const k = R(people.length),
       seats = [...people.slice(k), ...people.slice(0, k)],
@@ -474,6 +486,8 @@ function boardAction(a) {
     )
       return 1;
     if (!ANYONE.includes(a) && !(LEAD.includes(a) ? bdLead() : B.turn === 0)) return 1;
+    // 有人未看完，輪到的人也不可以跳過
+    if (LEAD.includes(a) && seeWait()) return 1;
     // 彩蛋未收起之前，只可以由找到的人按「多謝」
     if (B.egg && !['eggok', 'hold', 'again'].includes(a)) return 1;
     if (a === 'eggok' && !egMe(egSeat(B, B.egg?.f))) return 1;

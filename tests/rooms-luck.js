@@ -95,13 +95,12 @@ require('./room-server')(8831, async ({ party, go, is }) => {
   for (const p of [A, B, C]) await go(p, 'board');
   await A.click('[data-a=bstart]');
   for (const p of [A, B, C]) await p.waitForSelector('.crd.deal');
-  await A.evaluate(() => (S.board.max = 5));
   for (const p of [A, B, C])
     await p.evaluate(() => {
       window.auto = setInterval(() => {
         if (anim || busy || !BD.on || BD.fly || BD.ask || S.board.ph === 'over') return;
         document.querySelector('dialog')?.close();
-        S.board.max = 5;
+        S.board.round = S.board.max; // 只行最後一輪，不用等終局的動畫
         // 娛樂場和馬場要每人決定了才開
         const c = S.board.cas || S.board.race;
         if (c && !c.r) return c.rd[0] || document.querySelector('[data-a=croll]')?.click();

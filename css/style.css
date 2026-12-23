@@ -178,7 +178,12 @@ a.go {
   width: 100%;
   font-size: 18px;
   min-height: 54px;
-  box-shadow: 0 3px 0 #a67c17;
+  /* 畫在按鈕裡面，和旁邊沒有陰影的按鈕一樣高 */
+  box-shadow: inset 0 -3px 0 #a67c17;
+}
+/* 主要按鈕旁邊的按鈕跟它一樣高 */
+.row:has(> .go) > :is(button, a.b) {
+  align-self: stretch;
 }
 button:disabled {
   opacity: 0.5;
@@ -2674,7 +2679,7 @@ select {
 .fpb {
   padding: 2px 6px 2px 2px;
   gap: 4px;
-  min-height: 48px;
+  min-height: 46px;
 }
 @media (min-width: 1000px) {
   .pickp .hero {
@@ -2798,7 +2803,7 @@ select {
   font-size: 17px;
 }
 .mt {
-  min-height: 44px;
+  min-height: 46px;
   font-size: 15px;
   padding: 6px 12px;
 }
@@ -3642,6 +3647,19 @@ td:last-child {
   background: #ffe08a;
   border-color: #c9302b;
 }
+/* 生肖圖案和字一齊出現 */
+.zoo:not(.dy) button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 5px 0 4px;
+  font-size: 20px;
+  line-height: 1.1;
+}
+.zoo button svg {
+  width: 40px;
+  height: 40px;
+}
 .zoo.dy {
   grid-template-columns: repeat(3, 1fr);
 }
@@ -3676,19 +3694,36 @@ td:last-child {
   min-width: 0;
 }
 .zc {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   flex: none;
-  width: 22px;
-  height: 22px;
+  height: 24px;
   margin-left: 2px;
-  border-radius: 50%;
+  padding: 0 6px 0 3px;
+  border-radius: 12px;
   background: #ffd23f;
   color: #43050f;
   font-size: 14px;
   font-style: normal;
   font-weight: 900;
   line-height: 1;
+}
+.zc svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.zi {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.zi svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
 }
 .crd .bl1 {
   min-height: 84px;
@@ -4052,7 +4087,27 @@ td:last-child {
   font-weight: 900;
 }
 
-/* 玩家卡：長名字縮短，生肖和離線標籤各有位置 */
+/* 玩家卡：長名字縮短，生肖和離線標籤各有位置。生肖直排放在右上角，不蓋住棋子，也不佔名字的位置 */
+.ply button {
+  position: relative;
+}
+.ply .zc {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  width: 26px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  border-radius: 9px;
+}
+.ply .zn,
+.ply .wl {
+  padding-right: 24px;
+}
 .zn > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4683,8 +4738,18 @@ div.itc {
   .pg-board .ply .zc {
     position: absolute;
     right: 2px;
-    top: 3px;
-    margin: 0;
+    top: 2px;
+    width: 23px;
+    height: 37px;
+    gap: 1px;
+  }
+  .pg-board .ply .zc svg {
+    width: 19px;
+    height: 19px;
+  }
+  .pg-board .ply .zn,
+  .pg-board .ply .wl {
+    padding-right: 0;
   }
   .pg-board .ply .zn {
     justify-content: center;
@@ -4877,6 +4942,14 @@ div.itc {
     padding: 0 6px;
     font-size: 13px;
     line-height: 20px;
+  }
+}
+/* 很窄的手機：棋子縮小，不被生肖蓋住 */
+@media (max-width: 359px) {
+  .pg-board .ply .tkn {
+    width: 25px;
+    height: 25px;
+    margin: 6px 20px 1px auto;
   }
 }
 
@@ -5420,8 +5493,38 @@ div.itc {
 .tbar .ck.stop {
   background: #ffe08a;
 }
-.secs {
+.secs,
+.rds {
   margin-bottom: 8px;
+}
+.rds button {
+  flex: 1 0 28%;
+}
+.rdo {
+  font-size: 18px;
+}
+.rdo input {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+.rdo input.on {
+  outline: 3px solid var(--gold);
+}
+.rdo input[aria-invalid='true'] {
+  outline: 3px solid #c9302b;
+}
+.rde {
+  margin: 6px 0;
+  font-weight: 700;
+}
+.rde:empty {
+  margin: 0 0 8px;
+}
+.rde:not(:empty)::before {
+  content: '✕ ';
 }
 .secs button {
   flex: 1 0 28%;
@@ -5563,6 +5666,11 @@ div.itc {
   border-color: #e0b43c;
   background: #ffe08a;
   color: #33070f;
+}
+.gz svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
 }
 .gz b {
   flex: none;
@@ -6641,4 +6749,155 @@ a.solo {
 .dockb .g6 .chp {
   top: -8px;
   right: -3px;
+}
+
+/* 大家看完才繼續的按鈕；終局擲骰：全部手機一齊看 */
+.see {
+  display: contents;
+}
+.crd .see > button {
+  flex: 1;
+  align-self: stretch;
+  min-height: 56px;
+  margin: 0;
+}
+.crd.show {
+  width: min(360px, 94%);
+  padding: 10px;
+}
+.crd.news.show b.d {
+  font-size: 28px;
+  padding: 2px 0;
+}
+.crd.show .shw b,
+.crd.show .shr b {
+  display: inline;
+}
+.cbox > .crd.show strong {
+  color: #ffd23f;
+}
+:is(.shl, .nwl) {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+:is(.shl, .nwl).two {
+  grid-template-columns: 1fr 1fr;
+}
+:is(.shl, .nwl) li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 10px;
+  color: #33070f;
+  background: #fffaf0;
+}
+.crd :is(.shl, .nwl) .tkn svg {
+  width: 72%;
+  height: 72%;
+}
+.crd.news:has(.nwl) > svg {
+  width: 44px;
+  height: 44px;
+}
+.nwl li {
+  background: #ffe9c9;
+}
+.nwl li b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nwl li span:last-child {
+  font-weight: 700;
+  text-align: right;
+}
+.nwl.two li {
+  flex-wrap: wrap;
+}
+.shl .x {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.shl .x > b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shl .two .x > b,
+.shl.two .x > b {
+  flex: 1 0 100%;
+}
+.shl .th {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.shl .th b {
+  min-width: 26px;
+  font-size: 22px;
+  text-align: right;
+}
+.crd .shl .th svg {
+  width: 26px;
+  height: 26px;
+}
+.crd .shl.two .th svg {
+  width: 20px;
+  height: 20px;
+}
+.shl .wn {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px #ffd23f;
+}
+.shr {
+  display: grid;
+  gap: 2px;
+  font-size: 18px;
+}
+.cbox > .crd.show .shr .up {
+  color: #ffd23f;
+}
+.cbox > .crd.show .shr .dn {
+  color: #fff;
+}
+#potwin small {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+/* 一行的位置不夠寫原因，卡片上已經寫了 */
+#potwin.strip small {
+  display: none;
+}
+/* 減少動態效果的人也要逐步見到結果，只是沒有彈動 */
+:is(.th, .wn, .shr) {
+  animation: shin 0.01s var(--d) backwards;
+}
+@keyframes shin {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.th, .wn, .shr) {
+    animation: shpop 0.45s var(--d) cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  }
+  @keyframes shpop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
 }

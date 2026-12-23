@@ -25,6 +25,11 @@ const { chromium } = require('playwright');
   ok('節日日期 ' + days, days.join() === ',eve,d1,d2,d3,d7,eve,d1');
   ok('2027 是羊年', (await p.evaluate(() => lny(new Date(2026, 11, 23))[1])) === '羊');
   const shot = (n) => p.screenshot({ path: `f_${n}.png` });
+  const pics = await p.$$eval('[data-a=zoo]', (a) => a.map((x) => [x.textContent.trim(), x.querySelector('svg').innerHTML]));
+  ok(
+    '十二個生肖都有字和不同的圖',
+    pics.map((x) => x[0]).join('') === '鼠牛虎兔龍蛇馬羊猴雞狗豬' && new Set(pics.map((x) => x[1])).size === 12 && pics.every((x) => x[1]),
+  );
   await p.click('[data-a=zoo][data-i="7"]');
   await p.click('[data-a=day][data-i=d1]');
   await p.screenshot({ path: 'f_pick.png', fullPage: true });
@@ -34,6 +39,21 @@ const { chromium } = require('playwright');
   ok('生肖不重複', new Set(s.z).size === 4 && s.z[0] === 7);
   ok('本命年收 100 和風車', s.c[0] === 2100 && s.it.includes(1));
   await p.click('.crd [data-a=news]');
+  for (const w of [320, 390, 1440]) {
+    await p.setViewportSize({ width: w, height: 844 });
+    const hit = await p.$$eval(
+      '.ply > button',
+      (a) =>
+        a.filter((x) => {
+          const [z, t, n] = ['.zc', '.tkn', '.wl b'].map((q) => x.querySelector(q).getBoundingClientRect());
+          const on = (o) =>
+            Math.min(z.right, o.right) - Math.max(z.left, o.left) > 3 && Math.min(z.bottom, o.bottom) - Math.max(z.top, o.top) > 3;
+          return !x.querySelector('.zc svg') || on(t) || on(n);
+        }).length,
+    );
+    ok(`生肖圖案不蓋住棋子和金額（闊 ${w}）${hit || ''}`, !hit);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
   // 年初一過起點 288，不可以掃地
   const go = await p.evaluate(() => {
     const B = S.board,
