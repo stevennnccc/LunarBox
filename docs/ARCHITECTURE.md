@@ -110,6 +110,15 @@
 **彩蛋的私隱**：伺服器的 `doc.eggs = {pool, hunt}` 不放在 `room` 裡，所以不會廣播。`pool` 是為下一盤藏的，`hunt` 是這一盤的。每個 `room`、`bd`、`bdok` 訊息附上 `eggs`，按收件人計算：`mine` 自己藏的、`n` 每人藏了幾個、`open` 已揭開的（完場是全部）、`all` 這一盤總數。手機送 `{t:'egg', egg}` 新增或修改，`{t:'egg', drop:編號}` 刪除，要在線才可以。
 - 別人送來的文字會先經過 `clean()`，去掉 HTML 符號。
 
+## 行大運的地圖和提示
+
+- `js/board-cam.js`：鏡頭、手勢和行走。`zoom` 是現在的看法，`pref` 是玩家自己選的，`cam0` 是玩家拖到的位置。改鏡頭只用 `camHome()`、`camReset()`，不要在別人行動時改 `zoom`，否則畫面會突然跳。
+- 手勢的監聽放在 `document`，由 `#app` 接管手指（`setPointerCapture`），因為 `draw()` 會換走整張地圖。`.cam.free` 時才擋住瀏覽器捲動。
+- `js/board-money.js`：規則用 `inc()` 把收錢的事記在 `B.inc`（有遞增編號 `n`，`i`、`j` 是座位），每部手機自己記住顯示到第幾件。
+- `js/board-item.js`：道具的說明、用之前的確認和用完的提示。規則用 `itLog()` 記在 `B.its`，做法和 `B.inc` 一樣。加道具一律用 `itGet()`。`B.bby` 是放掘路牌的人。
+- `js/board-throw.js`：按住蓄力。力度 `pw` 放在 `mv`，所以其他手機播同一段動畫。
+- 終局：`data/final.js` 的 `FINAL` 接在 `NEWS` 後面編號，讀大事一律用 `NW()` 和 `evt()`。`fin()` 回傳現在的租金、起點和起樓上限。`B.bn` 是今回合起了幾層，`B.sale` 是看完大事後要拍賣的格。
+
 ## 動畫
 
 `js/motion.js` 用 `MutationObserver` 留意 `draw()` 換掉 `#app` 的內容，再比較前後畫面。`draw()` 和按鈕動作不用理會動畫。

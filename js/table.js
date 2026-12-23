@@ -38,12 +38,16 @@ const mini = (n) =>
   `<svg class="m" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff" stroke="#c9a7a2" stroke-width="3"/>${P[n].map((p) => `<circle cx="${14 + (p % 3) * 18}" cy="${14 + ((p / 3) | 0) * 18}" r="${n === 1 ? 10 : 7}" fill="${n === 1 || n === 4 ? '#d7192f' : '#33070f'}"/>`).join('')}</svg>`;
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
-function showRoll(r, g, who, sum, cup) {
+// pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
+function showRoll(r, g, who, sum, cup, pw = -1) {
   const e = document.createElement('div'),
     cm = calm(),
     t0 = cup && !cm ? 750 : 0,
-    t1 = t0 + (cm ? 0 : 1400);
-  e.className = 'thr';
+    k = pw < 0 ? 1 : 0.6 + pw / 100, // 0.6 至 1.6
+    t1 = t0 + (cm ? 0 : 1250 * k + 150);
+  e.className = 'thr' + (pw >= 75 ? ' hard' : '');
+  e.style.cssText = `--rt:${1.25 * k}s;--amp:${k}`;
+  e.dataset.k = k;
   e.setAttribute('role', 'status');
   e.innerHTML = `<div class="tq">${who}</div><div class="ts"></div><div class="tr"></div>`;
   document.querySelector('.thr')?.remove();
@@ -61,7 +65,7 @@ function showRoll(r, g, who, sum, cup) {
       go = () => {
         ts.className = 'ts';
         ts.innerHTML = cubes(r, g, 'in');
-        if (!cm) snd('roll', r.length);
+        if (!cm) snd('roll', r.length, k);
       };
     if (t0) {
       ts.className = 'ts shake';

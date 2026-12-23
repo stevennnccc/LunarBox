@@ -79,8 +79,10 @@ const snd = (() => {
     shake() {
       for (let i = 0; i < 8; i++) knock(i * 0.09, 0.55 + 0.3 * (i % 2));
     },
-    roll(n = 2) {
-      for (let i = 0; i < n; i++) [0.6, 0.96, 1.16].forEach((x, k) => knock(x + i * 0.09, 1 / (k + 1)));
+    // f 是力度：愈大力，愈大聲，彈得愈久
+    roll(n = 2, f = 1) {
+      for (let i = 0; i < n; i++) [0.6, 0.96, 1.16].forEach((x, k) => knock(x * f + i * 0.09, Math.min(1.5, f) / (k + 1)));
+      if (f > 1.3) tone(90, 0.6 * f, 0.35, 0.4, 'sine', 40);
     },
     result() {
       tone(660, 0, 0.18, 0.15, 'triangle');
@@ -105,6 +107,14 @@ const snd = (() => {
     coin() {
       tone(1320, 0, 0.08, 0.1, 'square');
       tone(1760, 0.07, 0.3, 0.08, 'square');
+    },
+    // 收錢：連續幾下硬幣聲，比 coin 長，未看着畫面也聽得到
+    cash() {
+      [0, 0.09, 0.18, 0.3].forEach((x, i) => {
+        tone(1320 + i * 220, x, 0.09, 0.1, 'square');
+        hiss(x, 0.04, 6200, 0.18, 3);
+      });
+      tone(2640, 0.4, 0.45, 0.08, 'square');
     },
     pay() {
       tone(700, 0, 0.12, 0.12, 'triangle', 420);
@@ -142,10 +152,10 @@ const snd = (() => {
       for (let i = 0; i < 10; i++) hiss(0.1 + i * 0.09, 0.05, 3000 + i * 200, 0.3, 1);
     },
   };
-  return (k, n) => {
+  return (k, n, m) => {
     if (!on()) return;
     try {
-      F[k]?.(n);
+      F[k]?.(n, m);
     } catch {}
   };
 })();
@@ -161,7 +171,7 @@ function cue() {
   cueB = n;
   if (!o) return;
   if (n.ph !== o.ph && document.querySelector('.crd'))
-    document.getElementById('cam')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    document.querySelector('.cbox')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   if (o.ph === 'pick' || n.ph === 'pick') return;
   if (n.ph !== o.ph && n.ph === 'over') return snd('party');
   if (n.ph !== o.ph && n.ph === 'race2') return snd('gallop');
