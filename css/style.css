@@ -185,6 +185,20 @@ button:disabled {
   cursor: default;
   box-shadow: none;
 }
+/* 深紅底上變得太淡會看不清名字 */
+.table button:disabled {
+  opacity: 0.75;
+}
+/* 金色按鈕是深色字，變淡之後在深色模式會看不到，所以改用另一組顏色 */
+button.go:disabled {
+  opacity: 1;
+  background: var(--line);
+  color: var(--soft);
+}
+::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
 header a,
 .ghost {
   background: var(--deep) !important;
@@ -250,7 +264,7 @@ label + input {
   color: var(--soft);
 }
 .on-red {
-  color: #ffe3df;
+  color: #fff;
   font-size: 15px;
   text-align: center;
   text-wrap: balance;
@@ -3033,8 +3047,12 @@ select {
   border-color: #c9302b;
   background: #ffe08a;
 }
+/* 只有圖案變淡，名字仍然看得清 */
 .avs button:disabled {
-  opacity: 0.42;
+  opacity: 0.75;
+}
+.avs button:disabled svg {
+  opacity: 0.4;
 }
 .fpb {
   padding: 2px 6px 2px 2px;

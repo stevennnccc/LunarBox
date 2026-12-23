@@ -35,6 +35,7 @@ const JOBS = [
   ['rooms-eggs'],
   ['festival'],
   ['pwa'],
+  ['readable'],
   ['eggs'],
   ['editor'],
 ];
