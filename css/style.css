@@ -6901,3 +6901,192 @@ a.solo {
     }
   }
 }
+
+/* ---------- 即時表情（js/react.js）----------
+   自己佔一行，不浮在其他東西上面。--rx 是手機最底那一行的高度，操作面板和頁尾都要讓開 */
+:root {
+  --rx: 0px;
+}
+#rx {
+  position: fixed;
+  z-index: 55; /* 開骰的大畫面（50）出現時，一樣看得見和按得到 */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(50px + env(safe-area-inset-bottom, 0px));
+  padding: 0 calc(8px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(8px + env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--deep);
+  border-top: 2px solid #e0b43c;
+  color: #fff;
+}
+#rx[hidden] {
+  display: none;
+}
+#rx button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  box-shadow: none;
+  line-height: 1.1;
+  touch-action: manipulation;
+}
+#rx button svg {
+  width: 28px;
+  height: 28px;
+}
+#rx button b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+#rx .rxt {
+  flex: none;
+  width: 58px;
+  border: 2px solid #e0b43c;
+  background: var(--red);
+}
+#rx .rxt svg {
+  width: 24px;
+  height: 24px;
+}
+#rx .rxt:disabled {
+  opacity: 1;
+}
+#rx .rxt:disabled svg {
+  opacity: 0.35;
+}
+.rxp {
+  display: none;
+  flex: 1;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+.open > .rxp {
+  display: grid;
+}
+/* 選表情時，收到的先不顯示位置，但照樣計時 */
+.open > .rxl {
+  display: none;
+}
+.rxl {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  overflow: hidden;
+  height: 100%;
+  align-items: center;
+}
+.rxi {
+  flex: none;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+}
+.rxa {
+  flex: none;
+  display: flex;
+}
+.rxa .av {
+  width: 40px;
+  height: 40px;
+}
+.rxa .av svg {
+  width: 26px;
+  height: 26px;
+}
+.rxa .av + .av {
+  margin-left: -20px;
+}
+.rxb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 9px;
+  padding: 2px 10px 2px 5px;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #33070f;
+  line-height: 1.1;
+}
+.rxb::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  margin-top: -6px;
+  border: solid transparent;
+  border-width: 6px 8px 6px 0;
+  border-right-color: #fffaf0;
+}
+.rxb > svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.rxb b,
+.rxb small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rxb b {
+  font-size: 19px;
+}
+.rxb small {
+  font-size: 13px;
+}
+.rxs {
+  display: none;
+}
+@media (max-width: 999px) {
+  .rxon {
+    --rx: 50px;
+    scroll-padding-bottom: calc(var(--rx) + env(safe-area-inset-bottom, 0px));
+  }
+  .rxon main {
+    padding-bottom: calc(24px + var(--rx) + env(safe-area-inset-bottom, 0px));
+  }
+  .rxon .dock {
+    bottom: calc(var(--rx) + env(safe-area-inset-bottom, 0px));
+  }
+  .rxon .pg-board .dockb {
+    max-height: calc(100svh - 90px - var(--rx));
+  }
+  /* 棋盤上有卡片，面板只剩一句「看看棋盤上的通知」：收起，不要擋住卡片的按鈕 */
+  .rxon .rxq .dockb {
+    visibility: hidden;
+  }
+}
+@media (min-width: 1000px) {
+  .rxs {
+    display: block;
+    height: 56px;
+    margin-bottom: 10px;
+  }
+  #rx {
+    position: absolute;
+    right: auto;
+    bottom: auto;
+    height: 56px;
+    padding: 0 6px;
+    border: 2px solid #e0b43c;
+    border-radius: 16px;
+  }
+}
+@media (max-width: 350px) {
+  #rx button b {
+    font-size: 12px;
+  }
+}
