@@ -6354,6 +6354,11 @@ div.itc {
 }
 
 /* ---------- 今晚財神 ---------- */
+a.solo {
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
 .lk0,
 .lkt {
   text-align: center;

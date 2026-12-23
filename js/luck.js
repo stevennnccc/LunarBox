@@ -49,7 +49,7 @@ function luckPage() {
 // 首頁和完場畫面的入口
 const luckB = () => {
   const L = inRoom() ? LuckRules.total(NET.room).filter((x) => x.no === 1) : [];
-  return `<a class="b solo" href="#luck"><b>今晚財神</b><small>${L.length ? `暫時領先：${L.map((x) => E(lkWho(x.id).name)).join('、')}` : '幾個遊戲加埋計，睇下邊個最好運'}</small></a>`;
+  return `<a class="solo" href="#luck"><b>今晚財神</b><small>${L.length ? `暫時領先：${L.map((x) => E(lkWho(x.id).name)).join('、')}` : '幾個遊戲加埋計，睇下邊個最好運'}</small></a>`;
 };
 
 /* ---------- 圖 ---------- */
