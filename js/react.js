@@ -164,6 +164,8 @@ const rx = (() => {
     }
     if (!e) make();
     e.hidden = false;
+    const d = document.querySelector('.dockb');
+    app.classList.toggle('rxq', !!d && !d.querySelector('button') && !!document.querySelector('.cbox > .crd'));
     face();
     place();
   }

@@ -6473,6 +6473,7 @@ div.itc {
 .dockb .g6 .chp {
   top: -8px;
   right: -3px;
+}
 
 /* ---------- 即時表情（js/react.js）----------
    自己佔一行，不浮在其他東西上面。--rx 是手機最底那一行的高度，操作面板和頁尾都要讓開 */
@@ -6485,8 +6486,8 @@ div.itc {
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(56px + env(safe-area-inset-bottom, 0px));
-  padding: 4px calc(8px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(8px + env(safe-area-inset-left, 0px));
+  height: calc(50px + env(safe-area-inset-bottom, 0px));
+  padding: 0 calc(8px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(8px + env(safe-area-inset-left, 0px));
   display: flex;
   align-items: center;
   gap: 6px;
@@ -6502,8 +6503,8 @@ div.itc {
   justify-items: center;
   align-content: center;
   gap: 1px;
-  min-height: 48px;
-  height: 48px;
+  min-height: 46px;
+  height: 46px;
   padding: 0;
   border: 0;
   border-radius: 12px;
@@ -6603,8 +6604,8 @@ div.itc {
 }
 .rxb > svg {
   flex: none;
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
 }
 .rxb b,
 .rxb small {
@@ -6624,7 +6625,7 @@ div.itc {
 }
 @media (max-width: 999px) {
   .rxon {
-    --rx: 56px;
+    --rx: 50px;
     scroll-padding-bottom: calc(var(--rx) + env(safe-area-inset-bottom, 0px));
   }
   .rxon main {
@@ -6635,6 +6636,10 @@ div.itc {
   }
   .rxon .pg-board .dockb {
     max-height: calc(100svh - 90px - var(--rx));
+  }
+  /* 棋盤上有卡片，面板只剩一句「看看棋盤上的通知」：收起，不要擋住卡片的按鈕 */
+  .rxon .rxq .dockb {
+    visibility: hidden;
   }
 }
 @media (min-width: 1000px) {

@@ -64,6 +64,7 @@ require('./room-server')(8804, async ({ party, go, is }) => {
 
   // 不經按鈕直接狂送，伺服器也會擋住；亂寫的內容不理
   await A.waitForTimeout(3600);
+  await A.waitForFunction(() => NET.st === 'on' && ws?.readyState === 1);
   const seen = await A.evaluate(
     () =>
       new Promise((ok) => {
@@ -91,23 +92,36 @@ require('./room-server')(8804, async ({ party, go, is }) => {
   for (const p of L) await go(p, 'board');
   await A.click('[data-a=bstart]');
   for (const p of L) await p.waitForSelector('.crd.deal');
+  const turn = L[(await all(() => S.board.turn === 0)).indexOf(true)];
   // 402×714 是 iPhone 有網址列時的可見範圍
-  await A.setViewportSize({ width: 402, height: 714 });
-  await go(A, 'fish');
-  await go(A, 'board');
-  await A.waitForTimeout(200);
+  await turn.setViewportSize({ width: 402, height: 714 });
+  await go(turn, 'fish');
+  await go(turn, 'board');
+  await turn.waitForSelector('.crd.deal');
+  await turn.waitForTimeout(200);
+  is(
+    '「開始擲骰」沒有被擋住',
+    await turn.evaluate(() => {
+      const r = document.querySelector('.crd [data-a=news]').getBoundingClientRect();
+      return [r.top + 3, r.bottom - 3].every((y) => document.elementFromPoint(r.left + r.width / 2, y)?.closest('[data-a=news]'));
+    }),
+  );
+  await turn.click('.crd [data-a=news]');
+  await Promise.all(L.map((p) => p.waitForFunction(() => S.board.ph === 'roll')));
+  await turn.waitForTimeout(200);
   is(
     '一打開就見到整張棋盤和倒數',
-    await A.evaluate(() => {
+    await turn.evaluate(() => {
       const r = (q) => document.querySelector(q).getBoundingClientRect();
-      return [r('.tbar').top >= 0, r('.ply').top >= r('.tbar').bottom, r('#wd').bottom <= r('.dockb').top + 8];
+      return [
+        r('.tbar').top >= 0,
+        r('.ply').top >= r('.tbar').bottom,
+        [...document.querySelectorAll('.sq')].every((e) => e.getBoundingClientRect().bottom <= r('.dockb').top + 1),
+      ];
     }),
     [true, true, true],
   );
-  await A.screenshot({ path: 'react-open.png' });
-  const turn = L[(await all(() => S.board.turn === 0)).indexOf(true)];
-  await turn.click('.crd [data-a=news]');
-  await Promise.all(L.map((p) => p.waitForFunction(() => S.board.ph === 'roll')));
+  await turn.screenshot({ path: 'react-open.png' });
   await A.waitForTimeout(300);
   await press(A, 4);
   await Promise.all(L.map((p) => p.waitForSelector('.rxi')));
