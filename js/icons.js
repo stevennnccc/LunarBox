@@ -73,8 +73,7 @@ ${[
 <g transform="translate(200 202)"><path d="M-15-17C-40-34-46 2-28 6c8 1 11-8 4-11m9-12M15-17C40-34 46 2 28 6c-8 1-11-8-4-11" fill="none" stroke="#e0b43c" stroke-width="8" stroke-linecap="round"/><path d="M-16-4-32 9q10 6 18-3ZM16-4 32 9Q22 15 14 6Z" fill="#ffc9b8"/><path d="M-16-12C-16-30 16-30 16-12 18 8 10 32 0 32S-18 8-16-12Z" fill="#fff"/><path d="M4-25c14 2 12 12 12 17C17 14 9 32 0 32 12 18 12-8 4-25Z" fill="#f3d5cf"/><circle cx="-10" cy="-19" r="8" fill="#fff"/><circle cx="0" cy="-23" r="9" fill="#fff"/><circle cx="10" cy="-19" r="8" fill="#fff"/><circle cx="-7" cy="0" r="2.800" fill="#33070f"/><circle cx="7" cy="0" r="2.800" fill="#33070f"/><path d="M-5 18h10l-5 5Zm5 5v4" fill="#c4122d" stroke="#c4122d"/></g></svg>`;
 
 /* ---------- 畫面 ---------- */
-const muteB = () =>
-  `${INTRO[cur()] ? '<button class="ghost mt" data-a="intro">點玩？</button>' : ''}<button class="ghost mt" data-a="mute" aria-pressed="${!S.mute}">${S.mute ? '音效：關' : '音效：開'}</button>`;
+const muteB = () => `${INTRO[cur()] ? '<button class="ghost mt" data-a="intro">點玩？</button>' : ''}${soundB()}`;
 // 深色模式：跟手機、開、關，按一下換下一個。編輯頁的預覽會自己控制，這裡不改
 const THEMES = { auto: '跟手機', dark: '開', light: '關' };
 const themeB = () => `<button class="ghost mt" data-a="theme">深色：${THEMES[S.theme] || THEMES.auto}</button>`;

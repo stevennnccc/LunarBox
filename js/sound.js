@@ -3,17 +3,18 @@
 let ac = null,
   nb = null,
   cueB = null;
+// 音效和背景音樂共用一個聲音出口。來電或鎖屏後，iPhone 會停在 interrupted
+const audioOn = () => {
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state !== 'running') ac.resume().catch(() => {});
+    return ac;
+  } catch {
+    return 0;
+  }
+};
 const snd = (() => {
-  const on = () => {
-    if (S.mute) return 0;
-    try {
-      ac ||= new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
-      return ac;
-    } catch {
-      return 0;
-    }
-  };
+  const on = () => !S.mute && audioOn();
   const out = (t, d, v) => {
     const g = ac.createGain();
     g.gain.setValueAtTime(0, t);

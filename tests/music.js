@@ -1,0 +1,109 @@
+// 背景音樂：要按過畫面才播、朗讀時調低、離開畫面時停、房間內只有開房的人預設播、三種聲音分開開關
+const ROOT = process.env.ROOT || 'http://127.0.0.1:8123';
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] }),
+    e = [];
+  await Promise.all(
+    [
+      [360, 740, 'm', 'light'],
+      [1440, 860, 'd', 'dark'],
+    ].map(async ([width, height, t, colorScheme]) => {
+      const p = await b.newPage({ viewport: { width, height }, colorScheme });
+      p.on('pageerror', (x) => e.push(t + x.message));
+      p.on('request', (r) => r.url().endsWith('bgm.mp3') && asked++);
+      let asked = 0;
+      const on = () => p.evaluate(() => music.state().on),
+        is = (v, m) => p.waitForFunction((v) => music.state().on === v, v, { timeout: 8000 }).catch(() => e.push(`${t} ${m}`));
+      await p.goto(ROOT + '/index.html');
+      await p.evaluate(() => {
+        for (const k in INTRO) S.seen[k] = 1;
+        keep();
+      });
+      await p.reload();
+      await p.waitForTimeout(500);
+      if ((await on()) || asked) e.push(t + ' 未按畫面就播或下載');
+      await p.click('h1');
+      await is(true, '按過畫面後沒有音樂');
+      const len = await p.evaluate(() => music.state().len);
+      if (len < 64.5) e.push(`${t} 音樂只有 ${len} 秒，不夠循環`);
+      await p.waitForFunction(() => music.state().level > 0.2);
+      // 有聲音的證明：錄下輸出的音量
+      const loud = await p.evaluate(async () => {
+        const o = new OfflineAudioContext(1, 44100 * 2, 44100),
+          s = o.createBufferSource();
+        s.buffer = await o.decodeAudioData(await (await fetch(BGM.url)).arrayBuffer());
+        s.loop = true;
+        s.loopStart = BGM.from;
+        s.loopEnd = BGM.from + BGM.len;
+        s.connect(o.destination);
+        s.start(0, BGM.from + BGM.len - 1); // 跨過循環點
+        const d = (await o.startRendering()).getChannelData(0),
+          rms = (i) => Math.sqrt(d.slice(i, i + 4410).reduce((a, x) => a + x * x, 0) / 4410);
+        return Math.min(...Array.from({ length: 20 }, (_, i) => rms(i * 4410)));
+      });
+      if (loud < 0.01) e.push(`${t} 循環點附近有靜音 ${loud}`);
+      // 朗讀時調低，停了回復
+      await p.evaluate(() => (location.hash = 'board'));
+      await p.click('[data-a=intro]');
+      await p
+        .waitForFunction(() => music.state().talk && music.state().level < 0.1, null, { timeout: 8000 })
+        .catch(() => e.push(t + ' 朗讀時沒有調低'));
+      await p.click('#intro [data-v=x]');
+      await p
+        .waitForFunction(() => !music.state().talk && music.state().level > 0.2, null, { timeout: 8000 })
+        .catch(() => e.push(t + ' 朗讀後沒有回復'));
+      // 離開畫面
+      const hide = (v) =>
+        p.evaluate((v) => {
+          Object.defineProperty(document, 'hidden', { value: v, configurable: true });
+          document.dispatchEvent(new Event('visibilitychange'));
+        }, v);
+      await hide(true);
+      await is(false, '離開畫面仍然播');
+      await hide(false);
+      await is(true, '回來沒有繼續');
+      // 設定：每種聲音各自開關，並會記住
+      for (const h of ['home', 'mahjong', 'fish', 'board']) {
+        await p.evaluate((h) => (location.hash = h), h);
+        await p.waitForTimeout(150);
+        const w = await p.evaluate(() => {
+          const r = [...document.querySelectorAll('header h1, header a, header button')].map((x) => x.getBoundingClientRect());
+          return [
+            document.documentElement.scrollWidth - innerWidth,
+            r.some((x, i) =>
+              r.some((y, j) => j > i && x.right > y.left + 1 && y.right > x.left + 1 && x.bottom > y.top + 1 && y.bottom > x.top + 1),
+            ),
+          ];
+        });
+        if (w[0] > 0 || w[1]) e.push(`${t} ${h} 頂部按鈕重疊或太闊 ${w}`);
+        await p.screenshot({ path: `mu_${t}_${h}.png` });
+      }
+      await p.click('[data-a=sound]');
+      await p.screenshot({ path: `mu_${t}_set.png` });
+      await p.click('#snds [data-v=bgm]');
+      await is(false, '關了音樂仍然播');
+      const st = await p.evaluate(() => [S.bgm, S.mute, S.say]);
+      if (String(st) !== 'false,false,true') e.push(`${t} 開關互相影響 ${st}`);
+      await p.click('#snds [data-v=x]');
+      await p.reload();
+      await p.click('h1');
+      await p.waitForTimeout(400);
+      if (await on()) e.push(t + ' 重新整理後忘記已關');
+      // 預設：開房的人播，加入的人和掃碼的人不播
+      const def = await p.evaluate(() => {
+        S.bgm = null;
+        const o = { ...NET };
+        Object.assign(NET, { code: '123456', room: { people: [] } });
+        const r = [1, 2].map((me) => ((NET.me = me), bgmOn()));
+        Object.assign(NET, o);
+        S.jmode = 'join';
+        location.hash = 'join';
+        return [...r, bgmOn()];
+      });
+      if (String(def) !== 'true,false,false') e.push(`${t} 預設不對 ${def}`);
+    }),
+  );
+  console.log('errs', e);
+  await b.close();
+})();

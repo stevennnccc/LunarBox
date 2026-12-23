@@ -1,5 +1,5 @@
 // 開場介紹和語音
-// 開場圖文介紹：每個遊戲第一次打開時自動出現，之後按「點玩？」重看；語音用裝置內置的中文語音
+// 開場圖文介紹：每個遊戲第一次打開時自動出現，之後按「點玩？」重看；語音是預先錄好的粵語
 const chip2 = (v, c) => `<i class="ic" style="--c:${c}">${v}</i>`,
   arw = '<i class="iaw">▶</i>',
   card2 = (svg, t, s = '') => `<span class="icd">${svg}<b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>`,
@@ -16,7 +16,7 @@ const INTRO = {
       () => `${card2(sv(TK[7][1]), '麻將記帳')}${card2(ic(2), '魚蝦蟹')}${card2(pip(6), '賭大小')}${card2(sv(TK[0][1]), '行大運')}`,
       '四樣東西',
       '點圓盤上的其中一格，就會打開麻將記帳、魚蝦蟹、賭大小，或者桌遊行大運。',
-      '入面有四樣嘢玩：麻將記帳、魚蝦蟹、賭大細，仲有行大運。想玩邊樣，撳嗰格就得。',
+      '入面有四樣嘢玩。有麻將記帳，有魚蝦蟹。有賭大細，仲有行大運。想玩邊樣，撳嗰格就得。',
     ],
     [
       () => `${tk2(1, COL[1])}<span class="icd"><b class="big2">250</b>${arw}<small>轉給</small></span>${tk2(2, COL[2])}`,
@@ -37,7 +37,7 @@ const INTRO = {
         `<span class="icd"><b class="big2">100</b><small>記下</small></span>${arw}<span class="icd"><small>紀錄</small><b>我給阿明 100</b><small>${stamp(Date.now())}</small></span>`,
       '第二步：輸入金額',
       '輸入金額，按記下就完成。自摸的話，可以按每人都給。記錯了可以復原。',
-      '跟住打個銀碼，撳記下就搞掂。有人自摸，就撳每人都給。記錯咗都可以復原。',
+      '跟住打幾多錢，撳記下就搞掂。如果有人自摸，就撳每人都給。記錯咗都可以復原。',
     ],
     [
       () => `${tk2(2, COL[2])}<span class="icd"><b class="big2">250</b>${arw}<small>轉給</small></span>${tk2(1, COL[1])}`,
@@ -91,13 +91,13 @@ const INTRO = {
         `${card2(pip(6), '三軍')}${card2(pip(3) + pip(3), '對子', '1 賠 ' + ODDS.對子)}${card2('<b class="big2">10</b>', '總和', '1 賠 ' + SUM[10])}`,
       '想刺激一點',
       '也可以押單一點數、對子、圍骰或者總和。越難中，賠得越多，每格都寫了賠率。',
-      '想刺激啲，可以買點數、對子、圍骰，或者總和。越難中，賠得越多。每格都寫咗賠幾多。',
+      '想刺激啲，可以買點數、對子、圍骰，或者總和。越難中，賠得越多。每一格都寫咗賠幾多。',
     ],
     [
       () => cubes([3, 5, 6], 'dice'),
       '開骰',
       '選好金額，點格子下注，再按開骰。中了的格子會變成黃色。',
-      '揀好銀碼，撳個格落注，再撳開骰。中咗嗰格會變黃色。',
+      '先揀籌碼，再撳你想買嘅格。跟住撳開骰，中咗嗰格會變黃色。',
     ],
   ],
   board: [
@@ -105,7 +105,7 @@ const INTRO = {
       () => [0, 9, 2, 3].map((k, i) => tk2(S.av[i] ?? k, COL[i], !i)).join(''),
       '目標：做最有錢的人',
       '輪流擲骰，由澳門北區出發，過大橋去香港玩，再坐船返澳門。玩完所有輪數，總資產最高的人就贏。',
-      '大家輪流擲骰，由澳門出發，過大橋去香港玩，再坐船返嚟。玩完之後，邊個最有錢，邊個就贏！',
+      '大家輪流擲骰，由澳門出發，過大橋去香港玩，再坐船返嚟。玩到最後，最有錢嗰個就係贏家！',
     ],
     [
       () => `${sv(TK[4][1])}${arw}${card2(sv(IC[C[8][4]]), C[8][0], C[8][2] + ' 元')}`,
@@ -129,19 +129,19 @@ const INTRO = {
       () => `${sv(IC[NEWS[1][3]])}${sv(IC[NEWS[0][3]])}${sv(IC[NEWS[4][3]])}`,
       '每輪一件全城大事',
       '例如黃金周租金雙倍，八號風球全部停業。按看效果，就知道對你有什麼影響。',
-      '每一輪都有件大事。好似黃金周，租金雙倍；八號風球，全部停業。撳看效果，就知同你有咩關係。',
+      '每一輪都有件大事。好似黃金周，租金雙倍；八號風球，全部停業。撳入去睇，就知同你有咩關係。',
     ],
     [
       () => `${sv(IC[FINAL[0][3]])}${arw}${chip2('×1.5', '#e0a01f')}${chip2('×2', '#e07b1f')}${chip2('×3', '#c9302b')}`,
       '最後幾輪：收爐倒數',
       '租金愈來愈貴，還有清倉拍賣和搶獎池。落後的人有機會追上，最後一輪才分勝負。',
-      '到咗最後幾輪，就係收爐倒數。租金愈嚟愈貴，仲有清倉拍賣同搶獎池，未到最後都唔知邊個贏。',
+      '最後幾輪，叫做收爐倒數。租金愈嚟愈貴，仲有清倉拍賣同搶獎池。未到最後，都唔知邊個贏。',
     ],
     [
       () => `<span class="isq">${tk2(S.av[0], COL[0], 1)}</span>`,
       '你在哪裡？',
       '發光的格子，和掛著你字的棋子，就是你的位置。每人的位置也寫在上面的玩家欄。',
-      '搵唔到自己？發光嗰格，同埋掛住個「你」字嗰隻棋，就係你喇。',
+      '唔知自己喺邊？發光嗰格就係你。你隻棋上面有個「你」字。',
     ],
   ],
 };
@@ -152,45 +152,19 @@ const NOI = (() => {
     return 0;
   }
 })();
-// 聲音：只用粵語，先用較自然的雲端聲音。沒有粵語聲音就只顯示文字，不會改讀普通話
-const NAT = /natural|online|neural|premium|enhanced|google|siri/i,
-  YUE = (v) => /^(zh|yue)[-_](HK|MO)|^yue/i.test(v.lang);
-const zhs = () => {
+// 聲音：預先錄好的粵語，檔名是 audio/遊戲名＋頁數.mp3，內容是每頁的第四項。改了文字就要重新錄，見 docs/EDITING.md
+const voice = window.LB_ALONE ? null : new Audio(); // 合成單檔沒有音檔，只顯示文字
+const hush = () => voice?.pause();
+// 瀏覽器不准網頁在使用者按過畫面之前發聲。被擋時回傳 false，由按鈕提示
+async function speak(id) {
+  if (!voice) return true;
+  voice.src = `audio/${id}.mp3`;
   try {
-    return speechSynthesis
-      .getVoices()
-      .filter(YUE)
-      .map((v) => [v, NAT.test(v.name) ? 0 : 1])
-      .sort((a, b) => a[1] - b[1])
-      .map((x) => x[0]);
-  } catch {
-    return [];
+    await voice.play();
+    return true;
+  } catch (e) {
+    return e.name !== 'NotAllowedError';
   }
-};
-const zhv = () => {
-    const L = zhs();
-    return L.find((v) => v.name === S.voice) || L[0] || null;
-  },
-  vname = (v) =>
-    `廣東話：${v.name.replace(/Microsoft |Google |Online|\(Natural\).*| - .*/g, '').trim()}${NAT.test(v.name) ? '（較自然）' : ''}`;
-const hush = () => {
-  try {
-    speechSynthesis.cancel();
-  } catch {}
-};
-// 讀口語稿；自動讀出只用較自然的聲音，按「讀出來」就一定讀
-function speak(p, must) {
-  hush();
-  const v = zhv();
-  if (!v) return;
-  if (!must && (!S.say || (!S.voice && !NAT.test(v.name)) || (navigator.userActivation && !navigator.userActivation.hasBeenActive))) return;
-  try {
-    const u = new SpeechSynthesisUtterance(p[3] || p[1] + '。' + p[2]);
-    u.lang = v.lang;
-    u.voice = v;
-    u.rate = 1;
-    speechSynthesis.speak(u);
-  } catch {}
 }
 function introOpen(h) {
   if (!INTRO[h] || document.querySelector('dialog')) return;
@@ -201,12 +175,18 @@ function introOpen(h) {
   e.id = 'intro';
   e.setAttribute('aria-label', '玩法介紹');
   document.body.append(e);
-  const say = (must) => speak(L[n], must),
+  let held = false; // 自動讀被瀏覽器擋住，等使用者按
+  const say = async (must) => {
+      if (!must && !S.say) return;
+      const ok = await speak(h + (n + 1));
+      if (held !== !ok && e.isConnected) {
+        held = !ok;
+        show();
+      }
+    },
     show = () => {
-      const [a, t, d0, y] = L[n],
-        d = y || d0,
-        V = zhs();
-      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${d}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${!V.length ? '' : `<div class="row ivo"><button data-v="r">讀出來</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>${V.length > 1 ? `<label class="ivs">聲音<select id="ivs">${V.map((v) => `<option ${v === zhv() ? 'selected' : ''} value="${E(v.name)}">${E(vname(v))}</option>`).join('')}</select></label>` : ''}`}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
+      const [a, t, d0, y] = L[n];
+      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${y || d0}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${voice ? `<div class="row ivo"><button data-v="r" class="${held ? 'go x' : ''}">${held ? '撳一下，聽粵語介紹' : '再讀一次'}</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>` : ''}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
     };
   e.addEventListener('click', (v) => {
     const b = v.target.closest('[data-v]');
@@ -215,6 +195,7 @@ function introOpen(h) {
     if (k === 'x' || (k === 'n' && n === L.length - 1)) return e.close();
     if (k === 'n' || k === 'b') {
       n += k === 'n' ? 1 : -1;
+      hush();
       show();
       say();
     } else if (k === 't') {
@@ -225,24 +206,8 @@ function introOpen(h) {
     } else say(1);
     e.querySelector(`[data-v="${k}"]`)?.focus();
   });
-  e.addEventListener('change', (v) => {
-    if (v.target.id === 'ivs') {
-      S.voice = v.target.value;
-      S.say = true;
-      keep();
-      show();
-      say(1);
-    }
-  });
-  const vc = () => show();
-  try {
-    speechSynthesis.addEventListener('voiceschanged', vc);
-  } catch {}
   e.addEventListener('close', () => {
     hush();
-    try {
-      speechSynthesis.removeEventListener('voiceschanged', vc);
-    } catch {}
     e.remove();
     S.seen[h] = 1;
     keep();

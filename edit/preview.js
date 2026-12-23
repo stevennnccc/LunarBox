@@ -43,6 +43,7 @@ export function attach(frame) {
     look(all) { camReset(); zoom = pref = all ? 1 : 0; },
   })`);
   G.S.mute = true;
+  G.S.bgm = false;
 }
 export const ready = () => !!G;
 export const icon = (k) => (G ? G.icon(k) : '');
