@@ -67,8 +67,8 @@ const { chromium } = require('playwright'),
       }
       return out.filter((x, i) => x !== out[i - 1]).map((x) => `${out.indexOf(x) + 1}:${x}`);
     }, max);
-  is('15 輪的終局', await steps(15), ['1:1/1/1/0', '6:1.5/1/1/0', '9:1.5/1/1/1', '12:2/2/2/1', '15:3/2/2/1']);
-  is('10 輪的終局', await steps(10), ['1:1/1/1/0', '6:1.5/1/1/0', '7:1.5/1/1/1', '8:2/2/2/1', '10:3/2/2/1']);
+  is('15 輪的終局', await steps(15), ['1:1/1/1/0', '6:1.5/1/1/0', '9:1.5/1/1/1', '12:2/2/2/1', '15:2.5/2/2/1']);
+  is('10 輪的終局', await steps(10), ['1:1/1/1/0', '6:1.5/1/1/0', '7:1.5/1/1/1', '8:2/2/2/1', '10:2.5/2/2/1']);
   is(
     '租金倍數有上限',
     await p.evaluate(() => {
@@ -113,9 +113,9 @@ const { chromium } = require('playwright'),
   await p.click('[data-a=nobid]');
   is('拍賣完由原本的人擲骰', await p.evaluate(() => [S.board.ph, S.board.turn]), ['roll', 0]);
   r = await to(12);
-  is('加碼：最後一名收 300', [r.t, r.cash], ['終局加碼', [900, 800, 700, 900]]);
+  is('加碼：最後一名收 500', [r.t, r.cash], ['終局加碼', [900, 800, 700, 1100]]);
   r = await to(14, { pot: 120 });
-  is('搶獎池：一個人贏晒', r.t === '全城搶獎池' && r.cash.reduce((a, x) => a + x) === 3000 + 420);
+  is('搶獎池：一個人贏晒', r.t === '全城搶獎池' && r.cash.reduce((a, x) => a + x) === 3000 + 620);
   r = await to(15);
   is('最後一輪', r.t, '最後一輪');
   await p.click('.crd [data-a=ev]');

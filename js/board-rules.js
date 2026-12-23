@@ -26,7 +26,7 @@ const newBoard = () => ({
   max: 15,
   deal: true,
   pos: all(0),
-  cash: all(2000),
+  cash: all(MONEY.start),
   jail: all(0),
   free: all(0),
   broke: all(0),
@@ -99,7 +99,7 @@ const rentMul = (c) => {
   return Math.min(RENTCAP, e * fin().rent);
 };
 // 經過起點收多少
-const goPay = (i) => 200 * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
+const goPay = (i) => MONEY.go * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
 const passGo = (i) => {
   const x = goPay(i);
   inc(i, i, x, 'go', 0);
@@ -118,14 +118,14 @@ const grp = (g) => C.map((x, c) => c).filter((c) => C[c][3] === g),
 const mul = () => ({ half: 0.5, up: 1.3 })[S.board.fx] || 1,
   price = (c) => R10(C[c][2] * mul()),
   bcost = (c) => R10(C[c][2] * 0.5 * mul() * (own(c) && zo(own(c)[0], '牛') ? 0.9 : 1));
-const baseRent = (c, l) => R10(C[c][2] * [0.15, 0.5, 1.1, 1.9, 2.8][l]);
+const baseRent = (c, l) => R10((C[c][2] * RENT[l]) / 100);
 function rent(c) {
   const B = S.board,
     [o, l, m] = own(c);
   if (m || B.fx === 'closed') return 0;
   let r =
     C[c][1] === 't'
-      ? [40, 80, 160, 300][C.filter((x, j) => x[1] === 't' && own(j) && own(j)[0] === o).length - 1]
+      ? RIDE[C.filter((x, j) => x[1] === 't' && own(j) && own(j)[0] === o).length - 1]
       : baseRent(c, l) * (!l && full(o, C[c][3]) ? 2 : 1);
   r *= rentMul(c);
   if (zo(o, '虎')) r *= 1.1;

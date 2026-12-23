@@ -8,6 +8,7 @@
 | `data/places.js` | 行大運 40 格的名稱、價錢、顏色區 |
 | `data/cards.js` | 求籤、利是、全城大事、道具、馬名 |
 | `data/odds.js` | 骰寶賠率 |
+| `data/money.js` | 行大運的本金、起點、舖位和交通租金。改完用 `node tools/balance.js` 模擬 2 至 4 人的對局 |
 | `data/eggs.js` | 彩蛋的祝福範本 |
 | `js/pay-rules.js` | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用 |
 | `js/core.js` | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算 |

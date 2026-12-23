@@ -1,0 +1,188 @@
+// 模擬大量對局，看行大運的金額是否平衡。用遊戲本身的規則和資料，每個人用同一套打法
+// 用法：node tools/balance.js [每種盤數，預設 400] [輪數，預設 10,15,25] [人數，預設 2,3,4]
+// 地圖、金額和終局輪數都由 data/ 讀入，所以換了地圖也可以用
+const fs = require('fs'),
+  path = require('path'),
+  vm = require('vm'),
+  { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
+const root = path.join(__dirname, '..'),
+  html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
+  need = (s) => s.startsWith('data/') || /js\/board-(rules|money|item)\.js/.test(s),
+  files = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter(need);
+
+// 只提供規則需要的東西，沒有畫面。真人房間模式：規則不會自動出價或行動
+const HEAD = `
+  const document = { addEventListener() {}, querySelector() {}, getElementById() {} };
+  let S, seed = 1;
+  const R = (n) => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 2 ** 32) * n);
+  };
+  const BD = { on: true }, bdPid = (i) => i, bdLive = () => true, bdSync = () => {}, bdNext = () => {},
+    // 真人房間由伺服器擲骰，這裡按同一規則直接給結果
+    bdRoll = (go) => go(S.board.cas ? [R(6), R(6), R(6)] : S.board.race ? shuf([0, 1, 2, 3]) : [R(6) + 1, R(6) + 1]);
+  const win = (g, b, r) => Object.entries(b).reduce((a, [k, v]) => a + v * (r.filter((x) => x === +k).length || -1), 0);
+  const f = String;
+  let cam0 = 1;
+`;
+// 打法 P：build 會起樓、buy 會買舖、trade 會交易、keep 手上留多少現金
+const PLAY = `
+  play = async () => {};
+  const lots = (i) => C.map((_, c) => c).filter((c) => C[c][3] && own(c) && own(c)[0] !== i && mine(i, C[c][3]).length && free4(c));
+  function before(i, P) {
+    const B = S.board;
+    if (P.trade && R(100) < 35) {
+      const w = lots(i);
+      if (w.length) {
+        const c = w[R(w.length)], j = own(c)[0], v = R10(C[c][2] * 1.5),
+          back = lots(j).filter((x) => own(x)[0] === i && C[x][3] !== C[c][3])[0];
+        if (back !== undefined) {
+          const d = R10(tv(j, c, 0) - tv(j, back, 1));
+          if (d <= B.cash[i] - P.keep && -d <= B.cash[j] - 200 && okFor(i, [back], [c], -d)) swap(i, j, [back], [c], d);
+        } else if (B.cash[i] > v + P.keep && okFor(j, [c], [], v)) swap(i, j, [], [c], v);
+      }
+    }
+    while (P.build && buildLeft()) {
+      const c = canBuildNow(i).filter((c) => B.cash[i] >= bcost(c) + P.keep)
+        .sort((a, b) => (baseRent(b, own(b)[1] + 1) - baseRent(b, own(b)[1])) / bcost(b) - (baseRent(a, own(a)[1] + 1) - baseRent(a, own(a)[1])) / bcost(a))[0];
+      if (c === undefined) break;
+      spent[i] += bcost(c);
+      B.cash[i] -= bcost(c);
+      own(c)[1]++;
+      B.bn = (B.bn || 0) + 1;
+    }
+    const m = mine(i).find((c) => own(c)[2]);
+    if (m !== undefined && B.cash[i] > C[m][2] * 0.55 + P.keep) {
+      B.cash[i] -= R10(C[m][2] * 0.55);
+      own(m)[2] = 0;
+    }
+    if (use(i, 4)) beg(i);
+    if (use(i, 3)) block(i, mine(i).sort((a, b) => rent(b) - rent(a))[0] ?? (B.pos[i] + 30) % N);
+    if (B.jail[i]) {
+      if (B.free[i]) B.free[i]--, (B.jail[i] = 0);
+      else if (B.round < B.max - 3 && B.cash[i] > 700) pay(i, 100), (B.jail[i] = 0);
+    }
+    if (!B.jail[i] && use(i, 2)) {
+      const s = (n) => { const c = destOf(i, n), o = own(c); return o ? (o[0] === i ? 0 : -rent(c)) : C[c][1] === 'p' ? 200 : C[c][1] === 'y' ? B.pot : 0; };
+      return [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].sort((a, b) => s(b) - s(a))[0];
+    }
+    return 0;
+  }
+  let spent, rents;
+  function sim(n, max, Ps, sd) {
+    seed = sd;
+    S = { names: [...Array(n).keys()].map(String), zoo: -1, day: '', board: null };
+    const B = (S.board = newBoard()), out = { lead: [], broke1: 0, rents: [], sums: [] };
+    B.max = max;
+    spent = all(0);
+    S.day = 'none';
+    festive([]);
+    if (B.deal) dealOut();
+    B.turn = B.z = R(n);
+    B.ph = 'roll';
+    let r = 1;
+    for (let k = 0; B.ph !== 'over'; k++) {
+      if (k > 1e5) throw new Error('卡住：' + B.ph);
+      if (B.round !== r) {
+        r = B.round;
+        out.lead.push(S.names.map((_, i) => worth(i)));
+      }
+      if (!out.broke1 && B.broke.some(Boolean)) out.broke1 = r;
+      const i = B.turn, P = Ps[i], c = B.pos[i];
+      if (B.ph === 'news') newsOk();
+      else if (B.ph === 'buy') buy(P.buy && B.cash[i] >= ask(c) + 100);
+      else if (B.ph === 'card') card();
+      else if (B.ph === 'shop') { const k = R(5); shop(B.cash[i] > shopv(k) + 400 ? k : -1); }
+      else if (B.ph === 'land') end();
+      else if (B.ph === 'bill') {
+        const L = S.names.map((_, j) => j).filter((j) => B.cash[j] >= B.bill.v);
+        B.bill.s = 1;
+        billWin(L[R(L.length)]);
+        end();
+      } else if (B.ph === 'cas' || B.ph === 'race') {
+        const G = B.cas || B.race;
+        S.names.forEach((_, j) => ((G.o[j] = B.cash[j] >= 400 ? R(B.cas ? 6 : 4) : -1), (G.vs[j] = 100)));
+        game();
+        B.cas = B.race = null;
+        end();
+      } else if (B.ph === 'auc') {
+        const A = B.auc;
+        A.l ||= S.names.map((_, j) => (Ps[j].buy ? lim(j, A.c) : 0));
+        const w = aucOpen().filter((j) => A.l[j] >= A.v + 10);
+        if (w.length) { A.by = w[R(w.length)]; A.v += 10; }
+        else { delete A.l; closeAuc(); }
+      } else if (B.ph === 'roll') {
+        turn(before(i, P));
+        if (B.cash.some((x) => x < 0)) throw new Error('負數現金');
+      } else throw new Error(B.ph);
+    }
+    const o = Object.entries(B.own);
+    return Object.assign(out, { fin: finLen(max), end: S.names.map((_, i) => worth(i)), cash: [...B.cash], broke: [...B.broke], earn: [...B.earn], spent,
+      hotel: o.filter(([, x]) => x[1] > 3).length, flats: o.reduce((a, [, x]) => a + x[1], 0),
+      lots: o.length, sets: S.names.reduce((a, _, i) => a + Object.keys(GC).filter((g) => full(i, g)).length, 0) });
+  }
+  sim;
+`;
+const load = (change = (f, s) => s) =>
+  vm.runInNewContext(HEAD + files.map((f) => change(f, fs.readFileSync(path.join(root, f), 'utf8'))).join('\n') + PLAY, {});
+
+const avg = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1),
+  med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0,
+  pc = (x) => Math.round(x * 100) + '%',
+  top = (a) => a.indexOf(Math.max(...a)),
+  STD = { build: 1, buy: 1, trade: 1, keep: 250 };
+
+// 每種人數、每種輪數各玩 games 盤
+function report(sim, games, rounds = [10, 15, 25], people = [2, 3, 4]) {
+  const rows = [];
+  for (const n of people)
+    for (const max of rounds) {
+      const G = Array.from({ length: games }, (_, k) => sim(n, max, Array(n).fill(STD), k * 7919 + n * 100 + max)),
+        fin = G[0].fin,
+        at = (g, left) => g.lead[max - left - 1] || g.lead[0],
+        gap = G.map((g) => ((s) => (s[0] - s[1]) / s[0])([...g.end].sort((a, b) => b - a))),
+        // 一個人用另一種打法，其他人照舊：贏的比率除以平均機會
+        odd = (P) =>
+          avg(
+            Array.from(
+              { length: games },
+              (_, k) => +(top(sim(n, max, [{ ...STD, ...P }, ...Array(n - 1).fill(STD)], k * 104729 + max).end) === 0),
+            ),
+          ) * n;
+      rows.push({
+        人: n,
+        輪: max,
+        有人破產: pc(avg(G.map((g) => +g.broke.some(Boolean)))),
+        首次破產: med(G.filter((g) => g.broke1).map((g) => g.broke1)),
+        終局前破產: pc(avg(G.map((g) => +(g.broke1 > 0 && g.broke1 <= max - fin)))),
+        冠亞差: pc(med(gap)),
+        終局領先者贏: pc(avg(G.map((g) => +(top(at(g, fin)) === top(g.end))))),
+        尾三輪領先者贏: pc(avg(G.map((g) => +(top(at(g, 3)) === top(g.end))))),
+        冠軍資產: Math.round(avg(G.map((g) => Math.max(...g.end)))),
+        尾名資產: Math.round(avg(G.map((g) => Math.min(...g.end)))),
+        每人收租: Math.round(avg(G.map((g) => avg(g.earn)))),
+        每人起樓: Math.round(avg(G.map((g) => avg(g.spent)))),
+        樓層: +avg(G.map((g) => g.flats)).toFixed(1),
+        大酒樓: +avg(G.map((g) => g.hotel)).toFixed(1),
+        不起樓: odd({ build: 0 }).toFixed(2),
+        不買舖: odd({ buy: 0 }).toFixed(2),
+        起到盡: odd({ keep: 50 }).toFixed(2),
+      });
+    }
+  return rows;
+}
+module.exports = { load, report, STD };
+// 每種人數用一個 worker，同時計算
+if (!isMainThread) parentPort.postMessage(report(load(), workerData.games, workerData.rounds, [workerData.n]));
+else if (require.main === module) {
+  const list = (s, or) => (s || or).split(',').map(Number),
+    games = +process.argv[2] || 400,
+    rounds = list(process.argv[3], '10,15,25');
+  Promise.all(
+    list(process.argv[4], '2,3,4').map(
+      (n) => new Promise((ok, no) => new Worker(__filename, { workerData: { n, games, rounds } }).on('message', ok).on('error', no)),
+    ),
+  ).then((x) => console.table(x.flat()));
+}
