@@ -55,7 +55,7 @@ const { chromium } = require('playwright');
               // 後加的道具用同一個通知，抽查較少格
               const itMore = ['炮仗', '換位符', '順手牽羊', '平安符', '圍板', '大風吹'];
               for (const [n, fn] of Object.entries(kinds))
-                for (const at of ROUTE.filter((_, k) => k % (itMore.includes(n) ? 9 : 3) === 0)) {
+                for (const at of ROUTE.filter((_, k) => k % (itMore.includes(n) ? 9 : B.big > 1 ? 5 : 3) === 0)) {
                   itOff();
                   moneyOff();
                   turnOff();
