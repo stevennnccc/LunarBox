@@ -135,15 +135,52 @@ const wins = (c) =>
   }</p>`;
 const tag = (c, on, a) =>
   `<button class="pt" data-a="${a}" data-i="${c}" aria-pressed="${on}" ${free4(c) ? '' : 'disabled'}><i style="background:${GC[C[c][3]] || '#5a5560'}"></i>${C[c][0]}</button>`;
+const zchip = (i) => {
+  const z = S.board.zoo ? S.board.zoo[i] : -1;
+  return z >= 0 ? `<i class="zc" title="屬${ZOO[z][0]}：${ZOO[z][2]}">${ZOO[z][0]}</i>` : '';
+};
+const dayBar = (k) => (k ? `<div class="fday"><b>${FDAY[k].t}　${FDAY[k].w}</b><span>${FDAY[k].e}</span></div>` : '');
+// 開局前：選生肖和節日
+const zooPick = () => `<h2>你屬咩？</h2><div class="zoo" role="group" aria-label="選生肖">${ZOO.map(
+  ([n], k) => `<button data-a="zoo" data-i="${k}" aria-pressed="${S.zoo === k}">${n}</button>`,
+).join('')}</div><p class="zt">${
+  S.zoo < 0
+    ? '每個生肖有一個小能力。唔揀就隨機派。'
+    : `<b>屬${ZOO[S.zoo][0]}，${ZOO[S.zoo][1]}</b>：${ZOO[S.zoo][2]}。${ZOO[S.zoo][0] === lny()[1] ? '今年係你嘅本命年，開局另外收 100 平安利是同一個風車。' : ''}`
+}</p>
+<h2>今日係咩日子？</h2><div class="zoo dy" role="group" aria-label="選節日">${[
+  ['auto', '跟日期'],
+  ...Object.entries(FDAY).map(([k, x]) => [k, x.t.replace(/（.*/, '')]),
+]
+  .map(([k, t]) => `<button data-a="day" data-i="${k}" aria-pressed="${S.day === k}">${t}</button>`)
+  .join('')}</div>${dayBar(today()) || '<p class="zt">到咗新年嗰幾日，會自動變成當日嘅玩法。想預先試，就撳其中一日。</p>'}`;
+function billPop(B, x) {
+  const b = B.bill,
+    me = B.cash[0] >= b.v;
+  if (b.s < 2)
+    return x(
+      `<small>${C[B.pos[B.turn]][0]}</small>${sv(IC.奶茶)}<b class="d">搶埋單！</b>${b.won ? `<p>${E(S.names[B.turn])}先贏走獎池 ${f(b.won)}</p>` : ''}<strong class="num">張單 ${f(b.v)} 元</strong><p>${b.s ? '快手撳！搶贏嗰個埋單，兼抽一份回禮。' : '伙記行緊過嚟，準備…'}</p><button class="go bl${b.s}" data-a="billme" ${b.s && me ? '' : 'disabled'}>${me ? '我嚟畀！' : '現金唔夠'}</button>${b.s ? '<button data-a="billno">今次讓畀你哋</button>' : ''}`,
+      'bill',
+    );
+  if (b.w < 0)
+    return x(`${sv(IC.奶茶)}<b class="d">冇人搶</b><p>今餐茶餐廳請客，多謝晒！</p><button class="go" data-a="billok">好</button>`, 'bill');
+  const [t, d, e] = GIFT[b.g];
+  return x(
+    `${tkn(b.w, 'big')}<b class="d">${b.w ? E(S.names[b.w]) : '你'}搶贏咗！</b><p>「${BILLSAY[b.t]}」</p><strong class="num">埋單 −${f(b.v)}</strong><div class="gf">${sv(IC[e.item ? '風車' : '利是'])}<span><b>${t}${e.m ? ` +${e.m}` : ''}</b><br>${d}${b.it >= 0 ? `：${IT[b.it][0]}` : e.item ? '，但道具滿咗，改收 100' : ''}</span></div><button class="go" data-a="billok">好</button>`,
+    'bill',
+  );
+}
 function pop(B) {
   const i = B.turn,
     x = (h, c = '') => `<div class="crd ${c}" role="dialog">${h}</div>`;
   if (B.ph === 'deal')
     return x(
-      `<b class="d">開局派舖</b><div class="dl">${S.names
+      `<b class="d">${B.deal ? '開局派舖' : '準備開局'}</b>${dayBar(B.day)}<div class="dl">${S.names
         .map(
           (n, j) =>
-            `<div>${tkn(j)}<b>${E(n)}</b>${mine(j)
+            `<div>${tkn(j)}<b>${E(n)}${zchip(j)}</b>${B.zoo ? `<small>${ZOO[B.zoo[j]][2]}${benming(j) ? '。本命年收 100 同風車' : ''}</small>` : ''}${mine(
+              j,
+            )
               .map((c) => `<span style="--g:${GC[C[c][3]]}">${sv(IC[C[c][4]])}${C[c][0]}<small>${C[c][2]}</small></span>`)
               .join('')}</div>`,
         )
@@ -158,13 +195,15 @@ function pop(B) {
     );
   }
   if (B.ph === 'card') {
-    const [k, n] = B.card,
-      [t, d, e] = (k === 'c' ? LOTS : LAIS)[n];
+    const [k] = B.card,
+      [t, d, e0] = cardOf(B.card),
+      e = e0.m > 0 && zo(i, '龍') ? { ...e0, m: e0.m + ZV.籤 } : e0;
     return x(
       `${sv(IC[k === 'c' ? '籤' : '利是'])}<b class="d">${t}</b><p>${d}</p>${e.m ? `<strong class="num">${sg(e.m)}</strong>` : ''}${i ? `<small>${E(S.names[i])}抽到</small>` : '<button class="go" data-a="card">好</button>'}`,
       k,
     );
   }
+  if (B.ph === 'bill') return billPop(B, x);
   // 自己停在一格：詢問買舖、起樓，或說明付了什麼
   if (B.ph === 'buy' && !i) {
     const c = B.pos[0],
@@ -226,11 +265,11 @@ function dock(B) {
     const c = B.race;
     return `<b>馬場：揀一隻馬，跑第一 1 賠 3</b><div class="trk">${HORSE.map(([n, col], j) => `<button data-a="cface" data-i="${j}" aria-pressed="${c.f === j}" ${c.r ? 'disabled' : ''}><span>${n}${c.o.map((h, q) => (h === j ? `<i style="background:${COL[q]}">${E([...S.names[q]][0])}</i>` : '')).join('')}</span><em><u class="${c.r ? 'run' : ''}" style="--e:${c.r ? [100, 86, 74, 60][c.r.indexOf(j)] : 0}%;--s:${c.r ? 1.7 + c.r.indexOf(j) * 0.12 : 0}s;background:${col}">${sv(IC.馬)}</u></em></button>`).join('')}</div>${c.r ? `<div class="late"><p><b>${HORSE[c.r[0]][0]}</b>跑第一！</p>${wins(c)}<button class="go" data-a="ccont">繼續</button></div>` : `${stake(c)}<button class="go" data-a="croll" ${badBet(c) ? 'disabled' : ''}>${c.f < 0 ? '不下注，直接起步' : '起步'}</button>`}`;
   }
-  if (['deal', 'news', 'card', 'auc', 'offer', 'land'].includes(B.ph) || (B.ph === 'buy' && me))
+  if (['deal', 'news', 'card', 'auc', 'offer', 'land', 'bill'].includes(B.ph) || (B.ph === 'buy' && me))
     return '<p class="sm">看看棋盤上的通知。</p>';
   if (!me) return `<div class="row">${tkn(i)}<b class="x">${E(S.names[i])}行動中…</b></div>`;
   if (B.ph === 'shop')
-    return `<b>年宵花市，選一件道具</b><div class="shop">${IT.map(([n, a, v, t], k) => `<button data-a="shop" data-i="${k}" ${B.cash[0] < v ? 'disabled' : ''}>${sv(IC[a])}<span><b>${n} ${v} 元</b><small>${t}</small></span></button>`).join('')}</div><button data-a="shop" data-i="-1">不買</button>`;
+    return `<b>年宵花市，選一件道具</b><div class="shop">${IT.map(([n, a, , t], k) => `<button data-a="shop" data-i="${k}" ${B.cash[0] < shopv(k) ? 'disabled' : ''}>${sv(IC[a])}<span><b>${n} ${shopv(k)} 元</b><small>${t}</small></span></button>`).join('')}</div><button data-a="shop" data-i="-1">不買</button>`;
   const back = '<button data-a="unsub">返回</button>';
   if (B.sub === 'remote')
     return `<b>要走多少步？</b><div class="g6">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<button data-a="remote" data-i="${n}">${n}</button>`).join('')}${back}</div>`;
@@ -266,7 +305,7 @@ function dock(B) {
 }
 function pick(B) {
   return `${head('行大運')}<section class="hero">${HERO}</section><section class="card"><h2>選你的頭像做棋子</h2>${avPick(0, S.av[0])}
-<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${[10, 15, 25].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${B.max === n}">${n} 輪</button>`).join('')}</div><label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${B.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>${eggForm()}<button class="go" data-a="bstart">開始</button><p class="sm" style="margin:12px 0 0">買舖、起樓、拍賣、交易，每輪還有全城大事。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${[10, 15, 25].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${B.max === n}">${n} 輪</button>`).join('')}</div><label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${B.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>${zooPick()}${eggForm()}<button class="go" data-a="bstart">開始</button><p class="sm" style="margin:12px 0 0">買舖、起樓、拍賣、交易，每輪還有全城大事。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 // 局勢：排名、全部舖位、剛才發生的事
 const lvl = (c) => {
@@ -478,7 +517,7 @@ function boardView() {
   return `${head('行大運')}<div class="ply">${S.names
     .map((n, i) => {
       const q = rank.findIndex((x) => x[0] === i);
-      return `<button data-a="who" data-i="${i}" aria-pressed="${B.who === i}" style="--o:${COL[i]}" class="${i === B.turn && !over ? 'on' : ''}" aria-label="${E(n)}，第 ${q + 1} 名，總資產 ${f(worth(i))}，現金 ${f(B.cash[i])}"><i class="rk r${q}">${q + 1}</i>${tkn(i)}<span class="x">${E(n)}<b class="num">${f(worth(i))}</b></span><span class="cs"><small>現金 <span class="num">${f(B.cash[i])}</span>　在<b class="at" id="at${i}">${B.jail[i] ? '差館內' : C[B.pos[i]][0]}</b></small>${chipsOf(i)}</span></button>`;
+      return `<button data-a="who" data-i="${i}" aria-pressed="${B.who === i}" style="--o:${COL[i]}" class="${i === B.turn && !over ? 'on' : ''}" aria-label="${E(n)}，第 ${q + 1} 名，總資產 ${f(worth(i))}，現金 ${f(B.cash[i])}"><i class="rk r${q}">${q + 1}</i>${tkn(i)}<span class="x"><span class="zn">${E(n)}${zchip(i)}</span><b class="num">${f(worth(i))}</b></span><span class="cs"><small>現金 <span class="num">${f(B.cash[i])}</span>　在<b class="at" id="at${i}">${B.jail[i] ? '差館內' : C[B.pos[i]][0]}</b></small>${chipsOf(i)}</span></button>`;
     })
     .join('')}</div>
 ${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i="0">${sv(IC[NEWS[B.news][3]])}<span class="x"><b>今輪大事：${NEWS[B.news][0]}</b><br>${NEWS[B.news][1]}</span><u>看效果</u></button>` : ''}<div class="cam ${B.who >= 0 ? 'whom' : ''}" id="cam"><div class="world ${zoom ? 'ov' : ''}" id="wd"><div class="flat">${C.map(

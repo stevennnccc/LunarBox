@@ -4,7 +4,7 @@ const V = {
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${S.code}</b></div><div class="qr">上線後這裡是加入用的 QR code</div></div>
 <div class="ps">${S.names.map((n, i) => `<div>${av(i)}${E(n)}</div>`).join('')}</div>
 <div class="row wrap"><a class="b x" href="#players">成員和頭像</a><a class="b x" href="#join">親友加入畫面</a></div></section>
-<p class="on-red">這是操作樣板：其他玩家由程式模擬，未連接真實房間。</p><p class="foot"><a class="b ghost" href="#rules">規則與賠率</a> ${muteB()}</p>`,
+<p class="on-red">這是操作樣板：其他玩家由程式模擬，未連接真實房間。</p><p class="foot"><a class="b ghost" href="#rules">規則與賠率</a> ${muteB()}${themeB()}</p>`,
   join: () =>
     `${head('加入房間')}<img class="jl" src="logo.png" width="400" height="507" alt="LunarBox"><section class="card"><p>親友打開連結或掃 QR code 後，會看到這一頁。不用下載，也不用註冊。</p><p><label for="jc">房號</label><input id="jc" inputmode="numeric" maxlength="4" value="${S.code}"></p><p><label for="jn">你的名字</label><input id="jn" maxlength="6" placeholder="例如：阿晴" value="${E(S.me)}"></p><h3>選一個頭像</h3>${avPick(-1, S.jav >= 0 && !S.av.includes(S.jav) ? S.jav : freeAv())}<p class="hint win" id="jm" role="status"></p><button class="go" data-a="join">加入</button></section>`,
   players: () =>
@@ -68,6 +68,6 @@ ${
     .map((x) => x[0])
     .join(
       '、',
-    )}，擁有越多條，車費越貴。</li><li>輪到自己擲骰前，可以起樓、拆賣、按揭、贖回，或者和任何人交易舖位和現金。</li><li>擲到孖寶可以再擲，連續三次就去差館。在差館可以擲孖寶、付 100 或用保釋紙離開。</li><li>由第二輪起，每輪有一件全城大事，例如八號風球、樓市大跌、煙花匯演，影響所有人。</li><li>稅、罰款和維修費會放入獎池，停在${C.find((x) => x[1] === 'y')[0]}的人全部贏走。</li><li>停在娛樂場或馬場，全部人一齊玩一局。</li><li>付不出錢時，會自動拆樓和按揭。仍然不夠就破產，舖位歸債主，親友夾 500 給你重新開始，最後總資產扣 500。沒有人會出局。</li><li>地圖上藏了幾棟屋，點一下可以拜年收利是。開局前可以自己寫地點和祝福。</li><li>走完指定輪數，現金、舖位和樓加起來最多的人贏。</li></ul></section>
+    )}，擁有越多條，車費越貴。</li><li>輪到自己擲骰前，可以起樓、拆賣、按揭、贖回，或者和任何人交易舖位和現金。</li><li>擲到孖寶可以再擲，連續三次就去差館。在差館可以擲孖寶、付 100 或用保釋紙離開。</li><li>由第二輪起，每輪有一件全城大事，例如八號風球、樓市大跌、煙花匯演，影響所有人。</li><li>稅、罰款和維修費會放入獎池，停在${C.find((x) => x[1] === 'y')[0]}的人全部贏走。</li><li>停在娛樂場或馬場，全部人一齊玩一局。</li><li>有人停在獎池格，全部人可以鬥快搶埋單。搶贏的人付錢，再抽一份回禮。</li><li>開局可以選生肖，每個有一個小能力。除夕至人日有特別玩法。</li><li>付不出錢時，會自動拆樓和按揭。仍然不夠就破產，舖位歸債主，親友夾 500 給你重新開始，最後總資產扣 500。沒有人會出局。</li><li>地圖上藏了幾棟屋，點一下可以拜年收利是。開局前可以自己寫地點和祝福。</li><li>走完指定輪數，現金、舖位和樓加起來最多的人贏。</li></ul></section>
 <section class="card" id="notice"><h2>使用須知</h2><ul>${NOTICE.map((x) => `<li>${x}</li>`).join('')}</ul></section>`,
 };

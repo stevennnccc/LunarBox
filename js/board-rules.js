@@ -57,13 +57,37 @@ const draw1 = (k, n) => {
   if (!D[k].length) D[k] = shuf([...Array(n).keys()]);
   return D[k].pop();
 };
+// 節日和生肖。沒有生肖的舊存檔會當作沒有能力
+const ZV = { 起點: 50, 籤: 50, 孖寶: 50, 三輪: 30, 食福: 60 };
+const YMD = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+const lny = (now = new Date()) => LNY.find(([t]) => YMD(now) < Date.parse(t) / 864e5 + 300) || LNY[LNY.length - 1];
+// 今日是哪個節日：由玩家指定，或者按裝置日期
+const today = (now = new Date()) => {
+  if (S.day !== 'auto') return FDAY[S.day] ? S.day : '';
+  const n = YMD(now) - Date.parse(lny(now)[0]) / 864e5;
+  return Object.keys(FDAY).find((k) => FDAY[k].d === n) || '';
+};
+const zo = (i, n) => S.board.zoo && S.board.zoo[i] >= 0 && ZOO[S.board.zoo[i]][0] === n;
+// 本命年：和今年生肖一樣的人，開局收平安利是和風車
+const benming = (i) => zo(i, lny()[1]);
+// 經過起點收多少
+const passGo = (i) => {
+  const x = 200 + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
+  S.board.cash[i] += x;
+  note(`，過起點領 ${x}`);
+};
+const shopv = (k) => IT[k][2] * (S.board.day === 'eve' ? 0.5 : 1);
+const cardOf = ([k, x]) => {
+  const c = (k === 'c' ? LOTS : LAIS)[x];
+  return c[2].broom && S.board.day === 'd1' ? NOBROOM : c;
+};
 const own = (c) => S.board.own[c],
   mine = (i, g) => C.map((x, c) => c).filter((c) => own(c) && own(c)[0] === i && (!g || C[c][3] === g));
 const grp = (g) => C.map((x, c) => c).filter((c) => C[c][3] === g),
   full = (i, g) => mine(i, g).length === grp(g).length;
 const mul = () => ({ half: 0.5, up: 1.3 })[S.board.fx] || 1,
   price = (c) => R10(C[c][2] * mul()),
-  bcost = (c) => R10(C[c][2] * 0.5 * mul());
+  bcost = (c) => R10(C[c][2] * 0.5 * mul() * (own(c) && zo(own(c)[0], '牛') ? 0.9 : 1));
 const baseRent = (c, l) => R10(C[c][2] * [0.15, 0.5, 1.1, 1.9, 2.8][l]);
 function rent(c) {
   const B = S.board,
@@ -75,7 +99,9 @@ function rent(c) {
       : baseRent(c, l) * (!l && full(o, C[c][3]) ? 2 : 1);
   if (B.fx === 'gold') r *= 2;
   if ((B.fx === 'fire' && FIRE.includes(C[c][0])) || (B.fx === 'food' && FOOD.includes(C[c][0]))) r *= 3;
-  return r;
+  if (zo(o, '虎')) r *= 1.1;
+  if (B.day === 'd3') r *= 0.8;
+  return R10(r);
 }
 const worth = (i) =>
   S.board.cash[i] - 500 * S.board.broke[i] + mine(i).reduce((a, c) => a + C[c][2] * (own(c)[2] ? 0.5 : 1) + own(c)[1] * C[c][2] * 0.5, 0);
@@ -152,10 +178,7 @@ function toJail(i) {
 }
 function gotoCell(i, c) {
   const B = S.board;
-  if (c <= B.pos[i]) {
-    B.cash[i] += 200;
-    note('，過起點領 200');
-  }
+  if (c <= B.pos[i]) passGo(i);
   B.pos[i] = c;
 }
 async function turn(n) {
@@ -223,13 +246,14 @@ async function turn(n) {
     }
     B.again = 1;
     note('，孖寶可以再擲');
+    if (zo(i, '馬')) {
+      B.cash[i] += ZV.孖寶;
+      note(`，屬馬收 ${ZV.孖寶}`);
+    }
   }
   for (let k = 0; k < s; k++) {
     const p = (B.pos[i] = (B.pos[i] + 1) % N);
-    if (!p) {
-      B.cash[i] += 200;
-      note('，過起點領 200');
-    }
+    if (!p) passGo(i);
     const e = document.getElementById('tk' + i);
     const at = document.getElementById('at' + i),
       hr = document.getElementById('here');
@@ -284,6 +308,7 @@ function land(i) {
       if (!r) note(o[2] ? '，舖頭按揭中，不用付租' : '，停工免租');
       else if (use(i, 1)) note('，風車擋了租金');
       else {
+        if (zo(i, '狗')) r = R10(r * 0.9);
         if (use(o[0], 0)) {
           r *= 2;
           note(`，${S.names[o[0]]}的桃花開了`);
@@ -299,7 +324,7 @@ function land(i) {
     B.ph = 'card';
     return;
   } else if (k === 'f') {
-    if (B.items[i].length < 3 && B.cash[i] >= 80) {
+    if (B.items[i].length < 3 && B.cash[i] >= shopv(0)) {
       B.ph = 'shop';
       return;
     }
@@ -313,8 +338,11 @@ function land(i) {
     B.race = { f: -1, v: 100, o: S.names.map((_, j) => (j && B.cash[j] >= 200 ? R(4) : -1)), r: null };
     return;
   } else if (k === 'x') {
-    note(`，付 ${v} 入獎池`);
-    pay(i, v);
+    if (zo(i, '雞')) note('，屬雞唔使交');
+    else {
+      note(`，付 ${v} 入獎池`);
+      pay(i, v);
+    }
   } else if (k === 'j') toJail(i);
   else if (k === 'q') note('，只是路過探班');
   else if (k === 'b') {
@@ -326,6 +354,13 @@ function land(i) {
       note(`，贏走獎池 ${B.pot}`);
       B.pot = 0;
     } else note('，獎池還是空的，歎杯奶茶');
+    S.names.forEach((_, j) => {
+      if (zo(j, '豬')) {
+        B.cash[j] += ZV.食福;
+        note(`，${S.names[j]}有食福，收 ${ZV.食福}`);
+      }
+    });
+    if (openBill(B.cash[i] - cash0)) return;
   }
   if (!i) {
     B.land = { c: p, d: B.cash[0] - cash0, t: B.logs[0].split(`，到了${n}`).pop().replace(/^，/, '') };
@@ -338,10 +373,10 @@ function card() {
   const B = S.board,
     i = B.turn,
     [k, x] = B.card,
-    [, t, e] = (k === 'c' ? LOTS : LAIS)[x];
+    [, t, e] = cardOf([k, x]);
   B.card = null;
   note(`，${t}`);
-  if (e.m > 0) B.cash[i] += e.m;
+  if (e.m > 0) B.cash[i] += e.m + (zo(i, '龍') ? ZV.籤 : 0);
   else if (e.m) pay(i, -e.m);
   if (e.each) each(i, e.each);
   if (e.fix) pay(i, e.fix * mine(i).reduce((a, c) => a + own(c)[1], 0));
@@ -410,7 +445,7 @@ function card() {
   }
   end();
 }
-const ask = (c) => (S.board.disc ? R10(price(c) / 2) : price(c));
+const ask = (c) => R10((S.board.disc ? price(c) / 2 : price(c)) * (zo(S.board.turn, '蛇') ? 0.9 : 1));
 function buy(y) {
   const B = S.board,
     i = B.turn,
@@ -480,11 +515,83 @@ function closeAuc() {
   B.auc = null;
   end();
 }
+// 搶埋單：有人停在茶餐廳，全部人鬥快。s：0 等張單，1 可以搶，2 有結果
+// 付錢的人抽一份回禮。won 是剛贏走的獎池，寫在通知上
+function openBill(won) {
+  const B = S.board,
+    v = 60 + R(11) * 10;
+  if (!B.cash.some((x) => x >= v)) return 0;
+  B.bill = { v, won, s: 0, w: -1 };
+  B.ph = 'bill';
+  return 1;
+}
+const billBots = () => S.names.map((_, j) => j).filter((j) => j && S.board.cash[j] >= S.board.bill.v);
+function billWin(w) {
+  const B = S.board,
+    b = B.bill;
+  if (B.ph !== 'bill' || b.s !== 1) return;
+  b.s = 2;
+  b.w = w;
+  if (w < 0) {
+    note('，冇人埋單，茶餐廳請客');
+    return;
+  }
+  b.t = R(BILLSAY.length);
+  b.g = R(GIFT.length);
+  pay(w, b.v);
+  const [, t, e] = GIFT[b.g];
+  note(`，${S.names[w]}搶贏埋單，付 ${b.v}，${t}`);
+  if (e.m) B.cash[w] += e.m;
+  if (e.free) B.free[w]++;
+  if (e.item) {
+    if (B.items[w].length < 3) {
+      B.items[w].push(R(5));
+      b.it = B.items[w][B.items[w].length - 1];
+    } else B.cash[w] += 100;
+  }
+}
+let bt = 0;
+function billRun() {
+  clearTimeout(bt);
+  const B = S.board;
+  if (cur() !== 'board' || !B || B.ph !== 'bill' || B.bill.s > 1 || document.querySelector('dialog')) return;
+  const first = !B.bill.s,
+    L = billBots();
+  if (!first && !L.length) return;
+  bt = setTimeout(
+    () => {
+      if (S.board !== B || B.ph !== 'bill') return;
+      if (first) {
+        B.bill.s = 1;
+        snd('coin');
+      } else billWin(L[R(L.length)]);
+      upd();
+    },
+    first ? 1100 + R(1300) : 800 + R(1200),
+  );
+}
+// 開局：派生肖，發節日和本命年的禮物
+function festive() {
+  const B = S.board,
+    left = shuf(ZOO.map((_, k) => k).filter((k) => k !== S.zoo));
+  B.zoo = S.names.map((_, i) => (i || S.zoo < 0 ? left.pop() : S.zoo));
+  B.day = today();
+  S.names.forEach((_, i) => {
+    if (B.day === 'eve') B.cash[i] += 100;
+    if (B.day === 'd2') B.items[i].push(R(5));
+    if (zo(i, '兔')) B.free[i]++;
+    if (zo(i, '猴')) B.items[i].push(2);
+    if (benming(i)) {
+      B.cash[i] += 100;
+      B.items[i].push(1);
+    }
+  });
+}
 function shop(k) {
   const B = S.board,
     i = B.turn;
   if (k >= 0) {
-    B.cash[i] -= IT[k][2];
+    B.cash[i] -= shopv(k);
     B.items[i].push(k);
     note(`，買了${IT[k][0]}`);
   }
@@ -535,6 +642,7 @@ function end() {
     B.ph = 'over';
     return;
   }
+  if (B.round % 3 === 0) S.names.forEach((_, j) => (B.cash[j] += (zo(j, '羊') ? ZV.三輪 : 0) + (B.day === 'd7' ? 70 : 0)));
   B.news = draw1('n', NEWS.length);
   const [t, , fx] = NEWS[B.news],
     r = S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a));
@@ -649,6 +757,7 @@ function botPlan(i) {
 }
 function bots() {
   clearTimeout(tm);
+  billRun();
   const B = S.board;
   if (document.querySelector('dialog') || anim || cur() !== 'board' || !B || !B.turn || !['roll', 'buy', 'shop', 'card'].includes(B.ph))
     return;
@@ -661,7 +770,7 @@ function bots() {
       else if (B.ph === 'card') card();
       else if (B.ph === 'shop') {
         const k = R(5);
-        shop(B.cash[i] > IT[k][2] + 400 ? k : -1);
+        shop(B.cash[i] > shopv(k) + 400 ? k : -1);
       } else {
         if (B.planned !== B.round + '-' + i) {
           B.planned = B.round + '-' + i;

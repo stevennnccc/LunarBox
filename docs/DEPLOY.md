@@ -11,7 +11,7 @@
 5. Build command 留空。Deploy command 用 `npx wrangler deploy`。按 **Save and Deploy**。
 6. 完成後會有一個 `https://lunarbox.….workers.dev` 網址，這就是傳給親友的網站。
 
-步驟按 [Cloudflare 官方說明](https://developers.cloudflare.com/workers/ci-cd/builds/)整理，畫面文字可能會改。還沒有實際走過一次。
+步驟按 [Cloudflare 官方說明](https://developers.cloudflare.com/workers/ci-cd/builds/)整理，畫面文字可能會改。2026-12-23 已照做一次成功。中文版畫面是「建立應用程式」→「從 Git 儲存庫」→「連接 GitHub」。
 
 ## 上線後要試
 

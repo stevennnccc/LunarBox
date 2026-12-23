@@ -258,7 +258,7 @@ const RV = {
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.people.length} 人</h3><div class="ps">${L.people.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
 <div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
-<p class="on-red">麻將記帳已經可以幾部手機一起用。魚蝦蟹、賭大小和行大運暫時是單機試玩。</p><p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}</p>`,
+<p class="on-red">麻將記帳已經可以幾部手機一起用。魚蝦蟹、賭大小和行大運暫時是單機試玩。</p><p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}</p>`,
   players: (L) =>
     `${head('房間成員')}${netBar()}<section class="card">${L.people
       .map((p, i) => {
