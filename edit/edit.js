@@ -3,7 +3,17 @@ import { parse, plain, patch, merge, diff, same } from './source.js';
 import * as gh from './github.js';
 import * as pv from './preview.js';
 
-const FILES = ['data/places.js', 'data/cards.js', 'data/festival.js', 'data/odds.js', 'data/eggs.js', 'data/notice.js', 'css/style.css'],
+const FILES = [
+    'data/places.js',
+    'data/cards.js',
+    'data/festival.js',
+    'data/odds.js',
+    'data/money.js',
+    'data/final.js',
+    'data/eggs.js',
+    'data/notice.js',
+    'css/style.css',
+  ],
   DRAFT = 'lunarbox-edit-draft';
 const $ = (id) => document.getElementById(id),
   E = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'),
@@ -80,6 +90,18 @@ function setTriple(k, list) {
   for (const n of data.NEWS) n[1] = n[1].replace(old, now);
   for (const x in data.EVT) data.EVT[x] = data.EVT[x].replace(old, now);
 }
+// 改了終局的數字，標題下的說明和詳細說明裡第一個相同的數字跟著改
+function setFinal(p, v) {
+  const i = p.split('.')[1],
+    old = get(p);
+  put(p, v);
+  for (const j of [1, 4]) {
+    const q = `FINAL.${i}.${j}`;
+    put(q, get(q).replace(new RegExp(`(?<![\\d.])${String(old).replace('.', '\\.')}(?![\\d.])`), v));
+    const t = document.querySelector(`[data-p="${q}"]`);
+    if (t) t.value = get(q);
+  }
+}
 function rename(i, to) {
   const from = data.C[i][0];
   data.C[i][0] = to;
@@ -124,8 +146,8 @@ const txt = (p, label, { max = 40, area, cls = '' } = {}) =>
       ? `<textarea data-p="${p}" maxlength="${max}" rows="2">${E(get(p))}</textarea>`
       : `<input data-p="${p}" maxlength="${max}" value="${E(get(p))}">`
   }<em></em></label>`;
-const num = (p, label, { min = 1, max = 9999, step = 1, unit = '', cls = '' } = {}) =>
-  `<label class="fd n ${cls}" data-w="${p}"><span>${label}</span><i><input data-p="${p}" data-min="${min}" data-max="${max}" data-step="${step}" inputmode="numeric" maxlength="5" value="${E(get(p))}">${unit}</i><em></em></label>`;
+const num = (p, label, { min = 1, max = 9999, step = 1, unit = '', cls = '', dec = '' } = {}) =>
+  `<label class="fd n ${cls}" data-w="${p}"><span>${label}</span><i><input data-p="${p}" data-min="${min}" data-max="${max}" data-step="${step}" ${dec && 'data-dec="1"'} inputmode="${dec ? 'decimal' : 'numeric'}" maxlength="5" value="${E(get(p))}">${unit}</i><em></em></label>`;
 const pic = (p) =>
   `<button class="pic" data-do="pic" data-i="${p}" data-w="${p}" aria-label="更換圖案">${pv.icon(get(p))}<small>換圖</small></button>`;
 const color = (p, label) =>
@@ -224,6 +246,26 @@ const FORM = {
       (x, i) =>
         `<div class="item flat" data-s="gift:${i}"><div class="fs">${card(`GIFT.${i}`, ['get', 'item', 'free'])}</div>${del('GIFT', i)}</div>`,
     ).join('')}<button class="add" data-do="add" data-i="GIFT">＋ 加一份回禮</button>`,
+  money: () =>
+    `<p class="lead">這些數字會真正改變遊戲。租金愈高，愈容易有人破產。</p><h2>本金和起點</h2><div class="item flat" data-s="start"><div class="fs">${num('MONEY.start', '開局本金', { min: 500, max: 9000, step: 100, unit: '元' })}${num('MONEY.go', '經過起點領', { min: 10, max: 2000, step: 10, unit: '元' })}</div></div><h2>舖位租金</h2><p class="lead">是舖價的百分之幾。舖價在「地圖」分頁改。</p><div class="item flat" data-s="rent"><div class="fs">${data.RENT.map(
+      (_, i) => num(`RENT.${i}`, data.LV[i], { min: 1, max: 500, unit: '%' }),
+    ).join('')}</div></div><h2>交通租金</h2><div class="item flat" data-s="ride"><div class="fs">${data.RIDE.map((_, i) =>
+      num(`RIDE.${i}`, `有 ${i + 1} 條`, { min: 10, max: 2000, step: 10, unit: '元' }),
+    ).join(
+      '',
+    )}</div></div><h2>終局：收爐倒數</h2><p class="lead">改了數字，說明裡相同的數字會跟著改。和全城大事相乘之後，租金最多 ${data.RENTCAP} 倍。</p>${data.FINAL.map(
+      (x, i) =>
+        `<div class="item" data-s="final:${i}">${pic(`FINAL.${i}.3`)}<div class="fs">${txt(`FINAL.${i}.0`, '標題', { max: 8 })}${Object.keys(
+          FINUM,
+        )
+          .filter((k) => x[5][k] !== undefined)
+          .map((k) => num(`FINAL.${i}.5.${k}`, ...FINUM[k]))
+          .join(
+            '',
+          )}${txt(`FINAL.${i}.1`, '說明', { max: 40, cls: 'w' })}${txt(`FINAL.${i}.4`, '按「看效果」時的詳細說明', { max: 90, area: 1, cls: 'w' })}</div></div>`,
+    ).join(
+      '',
+    )}<h2>收爐獎金</h2><div class="item flat" data-s="start"><div class="fs">${num('FINBONUS.set', '每集齊一套同色', { min: 10, max: 2000, step: 10, unit: '元' })}${num('FINBONUS.hotel', '每間大酒樓', { min: 10, max: 2000, step: 10, unit: '元' })}</div></div>`,
   odds: () =>
     `<p class="lead">數字是「1 賠多少」。改了之後，計算、賭枱和規則頁會一起更新。規則頁寫明賠率跟澳門規章，改了就不再一樣。</p><h2>玩法</h2><div class="grid">${Object.keys(
       data.ODDS,
@@ -258,6 +300,13 @@ const FORM = {
             .join('')}</div>`,
       )
       .join('')}`,
+};
+// 終局可以改的數字
+const FINUM = {
+  rent: ['租金', { min: 1, max: 5, unit: '倍', dec: 1 }],
+  give: ['每人派', { min: 10, max: 2000, step: 10, unit: '元' }],
+  help: ['最後一名收', { min: 10, max: 2000, step: 10, unit: '元' }],
+  pot: ['獎池加', { min: 10, max: 2000, step: 10, unit: '元' }],
 };
 const THEMES = {
   red: '背景',
@@ -310,6 +359,7 @@ const TABS = {
   news: ['全城大事', ['NEWS', 'EVT', 'BAN', 'FIRE', 'FOOD']],
   fest: ['節日', ['FDAY', 'NOBROOM', 'ZOO', 'BILLSAY', 'GIFT']],
   more: ['道具和馬', ['IT', 'HORSE', 'LV']],
+  money: ['租金和金額', ['MONEY', 'RENT', 'RIDE', 'FINAL', 'FINBONUS']],
   odds: ['骰寶賠率', ['ODDS', 'SUM']],
   egg: ['彩蛋', ['EGG0']],
   notice: ['使用須知', ['NOTICE']],
@@ -322,6 +372,7 @@ const FIRST = {
   news: 'news:0',
   fest: 'fday:d1',
   more: 'item',
+  money: 'rent',
   odds: 'odds',
   egg: 'egg:0',
   notice: 'notice',
@@ -383,6 +434,11 @@ function describe({ path, from, to }) {
     GIFT: () => `${row(base.GIFT, '回禮')}${['標題', '內容', '效果'][j]}`,
     IT: () => `${row(base.IT, '道具')}${{ 0: '名稱', 1: '圖案', 2: '價錢', 3: '說明' }[j]}`,
     HORSE: () => `${row(base.HORSE, '馬')}${['名稱', '顏色'][j]}`,
+    MONEY: () => ({ start: '開局本金', go: '經過起點領' })[i],
+    RENT: () => `「${base.LV[i]}」租金（舖價的 %）`,
+    RIDE: () => `有 ${+i + 1} 條交通的租金`,
+    FINAL: () => `${row(base.FINAL, '終局')}${{ 0: '標題', 1: '說明', 3: '圖案', 4: '詳細說明' }[j] || FINUM[path.split('.')[3]]?.[0]}`,
+    FINBONUS: () => `收爐獎金：${{ set: '同色', hotel: '大酒樓' }[i]}`,
     ODDS: () => `賠率「${i}」`,
     SUM: () => `總和 ${sumGroup(i).join('、')} 的賠率`,
     EGG0: () => `第 ${+i + 1} 個彩蛋範本${{ n: '類別', a: '圖案', w: '祝福語', e: '驚喜' }[j]}`,
@@ -514,6 +570,7 @@ function check(e) {
     v = e.value.trim();
   if (e.dataset.min) {
     const { min, max, step } = e.dataset;
+    if (e.dataset.dec) return /^\d(\.\d)?$/.test(v) && +v >= +min && +v <= +max ? '' : `請填 ${min} 至 ${max}，最多一個小數位`;
     if (!/^\d+$/.test(v) || +v < +min || +v > +max) return `請填 ${min} 至 ${max} 的整數`;
     return +v % +step ? `要是 ${step} 的倍數` : '';
   }
@@ -544,6 +601,7 @@ function onInput(e) {
       const t = document.querySelector(`[data-p="${amt}.1"]`);
       if (t) t.value = card[1];
     } else if (/^C\.\d+\.0$/.test(p)) rename(+p.split('.')[1], v);
+    else if (/^FINAL\.\d+\.5\./.test(p)) setFinal(p, v);
     else if (p.startsWith('SUM.')) for (const n of sumGroup(p.slice(4))) data.SUM[n] = v;
     else if (/^THEME\.\w+1$/.test(p)) {
       put(p, v);
@@ -730,6 +788,11 @@ const TITLE = {
   HORSE: 'horses',
   ODDS: 'odds',
   SUM: 'odds',
+  MONEY: 'money',
+  RENT: 'rent',
+  RIDE: 'rent',
+  FINAL: 'final rounds',
+  FINBONUS: 'final rounds',
   EGG0: 'egg templates',
   NOTICE: 'notice',
   THEME: 'colours',
@@ -867,6 +930,8 @@ async function start() {
   } catch {}
   const clash = [];
   base = theirs;
+  // 舊草稿沒有後來才加的項目，用現在的補上
+  if (d?.base && d?.data) for (const k of Object.keys(theirs)) if (!(k in d.base)) d.base[k] = d.data[k] = theirs[k];
   data = d?.base && d?.data ? tidy(copy(merge(d.base, d.data, theirs, clash))) : copy(theirs);
   store();
   status(from || '已載入 GitHub 上的最新內容');

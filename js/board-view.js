@@ -92,7 +92,7 @@ const desc = {
 const deed = (c) => {
   const [n, k, v, g, a, b] = C[c],
     o = own(c);
-  return `<div class="deed"><span style="background:${GC[g] || '#5a5560'}">${sv(IC[a])}</span><div><b>${n}</b>${k === 'p' ? `<br>${b}，${v} 元${o ? `，${E(S.names[o[0]])}的${LV[o[1]]}${o[2] ? '（按揭中）' : ''}` : ''}` : k === 't' ? `<br>交通，${v} 元${o ? `，${E(S.names[o[0]])}的${o[2] ? '（按揭中）' : ''}` : ''}` : `<br>${k === 's' ? `經過或停低都派 ${goPay(0)}` : desc[k]}`}${c === S.board.block ? `<br><strong>有掘路牌${S.board.bby >= 0 ? `，${E(S.names[S.board.bby])}放的` : ''}。下個經過的人要停低。</strong>` : ''}</div></div>${k === 'p' ? `<div class="rt">${LV.map((x, l) => `<span class="${o && o[1] === l ? 'on' : ''}">${x}<b>${baseRent(c, l)}</b></span>`).join('')}</div><small>起樓每層 ${bcost(c)}。同色有兩間就可以起樓，集齊而未起樓收雙倍租。</small>${canBuildNow(0).includes(c) && upTurn() ? upRow(c) : ''}` : k === 't' ? `<div class="rt">${[40, 80, 160, 300].map((x, l) => `<span>有 ${l + 1} 條<b>${x}</b></span>`).join('')}</div>` : ''}`;
+  return `<div class="deed"><span style="background:${GC[g] || '#5a5560'}">${sv(IC[a])}</span><div><b>${n}</b>${k === 'p' ? `<br>${b}，${v} 元${o ? `，${E(S.names[o[0]])}的${LV[o[1]]}${o[2] ? '（按揭中）' : ''}` : ''}` : k === 't' ? `<br>交通，${v} 元${o ? `，${E(S.names[o[0]])}的${o[2] ? '（按揭中）' : ''}` : ''}` : `<br>${k === 's' ? `經過或停低都派 ${goPay(0)}` : desc[k]}`}${c === S.board.block ? `<br><strong>有掘路牌${S.board.bby >= 0 ? `，${E(S.names[S.board.bby])}放的` : ''}。下個經過的人要停低。</strong>` : ''}</div></div>${k === 'p' ? `<div class="rt">${LV.map((x, l) => `<span class="${o && o[1] === l ? 'on' : ''}">${x}<b>${baseRent(c, l)}</b></span>`).join('')}</div><small>起樓每層 ${bcost(c)}。同色有兩間就可以起樓，集齊而未起樓收雙倍租。</small>${canBuildNow(0).includes(c) && upTurn() ? upRow(c) : ''}` : k === 't' ? `<div class="rt">${RIDE.map((x, l) => `<span>有 ${l + 1} 條<b>${x}</b></span>`).join('')}</div>` : ''}`;
 };
 const stake = (c) => {
   const m = S.board.cash[0];
@@ -208,7 +208,7 @@ function pop(B) {
       own2 = g ? mine(0, g).length : mine(0).filter((q) => C[q][1] === 't').length,
       tot = g ? grp(g).length : 4;
     return x(
-      `<i class="gb" style="background:${GC[g] || '#5a5560'}"></i>${sv(IC[a])}<b class="d">買下${n}？</b><strong class="num">${f(pr)} 元</strong><div class="fx"><span>空舖租金<b>${k === 'p' ? baseRent(c, 0) : 40}</b></span><span>${g ? '同色已有' : '交通已有'}<b>${own2}／${tot}</b></span><span>買後現金<b>${f(B.cash[0] - pr)}</b></span></div>${g && own2 ? `<p>買下後同色有 ${own2 + 1} 間，可以起樓。</p>` : ''}<button class="go" data-a="buy">買下</button><button data-a="pass">不買，公開拍賣</button>`,
+      `<i class="gb" style="background:${GC[g] || '#5a5560'}"></i>${sv(IC[a])}<b class="d">買下${n}？</b><strong class="num">${f(pr)} 元</strong><div class="fx"><span>空舖租金<b>${k === 'p' ? baseRent(c, 0) : RIDE[own2]}</b></span><span>${g ? '同色已有' : '交通已有'}<b>${own2}／${tot}</b></span><span>買後現金<b>${f(B.cash[0] - pr)}</b></span></div>${g && own2 ? `<p>買下後同色有 ${own2 + 1} 間，可以起樓。</p>` : ''}<button class="go" data-a="buy">買下</button><button data-a="pass">不買，公開拍賣</button>`,
       'ask',
     );
   }

@@ -1,0 +1,284 @@
+// 每一頁、彈窗和提示的字是否看得清。淺色、深色，和手動選了與手機相反的模式，都量一次
+// 量法：先記低每段字的顏色，再把字變透明截圖，用字後面真正的像素計對比度，所以漸變和重疊的底色都量得準
+// 行大運由 tests/phone.js 檢查
+const MIN = 4.5,
+  BIG = 3; // 24px 或以上，或者 18.6px 粗體；不能按的按鈕也用這個
+const collect = () => {
+  const out = [],
+    rgba = (c) => {
+      const m = c.match(/[\d.]+/g).map(Number);
+      return [m[0], m[1], m[2], m[3] ?? 1];
+    },
+    alpha = (e) => {
+      let o = 1;
+      for (; e; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+      return o;
+    },
+    add = (e, t, r, cs) => {
+      const x = r.left + r.width / 2,
+        y = r.top + r.height / 2;
+      if (r.width < 3 || r.height < 6 || x < 0 || y < 0 || x > innerWidth || y > innerHeight || cs.visibility === 'hidden') return;
+      const top = document.elementFromPoint(x, y);
+      if (top && !e.contains(top) && !top.contains(e) && !top.closest('#sbar') && getComputedStyle(e).pointerEvents !== 'none') return; // 被彈窗蓋住
+      const svg = e instanceof SVGElement,
+        c = rgba(svg ? cs.fill : cs.color),
+        size = parseFloat(cs.fontSize) * (svg ? e.getScreenCTM().a : 1);
+      c[3] *= alpha(e);
+      out.push({
+        t: t.slice(0, 22),
+        at: e.id
+          ? '#' + e.id
+          : e.className?.baseVal || e.className || `${e.parentElement.className?.baseVal ?? e.parentElement.className}>${e.tagName}`,
+        c,
+        big: size >= 24 || (size >= 18.6 && +cs.fontWeight >= 700) || !!e.closest(':disabled'),
+        r: [r.left, r.top, r.width, r.height],
+      });
+    },
+    top = [...document.querySelectorAll('dialog[open], .thr')].pop() || document.body,
+    w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const n = w.currentNode,
+      e = n.parentElement;
+    if (!n.data.trim() || !/[\p{L}\p{N}]/u.test(n.data) || e.closest('script,style,.cam')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    add(e, n.data.trim(), range.getClientRects()[0] || new DOMRect(), getComputedStyle(e));
+  }
+  for (const e of top.querySelectorAll('input:not([type=range]):not([type=checkbox])')) {
+    const r = e.getBoundingClientRect(),
+      s = getComputedStyle(e, e.value ? null : '::placeholder');
+    if (e.value || e.placeholder)
+      add(e, e.value || e.placeholder, new DOMRect(r.left + 12, r.top + 10, Math.min(60, r.width - 24), r.height - 20), s);
+  }
+  return out;
+};
+const measure = async ([png, L]) => {
+  const img = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()),
+    cv = new OffscreenCanvas(img.width, img.height),
+    g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const lin = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
+    lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+  return L.map((x) => {
+    const [l, t, w, h] = x.r.map(Math.round),
+      d = g.getImageData(Math.max(0, l), Math.max(0, t), Math.max(1, w), Math.max(1, h)).data,
+      v = [];
+    for (let i = 0; i < d.length; i += 4 * 7) {
+      const b = [d[i], d[i + 1], d[i + 2]],
+        a = lum(b),
+        f = lum(b.map((q, k) => q + (x.c[k] - q) * x.c[3]));
+      v.push((Math.max(a, f) + 0.05) / (Math.min(a, f) + 0.05));
+    }
+    v.sort((a, b) => a - b);
+    return { ...x, k: +v[(v.length * 0.2) | 0].toFixed(2) };
+  });
+};
+const HIDE =
+  '*,*::before,*::after,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important;transition:none!important;animation:none!important}svg text{fill:transparent!important}#fall{display:none!important}';
+require('./room-server')(8798, async ({ ROOT, phone, party, go }) => {
+  const bad = new Map();
+  let seen = 0;
+  async function look(p, name) {
+    const auto = await p.evaluate(() => document.documentElement.dataset.theme || '');
+    for (const [os, own] of [
+      ['light', ''],
+      ['dark', ''],
+      ['light', 'dark'],
+      ['dark', 'light'],
+    ]) {
+      await p.emulateMedia({ colorScheme: os, reducedMotion: 'reduce' });
+      await p.evaluate((t) => (t ? (document.documentElement.dataset.theme = t) : delete document.documentElement.dataset.theme), own);
+      const still = await p.addStyleTag({
+          content: '*,*::before,*::after{transition:none!important;animation:none!important}#fall{display:none!important}',
+        }),
+        L = await p.evaluate(collect),
+        st = await p.addStyleTag({ content: HIDE }),
+        png = (await p.screenshot()).toString('base64');
+      await st.evaluate((e) => e.remove());
+      await still.evaluate((e) => e.remove());
+      seen += L.length;
+      const mode = own ? `手動${own}` : os;
+      for (const x of await p.evaluate(measure, [png, L])) {
+        if (x.k >= (x.big ? BIG : MIN)) continue;
+        const k = `${x.at}「${x.t}」`,
+          o = bad.get(k) || { k: 99, at: new Set() };
+        o.k = Math.min(o.k, x.k);
+        o.at.add(name + ' ' + mode);
+        bad.set(k, o);
+      }
+      if (!own) await p.screenshot({ path: `rd_${name}_${os}.png` });
+    }
+    await p.evaluate((t) => (t ? (document.documentElement.dataset.theme = t) : delete document.documentElement.dataset.theme), auto);
+  }
+  const TALL = { viewport: { width: 390, height: 2400 }, reducedMotion: 'reduce' },
+    close = (p) => p.evaluate(() => document.querySelector('dialog')?.close());
+
+  // 開骰大畫面幾秒後會自己關，所以留一份來量
+  const thrown = async (p, name) => {
+    await p.waitForSelector('.thr .cal');
+    await p.evaluate(() => {
+      const e = document.querySelector('.thr'),
+        c = e.cloneNode(true);
+      e.click();
+      document.body.append(c);
+    });
+    await look(p, name);
+    await p.evaluate(() => document.querySelector('.thr').remove());
+  };
+
+  // 未開房
+  const outside = async () => {
+    const p = await phone({ ...TALL, userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile' });
+    await p.goto(ROOT + '/');
+    await p.waitForSelector('[data-a=jnew]');
+    await look(p, '首頁');
+    for (const [q, n] of [
+      ['[data-a=solo]', '試玩選單'],
+      ['#ver', '最新內容'],
+      ['#a2hs', '安裝說明'],
+      ['[data-a=sound]', '聲音'],
+    ]) {
+      await p.click(q);
+      await p.waitForSelector('dialog[open]');
+      await look(p, n);
+      if (n === '聲音') {
+        await p.click('#snds [role=switch] >> nth=0');
+        await look(p, '聲音關');
+      }
+      await close(p);
+    }
+    await p.evaluate(() => {
+      localStorage.setItem('lunarbox-news', 0);
+    });
+    await p.reload();
+    await p.waitForSelector('#wnew');
+    await look(p, '更新提示');
+    await p.click('[data-a=jnew]');
+    await look(p, '開房');
+    await p.click('[data-a=enter]');
+    await p.waitForTimeout(200);
+    await look(p, '開房未填名');
+    await go(p, 'rules');
+    await look(p, '規則');
+    await go(p, 'dice');
+    await p.waitForSelector('[data-a=teston]');
+    await look(p, '要先開房');
+    const q = await phone(TALL);
+    await q.goto(ROOT + '/');
+    await q.click('[data-a=jold]');
+    await look(q, '輸入房號');
+    await q.fill('#jc', '000000');
+    await q.waitForTimeout(700);
+    await look(q, '房號錯');
+  };
+  // 開場介紹每一頁
+  const intro = async () => {
+    const p = await phone(TALL);
+    await p.goto(ROOT + '/#rules');
+    await p.waitForSelector('#app .card');
+    for (const h of ['home', 'mahjong', 'fish', 'dice']) {
+      await go(p, h);
+      await p.waitForSelector('[data-a=intro]');
+      await p.click('[data-a=intro]');
+      const n = await p.evaluate((k) => INTRO[k].length, h);
+      for (let i = 0; i < n; i++) {
+        await look(p, `介紹${h}${i}`);
+        if (i < n - 1) await p.click('#intro .go');
+        await p.waitForTimeout(60);
+      }
+      await close(p);
+    }
+  };
+  // 測試模式：兩個遊戲由入座到開骰
+  const solo = async () => {
+    const p = await phone(TALL);
+    await p.goto(ROOT + '/');
+    for (const g of ['fish', 'dice']) {
+      await go(p, 'home');
+      await p.click('[data-a=solo]');
+      await p.click(`#solo [data-v=${g}]`);
+      await p.waitForSelector('.tst');
+      if (await p.locator('#bgo').count()) {
+        await look(p, g + '入座');
+        await p.click('[data-a=bamt][data-i="500"]');
+        await p.click('#bgo');
+      }
+      await look(p, g + '未開枱');
+      await p.click('[data-a=try]');
+      await thrown(p, g + '試搖');
+      await p.waitForFunction(() => !busy);
+      await look(p, g + '試搖後');
+      await p.locator('[data-a=put]:not([disabled])').first().click();
+      await look(p, g + '下注');
+      await p.click('[data-a=bankers]');
+      await look(p, g + '枱面設定');
+      await p.evaluate(() => {
+        S.pick = 0;
+        draw();
+      });
+      await p.click('[data-a=roll]');
+      await thrown(p, g + '大畫面');
+      await p.waitForFunction((k) => S[k].done && !busy, g);
+      await look(p, g + '結果');
+      await p.click('[data-a=more]');
+      await look(p, g + '加本金');
+    }
+    await go(p, 'tally');
+    await look(p, '遊戲結算');
+    for (const h of ['mahjong', 'settle', 'players']) {
+      await go(p, h);
+      await look(p, '測試' + h);
+    }
+  };
+  // 真房間
+  const room = async () => {
+    const {
+      L: [A, B],
+    } = await party(['阿晴', '阿樂', '阿康'], TALL);
+    await look(A, '房間首頁');
+    await A.click('[data-a=leave]');
+    await look(A, '再按一次離開');
+    await go(A, 'mahjong');
+    await look(A, '麻將空白');
+    await A.locator('.who button', { hasText: '阿樂' }).click();
+    await look(A, '麻將輸入');
+    await A.fill('#amt', '120');
+    await A.click('#give');
+    await A.waitForFunction(() => NET.room.tx?.length || document.querySelector('.rd'));
+    await look(A, '麻將紀錄');
+    await go(A, 'settle');
+    await look(A, '房間結算');
+    await go(A, 'players');
+    await A.click('[data-a=fp] >> nth=0');
+    await look(A, '成員');
+    for (const p of [A, B]) {
+      await go(p, 'dice');
+      await p.fill('#bamt', '500');
+      await p.click('#bgo');
+      await p.waitForSelector('.dock');
+    }
+    await look(A, '真人莊家未開枱');
+    await look(B, '真人閒家未開枱');
+    await A.click('[data-a=free]');
+    await B.click('[data-a=put][data-i="big"]:not([disabled])');
+    await look(A, '真人莊家');
+    await look(B, '真人閒家');
+    await A.click('[data-a=roll]');
+    await thrown(B, '真人大畫面');
+    await B.waitForSelector('[data-a=next]');
+    await look(B, '真人結果');
+    await go(A, 'home');
+    for (const st of ['off', 'gone']) {
+      await A.evaluate((x) => {
+        NET.st = x;
+        draw();
+      }, st);
+      await look(A, st === 'off' ? '斷線' : '房間過期');
+    }
+  };
+  await Promise.all([outside(), intro(), solo(), room()]);
+  console.log('量了', seen, '段字');
+  for (const [k, o] of [...bad].sort((a, b) => a[1].k - b[1].k))
+    console.log(o.k, k, [...o.at].slice(0, 5).join('、'), o.at.size > 5 ? `等 ${o.at.size} 處` : '');
+  if (bad.size) throw new Error(`${bad.size} 段字看不清`);
+});
