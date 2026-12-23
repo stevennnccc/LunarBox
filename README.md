@@ -84,4 +84,4 @@ npm run dev
 
 這是一般說明，未經律師審閱，不是法律意見。
 
-QR code 由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT 授權）產生。粵語介紹用 [canto-tts](https://pypi.org/project/canto-tts/)（Apache-2.0）合成，不是真人聲音。背景音樂為本專案原創，由程式合成。
+QR code 由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT 授權）產生。粵語介紹是電腦合成的聲音，不是真人錄音：用 [hk-cantonese-cc0-qwen3-tts](https://huggingface.co/jmtl/hk-cantonese-cc0-qwen3-tts)（改自 [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)，兩者都是 Apache-2.0，聲線資料來自 Mozilla Common Voice，CC0）。背景音樂為本專案原創，由程式合成。

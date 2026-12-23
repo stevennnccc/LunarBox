@@ -34,7 +34,7 @@
 | `tests/` | Playwright 檢查，`tests/run.js` 是入口 |
 | `audio/` | 背景音樂 `bgm.mp3`，和開場介紹的粵語音檔（檔名是遊戲名加頁數） |
 | `tools/bgm.py` | 重新產生背景音樂。改旋律在檔案開頭 |
-| `tools/voice.py` | 重錄粵語音檔 |
+| `tools/voice.py` | 重錄粵語音檔：先合成幾次，再用語音辨識揀最準的一次 |
 | `tools/bundle.py` | 合成單一 HTML |
 
 檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`net.js` 要在 `pages.js` 之後，`actions.js` 最後。

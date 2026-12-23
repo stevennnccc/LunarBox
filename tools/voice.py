@@ -1,26 +1,32 @@
 """錄製開場介紹的粵語音檔：讀 js/intro.js 每頁的第四項，輸出 audio/遊戲名＋頁數.mp3。
 
-準備：pip install 'canto-tts[quality]' 'av<16' ToJyutping，另外要有 node 和 ffmpeg。
-用法：python3 tools/voice.py [home1 board2 ...]   不寫名稱就錄全部。每句要幾十秒。
+聲音是合成的，不是真人錄音，介面和文件都要寫明。模型和授權見 README 的「資源和授權」。
 
-每句合成幾次，用語音辨識聽寫，再比較粵拼，留下最準的一次。沒有真人聲音。
-canto-tts 和模型 typangaa/canto-tts-nano 都是 Apache-2.0。
+分兩步，兩邊的套件版本不同，所以各用一個 Python 環境，另外要有 node 和 ffmpeg：
+
+1. 合成：pip install qwen-tts soundfile
+   模型用 jmtl/hk-cantonese-cc0-qwen3-tts，照它的 README 用 apply_adapter.py 合併到底模，放在資料夾 M。
+   python tools/voice.py record M takes [home1 board2 ...]      不寫名稱就錄全部
+   每段錄一次，用 CPU 約一分鐘。SEEDS=1,2,3 可以每段錄幾次。已有的檔案會跳過。
+2. 揀選：pip install 'canto-tts[quality]' 'av<16' ToJyutping
+   python tools/voice.py pick takes [home1 board2 ...]
+   用語音辨識聽寫，再比較粵拼，留下最準的一次，縮短停頓，寫入 audio/。
+
+語音辨識會把同音字寫錯，分數低過 0.95 的要自己聽一次。
 """
+
+import array
 import difflib
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
-import tempfile
-
-import ToJyutping
-import canto_tts.core.cantophon as g2p
-from canto_tts import CantoTTS, quality
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TRIES = 6
-GOOD = 0.97
+SPEAKER = 'hk_voice_343'
+RATE = 44100
 # 只取 INTRO 這個表。它用到的資料檔要先載入
 READ = """
 const fs = require('fs'), vm = require('vm');
@@ -30,37 +36,34 @@ console.log(vm.runInNewContext(`${data}\\n${intro}
 JSON.stringify(Object.fromEntries(Object.entries(INTRO).flatMap(([k, L]) => L.map((p, i) => [k + (i + 1), p[3]]))))`, {}));
 """
 
-# 模型讀錯的字：在讀音層面改正
-original = g2p.text_to_string
+
+def script():
+    out = subprocess.run(['node', '-e', READ], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    return {**json.loads(out), 'test': '而家係咁大聲，啱唔啱？'}  # test 是調音量時試聽
 
 
-def pronounce(text, *args, **kwargs):
-    s = original(text, *args, **kwargs)
-    if '行大運' in text:  # haang4，不是 hong4
-        s = s.replace('<r-ong> <t4> <o-d> <r-aai> <t6> <o-w>', '<r-aang> <t4> <o-d> <r-aai> <t6> <o-w>')
-    s = s.replace('<o-p> <r-ou> <t3>', '<o-p> <r-ou> <t2>')  # 間舖 pou2
-    if '輪流' in text:  # lau4
-        s = s.replace('<o-l> <r-au> <t2>', '<o-l> <r-au> <t4>')
-    if '坐船' in text:  # 口語 co5
-        s = s.replace('<o-z> <r-o> <t6> <o-s> <r-yun>', '<o-c> <r-o> <t5> <o-s> <r-yun>')
-    return s
+def record(model, takes, names):
+    import soundfile
+    import torch
+    from qwen_tts import Qwen3TTSModel
 
-
-g2p.text_to_string = pronounce
-
-
-def sentences(text):
-    """拆成句子；太短的併入前一句，否則容易讀漏字。"""
-    out = []
-    for s in re.findall(r'[^。！？]+[。！？]', text):
-        if out and (len(out[-1]) < 9 or len(s) < 9):
-            out[-1] += s
-        else:
-            out.append(s)
-    return out
+    lines = script()
+    takes.mkdir(parents=True, exist_ok=True)
+    tts = Qwen3TTSModel.from_pretrained(model, dtype=torch.float32, device_map='cpu', attn_implementation='sdpa')
+    for seed in os.environ.get('SEEDS', '1').split(','):
+        for name in names or lines:
+            target = takes / f'{name}_{seed}.wav'
+            if target.exists():
+                continue
+            torch.manual_seed(int(seed))
+            wav, rate = tts.generate_custom_voice(text=[lines[name]], speaker=[SPEAKER], language=['chinese'], max_new_tokens=260)
+            soundfile.write(target, wav[0], rate)
+            print(target, flush=True)
 
 
 def jyutping(text):
+    import ToJyutping
+
     out = []
     for char, sound in ToJyutping.get_jyutping_list(re.sub(r'[^\w]', '', text)):
         out += sound.split() if sound else [char.lower()]
@@ -75,42 +78,52 @@ def score(want, heard):
     return 0.6 * ratio(a, b) + 0.4 * ratio(plain(a), plain(b))
 
 
-def join(parts, target):
-    """去掉頭尾靜音，句子之間停 0.3 秒，句子裡面的停頓縮到 0.12 秒，統一音量。停頓太長會聽來斷斷續續。"""
-    trim = 'silenceremove=start_periods=1:start_threshold=-45dB'
-    tight = 'silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-38dB'
-    chain = ''.join(
-        f'[{i}]aformat=channel_layouts=mono,{trim},areverse,{trim},areverse,{tight},apad=pad_dur=0.3[s{i}];' for i in range(len(parts))
-    )
-    chain += ''.join(f'[s{i}]' for i in range(len(parts))) + f'concat=n={len(parts)}:v=0:a=1,loudnorm=I=-17:TP=-2,aresample=44100,asetpts=N/SR/TB'
-    inputs = [x for p in parts for x in ('-i', str(p))]
+def tighten(pcm):
+    """縮短停頓：長過 0.7 秒的是句號，留 0.4 秒；其他最多留 0.22 秒。頭尾只留少少。太長會聽來斷斷續續。"""
+    step = RATE // 100
+    size = len(pcm) // step
+    loud = [max(map(abs, pcm[i * step : (i + 1) * step])) > 420 for i in range(size)]
+    out, i = array.array('h'), 0
+    while i < size:
+        j = i
+        while j < size and loud[j] == loud[i]:
+            j += 1
+        keep = j - i
+        if not loud[i]:
+            keep = min(keep, 6 if i == 0 else 15 if j == size else 40 if keep > 70 else 22)
+        # 停頓由中間剪走，保留字尾的餘音和下一個字的起音
+        head = keep // 2
+        out += pcm[i * step : (i + head) * step] + pcm[(j - keep + head) * step : j * step]
+        i = j
+    return out
+
+
+def save(wav, target):
+    raw = ['-f', 's16le', '-ar', str(RATE), '-ac', '1']
+    pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(wav), '-af', 'highpass=f=70', *raw, '-'], check=True, capture_output=True).stdout
+    pcm = tighten(array.array('h', pcm)).tobytes()
+    level = 'loudnorm=I=-17:TP=-2:LRA=7'
     subprocess.run(
-        ['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', chain, '-ar', '44100', '-b:a', '64k', str(target)], check=True
+        ['ffmpeg', '-v', 'error', '-y', *raw, '-i', '-', '-af', level, '-ar', str(RATE), '-b:a', '64k', str(target)], input=pcm, check=True
     )
 
 
-def main():
-    lines = json.loads(subprocess.run(['node', '-e', READ], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
-    lines['test'] = '而家係咁大聲，啱唔啱？'  # 調音量時試聽
-    names = sys.argv[1:] or list(lines)
-    tts, asr = CantoTTS(), quality._get_whisper_model()
-    (ROOT / 'audio').mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        for name in names:
-            parts = []
-            for i, text in enumerate(sentences(lines[name])):
-                best = (-1, None, '')
-                for t in range(TRIES):
-                    wav = pathlib.Path(tmp) / f'{name}_{i}_{t}.wav'
-                    tts.synthesize(text, str(wav))
-                    heard = quality._transcribe_whisper(asr, str(wav))
-                    best = max(best, (score(text, heard), wav, heard), key=lambda x: x[0])
-                    if best[0] > GOOD:
-                        break
-                print(name, round(best[0], 2), text, '|', best[2], flush=True)
-                parts.append(best[1])
-            join(parts, ROOT / 'audio' / f'{name}.mp3')
+def pick(takes, names):
+    from canto_tts import quality
+
+    lines = script()
+    asr = quality._get_whisper_model()
+    for name in names or lines:
+        best = max(
+            ((score(lines[name], heard), wav, heard) for wav in sorted(takes.glob(f'{name}_*.wav')) for heard in [quality._transcribe_whisper(asr, str(wav))]),
+            key=lambda x: x[0],
+        )
+        save(best[1], ROOT / 'audio' / f'{name}.mp3')
+        print(round(best[0], 2), best[1].name, lines[name], '|', best[2], flush=True)
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1] == 'record':
+        record(sys.argv[2], pathlib.Path(sys.argv[3]), sys.argv[4:])
+    else:
+        pick(pathlib.Path(sys.argv[2]), sys.argv[3:])
