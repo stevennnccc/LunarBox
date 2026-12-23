@@ -107,10 +107,12 @@ function hear(m) {
       }
     const g = cur();
     if (old && m.room.tb && TB.seen[g] !== undefined && m.room.tb[g].last && m.room.tb[g].last.n !== old[g].last?.n) return rolled(g);
+    if (g === 'board') bdHear(m, live);
     if (had && m.room.tx.some((x) => !had.has(x.id) && !x.x && x.by !== m.me && x.t === m.me)) snd('coin');
     if (first && cur() === 'join') location.hash = 'home';
     flush();
-  } else if (m.t === 'guest') {
+  } else if (/^bd/.test(m.t)) return inRoom() && bdHear(m);
+  else if (m.t === 'guest') {
     NET.st = 'on';
     tries = 0;
     Object.assign(NET, { room: null, me: 0, online: m.on, guest: m.people });
@@ -335,7 +337,7 @@ const RV = {
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs" role="img" aria-label="加入房間的 QR code">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.people.length} 人</h3><div class="ps">${L.people.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
-<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
+${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">行大運進行中，第 ${+NET.room.bd.st.round} 輪</a>` : ''}<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
 <p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}</p>`,
   players: (L) =>
     `${head('房間成員')}${netBar()}<section class="card">${L.people
@@ -398,8 +400,7 @@ const page = (h) => {
     if (!NET.test) return gate(h);
     return h === 'board' && S.board && S.board.ph !== 'pick' ? V[h]() : V[h]().replace('</header>', '</header>' + testBar());
   }
-  if (inRoom() && h === 'board')
-    return `${head('行大運')}${netBar()}<section class="card"><h2>行大運多人版製作中</h2><p>做好之後，房間裡的人可以輪流玩。想先看看玩法，可以離開房間，用首頁的測試模式。</p></section>`;
+  if (inRoom() && h === 'board') return bdPage();
   if (!ROOMY.includes(h)) return V[h]();
   if (inRoom() && RV[h]) return withRoom((L) => RV[h](L));
   return LV0[h] ? LV0[h]() : V[h]();
@@ -664,7 +665,8 @@ const JA = {
       });
   },
 };
-const action = (a) => (NET.on && (inRoom() ? ROOMY.includes(cur()) && (RA[a] || JA[a]) : JA[a])) || A[a];
+const action = (a) => (NET.on && inRoom() && cur() === 'board' ? boardAction(a) : actionOf(a));
+const actionOf = (a) => (NET.on && (inRoom() ? ROOMY.includes(cur()) && (RA[a] || JA[a]) : JA[a])) || A[a];
 
 // 啟動：有房間服務才打開多人功能，否則照舊是單機試玩
 async function netStart() {
