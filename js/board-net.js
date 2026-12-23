@@ -24,7 +24,7 @@ const BD = {
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
-  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus'];
+  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low'];
 // 把座位轉動 k 位。st 會複製一份，不改原來的
 function bdTurn(st, k) {
   const B = JSON.parse(JSON.stringify(st)),

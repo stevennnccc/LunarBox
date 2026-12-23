@@ -149,6 +149,7 @@ function report(sim, games, rounds = [10, 15, 25], people = [2, 3, 4]) {
       const G = Array.from({ length: games }, (_, k) => sim(n, max, Array(n).fill(STD), k * 7919 + n * 100 + max)),
         fin = G[0].fin,
         at = (g, left) => g.lead[max - left - 1] || g.lead[0],
+        half = (g) => g.lead[Math.floor(max / 2) - 1],
         gap = G.map((g) => ((s) => (s[0] - s[1]) / s[0])([...g.end].sort((a, b) => b - a))),
         // 一個人用另一種打法，其他人照舊：贏的比率除以平均機會
         odd = (P) =>
@@ -167,6 +168,10 @@ function report(sim, games, rounds = [10, 15, 25], people = [2, 3, 4]) {
         冠亞差: pc(med(gap)),
         終局領先者贏: pc(avg(G.map((g) => +(top(at(g, fin)) === top(g.end))))),
         尾三輪領先者贏: pc(avg(G.map((g) => +(top(at(g, 3)) === top(g.end))))),
+        // 過了一半時：領先的人最後贏、最尾的人最後贏；之後第一名換了幾多次人
+        中途領先者贏: pc(avg(G.map((g) => +(top(half(g)) === top(g.end))))),
+        中途尾名贏: pc(avg(G.map((g) => +(half(g).indexOf(Math.min(...half(g))) === top(g.end))))),
+        換第一: +avg(G.map((g) => [...g.lead, g.end].reduce((a, x, k, L) => a + (k && top(x) !== top(L[k - 1]) ? 1 : 0), 0))).toFixed(1),
         冠軍資產: Math.round(avg(G.map((g) => Math.max(...g.end)))),
         尾名資產: Math.round(avg(G.map((g) => Math.min(...g.end)))),
         每人收租: Math.round(avg(G.map((g) => avg(g.earn)))),
@@ -182,7 +187,8 @@ function report(sim, games, rounds = [10, 15, 25], people = [2, 3, 4]) {
 }
 module.exports = { load, report, STD };
 // 每種人數用一個 worker，同時計算
-if (!isMainThread) parentPort.postMessage(report(load(undefined, workerData.big), workerData.games, workerData.rounds, [workerData.n]));
+if (!isMainThread && workerData.games)
+  parentPort.postMessage(report(load(undefined, workerData.big), workerData.games, workerData.rounds, [workerData.n]));
 else if (require.main === module) {
   const list = (s, or) => (s || or).split(',').map(Number),
     games = +process.argv[2] || 400,

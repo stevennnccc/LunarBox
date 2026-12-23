@@ -39,6 +39,10 @@ const RULE = {
   build: 0.5,
   bill: [60, 160],
   items: 3,
+  // 逆轉：劫富濟貧拿走現金的幾成（最少多少）、大抽獎的獎金、沒有舖位可派時改派多少
+  robin: [0.2, 200],
+  draw: 800,
+  lot: 400,
 };
 // 真人房間（js/board-net.js）：每個座位都是真人，0 號仍然是這部手機的人。測試模式只有 0 號是真人
 const RB = () => BD.on,
@@ -125,11 +129,21 @@ const fin = () =>
 // 這個回合還可以起多少層
 const buildLeft = () => Math.max(0, fin().build - (S.board.bn || 0));
 const canBuildNow = (i) => mine(i).filter((c) => canBuild(i, c) && S.board.cash[i] >= bcost(c));
+// 按總資產由多至少排座位
+const ranks = () => S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a));
+// 排在後面的一半人（三個人就是最尾那個）。「撐小店」整輪用開始時的名次
+const lagging = () => ranks().slice(-Math.floor(S.names.length / 2)),
+  behind = (i) => !!S.board.low?.[i];
 // 這一格的租金倍數（大事和終局相乘，有上限）
 const rentMul = (c) => {
   const x = S.board.fx,
     n = C[c][0],
-    e = x === 'gold' ? 2 : (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) ? 3 : 1;
+    e =
+      x === 'gold' || (x === 'small' && behind(own(c)?.[0]))
+        ? 2
+        : (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n))
+          ? 3
+          : 1;
   return Math.min(RENTCAP, e * fin().rent);
 };
 // 經過起點收多少
@@ -503,6 +517,11 @@ function card() {
   else if (e.m) pay(i, -e.m, -1, t);
   if (e.each) each(i, e.each);
   if (e.fix) pay(i, e.fix * mine(i).reduce((a, c) => a + own(c)[1], 0), -1, t);
+  if (e.low) {
+    const v = lagging().includes(i) ? e.low : RULE.card;
+    B.cash[i] += v;
+    note(`，收 ${v}`);
+  }
   if (e.free) B.free[i]++;
   if (e.item) {
     const z = R(5);
@@ -795,7 +814,7 @@ function end() {
   if (++B.round > B.max) {
     B.round = B.max;
     B.bonus = S.names.map((_, j) => {
-      const s = [...'ABCDEFGH'].filter((g) => full(j, g)).length,
+      const s = Object.keys(GC).filter((g) => grp(g).length && full(j, g)).length,
         h = mine(j).filter((c) => own(c)[1] > 3).length;
       B.cash[j] += s * FINBONUS.set + h * FINBONUS.hotel;
       return [s, h];
@@ -814,8 +833,10 @@ function end() {
       if (!calmed(B.news)) break;
     }
   const [t, , fx, , , X = {}] = NW(B.news),
-    r = S.names.map((_, j) => j).sort((a, b) => worth(b) - worth(a));
+    r = ranks(),
+    last = r[r.length - 1];
   B.fx = fx;
+  B.low = fx === 'small' ? S.names.map((_, j) => +lagging().includes(j)) : null;
   say(`全城大事：${t}`);
   B.ph = 'news';
   const fl = S.names.map((_, j) => mine(j).reduce((a, c) => a + own(c)[1], 0)),
@@ -825,22 +846,68 @@ function end() {
   if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * mine(j).reduce((a, c) => a + own(c)[1], 0), -1, t));
   if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mine(j).filter((c) => own(c)[2]).length, -1, t));
   if (fx === 'item') S.names.forEach((_, j) => itGet(j, R(5)));
-  if (fx === 'robin') pay(r[0], 200, r[r.length - 1]);
-  // 終局大事即時結算的部分
   const fd = all('');
+  if (fx === 'robin') {
+    const v = pay(r[0], R10(Math.max(RULE.robin[1], B.cash[r[0]] * RULE.robin[0])), last);
+    fd.fill('沒有影響');
+    fd[r[0]] = `−${v}`;
+    fd[last] = `+${v}`;
+  }
+  if (fx === 'small') S.names.forEach((_, j) => (fd[j] = behind(j) ? '租金 ×2' : '租金不變'));
+  // 大抽獎：排第一的有一張籌，之後每個名次多一張
+  if (fx === 'draw') {
+    const L = r.flatMap((j, k) => Array(k + 1).fill(j)),
+      w = L[R(L.length)];
+    B.cash[w] += RULE.draw;
+    r.forEach((j, k) => (fd[j] = `${k + 1} 張籌${j === w ? `，中獎 +${RULE.draw}` : ''}`));
+  }
+  if (fx === 'lot') {
+    const L = C.map((_, c) => c).filter((c) => C[c][1] === 'p' && !own(c)),
+      c = L[R(L.length || 1)];
+    fd.fill('沒有影響');
+    if (L.length) {
+      B.own[c] = [last, 0, 0];
+      fd[last] = `得到${C[c][0]}`;
+    } else {
+      B.cash[last] += RULE.lot;
+      fd[last] = `+${RULE.lot}`;
+    }
+  }
+  // 終局大事即時結算的部分
   if (F >= 0) {
-    if (X.give) S.names.forEach((_, j) => ((B.cash[j] += X.give), (fd[j] = `+${X.give}`)));
+    // 每人派錢；step 是每低一個名次再多幾多
+    if (X.give)
+      r.forEach((j, k) => {
+        const v = X.give + k * (X.step || 0);
+        B.cash[j] += v;
+        fd[j] = `+${v}`;
+      });
     if (X.help) {
-      const j = r[r.length - 1];
-      B.cash[j] += X.help;
-      fd[j] = `貴人相助 +${X.help}`;
+      const v = R10(Math.max(X.help, ((worth(r[0]) - worth(last)) * (X.gap || 0)) / 100));
+      B.cash[last] += v;
+      fd[last] = `貴人相助 +${v}`;
+    }
+    // 首尾對決：最後一名贏了，兩個人的現金平分
+    if (X.duel && r.length > 1) {
+      const a = [0, 0].map(() => R(6) + R(6) + 2);
+      let [x, y] = a;
+      while (x === y) a.push((x = R(6) + R(6) + 2), (y = R(6) + R(6) + 2));
+      const top = r[0],
+        v = x > y ? Math.max(0, Math.floor((B.cash[top] - B.cash[last]) / 2)) : 0,
+        rolls = (k) => a.filter((_, i) => i % 2 === k).join('，再擲 ');
+      B.cash[top] -= v;
+      B.cash[last] += v;
+      fd.fill('沒有參加');
+      fd[last] = `擲出 ${rolls(0)}${x > y ? `，贏了，+${v}` : '，輸了，沒有損失'}`;
+      fd[top] = `擲出 ${rolls(1)}${x > y ? `，輸了，−${v}` : '，贏了，守住現金'}`;
     }
     if (X.pot) {
       let L = S.names.map((_, j) => j);
       const s = all(0),
+        more = X.more ? lagging() : [], // 排在後面的人多擲一粒
         t = S.names.map(() => []); // 打和再擲的人，每次的點數都寫出來
       do {
-        for (const j of L) t[j].push((s[j] = R(6) + R(6) + 2));
+        for (const j of L) t[j].push((s[j] = R(6) + R(6) + 2 + (more.includes(j) ? R(6) + 1 : 0)));
         const m = Math.max(...L.map((j) => s[j]));
         L = L.filter((j) => s[j] === m);
       } while (L.length > 1);
@@ -872,13 +939,7 @@ function end() {
               ? B.items[j].length > had[j]
                 ? `得到${IT[B.items[j][had[j]]][0]}`
                 : '道具已滿 3 件'
-              : fx === 'robin'
-                ? j === r[0]
-                  ? '−200'
-                  : j === r[r.length - 1]
-                    ? '+200'
-                    : '沒有影響'
-                : fd[j],
+              : fd[j],
     ),
   });
 }

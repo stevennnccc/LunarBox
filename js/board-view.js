@@ -406,13 +406,13 @@ const off = (fn, c) => {
   return r;
 };
 const lasts = (x) =>
-  x === 'f4'
+  ['f4', 'f6'].includes(x)
     ? '即時結算，只此一次'
     : x === 'f5'
       ? '今輪有效'
       : /^f\d/.test(x)
         ? '有效至完場'
-        : ['give', 'rain', 'rate', 'item', 'robin'].includes(x)
+        : ['give', 'rain', 'rate', 'item', 'robin', 'draw', 'lot'].includes(x)
           ? '即時結算，只此一次'
           : '有效至本輪完結';
 function evBody(k) {
@@ -420,12 +420,22 @@ function evBody(k) {
     h = (B.hist || [])[k] || { r: B.round, n: B.news, d: [] },
     [t, , x, ico] = NW(h.n),
     live = x === B.fx && h.r === B.round,
-    rent3 = ['closed', 'gold', 'fire', 'food'].includes(x),
+    rent3 = ['closed', 'gold', 'fire', 'food', 'small'].includes(x),
     pr = ['half', 'up'].includes(x);
   const cs = C.map((_, c) => c).filter(
     (c) =>
       'pt'.includes(C[c][1]) &&
-      (x === 'fire' ? FIRE.includes(C[c][0]) : x === 'food' ? FOOD.includes(C[c][0]) : rent3 ? own(c) : pr ? !own(c) : 0),
+      (x === 'fire'
+        ? FIRE.includes(C[c][0])
+        : x === 'food'
+          ? FOOD.includes(C[c][0])
+          : x === 'small'
+            ? behind(own(c)?.[0])
+            : rent3
+              ? own(c)
+              : pr
+                ? !own(c)
+                : 0),
   );
   const me =
     live && x !== 'one'
@@ -451,7 +461,11 @@ ${
         .join('')}</ul>`
     : ''
 }
-<details><summary>全部 ${NEWS.length} 種大事</summary><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul></details><details><summary>收爐倒數（最後 ${finLen(B.max)} 輪）</summary><ul class="evr all">${FINAL.map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${finAt(e)} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`).join('')}</ul></details><button class="go" data-x="1">關閉</button>`;
+<details><summary>全部 ${NEWS.length} 種大事</summary><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul></details><details><summary>收爐倒數（最後 ${finLen(B.max)} 輪）</summary><ul class="evr all">${FINAL.filter(
+    finAt,
+  )
+    .map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${finAt(e)} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`)
+    .join('')}</ul></details><button class="go" data-x="1">關閉</button>`;
 }
 const evOpen = (k) => sheet(evBody(k), '全城大事詳情');
 // 資產排名：一按就看到，不用捲到頁底。局勢有變會跟着更新
@@ -527,12 +541,14 @@ ${
     : '<p>還沒有物業。</p>'
 }${B.items[i].length || B.free[i] ? `<h3>道具</h3><div class="its">${B.items[i].map((k) => `<div class="itc">${sv(IC[IT[k][1]])}<span class="x"><b>${IT[k][0]}</b><small>${IT[k][3]}</small></span>${itTag(k)}</div>`).join('')}${B.free[i] ? `<div class="itc">${sv(IC.籤)}<span class="x"><b>保釋紙${B.free[i] > 1 ? ` ×${B.free[i]}` : ''}</b><small>免費離開差館</small></span>${itTag(2)}</div>` : ''}</div>` : ''}`;
 }
-// 只有個別舖位受影響時才在格旁標 ×3；影響全部舖位的大事寫在地圖中間一次
+// 只有個別舖位受影響時才在格旁標倍數；影響全部舖位的大事寫在地圖中間一次
 const mark = (c) => {
   const n = C[c][0],
     x = S.board.fx;
   return [
-    (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) ? '×' + rentMul(c) : '',
+    (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) || (x === 'small' && behind(own(c)?.[0]))
+      ? '×' + rentMul(c)
+      : '',
     c === S.board.block ? '停低' : '',
     upTurn() && canBuildNow(0).includes(c) ? '可起' : '',
   ]
