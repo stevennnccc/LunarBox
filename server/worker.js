@@ -133,6 +133,11 @@ export class Room extends DurableObject {
   early(m) {
     const { ck, room } = this.doc,
       st = room.bd?.st;
+<<<<<<< HEAD
+    // 還在等人下注：不可以開骰或起步，誰要求都一樣
+    if (ClockRules.waiting(st, ck, this.online(), Date.now())) return m.t === 'bdr' || (!!m.st && m.st.ph !== st.ph);
+    return !!m.auto && !!ck && ClockRules.runs(st) && this.online().includes(st.ids[st.turn]) && ClockRules.left(ck, Date.now()) > 700;
+=======
     return (
       !!m.auto &&
       !!ck &&
@@ -141,6 +146,7 @@ export class Room extends DurableObject {
       this.online().includes(st.ids[st.turn]) &&
       ClockRules.left(ck, Date.now()) > 700
     );
+>>>>>>> origin/main
   }
   // 傳給每部手機。未加入的人只看到名單，看不到帳目
   tell(except) {
