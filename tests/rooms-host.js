@@ -119,7 +119,7 @@ require('./room-server')(8806, async ({ party, go, is, phone, ROOT }) => {
     }, 25);
   };
   for (const p of [A, B]) await p.evaluate(auto);
-  for (const t0 = Date.now(); Date.now() - t0 < 75000; ) {
+  for (const t0 = Date.now(); Date.now() - t0 < 75000;) {
     const s = (await room(A)).bd.st;
     if (s.ids[s.turn] === c || Object.values(s.own).some((o) => s.ids[o[0]] === c) || s.cash[s.ids.indexOf(c)]) {
       was++;
