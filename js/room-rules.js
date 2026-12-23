@@ -28,10 +28,114 @@
     room.people.push(p);
     return p;
   };
-  const used = (room, id) => room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id)));
+  // 賭枱：魚蝦蟹和賭大小共用本金和莊家。b 是今局的注，n 是第幾局，last 是上一局的結果
+  const GAMES = ['fish', 'dice'];
+  const newTable = () => ({
+    buy: {},
+    chips: {},
+    bank: 0,
+    den: [10, 20, 50, 100],
+    cap: 0,
+    fish: { n: 1, b: {}, last: null },
+    dice: { n: 1, b: {}, last: null, hist: [] },
+  });
+  const total = (b) => Object.values(b || {}).reduce((a, x) => a + x, 0);
+  const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  const clearBets = (t) => GAMES.forEach((g) => (t[g].b = {}));
+  // 檢查一注能不能下，回傳原因。兩個遊戲一起計，所以莊家一定賠得起
+  const betError = (room, id, g, b, pay) => {
+    const t = room.tb;
+    if (!t || !(id in t.buy)) return '先填本金入座';
+    if (t.bank === id) return '你做莊，不用下注';
+    const k = Object.keys(b);
+    if (k.length > 60 || !k.every((x) => pay.has(g, x) && whole(b[x], 1, MAX_AMOUNT))) return '下注的資料不對';
+    const other = g === 'fish' ? 'dice' : 'fish';
+    if (total(b) + total(t[other].b[id]) > t.chips[id]) return '你的錢不夠';
+    if (t.cap && total(b) > t.cap) return `超過每局上限 ${t.cap}`;
+    const risk = GAMES.reduce((a, x) => a + pay.worst(x, Object.values(x === g ? { ...t[x].b, [id]: b } : t[x].b)), 0);
+    return risk > t.chips[t.bank] ? '莊家的錢賠不起這注，請減注或換人做莊' : '';
+  };
+  // 賭枱的動作。ctx 由伺服器提供：dice() 擲骰、online(id) 是否在線。手機沒有 ctx.dice，所以不會自己開骰
+  const table = (room, op, by, ctx) => {
+    const t = (room.tb ||= newTable()),
+      seated = by in t.buy;
+    if (op.k === 'buyin') {
+      if (!whole(op.v, 1, MAX_AMOUNT) || (t.buy[by] || 0) + op.v > MAX_AMOUNT) return '金額不對';
+      t.buy[by] = (t.buy[by] || 0) + op.v;
+      t.chips[by] = (t.chips[by] || 0) + op.v;
+      if (!(t.bank in t.buy)) t.bank = by;
+      return '';
+    }
+    if (!seated) return '先填本金入座';
+    if (op.k === 'bank') {
+      if (!(op.who in t.buy)) return '這個人未入座，不能做莊';
+      if (op.who !== t.bank) clearBets(t);
+      t.bank = op.who;
+      return '';
+    }
+    if (op.k === 'rule') {
+      if (!Array.isArray(op.den) || op.den.length !== 4 || !op.den.every((x) => whole(x, 1, 99999)) || !whole(op.cap, 0, MAX_AMOUNT))
+        return '面額或上限不對';
+      t.den = [...op.den];
+      t.cap = op.cap;
+      for (const g of GAMES) for (const id in t[g].b) if (t.cap && total(t[g].b[id]) > t.cap) delete t[g].b[id];
+      return '';
+    }
+    if (op.k === 'close') {
+      room.tb = newTable();
+      room.tb.den = t.den;
+      room.tb.cap = t.cap;
+      return '';
+    }
+    const g = op.g,
+      G = GAMES.includes(g) && t[g];
+    if (!G) return '不認識這個遊戲';
+    if (op.k === 'bet') {
+      if (op.n !== G.n) return '這局已經開骰，請下一局再下注';
+      if (!op.b || typeof op.b !== 'object' || Array.isArray(op.b)) return '下注的資料不對';
+      const why = total(op.b) ? betError(room, by, g, op.b, ctx.pay) : '';
+      if (why) return why;
+      if (total(op.b)) G.b[by] = { ...op.b };
+      else delete G.b[by];
+      return '';
+    }
+    if (op.k === 'roll') {
+      if (op.n !== G.n) return '';
+      if (by !== t.bank && (!ctx.online || ctx.online(t.bank))) return ctx.dice ? '由莊家開骰' : '';
+      if (!Object.keys(G.b).length) return '還沒有人下注';
+      if (!ctx.dice) return '';
+      const r = ctx.dice().map((x) => x + (g === 'dice' ? 1 : 0)),
+        w = {};
+      let bank = 0;
+      for (const id in G.b) {
+        w[id] = ctx.pay.win(g, G.b[id], r);
+        t.chips[id] += w[id];
+        bank -= w[id];
+      }
+      w[t.bank] = bank;
+      t.chips[t.bank] += bank;
+      G.last = { n: G.n, r, w, b: G.b, bank: t.bank };
+      if (G.hist) {
+        G.hist.unshift([r[0] + r[1] + r[2], +(r[0] === r[1] && r[1] === r[2])]);
+        G.hist.length = Math.min(20, G.hist.length);
+      }
+      G.b = {};
+      G.n++;
+      return '';
+    }
+    return '不認識這個動作';
+  };
+  const TABLE = ['buyin', 'bank', 'rule', 'close', 'bet', 'roll'];
+  const used = (room, id) =>
+    room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) || !!(room.tb && id in room.tb.buy) || !!room.bd?.st?.ids.includes(id);
   // 執行一個動作，直接改 room。成功回傳 ''，失敗回傳給人看的原因
-  const apply = (room, op, by, now) => {
+  const apply = (room, op, by, now, ctx) => {
     if (!op || typeof op !== 'object' || !ID.test(op.id)) return '資料格式不對';
+    if (TABLE.includes(op.k)) {
+      const why = table(room, op, by, ctx);
+      if (!why) room.rev++;
+      return why;
+    }
     if (op.k === 'tx') {
       const f = op.f,
         ok = Array.isArray(f) && f.length && new Set(f).size === f.length && f.every((i) => person(room, i));
@@ -65,12 +169,12 @@
       if (typeof p === 'string') return p;
     } else if (op.k === 'rm') {
       if (!person(room, op.who)) return '';
-      if (used(room, op.who)) return '這個人有輸贏紀錄，不能移除';
+      if (used(room, op.who)) return '這個人有輸贏紀錄或者正在玩，不能移除';
       if (room.people.length < 2) return '房間最少要有一個人';
       room.people = room.people.filter((p) => p.id !== op.who);
     } else return '不認識這個動作';
     room.rev++;
     return '';
   };
-  globalThis.RoomRules = { newRoom, addPerson, apply, used, cleanName, freeAvatar, person, MAX_PEOPLE };
+  globalThis.RoomRules = { newTable, betError, total, newRoom, addPerson, apply, used, cleanName, freeAvatar, person, MAX_PEOPLE };
 })();
