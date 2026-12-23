@@ -102,9 +102,9 @@ const { chromium } = require('playwright');
       await p.waitForTimeout(2200);
       await shot('fish');
       await p.waitForTimeout(1500);
-      console.log(t, 'mute', await p.evaluate(() => document.querySelector('[data-a=mute]').textContent));
-      await p.click('[data-a=mute]');
-      console.log(await p.textContent('[data-a=mute]'), await p.evaluate((K) => JSON.parse(localStorage.getItem(K)).mute, K));
+      await p.click('[data-a=sound]');
+      await p.click('#snds [data-v=sfx]');
+      console.log(t, 'mute', await p.evaluate((K) => JSON.parse(localStorage.getItem(K)).mute, K));
       await c.close();
     }),
   );

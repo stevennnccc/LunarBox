@@ -3447,12 +3447,6 @@ header h1 {
   justify-content: center;
   margin-bottom: 10px;
 }
-.ino {
-  display: block;
-  text-align: center;
-  margin-bottom: 10px;
-  color: #6d4046;
-}
 #intro button:not(.go) {
   background: #ffdcd8;
   color: #33070f;
@@ -3613,25 +3607,6 @@ header h1 {
   border-radius: 12px;
   background: #fff;
   color: #33070f;
-}
-.ivs {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-size: 15px;
-  font-weight: 700;
-}
-.ivs select {
-  font: inherit;
-  min-height: 44px;
-  max-width: 78%;
-  border: 2px solid #e0b43c;
-  border-radius: 10px;
-  background: #fff;
-  color: #33070f;
-  padding: 4px 8px;
 }
 /* 藏彩蛋：開局前的清單和編輯畫面 */
 .egf {
@@ -4443,4 +4418,57 @@ td:last-child {
 .spec .dockb button.go,
 .spec .dockb [data-a='croll'] {
   display: none;
+}
+/* 聲音設定 */
+#snds {
+  width: min(440px, 100% - 20px);
+  padding: 18px 16px;
+  border: 5px solid #e0b43c;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#snds::backdrop {
+  background: #33070fb0;
+}
+#snds h2 {
+  margin: 0 0 12px;
+}
+#snds .go {
+  width: 100%;
+  margin-top: 6px;
+}
+.snr {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+}
+.snr .x {
+  flex: 1;
+}
+.snr small {
+  display: block;
+  font-weight: 500;
+  color: var(--soft);
+}
+.snr i {
+  min-width: 52px;
+  padding: 6px 0;
+  border-radius: 99px;
+  text-align: center;
+  font-style: normal;
+  font-weight: 700;
+  background: var(--line);
+  color: var(--ink);
+}
+.snr[aria-checked='true'] i {
+  background: #c9302b;
+  color: #fff;
 }
