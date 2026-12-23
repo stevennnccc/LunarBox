@@ -9,6 +9,8 @@ const root = path.join(__dirname, '..'),
     'data/cards.js',
     'data/festival.js',
     'data/odds.js',
+    'data/money.js',
+    'data/final.js',
     'data/eggs.js',
     'data/notice.js',
     'css/style.css',
@@ -223,6 +225,18 @@ function hub() {
     await p.click('[data-do=add]');
     await p.keyboard.type('大吉籤');
     await p.fill('[data-p^="LOTS."][data-p$=".1"] >> nth=-1', `<b>"it's"&`);
+    await p.click('[data-tab=money]');
+    await p.fill('[data-p="RENT.2"]', '90');
+    ok('租金即時改變', await g.evaluate(() => baseRent(1, 2) === R10(C[1][2] * 0.9)));
+    await p.fill('[data-p="FINAL.0.5.rent"]', '1.8');
+    ok(
+      '終局倍數和說明一起改',
+      await g.evaluate(() => FINAL[0][5].rent === 1.8 && /×1\.8/.test(FINAL[0][1]) && /乘 1\.8/.test(FINAL[0][4])),
+    );
+    ok('預覽顯示終局大事', (await g.locator('.crd').textContent()).includes('×1.8'));
+    await p.fill('[data-p="FINAL.0.5.rent"]', '9');
+    ok('倍數太大不套用', await g.evaluate(() => FINAL[0][5].rent === 1.8));
+    await p.screenshot({ path: 'e_money.png' });
     await p.click('[data-tab=odds]');
     await p.fill('[data-p="SUM.4"]', '55');
     ok('總和 4 和 17 一起改', await g.evaluate(() => SUM[4] === 55 && SUM[17] === 55));
@@ -242,7 +256,11 @@ function hub() {
     await box(p, '已 Commit');
     const f = H.now().files,
       n = Object.keys(f).filter((k) => f[k] !== was[k]);
-    ok('只更新改過的檔案', n.join() === 'data/places.js,data/cards.js,data/odds.js,data/notice.js,css/style.css,README.md', n.join());
+    ok(
+      '只更新改過的檔案',
+      n.join() === 'data/places.js,data/cards.js,data/odds.js,data/money.js,data/final.js,data/notice.js,css/style.css,README.md',
+      n.join(),
+    );
     const lines = (k) => {
       const a = was[k].split('\n'),
         z = new Set(a);
