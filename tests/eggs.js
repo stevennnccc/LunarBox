@@ -138,6 +138,8 @@ const ok = (n, x, more = '') => {
         await p.click('[data-a=egnew]');
         await p.click('[data-g=ok]');
       }
+      // 對話框收起後約十幾毫秒才重畫清單，要等它
+      await p.waitForFunction(() => !document.getElementById('egd'));
       ok(t + ' 藏滿', (await eggs()).length === 5 && (await p.locator('[data-a=egnew]').count()) === 0);
       await p.evaluate(() => {
         S.eggs.length = 1;
