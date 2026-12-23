@@ -4073,7 +4073,8 @@ td:last-child {
   margin-top: 12px;
 }
 /* 有新版本 */
-#newv {
+#newv,
+#wnew {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4085,10 +4086,58 @@ td:last-child {
   font-weight: 700;
   line-height: 1.35;
 }
-#newv button {
+#newv button,
+#wnew button {
   flex: none;
   background: #e0b43c;
   color: #43050f;
+}
+#wnew {
+  gap: 8px;
+}
+#wnew span {
+  flex: 1;
+}
+#wnew [data-a='news0'] {
+  width: 46px;
+  padding: 0;
+  background: #f3e3c8;
+}
+/* 首頁最底：版本號、更新時間 */
+#ver {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  width: 100%;
+  line-height: 1.4;
+}
+#ver span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#ver small {
+  flex-basis: 100%;
+  font-weight: 400;
+}
+#ver small:empty {
+  display: none;
+}
+.upd {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.upd > li {
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid #e6cfae;
+}
+.upd > li > b,
+.upd > li > small {
+  display: block;
+}
+.upd ul {
+  margin-top: 6px;
 }
 .foot > .b,
 .foot > button {
