@@ -39,4 +39,6 @@
 - 只在模擬瀏覽器（Chromium）檢查過。未在真實 iPhone 或 Android 試過，包括 WeChat 內置瀏覽器、兩指縮放、音效、語音。Android 的 WebView 通常沒有網頁語音功能。
 - 語音靠裝置內置的粵語聲音。沒有粵語聲音時只顯示文字。不同瀏覽器的聲音質素差別很大。
 - 字型由 Google Fonts 載入，離線時會用系統字型。
+- iPhone 主畫面版和 Safari 的資料分開，第一次打開要再輸入房號，再點自己的名字。
+- iPhone 的 WeChat 沒有 service worker，所以不能離線開啟，其他功能照常。
 - 樣式檔保留了一些舊規則，可以再清理。

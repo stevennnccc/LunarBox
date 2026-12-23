@@ -1,0 +1,239 @@
+// 動畫、加到主畫面、離線開啟和自動更新。自己開一個可以換版本、可以斷線的網站
+const { chromium } = require('playwright'),
+  http = require('http'),
+  fs = require('fs'),
+  path = require('path');
+const root = path.join(__dirname, '..'),
+  TYPE = {
+    '.html': 'text/html',
+    '.js': 'text/javascript',
+    '.css': 'text/css',
+    '.png': 'image/png',
+    '.webmanifest': 'application/manifest+json',
+  };
+const errs = [],
+  is = (name, a, b) => {
+    const ok = JSON.stringify(a) === JSON.stringify(b);
+    console.log((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : `\n  得到 ${JSON.stringify(a)}\n  應該 ${JSON.stringify(b)}`));
+    if (!ok) errs.push(name);
+  };
+const site = () =>
+  new Promise((ok) => {
+    const s = { v: 'one', title: '', down: false, slow: null };
+    const srv = http.createServer((q, r) => {
+      if (s.down) return q.socket.destroy();
+      const u = new URL(q.url, 'http://x').pathname;
+      if (u === '/version.json') return r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ v: s.v }));
+      const f = path.join(root, u === '/' ? 'index.html' : u === '/edit' ? 'edit.html' : u);
+      if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.writeHead(404).end();
+      let b = fs.readFileSync(f);
+      if (u === '/data/notice.js' && s.title) b += `\nwindow.MARK = '${s.title}';`;
+      r.writeHead(200, {
+        'content-type': TYPE[path.extname(f)] || 'application/octet-stream',
+        'cache-control': 'public, max-age=0, must-revalidate',
+      });
+      r.end(b);
+    });
+    srv.listen(0, '127.0.0.1', () => ok(Object.assign(s, { srv, url: `http://127.0.0.1:${srv.address().port}` })));
+  });
+(async () => {
+  const b = await chromium.launch();
+  const phone = async (s, o = {}) => {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, ...o }),
+      p = await c.newPage();
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+    await p.goto(s.url + '/' + (o.at || ''));
+    return p;
+  };
+  // 等到新的一套完整留低，舊的刪走
+  const kept = async (p, v) => {
+    for (let i = 0; i < 80; i++) {
+      const ok = await p.evaluate(
+        async (n) => (await caches.keys()).join() === n && !!(await (await caches.open(n)).match('/')),
+        'lunarbox:' + v,
+      );
+      if (ok) return;
+      await p.waitForTimeout(100);
+    }
+    throw new Error('沒有留低 ' + v);
+  };
+  // 當作過了兩分鐘，再回到這一頁
+  const later = (p) =>
+    p.evaluate(() => {
+      const t = Date.now() + 120000;
+      Date.now = () => t;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+  const mark = (p) => p.evaluate(() => window.MARK);
+
+  const jobs = {
+    async 離線和更新() {
+      const s = await site();
+      s.title = 'one';
+      const p = await phone(s);
+      await kept(p, 'one');
+      is(
+        '留低的檔案包括全部程式',
+        await p.evaluate(async () => {
+          const c = await caches.open('lunarbox:one'),
+            miss = [];
+          for (const e of document.querySelectorAll('script[src],link[rel=stylesheet]')) {
+            const u = new URL(e.src || e.href);
+            if (u.origin === location.origin && !(await c.match(u.pathname))) miss.push(u.pathname);
+          }
+          return miss;
+        }),
+        [],
+      );
+      is('留低 Logo', await p.evaluate(async () => !!(await (await caches.open('lunarbox:one')).match('/logo.png'))), true);
+      // 當作已經在一個房間裡
+      await p.evaluate(() => {
+        const room = RoomRules.newRoom('123456', Date.now());
+        RoomRules.addPerson(room, '阿晴', 0);
+        RoomRules.addPerson(room, '樂樂', 1);
+        localStorage.setItem('lunarbox-net', JSON.stringify({ key: 'k'.repeat(64), code: '123456', room, me: 1 }));
+      });
+      s.down = true;
+      await p.reload();
+      await p.waitForSelector('.box a');
+      is('斷線後仍然打得開', await p.locator('.box a').count(), 4);
+      await p.evaluate(() => (location.hash = 'mahjong'));
+      await p.click('[data-a=to] >> nth=0');
+      await p.click('[data-a=amt] >> nth=0');
+      await p.click('#give');
+      is('斷線也可以記帳，標明等待送出', await p.locator('.rd .pend').count(), 1);
+      // 恢復連線並換了新版本：離線打開的舊頁面會發現，返回首頁就更新
+      Object.assign(s, { down: false, v: 'two', title: 'two' });
+      await later(p);
+      await p.waitForSelector('#newv');
+      await Promise.all([p.waitForEvent('load'), p.click('header a')]);
+      is('離線打開的舊頁面，有網絡後會更新', await mark(p), 'two');
+      await kept(p, 'two');
+      Object.assign(s, { v: 'three', title: 'three' });
+      await p.reload();
+      is('重新打開一定是最新版本', await mark(p), 'three');
+      await kept(p, 'three');
+      is('舊版本已經刪走', await p.evaluate(async () => caches.keys()), ['lunarbox:three']);
+      s.srv.close();
+    },
+    async 玩到一半不打斷() {
+      const s = await site();
+      s.title = 'one';
+      const p = await phone(s, { at: '#mahjong' });
+      await kept(p, 'one');
+      Object.assign(s, { v: 'two', title: 'two' });
+      await later(p);
+      await p.waitForSelector('#newv');
+      is('記帳時只提示，不會自己重新載入', await mark(p), 'one');
+      await p.screenshot({ path: 'pwa_new.png' });
+      await Promise.all([p.waitForEvent('load'), p.click('header a')]);
+      is('去到首頁就自動更新', await mark(p), 'two');
+      is('更新後沒有提示', await p.locator('#newv').count(), 0);
+      s.srv.close();
+    },
+    async 編輯頁不受影響() {
+      const s = await site(),
+        p = await phone(s);
+      await kept(p, 'one');
+      await p.reload(); // 現在由 service worker 控制
+      const from = [];
+      p.on('response', (r) => new URL(r.url()).origin === s.url && from.push([new URL(r.url()).pathname, r.fromServiceWorker()]));
+      await p.reload();
+      await p.waitForTimeout(300);
+      is(
+        '遊戲頁經過 service worker',
+        from.some(([u, w]) => u === '/js/core.js' && w),
+        true,
+      );
+      from.length = 0;
+      await p.goto(s.url + '/?preview=1');
+      await p.waitForTimeout(300);
+      is(
+        '預覽不經過',
+        from.filter(([, w]) => w),
+        [],
+      );
+      from.length = 0;
+      await p.goto(s.url + '/edit');
+      await p.waitForTimeout(500);
+      is(
+        '編輯頁不經過',
+        from.filter(([, w]) => w),
+        [],
+      );
+      s.srv.close();
+    },
+    async 頁頂不疊住狀態列() {
+      const s = await site(),
+        p = await phone(s, { at: '#rules' }),
+        cdp = await p.context().newCDPSession(p);
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+      const top = () => p.evaluate(() => [10, 195, 380].map((x) => document.elementFromPoint(x, 50).id));
+      is('頁名在狀態列下面', await p.evaluate(() => document.querySelector('header').getBoundingClientRect().top >= 59), true);
+      await p.screenshot({ path: 'pwa_top.png' });
+      await p.evaluate(() => scrollTo(0, 200));
+      await p.waitForTimeout(100);
+      is('有捲動', await p.evaluate(() => scrollY > 50), true);
+      is('捲上去的內容被底色遮住', await top(), ['sbar', 'sbar', 'sbar']);
+      await p.screenshot({ path: 'pwa_top_scrolled.png' });
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+      is('沒有瀏海的手機不受影響', await p.evaluate(() => sbar.offsetHeight), 0);
+      s.srv.close();
+    },
+    async 安裝說明() {
+      const s = await site(),
+        UA = {
+          wechat:
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.60',
+          iphone:
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
+        };
+      for (const [k, word] of [
+        ['wechat', '照樣玩得'],
+        ['iphone', '加至主畫面'],
+      ]) {
+        const p = await phone(s, { userAgent: UA[k] });
+        await p.click('#a2hs');
+        is(k + ' 說明', (await p.locator('#evd').innerText()).includes(word), true);
+        await p.waitForTimeout(400);
+        await p.screenshot({ path: `pwa_${k}.png` });
+        await p.click('#evd .go');
+      }
+      const m = await (await fetch(s.url + '/manifest.webmanifest')).json();
+      is(
+        '圖示都在',
+        m.icons.every((i) => fs.existsSync(path.join(root, i.src))),
+        true,
+      );
+      s.srv.close();
+    },
+    async 動畫() {
+      const s = await site(),
+        p = await phone(s);
+      is('首頁有花瓣', (await p.locator('#fall i').count()) > 0, true);
+      await p.evaluate(() => (location.hash = 'mahjong'));
+      await p.waitForTimeout(50);
+      is('換頁', await p.evaluate(() => app.dataset.go), 'in');
+      is('離開首頁就拿走花瓣', await p.locator('#fall').count(), 0);
+      await p.waitForTimeout(900);
+      await p.click('[data-a=to] >> nth=0');
+      is('金額欄浮入', await p.locator('#amt.m-in').count(), 1);
+      await p.click('[data-a=amt][data-i="100"]');
+      is('已經在畫面上的不會再動', await p.locator('#amt.m-in').count(), 0);
+      await p.click('#give');
+      is('只有新紀錄會動', await p.locator('.rd.m-row').count(), 1);
+      is('彈出差額', await p.locator('.who .m-num').evaluateAll((L) => L.map((e) => e.dataset.d)), ['+100']);
+      await p.click('header a');
+      await p.waitForTimeout(50);
+      is('返回', await p.evaluate(() => app.dataset.go), 'back');
+      const q = await phone(s, { reducedMotion: 'reduce' });
+      is('減少動態效果：沒有動畫', await q.evaluate(() => document.getAnimations().length + document.querySelectorAll('#fall').length), 0);
+      s.srv.close();
+    },
+  };
+  await Promise.all(Object.values(jobs).map((f) => f().catch((e) => errs.push(e.message))));
+  await b.close();
+  console.log('errs', JSON.stringify(errs));
+  process.exit(errs.length ? 1 : 0);
+})();
