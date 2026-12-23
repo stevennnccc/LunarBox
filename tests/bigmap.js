@@ -139,6 +139,7 @@ const { chromium } = require('playwright');
     clearTimeout(tm);
   });
   await p.reload();
+  await p.click('[data-a=oldgo]');
   is('重新載入後仍是大地圖', (await p.locator('.sq').count()) === 48 && (await p.locator('#at0').textContent()) === '新口岸');
   await p.click('.card [data-a=again], .foot [data-a=again]');
   is('再玩一盤，仍然選了大地圖', (await p.locator('[data-a=big][data-i="1"]').getAttribute('aria-pressed')) === 'true');

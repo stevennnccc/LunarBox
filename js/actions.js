@@ -30,9 +30,10 @@ function draw() {
   app.className =
     'pg-' +
     h +
-    (h === 'board' ? ((inRoom() ? BD.on : S.board && S.board.ph !== 'pick') ? ' wide' : ' pickp') : '') +
+    (h === 'board' ? ((inRoom() ? BD.on : S.board && S.board.ph !== 'pick') && !oldAsk() ? ' wide' : ' pickp') : '') +
     (BD.on && BD.spec ? ' spec' : '');
-  app.innerHTML = page(h);
+  app.innerHTML = rxSlot(page(h));
+  rx.sync();
   {
     const w = document.getElementById('wd');
     if (w) {
@@ -63,6 +64,7 @@ function draw() {
   if (h !== seen) {
     seen = h;
     scrollTo(0, 0);
+    if (h === 'board') scrollTo(0, boardTop());
   } else {
     const e = id ? document.getElementById(id) : q && app.querySelector(q);
     if (e) {
@@ -450,6 +452,26 @@ const A = {
   },
   news() {
     newsOk();
+  },
+  oldgo() {
+    oldSolo = false;
+    oldRoom = S.board.gid;
+    seen = '';
+  },
+  oldnew() {
+    if (BD.on) {
+      if (NET.st !== 'on') return 1;
+      BD.fly = 'null';
+      bdPost(null);
+      return 1;
+    }
+    oldSolo = false;
+    S.board = null;
+    seen = '';
+  },
+  showok() {
+    if (seeWait()) return 1;
+    showEnd();
   },
   broll() {
     turn(0, takeForce());
@@ -848,6 +870,7 @@ function start(d) {
   while (S.av.length < S.names.length) S.av.push(freeAv());
   S.av.length = S.names.length;
   S.sure = 0;
+  oldCheck();
   themeSet();
   draw();
 }

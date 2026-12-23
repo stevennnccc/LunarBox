@@ -109,6 +109,11 @@ const snd = (() => {
     step() {
       tone(520, 0, 0.05, 0.07, 'triangle', 700);
     },
+    // 有人按表情：很短、很輕，因為全部手機會一齊響
+    react() {
+      tone(740, 0, 0.09, 0.07, 'triangle', 1180);
+      tone(1180, 0.08, 0.12, 0.05, 'sine');
+    },
     chip() {
       hiss(0, 0.03, 5200, 0.25, 3);
       tone(2300, 0.01, 0.07, 0.06, 'sine');
@@ -186,7 +191,7 @@ const snd = (() => {
 // 棋盤畫面更新時，按局勢變化播音效
 function cue() {
   const B = S.board;
-  if (cur() !== 'board' || !B) {
+  if (!onBoard()) {
     cueB = null;
     return;
   }

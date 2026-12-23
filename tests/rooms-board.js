@@ -17,22 +17,18 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       }
       return false;
     },
+    late = [], // 中途加入的人，下一盤也會輪到他
     turnOf = async () => {
-      for (let k = 0; k < 5; k++) {
-        for (const p of P) if (await p.evaluate(() => S.board.turn === 0)) return p;
+      // 可能輪到不在 P 的那個人（他沒有開手機），等系統代行
+      for (let k = 0; k < 150; k++) {
+        for (const p of [...P, ...late]) if (await p.evaluate(() => BD.on && !BD.spec && S.board.turn === 0)) return p;
         await P[0].waitForTimeout(200);
       }
-      // 輪到中途加入、沒有開手機的那個人：直接轉給第一部手機，不用等系統代行
-      await P[0].evaluate(() => {
-        S.board.turn = 0;
-        draw();
-      });
-      await settled();
-      return P[0];
     },
     // 由輪到的人設定一個局面，再同步
     set = async (o) => {
       const p = await turnOf();
+      await p.waitForFunction(() => !seeWait() && !BD.fly); // 剛好出大事就先看完
       await p.evaluate((o) => {
         Object.assign(S.board, o);
         draw();
@@ -196,6 +192,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await D.waitForSelector('.qrs img');
   await go(D, 'board');
   await D.waitForFunction(() => BD.on && BD.spec);
+  late.push(D);
   is('遲來的人旁觀', (await D.textContent('#app')).includes('旁觀中'));
   await D.screenshot({ path: 'rb_spec.png' });
 
@@ -208,6 +205,10 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       window.auto = setInterval(() => {
         if (anim || busy || !BD.on || BD.fly || S.board.ph === 'over') return;
         document.querySelector('dialog')?.close();
+        if (seeOn(S.board) && !S.board.seen.rd[0]) {
+          S.board.seen.rd[0] = 1; // 不等，當作看完
+          return bdSync();
+        }
         const L = [
           ...document.querySelectorAll(
             '.crd button:not([disabled]),.dockb button:not([disabled]):not([data-a=cell]):not([data-a=man]):not([data-a=item]):not([data-a=trade])',

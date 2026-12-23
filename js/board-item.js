@@ -253,7 +253,7 @@ const itNew = () => (S.board.its || []).filter((e) => e.n > itSeen && !itDone.ha
 // 每次重畫後：有新的就彈出來。畫面在背景時先留着，回來再顯示
 function itemFx() {
   const B = S.board;
-  if (cur() !== 'board' || !B?.gid) return itOff();
+  if (!onBoard()) return itOff();
   if (itOf !== B.gid) {
     itOf = B.gid;
     itSeen = B.itN || 0;
@@ -299,7 +299,7 @@ function noteRoom() {
   const k = mid.width / (mapW() - 264),
     // 看全圖時，棋子站在格子內側約 100 單位；近看時棋子也在那裏
     e = 104 * k,
-    low = !wide && dock && !app.classList.contains('moving') ? dock.top : innerHeight,
+    low = !wide && dock && !app.classList.contains('moving') ? dock.top : viewEnd(),
     r = [
       Math.max(mid.left + e, cam.left + 6),
       Math.max(mid.top + e, cam.top + 6, !wide && bar ? bar.bottom + 6 : 6),
@@ -355,7 +355,7 @@ function notePlace() {
     y = r[1] + (h - sum(hs.slice(0, n))) / 2;
   }
   const dock = document.querySelector('.dockb')?.getBoundingClientRect(),
-    end = !bigScreen() && dock && !app.classList.contains('moving') ? Math.min(dock.top, innerHeight) : innerHeight;
+    end = !bigScreen() && dock && !app.classList.contains('moving') ? Math.min(dock.top, viewEnd()) : viewEnd();
   let used = 0;
   L.forEach((e, i) => {
     if (i < n) {
@@ -380,7 +380,7 @@ function noteSee() {
   if (bigScreen() || anim || !document.querySelector('.strip')) return;
   const [c, t, d, b] = ['.cbox', '.ubar .toast', '.dockb', '.tbar'].map((q) => document.querySelector(q)?.getBoundingClientRect());
   if (!t?.height || c.top > innerHeight || c.bottom < 60) return;
-  const low = Math.min(innerHeight, d?.top ?? innerHeight) - 6,
+  const low = Math.min(viewEnd(), d?.top ?? innerHeight) - 6,
     high = (b?.bottom || 0) + 6;
   if (t.bottom > low) scrollBy(0, t.bottom - low);
   else if (t.top < high) scrollBy(0, t.top - high);

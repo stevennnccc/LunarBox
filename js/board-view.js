@@ -134,6 +134,66 @@ const zooPick = () => `<h2>你屬咩？</h2><div class="zoo" role="group" aria-l
 // 真人房間：等別人按的時候，用一句說明代替按鈕
 const goOr = (a, t) =>
   bdLead() ? `<button class="go" data-a="${a}">${t}</button>` : `<small class="wt">等${E(S.names[S.board.turn])}按「${t}」</small>`;
+// 同上，但是要等在線的人都看完才可以按（js/board-clock.js）
+const goAll = (a, t) => `<span class="see" data-see="${a}|${t}">${goSee(a, t)}</span>`;
+// 終局擲骰的時間表：由細到大逐個開，打和的再擲。at[誰][第幾次] 是第幾秒，end 公布結果，all 播完
+function showTime(h) {
+  const at = h.t.map(() => []),
+    n = h.t.reduce((a, t) => a + t.length, 0),
+    gap = Math.min(1.3, 8 / n);
+  let k = 0;
+  for (let r = 0; r < Math.max(...h.t.map((t) => t.length)); r++)
+    h.t
+      .map((_, j) => j)
+      .filter((j) => h.t[j][r])
+      .sort((a, b) => sumOf(h.t[a][r]) - sumOf(h.t[b][r]))
+      .forEach((j) => (at[j][r] = 1.6 + gap * k++));
+  const end = 1.6 + gap * k + 0.5;
+  return { at, end, all: end + 0.8 };
+}
+// 首尾對決、全城搶獎池：全部手機一齊看每個人擲到幾多、誰贏、為什麼
+function showPop(B, x) {
+  const h = B.sh,
+    T = showTime(h),
+    w = showWin(h),
+    me = (j) => (j || BD.spec ? E(S.names[j]) : '你'),
+    late = (s) => `style="--d:${(s - seeAge()).toFixed(2)}s"`,
+    last = (j) => sumOf(h.t[j].at(-1)),
+    pot = h.y === 'pot',
+    v = pot ? h.v + h.plus : duelSum(h),
+    L = h.t.map((_, j) => j).filter((j) => h.t[j].length),
+    tie = L.filter((j) => h.t[j].length === h.t[w]?.length).length > 1 && h.t[w].length > 1;
+  return x(
+    `<small>收爐倒數　仲有 ${finLeft()} 輪</small><b class="d">${NW(B.news)[0]}</b><p class="shw">${
+      pot
+        ? `獎池 <b>${f(h.v)}</b> ＋ 加碼 <b>${f(h.plus)}</b> ＝ <strong class="num">${f(v)}</strong>`
+        : `最後一名<b>${me(h.z)}</b>挑戰第一名<b>${me(h.a)}</b>`
+    }</p><ul class="shl ${L.length > 3 ? 'two' : ''}">${L.map(
+      (j) =>
+        `<li>${j === w ? `<i class="wn" ${late(T.end)}></i>` : ''}${tkn(j)}<span class="x"><b>${E(S.names[j])}</b>${h.t[j]
+          .map((d, r) => `<span class="th" ${late(T.at[j][r])}>${d.map(mini).join('')}<b>${sumOf(d)}</b></span>`)
+          .join('')}</span></li>`,
+    ).join('')}</ul><div class="shr" ${late(T.end)} role="status">${
+      w < 0
+        ? '<b>冇人贏</b>'
+        : pot
+          ? `<b>${me(w)}擲到 ${last(w)} 點，${tie ? '再擲贏咗' : '最大'}！</b><strong class="up">贏走成個獎池 +${f(v)}</strong>`
+          : w === h.z
+            ? `<b>${me(w)}贏咗！兩個人嘅現金平分</b><strong>${me(h.z)} <span class="up">+${f(v)}</span>　${me(h.a)} <span class="dn">−${f(v)}</span></strong>`
+            : `<b>${me(w)}贏咗，守住現金</b><strong>${me(h.z)}冇損失</strong>`
+    }</div>${goAll('showok', '繼續')}`,
+    'news last show',
+  );
+}
+// 全城大事：每個人得到或失去什麼，全部人都見到
+const newsRows = (B) => {
+  const d = (B.hist || [])[0]?.d || [],
+    L = d.map((t, j) => [t, j]).filter(([t]) => t && !['沒有影響', '沒有參加', '已離開'].includes(t));
+  // 要擲骰的，或者人人一樣：只寫自己那一句
+  if (B.sh || !L.length || (L.length > 1 && new Set(L.map(([t]) => t)).size === 1))
+    return d[0] ? `<strong class="fyi">你：${d[0]}</strong>` : '';
+  return `<ul class="nwl ${L.length > 1 ? 'two' : ''}">${L.map(([t, j]) => `<li>${tkn(j)}<b>${E(S.names[j])}</b><span>${t}</span></li>`).join('')}</ul>`;
+};
 function billPop(B, x) {
   const b = B.bill,
     me = B.cash[0] >= b.v;
@@ -142,10 +202,10 @@ function billPop(B, x) {
       `<small>${C[B.pos[B.turn]][0]}</small>${sv(IC.奶茶)}<b class="d">搶埋單！</b>${b.won ? `<p>${E(S.names[B.turn])}先贏走獎池 ${f(b.won)}</p>` : ''}<strong class="num">張單 ${f(b.v)} 元</strong><p>${b.s ? '快手撳！搶贏嗰個埋單，兼抽一份回禮。' : '伙記行緊過嚟，準備…'}</p><button class="go bl${b.s}" data-a="billme" ${b.s && me ? '' : 'disabled'}>${me ? '我嚟畀！' : '現金唔夠'}</button>${b.no?.[0] ? '<small class="wt">你讓咗，等其他人…</small>' : b.s ? '<button data-a="billno">今次讓畀你哋</button>' : ''}`,
       'bill',
     );
-  if (b.w < 0) return x(`${sv(IC.奶茶)}<b class="d">冇人搶</b><p>今餐茶餐廳請客，多謝晒！</p>${goOr('billok', '好')}`, 'bill');
+  if (b.w < 0) return x(`${sv(IC.奶茶)}<b class="d">冇人搶</b><p>今餐茶餐廳請客，多謝晒！</p>${goAll('billok', '好')}`, 'bill');
   const [t, d, e] = GIFT[b.g];
   return x(
-    `${tkn(b.w, 'big')}<b class="d">${b.w ? E(S.names[b.w]) : '你'}搶贏咗！</b><p>「${BILLSAY[b.t]}」</p><strong class="num">埋單 −${f(b.v)}</strong><div class="gf">${sv(IC[e.item ? '風車' : '利是'])}<span><b>${t}${e.m ? ` +${e.m}` : ''}</b><br>${d}${b.it >= 0 ? `：${IT[b.it][0]}` : e.item ? '，但道具滿咗，改收 ' + RULE.card : ''}</span></div>${goOr('billok', '好')}`,
+    `${tkn(b.w, 'big')}<b class="d">${b.w ? E(S.names[b.w]) : '你'}搶贏咗！</b><p>「${BILLSAY[b.t]}」</p><strong class="num">埋單 −${f(b.v)}</strong><div class="gf">${sv(IC[e.item ? '風車' : '利是'])}<span><b>${t}${e.m ? ` +${e.m}` : ''}</b><br>${d}${b.it >= 0 ? `：${IT[b.it][0]}` : e.item ? '，但道具滿咗，改收 ' + RULE.card : ''}</span></div>${goAll('billok', '好')}`,
     'bill',
   );
 }
@@ -154,6 +214,7 @@ function pop(B) {
     x = (h, c = '') => `<div class="crd ${c}" role="dialog">${h}</div>`;
   // 彩蛋蓋在原本的卡上面，按「好」之後原本的卡才出現
   if (B.egg) return eggPop(B, x);
+  seeStart(B);
   if (B.ph === 'deal')
     return x(
       `<b class="d">${B.deal ? '開局派舖' : '準備開局'}</b>${dayBar(B.day)}<div class="dl">${S.names
@@ -172,7 +233,7 @@ function pop(B) {
     const [t, d, , k] = NW(B.news),
       end = B.news >= NEWS.length;
     return x(
-      `<small>${end ? `收爐倒數　仲有 ${finLeft()} 輪` : `第 ${B.round} 輪　全城大事`}</small><b class="d">${t}</b>${sv(IC[k])}<p>${d}</p>${((h) => (h ? `<strong class="fyi">你：${h}</strong>` : ''))((B.hist || [])[0]?.d[0])}${B.sale >= 0 ? `<strong class="fyi">今輪拍賣：${C[B.sale][0]}</strong>` : ''}<div class="row" style="align-self:stretch"><button class="x" data-a="ev" data-i="0">看效果</button>${bdLead() ? '<button class="go x" data-a="news">知道</button>' : `<small class="wt x">等${E(S.names[i])}繼續</small>`}</div>`,
+      `<small>${end ? `收爐倒數　仲有 ${finLeft()} 輪` : `第 ${B.round} 輪　全城大事`}</small><b class="d">${t}</b>${sv(IC[k])}<p>${d}</p>${newsRows(B)}${B.sale >= 0 ? `<strong class="fyi">今輪拍賣：${C[B.sale][0]}</strong>` : ''}<div class="row" style="align-self:stretch"><button class="x" data-a="ev" data-i="0">看效果</button>${goAll('news', B.sh ? '睇擲骰' : '知道')}</div>`,
       end ? 'news last' : 'news',
     );
   }
@@ -185,6 +246,7 @@ function pop(B) {
       k,
     );
   }
+  if (B.ph === 'show') return showPop(B, x);
   if (B.ph === 'bill') return billPop(B, x);
   // 自己停在一格：詢問買舖、起樓，或說明付了什麼
   if (B.ph === 'buy' && !i && !BD.spec) {
@@ -303,7 +365,7 @@ function dock(B) {
     p = B.pos[i];
   if (B.egg) return '<p class="sm">睇吓棋盤上面嘅彩蛋。</p>';
   if (B.cas || B.race) return betPanel(B);
-  if (['deal', 'news', 'card', 'auc', 'offer', 'bill'].includes(B.ph) || (['buy', 'land'].includes(B.ph) && me))
+  if (['deal', 'news', 'show', 'card', 'auc', 'offer', 'bill'].includes(B.ph) || (['buy', 'land'].includes(B.ph) && me))
     return '<p class="sm">看看棋盤上的通知。</p>';
   if (!me)
     return `<div class="row">${tkn(i)}<b class="x">${E(S.names[i])}${RB() ? (bdLive(i) ? DOING[B.ph] || '行動中' : '離線') : '行動中'}…</b></div>${itHint(B)}`;
@@ -607,8 +669,34 @@ const finEnd = (B) =>
         )
         .join('')}</ul>`
     : '';
+/* ---------- 上一盤未玩完 ----------
+   重新打開網頁或再入試玩時，手機可能留着未玩完的一盤。先問，不會自動接着玩 */
+let oldSolo = false, // 試玩：要先問
+  oldRoom = ''; // 真人房間：已經問過，或者正在玩的那一盤
+const midGame = (B) => !!B?.gid && !['pick', 'over'].includes(B.ph),
+  oldCheck = () => (oldSolo = !BD.on && midGame(S.board)),
+  // 房間的一盤，十分鐘沒有人行過就當作停了
+  oldAsk = () => {
+    const B = S.board;
+    if (!midGame(B)) return false;
+    if (!BD.on) return oldSolo;
+    if (BD.spec || oldRoom === B.gid) return false;
+    if (CK?.g !== B.gid) return false; // 未連上伺服器，還不知道停了多久
+    if (CK.ch && Date.now() - CK.ch > 600000) return true;
+    oldRoom = B.gid;
+    return false;
+  };
+const oldPage = (B) =>
+  `${head('行大運')}<section class="hero">${HERO}</section><section class="card oldg"><h2>上一盤未玩完</h2><p>玩到第 <b>${B.round}</b> 輪，全局 ${B.max} 輪。${BD.on ? '' : '呢盤係跟電腦試玩。'}</p><ul class="bres">${S.names
+    .map((n, i) => `<li>${tkn(i)}<span class="x"><b>${E(n)}</b><small>總資產 ${f(worth(i))}</small></span></li>`)
+    .join(
+      '',
+    )}</ul><button class="go" data-a="oldgo">繼續上一盤</button><button data-a="oldnew">開新一盤</button><p class="sm">${BD.on ? '開新一盤，全部人嘅上一盤都會結束。' : '開新一盤，上一盤就會取消。'}</p></section>`;
+// 棋盤真的在畫面上：開局設定、選試玩、問要不要繼續時，都沒有棋盤，不可以有提示、聲音和倒數
+const onBoard = () => cur() === 'board' && !!S.board?.gid && !!app.querySelector('.cbox') && (!BD.on || !!CK);
 function boardView() {
   let B = S.board;
+  if (oldAsk()) return oldPage(B);
   if (B && B.who >= 0 && ((!B.turn && ['buy', 'shop', 'land'].includes(B.ph)) || /^(cas|race)/.test(B.ph))) B.who = -1;
   if (!B || B.v !== 3) B = S.board = newBoard();
   mapSet(B.big);

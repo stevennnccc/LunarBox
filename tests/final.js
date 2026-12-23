@@ -124,12 +124,19 @@ const { chromium } = require('playwright'),
         );
         end();
         draw();
-        return { t: NW(S.board.news)[0], cash: S.board.cash, sale: S.board.sale, ph: S.board.ph, d: S.board.hist[0].d };
+        const wait = [S.board.cash.join(), S.board.ph]; // 看完才派錢：未按之前現金不變
+        if (o.go !== 0 && (S.board.due || S.board.sh)) {
+          newsOk();
+          if (S.board.ph === 'show') showEnd();
+        }
+        return { wait, t: NW(S.board.news)[0], cash: S.board.cash, sale: S.board.sale, ph: S.board.ph, d: S.board.hist[0].d };
       },
       [round, o],
     );
   let r = await to(6);
   is('倒數十輪：排得愈後派得愈多', [r.t, r.cash], ['收爐倒數', [1100, 1100, 1100, 1100]]);
+  is('派錢之前先公布', r.wait, ['900,800,700,600', 'news']);
+  await to(6, { go: 0 });
   await p.screenshot({ path: 'fin_start.png' });
   r = await to(9);
   is('清倉拍賣選了一間未賣出的舖', r.t === '清倉拍賣' && r.sale >= 0);
@@ -158,6 +165,19 @@ const { chromium } = require('playwright'),
     '搶獎池：前兩名擲兩粒，後兩名擲三粒',
     dice.every((x, j) => (j < 2 ? x >= 2 && x <= 12 : x >= 3 && x <= 18)),
   );
+
+  is('搶獎池：未看完之前沒有派錢', r.wait, ['900,800,700,600', 'news']);
+  // 測試模式：公布、一齊看擲骰、看完才可以繼續
+  await to(14, { pot: 120, go: 0 });
+  await p.click('.crd [data-a=news]');
+  is('擲骰時未派錢', await p.evaluate(() => [S.board.ph, S.board.pot, S.board.cash.join()]), ['show', 120, '900,800,700,600']);
+  is('未播完不可以跳過', await p.locator('[data-a=showok]').count(), 0);
+  await p.waitForSelector('[data-a=showok]', { timeout: 20000 });
+  await p.screenshot({ path: 'fin_show.png' });
+  const txt = await p.textContent('.crd.show');
+  is('寫明獎池、誰贏和為什麼', /獎池 120 ＋ 加碼 500 ＝ 620/.test(txt) && /擲到 \d+ 點，(最大|再擲贏咗)/.test(txt) && txt.includes('+620'));
+  await p.click('[data-a=showok]');
+  is('看完就派錢', await p.evaluate(() => [S.board.pot, S.board.cash.reduce((a, x) => a + x)]), [0, 3620]);
 
   // 幫落後的人追上的全城大事
   const news = async (fx, o = {}) =>

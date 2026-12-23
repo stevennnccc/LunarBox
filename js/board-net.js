@@ -24,7 +24,7 @@ const BD = {
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
-  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low', 'slow'];
+  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'low', 'slow', 'due', 'fw'];
 // 把座位轉動 k 位。st 會複製一份，不改原來的
 function bdTurn(st, k) {
   const B = JSON.parse(JSON.stringify(st)),
@@ -40,6 +40,11 @@ function bdTurn(st, k) {
   if (B.bill) {
     B.bill.w = ix(B.bill.w);
     B.bill.no = arr(B.bill.no);
+  }
+  if (B.seen) B.seen.rd = arr(B.seen.rd);
+  if (B.sh) {
+    B.sh.t = arr(B.sh.t);
+    for (const x of ['a', 'z']) if (x in B.sh) B.sh[x] = ix(B.sh[x]);
   }
   if (B.auc) {
     B.auc.by = ix(B.auc.by);
@@ -78,6 +83,8 @@ function bdOut() {
       delete B[f].v;
     }
   if (B.hist) B.hist = B.hist.slice(0, 12);
+  // 完場的總資產：伺服器用來計今晚財神
+  if (B.ph === 'over') B.fw = S.names.map((_, i) => worth(i));
   return bdTurn(B, (B.ids.length - BD.me) % B.ids.length);
 }
 const bdPid = (i) => S.board.ids[(i + BD.me) % S.board.ids.length],
@@ -169,15 +176,19 @@ function bdAsk() {
   if (ws?.readyState === 1 && NET.st === 'on') ws.send(JSON.stringify({ t: 'bdr', base: BD.rev, auto: BD.auto }));
 }
 // 換成較新的局勢；有人剛擲骰就先播動畫
-function bdTake(bd) {
+function bdTake(bd, soft) {
   if (!bd.st) {
     BD.rev = bd.rev;
     bdOff();
     if (!busy) draw();
     return;
   }
-  const k = S.board.mv?.k || 0;
+  const k = S.board.mv?.k || 0,
+    bare = () => JSON.stringify({ ...JSON.parse(BD.last || '{}'), seen: 0 }),
+    was = soft && bare();
   bdLoad(bd);
+  // 只是有人看完了：不用重畫，動畫才不會由頭再播
+  if (soft && was === bare()) return ckPaint();
   const m = S.board.mv;
   document.querySelector('#evd:not(.rks):not([data-stay])')?.close();
   if (m && m.k > k && !document.hidden) play(m);
@@ -255,7 +266,7 @@ function bdHear(m, live) {
     } else return;
   }
   if (anim) return;
-  if (bd.rev > BD.rev) bdTake(bd);
+  if (bd.rev > BD.rev) bdTake(bd, m.t === 'bd');
   else draw();
   if (m.t === 'room' && !live) bdAsk(); // 斷線前問了，未收到回覆
 }
@@ -285,6 +296,7 @@ function bdAuto(auto = 1) {
   else if (B.ph === 'shop') shop(-1);
   else if (B.ph === 'land') end();
   else if (['news', 'deal'].includes(B.ph)) newsOk();
+  else if (B.ph === 'show') showEnd();
   else if (B.ph === 'auc') closeAuc();
   else if (B.ph === 'bill') {
     if (!B.bill.s) B.bill.s = 1;
@@ -313,6 +325,7 @@ ${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n <
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
   return boardView()
+    .replace('<button class="go" data-a="again">再玩一盤</button>', (x) => (BD.on ? luckB() : '') + x)
     .replace(
       '</header>',
       `</header>${NET.st === 'on' ? '' : netBar()}${BD.spec ? '<div class="net off"><b>旁觀中</b><span>這盤已經開始，下一盤可以加入。</span></div>' : ''}`,
@@ -341,9 +354,26 @@ const VIEWS = [
     'cclr',
     'clock',
     'guide',
+    'oldgo',
   ],
-  ANYONE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'cedit', 'offer', 'offerx', 'hold', 'more', 'sec', 'nudge', 'again', 'eggok'],
-  LEAD = ['news', 'billok', 'ccont'],
+  ANYONE = [
+    'billme',
+    'billno',
+    'bid',
+    'nobid',
+    'croll',
+    'cedit',
+    'offer',
+    'offerx',
+    'hold',
+    'more',
+    'sec',
+    'nudge',
+    'again',
+    'oldnew',
+    'eggok',
+  ],
+  LEAD = ['news', 'showok', 'billok', 'ccont'],
   RACE = ['billme', 'billno', 'bid', 'nobid', 'croll', 'cedit', 'hold', 'more', 'sec'];
 // 房間版才不同的動作，其餘用 actions.js 的
 const BA = {
@@ -474,6 +504,8 @@ function boardAction(a) {
     )
       return 1;
     if (!ANYONE.includes(a) && !(LEAD.includes(a) ? bdLead() : B.turn === 0)) return 1;
+    // 有人未看完，輪到的人也不可以跳過
+    if (LEAD.includes(a) && seeWait()) return 1;
     // 彩蛋未收起之前，只可以由找到的人按「多謝」
     if (B.egg && !['eggok', 'hold', 'again'].includes(a)) return 1;
     if (a === 'eggok' && !egMe(egSeat(B, B.egg?.f))) return 1;

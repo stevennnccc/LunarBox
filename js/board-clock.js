@@ -28,6 +28,51 @@ function betLeft() {
   return c?.g === B.gid ? Math.min(ClockRules.BET, ClockRules.BET - (Date.now() - c.pa) / 1000) : ClockRules.BET;
 }
 const betClock = () => (S.board.hold ? '已暫停' : `仲有 <b>${Math.max(0, Math.ceil(betLeft()))}</b> 秒`);
+/* ---------- 大家看完才繼續 ----------
+   每部手機見到卡片夠耐，就自動報「看完了」，不用按。全部在線的人看完，才可以去下一步。
+   不等離線的人；分頁在背景的人最多等 ClockRules.SEE 秒 */
+let SEE = { k: '', at: 0 };
+const seeOn = (B) => !!B?.seen && !B.egg && B.seen.k === ClockRules.keyOf(B),
+  // 這部手機由見到卡片到現在，多少秒
+  seeAge = () => (SEE.at ? (Date.now() - SEE.at) / 1000 : 0),
+  // 要看多少秒
+  seeNeed = (B) =>
+    B.ph === 'show'
+      ? showTime(B.sh).all + (calm() ? 4 : 3)
+      : B.ph === 'news'
+        ? fin().on || B.hist?.[0]?.d.some(Boolean)
+          ? 2.5
+          : 1.5
+        : B.bill?.won && !B.bill.s
+          ? 3.2
+          : 2,
+  seeWait = () => {
+    const B = S.board;
+    if (!seeOn(B)) return false;
+    return RB() ? ClockRules.unseen(bdTurnBack(B), CK, NET.online, Date.now()) : B.ph === 'show' && seeAge() < showTime(B.sh).all;
+  };
+// unseen 用座位的原本次序；這裡只需要 ids 和 rd 對得上
+const bdTurnBack = (B) => ({ ...B, ids: B.ids.map((_, i) => bdPid(i)) });
+// 畫卡片時叫：第一次見到就開始計
+function seeStart(B) {
+  if (!seeOn(B) || document.hidden) return;
+  const k = [B.gid, B.round, B.mv?.k, B.seen.k].join('/');
+  if (SEE.k !== k) SEE = { k, at: Date.now() };
+}
+function seeTick(B) {
+  if (BD.spec || !seeOn(B) || B.seen.rd[0] || document.hidden || ckOpen() || !document.querySelector('.cbox > .crd')) return;
+  seeStart(B);
+  if (seeAge() < seeNeed(B)) return;
+  B.seen.rd[0] = 1;
+  bdSync();
+}
+// 分頁在背景時出現的卡片，回來再由頭播
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && document.readyState !== 'loading' && cur() === 'board' && seeOn(S.board) && !anim) draw();
+});
+// 「繼續」的位置：未看完時寫明在等
+const goSee = (a, t) => (seeWait() ? `<button class="go" disabled>${RB() ? '等大家睇完…' : '睇緊…'}</button>` : goOr(a, t));
+
 // 這個階段的時限，未計離線
 function ckLeft() {
   const B = S.board,
@@ -56,10 +101,12 @@ function bdLeft() {
   if (bdGone(B.turn) && ClockRules.runs(B)) return 1.5 - since;
   if (B.hold || B.ph === 'over') return Infinity;
   if (B.egg) return Math.min(15 - since, gone ? 5 - (now - Math.max(BD.t0, BD.off)) / 1000 : 15);
+  if (seeWait()) return Math.max(0, ClockRules.SEE(B) - (now - (CK?.pa || now)) / 1000);
+  if (B.ph === 'show') return 9 - since;
   // 個個在線的人都決定了，稍等一下就開始；離線的人不等
   if (betOn(B)) return S.names.some((_, j) => bdLive(j) && !(B.cas || B.race).rd[j]) ? betLeft() : 0.8 - since;
   if (B.ph === 'auc') return LAST - since;
-  if (B.ph === 'bill' && B.bill.s < 2) return (B.bill.s ? 20 : 2) - since;
+  if (B.ph === 'bill' && B.bill.s < 2) return (B.bill.s ? 20 : 0.4) - since;
   if (B.ph === 'bill') return gone ? AWAY - since : 20 - since;
   return Math.min(ckLeft(), gone ? (B.auto ? 3 : AWAY) - (now - Math.max(BD.t0, BD.off)) / 1000 : Infinity);
 }
@@ -85,6 +132,7 @@ function ckFace() {
   if (B.egg) return face('搵到彩蛋', '等一等');
   if (B.ph === 'auc' && RB()) return face(B.auc.by < 0 ? '等人出價' : '一次…兩次…', `${s} 秒`, '', left / LAST);
   if (B.ph === 'bill') return face('新勝利', '搶埋單');
+  if (B.ph === 'show') return face(NW(B.news)[0], '大家一齊睇');
   if (betOn(B)) {
     const n = Math.max(0, betLeft());
     return face('大家落注', `${Math.ceil(n)} 秒`, n <= HURRY ? 'low' : '', n / ClockRules.BET);
@@ -114,7 +162,7 @@ function ckMid() {
     w &&
     !ckSec() &&
     !B.egg &&
-    !['auc', 'bill', 'over', 'cas', 'race'].includes(B.ph) &&
+    !['auc', 'bill', 'show', 'over', 'cas', 'race'].includes(B.ph) &&
     Date.now() - BD.t0 > NUDGE * 1000
   )
     return b('nudge', '幫佢行一步');
@@ -128,6 +176,11 @@ function clockBar(B) {
 function ckPaint() {
   const e = document.getElementById('ck'),
     m = document.getElementById('idle');
+  for (const g of document.querySelectorAll('.crd [data-see]')) {
+    const [a, t] = g.dataset.see.split('|'),
+      h = goSee(a, t);
+    if (g._h !== h) g.innerHTML = g._h = h;
+  }
   if (!e || !m) return;
   const x = ckFace(),
     h = ckMid();
@@ -167,7 +220,7 @@ function turnFx() {
   const B = S.board,
     c = B?.cas || B?.race,
     want =
-      !B?.gid || BD.spec || ['over', 'pick'].includes(B.ph)
+      !onBoard() || BD.spec || ['over', 'pick'].includes(B.ph)
         ? ''
         : betOn(B)
           ? c.rd[0]
@@ -177,7 +230,7 @@ function turnFx() {
             ? 'turn'
             : '';
   if (!want) {
-    if (!B?.gid || B.turn || c) myT = '';
+    if (!onBoard() || B.turn || c) myT = '';
     return turnOff();
   }
   if (myT === want || anim) return;
@@ -218,7 +271,7 @@ document.addEventListener('visibilitychange', () => {
   clearInterval(myTab);
   myTab = 0;
   document.title = TITLE;
-  if (myT && cur() === 'board') turnShow();
+  if (myT && onBoard()) turnShow();
 });
 addEventListener('hashchange', turnOff);
 
@@ -227,7 +280,7 @@ addEventListener('hashchange', turnOff);
 const ckOpen = () => document.querySelector('dialog:not([data-stay])');
 function clockTick() {
   const B = S?.board;
-  if (cur() !== 'board' || !B?.gid || ['pick', 'over'].includes(B.ph)) return;
+  if (!onBoard() || ['pick', 'over'].includes(B.ph)) return;
   if (!RB()) {
     // 測試模式：看規則、離開畫面、播動畫時都不計時
     if (NET.on && inRoom()) return;
@@ -256,6 +309,8 @@ function clockTick() {
   }
   if (anim || BD.fly || NET.st !== 'on') return;
   if (BD.ask) return Date.now() - BD.ask.at > 4000 && bdAsk();
+  seeTick(B);
+  if (BD.fly) return;
   const left = bdLeft();
   ckPaint();
   if (BD.spec) return;

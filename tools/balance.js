@@ -8,7 +8,7 @@ const fs = require('fs'),
   { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const root = path.join(__dirname, '..'),
   html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'),
-  need = (s) => s.startsWith('data/') || /js\/board-(rules|money|item)\.js/.test(s),
+  need = (s) => s.startsWith('data/') || /js\/(board-(rules|money|item)|clock-rules)\.js/.test(s),
   files = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]).filter(need);
 
 // 只提供規則需要的東西，沒有畫面。真人房間模式：規則不會自動出價或行動
@@ -95,6 +95,7 @@ const PLAY = `
       if (!out.broke1 && B.broke.some(Boolean)) out.broke1 = r;
       const i = B.turn, P = Ps[i], c = B.pos[i];
       if (B.ph === 'news') newsOk();
+      else if (B.ph === 'show') showEnd();
       else if (B.ph === 'buy') buy(P.buy && B.cash[i] >= ask(c) + 100);
       else if (B.ph === 'card') card();
       else if (B.ph === 'shop') { const k = B.goods[R(B.goods.length)]; shop(B.cash[i] > shopv(k) + 400 ? k : -1); }

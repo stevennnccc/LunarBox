@@ -94,7 +94,7 @@ function eggFx() {
     EGD.ok();
     if (ED?.el.open) ED.el.close();
   }
-  const g = cur() === 'board' && S.board?.egg;
+  const g = onBoard() && S.board.egg;
   if (!g || g.id === egLast) return;
   egLast = g.id;
   egTime = Date.now();

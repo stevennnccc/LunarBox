@@ -21,7 +21,7 @@ const incText = ({ i, j, y, c, v, x }) => {
 // 每次重畫後：有新的錢就彈出來。畫面在背景時先留着，回來再顯示
 function moneyFx() {
   const B = S.board;
-  if (cur() !== 'board' || !B?.gid) {
+  if (!onBoard()) {
     potOff();
     return moneyOff();
   }
@@ -130,7 +130,7 @@ async function potIn({ i, v }, was) {
   setTimeout(() => e.classList.remove('up'), 1600);
 }
 // 贏走獎池：全部手機都見到誰贏、贏多少，錢由獎池飛去那個人
-function potGone({ i, v }) {
+function potGone({ i, v, y }) {
   potOff();
   const e = document.createElement('button'),
     n = -v,
@@ -138,7 +138,7 @@ function potGone({ i, v }) {
   e.id = 'potwin';
   e.type = 'button';
   e.setAttribute('role', 'status');
-  e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}贏走獎池！</span><strong>+${f(n)}</strong>`;
+  e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}贏走獎池！<small>${FINAL.some((x) => x[0] === y) ? '擲到最大' : `停喺${E(y)}`}</small></span><strong>+${f(n)}</strong>`;
   e.onclick = potOff;
   document.body.append(e);
   noteSee();
@@ -150,7 +150,8 @@ function potGone({ i, v }) {
   try {
     if (me) navigator.vibrate?.([80, 60, 80, 60, 200]);
   } catch {}
-  potT = setTimeout(potOff, 5000);
+  // 前面還有「輪到你」，就留久一點
+  potT = setTimeout(potOff, 5000 + (e.style.visibility === 'hidden' ? 3000 : 0));
 }
 function potOff() {
   clearTimeout(potT);
@@ -175,7 +176,7 @@ async function potNow() {
 }
 function potFx() {
   const B = S.board;
-  if (!B?.gid) return potOff();
+  if (!onBoard()) return potOff();
   if (potOf !== B.gid) {
     potOf = B.gid;
     potSeen = B.potN || 0;

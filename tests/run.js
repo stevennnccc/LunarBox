@@ -31,6 +31,7 @@ const JOBS = [
   ['rooms'],
   ['rooms-table'],
   ['rooms-host'],
+  ['rooms-luck'],
   ['rooms-board'],
   ['phone'],
   ['notes', '402'],
@@ -41,6 +42,8 @@ const JOBS = [
   ['rooms-move'],
   ['rooms-turn'],
   ['rooms-bets'],
+  ['rooms-show'],
+  ['rooms-old'],
   ['rooms-items'],
   ['rooms-random'],
   ['rooms-clock'],
@@ -54,6 +57,7 @@ const JOBS = [
   ['editor'],
   ['lang'],
   ['rooms-lang'],
+  ['rooms-react'],
 ];
 const only = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });

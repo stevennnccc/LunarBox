@@ -6499,6 +6499,147 @@ div.itc {
   line-height: 1.02;
 }
 
+/* ---------- 今晚財神 ---------- */
+a.solo {
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.lk0,
+.lkt {
+  text-align: center;
+}
+.lk0 > svg {
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+}
+.lk0 a.b,
+.lkt button {
+  width: 100%;
+}
+.lkt button + p {
+  margin: 12px 0;
+}
+.lkw {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 22px;
+}
+.lkw > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 22px;
+}
+.lkw .av {
+  width: 84px;
+  height: 84px;
+  border-width: 5px;
+}
+.lkw .av svg {
+  width: 60px;
+  height: 60px;
+}
+.lkp {
+  font-size: 20px;
+}
+.lkp b {
+  font-size: 38px;
+  color: var(--win);
+}
+.lkl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lkl li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 9px 8px;
+  border-top: 1px solid var(--line);
+}
+.lkl li.one {
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+}
+.lkl li.one + li {
+  border-top: 0;
+}
+.lkl .x {
+  flex: 1;
+}
+.lkl .x small {
+  margin-left: 8px;
+  color: var(--soft);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.lkl i {
+  min-width: 22px;
+  text-align: center;
+  font-style: normal;
+  font-weight: 700;
+}
+.lkl .num {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.lkg {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.lkg h3 {
+  margin: 0 0 4px;
+}
+.lkg p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+}
+#luckd {
+  text-align: center;
+}
+#luckd > button,
+#luckd > a {
+  width: 100%;
+  margin-top: 10px;
+}
+#luckd [hidden] {
+  display: none;
+}
+.lki {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  max-height: calc(100vh - 230px);
+  margin: 0 auto 10px;
+  border-radius: 12px;
+  background: #a81c1c;
+  color: #fff;
+}
+.lki p {
+  margin: 0;
+}
+.lkh {
+  margin: 0;
+}
+/* 這張圖要可以長按儲存，和 QR code 一樣 */
+.lki img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  -webkit-user-drag: auto;
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
 /* ---------- 娛樂場和馬場的下注面板 ---------- */
 .bhd {
   display: flex;
@@ -6619,4 +6760,358 @@ div.itc {
 .dockb .g6 .chp {
   top: -8px;
   right: -3px;
+}
+
+/* 大家看完才繼續的按鈕；終局擲骰：全部手機一齊看 */
+.see {
+  display: contents;
+}
+.crd .see > button {
+  flex: 1;
+  align-self: stretch;
+  min-height: 56px;
+  margin: 0;
+}
+.crd.show {
+  width: min(360px, 94%);
+  padding: 10px;
+}
+.crd.news.show b.d {
+  font-size: 28px;
+  padding: 2px 0;
+}
+.crd.show .shw b,
+.crd.show .shr b {
+  display: inline;
+}
+.cbox > .crd.show strong {
+  color: #ffd23f;
+}
+:is(.shl, .nwl) {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+:is(.shl, .nwl).two {
+  grid-template-columns: 1fr 1fr;
+}
+:is(.shl, .nwl) li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border-radius: 10px;
+  color: #33070f;
+  background: #fffaf0;
+}
+.crd :is(.shl, .nwl) .tkn svg {
+  width: 72%;
+  height: 72%;
+}
+.crd.news:has(.nwl) > svg {
+  width: 44px;
+  height: 44px;
+}
+.nwl li {
+  background: #ffe9c9;
+}
+.nwl li b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nwl li span:last-child {
+  font-weight: 700;
+  text-align: right;
+}
+.nwl.two li {
+  flex-wrap: wrap;
+}
+.shl .x {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.shl .x > b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shl .two .x > b,
+.shl.two .x > b {
+  flex: 1 0 100%;
+}
+.shl .th {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.shl .th b {
+  min-width: 26px;
+  font-size: 22px;
+  text-align: right;
+}
+.crd .shl .th svg {
+  width: 26px;
+  height: 26px;
+}
+.crd .shl.two .th svg {
+  width: 20px;
+  height: 20px;
+}
+.shl .wn {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px #ffd23f;
+}
+.shr {
+  display: grid;
+  gap: 2px;
+  font-size: 18px;
+}
+.cbox > .crd.show .shr .up {
+  color: #ffd23f;
+}
+.cbox > .crd.show .shr .dn {
+  color: #fff;
+}
+#potwin small {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+/* 一行的位置不夠寫原因，卡片上已經寫了 */
+#potwin.strip small {
+  display: none;
+}
+/* 減少動態效果的人也要逐步見到結果，只是沒有彈動 */
+:is(.th, .wn, .shr) {
+  animation: shin 0.01s var(--d) backwards;
+}
+@keyframes shin {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.th, .wn, .shr) {
+    animation: shpop 0.45s var(--d) cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
+  }
+  @keyframes shpop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+  }
+}
+
+/* ---------- 即時表情（js/react.js）----------
+   自己佔一行，不浮在其他東西上面。--rx 是手機最底那一行的高度，操作面板和頁尾都要讓開 */
+:root {
+  --rx: 0px;
+}
+#rx {
+  position: fixed;
+  z-index: 55; /* 開骰的大畫面（50）出現時，一樣看得見和按得到 */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(50px + env(safe-area-inset-bottom, 0px));
+  padding: 0 calc(8px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) calc(8px + env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--deep);
+  border-top: 2px solid #e0b43c;
+  color: #fff;
+}
+#rx[hidden] {
+  display: none;
+}
+#rx button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  box-shadow: none;
+  line-height: 1.1;
+  touch-action: manipulation;
+}
+#rx button svg {
+  width: 28px;
+  height: 28px;
+}
+#rx button b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+#rx .rxt {
+  flex: none;
+  width: 58px;
+  border: 2px solid #e0b43c;
+  background: var(--red);
+}
+#rx .rxt svg {
+  width: 24px;
+  height: 24px;
+}
+#rx .rxt:disabled {
+  opacity: 1;
+}
+#rx .rxt:disabled svg {
+  opacity: 0.35;
+}
+.rxp {
+  display: none;
+  flex: 1;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+.open > .rxp {
+  display: grid;
+}
+/* 選表情時，收到的先不顯示位置，但照樣計時 */
+.open > .rxl {
+  display: none;
+}
+.rxl {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  overflow: hidden;
+  height: 100%;
+  align-items: center;
+}
+.rxi {
+  flex: none;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+}
+.rxa {
+  flex: none;
+  display: flex;
+}
+.rxa .av {
+  width: 40px;
+  height: 40px;
+}
+.rxa .av svg {
+  width: 26px;
+  height: 26px;
+}
+.rxa .av + .av {
+  margin-left: -20px;
+}
+.rxb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 9px;
+  padding: 2px 10px 2px 5px;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #33070f;
+  line-height: 1.1;
+}
+.rxb::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  margin-top: -6px;
+  border: solid transparent;
+  border-width: 6px 8px 6px 0;
+  border-right-color: #fffaf0;
+}
+.rxb > svg {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.rxb b,
+.rxb small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rxb b {
+  font-size: 19px;
+}
+.rxb small {
+  font-size: 13px;
+}
+.rxs {
+  display: none;
+}
+@media (max-width: 999px) {
+  .rxon {
+    --rx: 50px;
+    scroll-padding-bottom: calc(var(--rx) + env(safe-area-inset-bottom, 0px));
+  }
+  .rxon main {
+    padding-bottom: calc(24px + var(--rx) + env(safe-area-inset-bottom, 0px));
+  }
+  .rxon .dock {
+    bottom: calc(var(--rx) + env(safe-area-inset-bottom, 0px));
+  }
+  .rxon .pg-board .dockb {
+    max-height: calc(100svh - 90px - var(--rx));
+  }
+  /* 棋盤上有卡片，面板只剩一句「看看棋盤上的通知」：收起，不要擋住卡片的按鈕 */
+  .rxon .rxq .dockb {
+    visibility: hidden;
+  }
+}
+@media (min-width: 1000px) {
+  .rxs {
+    display: block;
+    height: 56px;
+    margin-bottom: 10px;
+  }
+  #rx {
+    position: absolute;
+    right: auto;
+    bottom: auto;
+    height: 56px;
+    padding: 0 6px;
+    border: 2px solid #e0b43c;
+    border-radius: 16px;
+  }
+}
+@media (max-width: 350px) {
+  #rx button b {
+    font-size: 12px;
+  }
+}
+
+/* 上一盤未玩完：兩個選擇一樣闊，中間留位 */
+.oldg > button {
+  width: 100%;
+  min-height: 56px;
+  margin: 10px 0 0;
+}
+.oldg > .sm {
+  margin: 12px 0 0;
+}
+/* 差館的兩個按鈕：其中一個的字轉行時，另一個跟着一樣高 */
+.acts .row > button {
+  align-self: stretch;
 }
