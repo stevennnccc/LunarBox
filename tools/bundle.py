@@ -23,7 +23,7 @@ names = re.findall(r'<script src="([^"]+)"></script>', html)
 html = re.sub(r'\s*<script src="[^"]+"></script>', '', html)
 html = html.replace('<link rel="stylesheet" href="css/style.css" />', '<style>\n' + css + '</style>')
 code = '\n'.join(source(n) for n in names)
-html = html.replace('</body>', '<script>\n{\n' + code + '}\n</script>\n  </body>')
+html = html.replace('</body>', '<script>\nwindow.LB_ALONE = 1;\n{\n' + code + '}\n</script>\n  </body>')
 out = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'dist/index.html'
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(html, encoding='utf-8')

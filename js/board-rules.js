@@ -187,7 +187,7 @@ function gotoCell(i, c) {
 // 先算好整個回合的結果，再播動畫。所以動畫中途斷線或離開，局勢都不會停在一半
 function turn(n) {
   const B = S.board;
-  if (anim || B.ph !== 'roll') return;
+  if (anim || B.egg || B.ph !== 'roll') return;
   const i = B.turn,
     from = B.pos[i],
     one = B.fx === 'one' && !B.jail[i] && !n;
@@ -311,8 +311,9 @@ function land(i) {
     [n, k, v] = C[p],
     o = own(p);
   note(`，到了${n}`);
-  // 彩蛋用：誰停在哪一格。k 每次加一
+  // 彩蛋：單人試玩在這裡找，房間由伺服器找。at 記錄誰停在哪一格，k 每次加一
   if (RB()) B.at = { k: (B.at?.k || 0) + 1, p: bdPid(i), c: p };
+  else eggAt(i, p);
   B.ph = 'roll';
   B.disc = 0;
   if (k === 'p' || k === 't') {
@@ -803,6 +804,7 @@ function botPlan(i) {
 function bots() {
   clearTimeout(tm);
   if (RB()) return;
+  if (S.board?.egg) return eggRun();
   billRun();
   const B = S.board;
   if (document.querySelector('dialog') || anim || cur() !== 'board' || !B || !B.turn || !['roll', 'buy', 'shop', 'card'].includes(B.ph))

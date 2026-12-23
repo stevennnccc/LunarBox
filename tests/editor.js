@@ -315,7 +315,7 @@ function hub() {
       ['fest', '[data-a=zoo][data-i="3"]', 'ZOO.3.1'],
       ['more', '[data-a=shop][data-i="1"]', 'IT.1.0'],
       ['odds', '[data-a=put][data-i="s15"]', 'SUM.6'],
-      ['egg', '#en1', 'EGG0.1.n'],
+      ['egg', '.egw', 'EGG0.0.w'],
       ['notice', '#notice li:nth-child(3)', 'NOTICE.2'],
     ]) {
       await p.click(`[data-tab=${tab}]`);
