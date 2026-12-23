@@ -17,10 +17,11 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       }
       return false;
     },
+    late = [], // 中途加入的人，下一盤也會輪到他
     turnOf = async () => {
       // 可能輪到不在 P 的那個人（他沒有開手機），等系統代行
       for (let k = 0; k < 150; k++) {
-        for (const p of P) if (await p.evaluate(() => S.board.turn === 0)) return p;
+        for (const p of [...P, ...late]) if (await p.evaluate(() => BD.on && !BD.spec && S.board.turn === 0)) return p;
         await P[0].waitForTimeout(200);
       }
     },
@@ -191,6 +192,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await D.waitForSelector('.qrs img');
   await go(D, 'board');
   await D.waitForFunction(() => BD.on && BD.spec);
+  late.push(D);
   is('遲來的人旁觀', (await D.textContent('#app')).includes('旁觀中'));
   await D.screenshot({ path: 'rb_spec.png' });
 
