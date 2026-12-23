@@ -6353,6 +6353,127 @@ div.itc {
   line-height: 1.02;
 }
 
+/* ---------- 娛樂場和馬場的下注面板 ---------- */
+.bhd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bclk {
+  flex: none;
+  padding: 2px 12px;
+  border-radius: 12px;
+  background: #17614a;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.bclk b {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.bclk.low {
+  background: #c1121f;
+}
+.dockb .g6 button {
+  position: relative;
+}
+.chp {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  padding: 1px 6px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+  background: #c9302b;
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.stk,
+.tot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stk > span {
+  flex: none;
+  font-size: 15px;
+}
+.stk button,
+.stk input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 6px;
+  text-align: center;
+}
+.tot > span {
+  flex: 1;
+}
+.tot button {
+  min-height: 40px;
+  padding: 4px 14px;
+}
+.trk .me {
+  background: #c9302b;
+}
+.mybet {
+  margin: 0;
+}
+.opn {
+  margin: 4px 0;
+  font-size: 20px;
+  text-align: center;
+}
+.opn b {
+  font-size: 26px;
+}
+.bres {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.bres li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.bres .x {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.bres small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.bres > li > b {
+  flex: none;
+  font-size: 20px;
+}
+.bres .none .tkn {
+  opacity: 0.5;
+}
+@media (min-width: 1000px) {
+  .opn b {
+    font-size: 32px;
+  }
+}
+.dockb :is(.tot, .bclk, .opn, .mybet) b {
+  display: inline;
+}
+.dockb .g6 .chp {
+  top: -8px;
+  right: -3px;
+
 /* ---------- 即時表情（js/react.js）----------
    自己佔一行，不浮在其他東西上面。--rx 是手機最底那一行的高度，操作面板和頁尾都要讓開 */
 :root {
