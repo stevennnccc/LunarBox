@@ -12,6 +12,12 @@ const ic = (i) => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[i]}</svg>`;
 const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const pip = (n) =>
   `<svg viewBox="0 0 64 64" role="img" aria-label="${n} 點">${P[n].map((p) => `<circle cx="${14 + (p % 3) * 18}" cy="${14 + ((p / 3) | 0) * 18}" r="${n === 1 ? 10 : 6.5}" fill="${n === 1 || n === 4 ? '#d7192f' : '#33070f'}"/>`).join('')}</svg>`;
+// 單獨一粒骰的圖示：有骰身的點數。深淺底色都看得清
+const die1 = (n) =>
+  pip(n).replace(
+    /(<svg[^>]*>)/,
+    '$1<rect x="2" y="5" width="60" height="58" rx="13" fill="#d9a59d"/><rect x="2" y="1" width="60" height="59" rx="13" fill="#fff" stroke="#c98f86" stroke-width="2"/>',
+  );
 const dieG = (x, y, s, n) =>
   `<g transform="translate(${x} ${y}) rotate(${s})"><path d="M-17-13q0-6 6-6h24q6 0 6 6v28q0 6-6 6h-24q-6 0-6-6Z" fill="#e3bdb8"/><rect x="-19" y="-20" width="36" height="36" rx="7" fill="#fff"/>${P[n].map((p) => `<circle cx="${-10 + (p % 3) * 9}" cy="${-11 + ((p / 3) | 0) * 9}" r="${n === 1 ? 5.5 : 3.3}" fill="${n === 1 || n === 4 ? '#d7192f' : '#33070f'}"/>`).join('')}</g>`;
 function tile(x, y, r, t, c) {

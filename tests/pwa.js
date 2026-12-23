@@ -210,8 +210,19 @@ const site = () =>
       is('QR code 是清楚的圖片', await p.evaluate(() => document.querySelector('.qrs img').naturalWidth >= 200), true);
       const sel = (q) => p.evaluate((x) => getComputedStyle(document.querySelector(x)).userSelect, q);
       is('文字不會被選取，房號可以', [await sel('.brand p'), await sel('.code')], ['none', 'text']);
-      await p.evaluate(() => (location.hash = 'players'));
-      await p.screenshot({ path: 'pwa_hold.png' });
+      // 點按不會出現框，用鍵盤才有
+      is(
+        '沒有點按的灰框',
+        await p.evaluate(() => getComputedStyle(document.querySelector('.box a')).webkitTapHighlightColor),
+        'rgba(0, 0, 0, 0)',
+      );
+      const ring = () => p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+      await p.tap('#ver');
+      await p.evaluate(() => evd.querySelector('.go').focus());
+      is('點按後沒有焦點框', await ring(), 'none');
+      await p.keyboard.press('Tab');
+      await p.evaluate(() => evd.querySelector('.go').focus());
+      is('用鍵盤有焦點框', await ring(), 'solid');
       s.srv.close();
     },
     async 版本號和最新內容() {
