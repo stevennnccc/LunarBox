@@ -87,14 +87,22 @@ const site = () =>
         [],
       );
       is('留低 Logo', await p.evaluate(async () => !!(await (await caches.open('lunarbox:one')).match('/logo.png'))), true);
+      // 當作已經在一個房間裡
+      await p.evaluate(() => {
+        const room = RoomRules.newRoom('123456', Date.now());
+        RoomRules.addPerson(room, '阿晴', 0);
+        RoomRules.addPerson(room, '樂樂', 1);
+        localStorage.setItem('lunarbox-net', JSON.stringify({ key: 'k'.repeat(64), code: '123456', room, me: 1 }));
+      });
       s.down = true;
       await p.reload();
+      await p.waitForSelector('.box a');
       is('斷線後仍然打得開', await p.locator('.box a').count(), 4);
       await p.evaluate(() => (location.hash = 'mahjong'));
       await p.click('[data-a=to] >> nth=0');
       await p.click('[data-a=amt] >> nth=0');
       await p.click('#give');
-      is('斷線也可以記帳', await p.locator('.rd').count(), 7);
+      is('斷線也可以記帳，標明等待送出', await p.locator('.rd .pend').count(), 1);
       // 恢復連線並換了新版本：離線打開的舊頁面會發現，返回首頁就更新
       Object.assign(s, { down: false, v: 'two', title: 'two' });
       await later(p);

@@ -44,6 +44,11 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
   }
 
   function run() {
+    // 還在檢查連線，未是真正的畫面：等內容出來才播進場動畫
+    if (NET.boot) {
+      page0 = null;
+      return;
+    }
     const h = cur(),
       p = h + (app.classList.contains('wide') ? '+' : ''),
       now = performance.now(),
