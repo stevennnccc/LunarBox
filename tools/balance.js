@@ -22,7 +22,7 @@ const HEAD = `
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return Math.floor((((t ^ (t >>> 14)) >>> 0) / 2 ** 32) * n);
   };
-  const BD = { on: true }, bdPid = (i) => i, bdLive = () => true, bdSync = () => {}, bdNext = () => {},
+  const BD = { on: true }, bdPid = (i) => i, bdLive = () => true, bdGone = () => false, bdSync = () => {}, bdNext = () => {},
     // 真人房間由伺服器擲骰，這裡按同一規則直接給結果
     bdRoll = (go) => go(S.board.cas ? [R(6), R(6), R(6)] : S.board.race ? shuf([0, 1, 2, 3]) : [R(6) + 1, R(6) + 1]);
   const win = (g, b, r) => Object.entries(b).reduce((a, [k, v]) => a + v * (r.filter((x) => x === +k).length || -1), 0);
