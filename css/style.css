@@ -4233,3 +4233,74 @@ td:last-child {
 .net.tst {
   border: 3px dashed #c9302b;
 }
+/* 行大運真人連線 */
+.idle:empty {
+  display: none;
+}
+.wt {
+  display: block;
+  text-align: center;
+  padding: 10px 4px;
+  font-weight: 700;
+}
+.wait.lite > span {
+  background: #ffe9e6;
+  color: #33070f;
+}
+.wait.lite b {
+  color: #a5600a;
+}
+.wait.lite .ok b {
+  color: #17614a;
+}
+.wait .tkn {
+  width: 32px;
+  height: 32px;
+}
+.ply button {
+  position: relative;
+}
+.offl {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  z-index: 1;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: #ffd23f;
+  color: #33070f;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+}
+.idle {
+  position: sticky;
+  top: 6px;
+  z-index: 8;
+}
+.seat button[aria-pressed='false'] {
+  opacity: 0.55;
+}
+.seat small {
+  font-size: 13px;
+}
+.dealx {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-self: stretch;
+  text-align: left;
+}
+.dealx > div {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 8px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+}
+.spec .crd button,
+.spec .dockb button.go,
+.spec .dockb [data-a='croll'] {
+  display: none;
+}

@@ -11,7 +11,8 @@ const cur = () => {
 };
 const keep = () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify(S));
+    // 在真人棋局時，S 內是房間的資料；存檔要用自己原本的
+    localStorage.setItem(KEY, JSON.stringify(BD.on ? { ...S, ...BD.own } : S));
   } catch {}
 };
 function draw() {
@@ -24,7 +25,12 @@ function draw() {
           (a.dataset.i !== undefined ? `[data-i="${a.dataset.i}"]` : '') +
           (a.dataset.w !== undefined ? `[data-w="${a.dataset.w}"]` : '')
         : '';
-  app.className = 'pg-' + h + (h === 'board' ? (S.board && S.board.ph !== 'pick' ? ' wide' : ' pickp') : '');
+  bdSwap(h);
+  app.className =
+    'pg-' +
+    h +
+    (h === 'board' ? ((inRoom() ? BD.on : S.board && S.board.ph !== 'pick') ? ' wide' : ' pickp') : '') +
+    (BD.on && BD.spec ? ' spec' : '');
   app.innerHTML = page(h);
   {
     const w = document.getElementById('wd');
@@ -40,6 +46,7 @@ function draw() {
   keep();
   cue();
   eggFx();
+  if (BD.on) bdSync();
   bots();
   introAuto();
   if (h !== seen) {
@@ -355,10 +362,7 @@ const A = {
   bstart() {
     const B = S.board;
     if (B.deal) {
-      const D = shuf(C.map((x, c) => c).filter((c) => C[c][1] === 'p'));
-      S.names.forEach((_, i) => {
-        for (let k = 0; k < 2; k++) B.own[D.pop()] = [i, 0, 0];
-      });
+      dealOut();
       B.logs = ['每人派了兩間舖，由你先擲骰'];
     }
     festive();
@@ -520,8 +524,8 @@ const A = {
   offer(d) {
     const B = S.board,
       o = B.offer;
-    if (d.i) swap(o.i, 0, [], [o.c], o.v);
-    else say(`你不賣${C[o.c][0]}`);
+    if (d.i) swap(o.i, o.j, o.g, o.t, o.v);
+    else say(`${S.names[o.j]}拒絕了${S.names[o.i]}的交易`);
     B.offer = null;
     B.ph = 'roll';
   },
@@ -598,13 +602,13 @@ const A = {
     const B = S.board;
     pay(0, 100);
     B.jail[0] = 0;
-    say('我付 100 離開差館');
+    say(`${S.names[0]}付 100 離開差館`);
   },
   usefree() {
     const B = S.board;
     B.free[0]--;
     B.jail[0] = 0;
-    say('我用了保釋紙');
+    say(`${S.names[0]}用了保釋紙`);
   },
   cface(d) {
     const c = S.board.cas || S.board.race;
@@ -775,7 +779,8 @@ app.addEventListener('change', (e) => {
     S.mix = e.target.checked;
     draw();
   } else if (e.target.id === 'deal') {
-    S.board.deal = e.target.checked;
+    if (inRoom()) BD.deal = e.target.checked;
+    else S.board.deal = e.target.checked;
     keep();
   } else if (e.target.id === 'from') {
     e.target.blur();

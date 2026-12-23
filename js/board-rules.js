@@ -9,8 +9,11 @@ let anim = 0,
   pan = [0, 0],
   drag = 0;
 const all = (v) => S.names.map(() => v);
+// 真人房間（js/board-net.js）：每個座位都是真人，0 號仍然是這部手機的人。測試模式只有 0 號是真人
+const RB = () => BD.on,
+  human = (i) => !i || RB();
 const shuf = (a) => {
-  for (let i = a.length; i > 1;) {
+  for (let i = a.length; i > 1; ) {
     const j = R(i--);
     [a[i], a[j]] = [a[j], a[i]];
   }
@@ -181,43 +184,26 @@ function gotoCell(i, c) {
   if (c <= B.pos[i]) passGo(i);
   B.pos[i] = c;
 }
-async function turn(n) {
+// 先算好整個回合的結果，再播動畫。所以動畫中途斷線或離開，局勢都不會停在一半
+function turn(n) {
   const B = S.board;
   if (anim || B.egg || B.ph !== 'roll') return;
-  anim = 1;
   const i = B.turn,
-    still = matchMedia('(prefers-reduced-motion:reduce)').matches,
-    q = () => document.getElementById('bd');
-  B.sub = '';
-  B.view = -1;
-  B.msg = '';
-  B.foc = -1;
-  B.toast = '';
-  B.fl = [];
-  pan = [0, 0];
-  if (!i) B.who = -1;
-  if (!(B.who >= 0)) zoom = 0;
-  zf[1] = 1;
-  const one = B.fx === 'one' && !B.jail[i] && !n;
+    from = B.pos[i],
+    one = B.fx === 'one' && !B.jail[i] && !n;
+  Object.assign(B, { sub: '', view: -1, msg: '', foc: -1, toast: '', fl: [] });
   B.d = n ? [n - Math.max(1, n - 6), Math.max(1, n - 6)] : one ? [R(6) + 1] : [R(6) + 1, R(6) + 1];
-  const s = B.d.reduce((a, b) => a + b),
-    two = !n && !one && B.d[0] === B.d[1];
-  app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
-  view();
-  if (q())
-    await showRoll(
-      B.d,
-      'dice',
-      `${tkn(i, 'big')}${E(S.names[i])}擲骰`,
-      `<b>${B.d.length > 1 ? B.d.join('＋') + '＝' : ''}${s} 點</b>${two ? '<strong class="up">孖寶！</strong>' : ''}`,
-    );
-  if (S.board !== B) {
-    anim = 0;
-    return;
-  }
-  if (q()) {
-    q().innerHTML = dies(B.d);
-  }
+  const two = !n && !one && B.d[0] === B.d[1],
+    path = walk(i, two);
+  B.mv = { k: (B.mv?.k || 0) + 1, i, d: B.d, two: +two, from, path };
+  if (RB()) bdSync();
+  return play(B.mv);
+}
+// 計算一次擲骰：回傳經過的格子
+function walk(i, two) {
+  const B = S.board,
+    s = B.d.reduce((a, b) => a + b),
+    path = [];
   say(`${S.names[i]}擲出 ${s}`);
   B.again = 0;
   if (B.jail[i]) {
@@ -230,19 +216,15 @@ async function turn(n) {
       note('，付 100 離開差館');
     } else {
       note('，擲不到孖寶，留在差館');
-      anim = 0;
       end();
-      upd();
-      return;
+      return path;
     }
   } else if (two) {
     if (++B.dbl > 2) {
       note('，連續三次孖寶');
       toJail(i);
-      anim = 0;
       end();
-      upd();
-      return;
+      return path;
     }
     B.again = 1;
     note('，孖寶可以再擲');
@@ -253,9 +235,54 @@ async function turn(n) {
   }
   for (let k = 0; k < s; k++) {
     const p = (B.pos[i] = (B.pos[i] + 1) % N);
+    path.push(p);
     if (!p) passGo(i);
-    const e = document.getElementById('tk' + i);
-    const at = document.getElementById('at' + i),
+    if (B.block === p) {
+      B.block = -1;
+      note('，遇上掘路要停低');
+      break;
+    }
+  }
+  land(i);
+  return path;
+}
+// 播放一次擲骰和行走。局勢已經是最後結果，這裡只是暫時把棋子放回路上
+async function play({ i, d, two, from, path }) {
+  const B = S.board,
+    real = B.pos[i],
+    foc = B.foc,
+    z = zoom,
+    still = matchMedia('(prefers-reduced-motion:reduce)').matches,
+    q = () => document.getElementById('bd'),
+    s = d.reduce((a, b) => a + b),
+    done = () => {
+      B.pos[i] = real;
+      B.foc = foc;
+      zoom = z;
+      anim = 0;
+      return S.board === B;
+    };
+  anim = 1;
+  B.pos[i] = B.foc = from;
+  pan = [0, 0];
+  if (!i) B.who = -1;
+  if (!(B.who >= 0)) zoom = 0;
+  zf[1] = 1;
+  app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
+  view();
+  if (q())
+    await showRoll(
+      d,
+      'dice',
+      `${tkn(i, 'big')}${E(S.names[i])}擲骰`,
+      `<b>${d.length > 1 ? d.join('＋') + '＝' : ''}${s} 點</b>${two ? '<strong class="up">孖寶！</strong>' : ''}`,
+    );
+  if (S.board !== B) return done();
+  if (q()) q().innerHTML = dies(d);
+  for (const p of path) {
+    B.pos[i] = B.foc = p;
+    const e = document.getElementById('tk' + i),
+      at = document.getElementById('at' + i),
       hr = document.getElementById('here');
     if (at) at.textContent = C[p][0];
     if (!i && hr) hr.style.cssText = box(p);
@@ -270,19 +297,11 @@ async function turn(n) {
       snd('step');
       await wait(230);
     }
-    if (S.board !== B) {
-      anim = 0;
-      return;
-    }
-    if (B.block === p) {
-      B.block = -1;
-      note('，遇上掘路要停低');
-      break;
-    }
+    if (S.board !== B) return done();
   }
-  land(i);
-  anim = 0;
-  upd();
+  done();
+  if (RB()) bdNext();
+  else upd();
 }
 const upd = () => (cur() === 'board' ? draw() : keep());
 function land(i) {
@@ -292,7 +311,9 @@ function land(i) {
     [n, k, v] = C[p],
     o = own(p);
   note(`，到了${n}`);
-  eggAt(i, p);
+  // 彩蛋：單人試玩在這裡找，房間由伺服器找。at 記錄誰停在哪一格，k 每次加一
+  if (RB()) B.at = { k: (B.at?.k || 0) + 1, p: bdPid(i), c: p };
+  else eggAt(i, p);
   B.ph = 'roll';
   B.disc = 0;
   if (k === 'p' || k === 't') {
@@ -332,11 +353,11 @@ function land(i) {
     note('，逛了一圈');
   } else if (k === 'k') {
     B.ph = 'cas';
-    B.cas = { f: -1, v: 100, o: S.names.map((_, j) => (j && B.cash[j] >= 200 ? R(6) : -1)), r: null };
+    B.cas = { f: -1, v: 100, o: S.names.map((_, j) => (!human(j) && B.cash[j] >= 200 ? R(6) : -1)), vs: all(0), rd: all(0), r: null };
     return;
   } else if (k === 'h') {
     B.ph = 'race';
-    B.race = { f: -1, v: 100, o: S.names.map((_, j) => (j && B.cash[j] >= 200 ? R(4) : -1)), r: null };
+    B.race = { f: -1, v: 100, o: S.names.map((_, j) => (!human(j) && B.cash[j] >= 200 ? R(4) : -1)), vs: all(0), rd: all(0), r: null };
     return;
   } else if (k === 'x') {
     if (zo(i, '雞')) note('，屬雞唔使交');
@@ -363,8 +384,8 @@ function land(i) {
     });
     if (openBill(B.cash[i] - cash0)) return;
   }
-  if (!i) {
-    B.land = { c: p, d: B.cash[0] - cash0, t: B.logs[0].split(`，到了${n}`).pop().replace(/^，/, '') };
+  if (human(i)) {
+    B.land = { c: p, d: B.cash[i] - cash0, t: B.logs[0].split(`，到了${n}`).pop().replace(/^，/, '') };
     B.ph = 'land';
     return;
   }
@@ -471,6 +492,11 @@ const lim = (j, c) =>
 function auction(c) {
   const B = S.board,
     v = R10(C[c][2] * 0.4);
+  if (RB()) {
+    B.auc = { c, v, by: -1, out: all(0) };
+    B.ph = 'auc';
+    return aucCheck();
+  }
   B.auc = { c, v, by: -1, l: S.names.map((_, j) => (j ? lim(j, c) : 0)) };
   B.ph = 'auc';
   raise();
@@ -485,6 +511,15 @@ function raise() {
   A.bid = 1;
   return 1;
 }
+// 真人拍賣：仍然可以出價的人。沒有就成交
+const aucOpen = () => {
+  const B = S.board,
+    A = B.auc;
+  return S.names.map((_, j) => j).filter((j) => j !== A.by && !A.out[j] && B.cash[j] >= A.v + 10 && bdLive(j));
+};
+const aucCheck = () => {
+  if (!aucOpen().length) closeAuc();
+};
 function bid(x) {
   const B = S.board,
     A = B.auc,
@@ -492,13 +527,14 @@ function bid(x) {
   if (v > B.cash[0]) return;
   A.v = v;
   A.by = 0;
+  if (RB()) return aucCheck();
   A.bid = 1;
   if (!raise()) closeAuc();
 }
 function closeAuc() {
   const B = S.board,
     A = B.auc;
-  if (A.by !== 0) {
+  if (A.l && A.by !== 0) {
     const r = A.l
       .map((x, j) => [x, j])
       .filter(([x, j]) => j && x >= A.v)
@@ -571,11 +607,18 @@ function billRun() {
     first ? 1100 + R(1300) : 800 + R(1200),
   );
 }
+// 開局每人派兩間舖
+function dealOut() {
+  const D = shuf(C.map((x, c) => c).filter((c) => C[c][1] === 'p'));
+  S.names.forEach((_, i) => {
+    for (let k = 0; k < 2; k++) S.board.own[D.pop()] = [i, 0, 0];
+  });
+}
 // 開局：派生肖，發節日和本命年的禮物
-function festive() {
+function festive(zoos = [S.zoo]) {
   const B = S.board,
-    left = shuf(ZOO.map((_, k) => k).filter((k) => k !== S.zoo));
-  B.zoo = S.names.map((_, i) => (i || S.zoo < 0 ? left.pop() : S.zoo));
+    left = shuf(ZOO.map((_, k) => k).filter((k) => !zoos.includes(k)));
+  B.zoo = S.names.map((_, i) => (zoos[i] >= 0 ? zoos[i] : left.pop()));
   B.day = today();
   S.names.forEach((_, i) => {
     if (B.day === 'eve') B.cash[i] += 100;
@@ -614,10 +657,12 @@ function game() {
     c = B.cas || B.race,
     cas = !!B.cas;
   if (!c.v || B.cash[0] < c.v) c.f = -1;
+  if (!RB()) c.vs = S.names.map((_, i) => (i ? 100 : c.v));
+  if (!RB()) c.o[0] = c.f;
   c.r = cas ? [R(6), R(6), R(6)] : shuf([0, 1, 2, 3]);
   c.w = S.names.map((_, i) => {
-    const k = i ? c.o[i] : c.f,
-      v = i ? 100 : c.v;
+    const k = c.o[i],
+      v = c.vs[i];
     return k < 0 ? 0 : cas ? win('fish', { [k]: v }, c.r) : c.r[0] === k ? v * 3 : -v;
   });
   c.w.forEach((v, i) => {
@@ -636,7 +681,7 @@ function end() {
   }
   B.dbl = 0;
   B.turn = (B.turn + 1) % S.names.length;
-  if (B.turn) return;
+  if (B.turn !== (B.z || 0)) return;
   zoom = 1;
   if (++B.round > B.max) {
     B.round = B.max;
@@ -747,7 +792,7 @@ function botPlan(i) {
             swap(i, j, [], [c], v);
           }
         } else {
-          B.offer = { i, c, v };
+          B.offer = { i, j, g: [], t: [c], v };
           B.ph = 'offer';
           return 1;
         }
@@ -758,6 +803,7 @@ function botPlan(i) {
 }
 function bots() {
   clearTimeout(tm);
+  if (RB()) return;
   if (S.board?.egg) return eggRun();
   billRun();
   const B = S.board;
