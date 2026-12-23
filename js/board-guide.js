@@ -38,7 +38,7 @@ const potWin = () => {
       ? [
           [
             F[3],
-            `<b>終局「${F[0]}」</b>：${S.board.ph === 'pick' ? '完場之前' : `尾 ${finAt(F)} 輪`}，每人擲兩粒骰，最大嗰個攞晒，仲加多 ${F[5].pot}。`,
+            `<b>終局「${F[0]}」</b>：${S.board.ph === 'pick' ? '完場之前' : `尾 ${finAt(F)} 輪`}，每人擲兩粒骰（排喺後面嗰半人擲三粒），最大嗰個攞晒，仲加多 ${F[5].pot}。`,
           ],
         ]
       : []),
@@ -102,29 +102,31 @@ const guideClock = () => `<h3>時間點計</h3><ul class="gtm">
 const cardAmt = ([, , e]) =>
   e.m
     ? sg(e.m)
-    : e.each
-      ? `每人 ${sg(e.each)}`
-      : e.fix
-        ? `每層 −${e.fix}`
-        : e.go !== undefined
-          ? `去${C[e.go][0]}`
-          : e.back
-            ? `退 ${e.back} 格`
-            : e.jail
-              ? '去差館'
-              : e.free
-                ? '保釋紙'
-                : e.up
-                  ? '起一層'
-                  : e.down
-                    ? '拆一層'
-                    : e.near
-                      ? '去下個交通'
-                      : e.half
-                        ? '半價買舖'
-                        : e.item
-                          ? '道具'
-                          : '';
+    : e.low
+      ? `${sg(RULE.card)} 或 ${sg(e.low)}`
+      : e.each
+        ? `每人 ${sg(e.each)}`
+        : e.fix
+          ? `每層 −${e.fix}`
+          : e.go !== undefined
+            ? `去${C[e.go][0]}`
+            : e.back
+              ? `退 ${e.back} 格`
+              : e.jail
+                ? '去差館'
+                : e.free
+                  ? '保釋紙'
+                  : e.up
+                    ? '起一層'
+                    : e.down
+                      ? '拆一層'
+                      : e.near
+                        ? '去下個交通'
+                        : e.half
+                          ? '半價買舖'
+                          : e.item
+                            ? '道具'
+                            : '';
 const cardList = (L) =>
   `<ul class="evr">${L.map((x) => `<li><span class="x"><b>${x[0]}</b><small>${x[1]}</small></span><span class="nw">${cardAmt(x)}</span></li>`).join('')}</ul>`;
 function guideParts() {
@@ -248,13 +250,20 @@ function guideParts() {
       'news',
       '傘',
       '全城大事',
-      `<p>由第二輪起，每輪開始有一件，影響所有人。</p><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul>`,
+      `<p>由第二輪起，每輪開始有一件。</p><p><b>落後都有得追：</b>有幾件大事專幫排喺後面嘅人。名次睇總資產；「排喺後面嗰半」即係四個人最尾兩個，兩至三個人就最尾一個。</p><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul>`,
     ],
     [
       'final',
       '煙花',
       `終局：收爐倒數`,
-      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n]) => `玩 ${m} 輪，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${live || e[5].long === e[5].short ? finAt(e) : `${e[5].long}（短終局尾 ${e[5].short}）`} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`).join('')}</ul><p class="sm">幾個加租效果會相乘，最多 ${RENTCAP} 倍。</p>`,
+      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n]) => `玩 ${m} 輪，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.filter(
+        (e) => !live || finAt(e),
+      )
+        .map(
+          (e) =>
+            `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${live || e[5].long === e[5].short ? finAt(e) : `${e[5].long}（${e[5].short ? `短終局尾 ${e[5].short}` : '短終局冇'}）`} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`,
+        )
+        .join('')}</ul><p class="sm">幾個加租效果會相乘，最多 ${RENTCAP} 倍。</p>`,
     ],
     [
       'zoo',

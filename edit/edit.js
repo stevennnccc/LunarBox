@@ -61,6 +61,7 @@ const EFF = {
   treat: ['你付每人', 'each', -1, '元'],
   go: ['去某一格', 'go', 0],
   back: ['後退', 'back', 1, '格'],
+  low: ['落後的一半人收（其他人收 100）', 'low', 1, '元'],
   fix: ['每層樓付', 'fix', 1, '元'],
   near: ['去最近的交通', 'near'],
   half: ['半價買一間舖', 'half'],
@@ -90,14 +91,17 @@ function setTriple(k, list) {
   for (const n of data.NEWS) n[1] = n[1].replace(old, now);
   for (const x in data.EVT) data.EVT[x] = data.EVT[x].replace(old, now);
 }
-// 改了終局的數字，標題下的說明和詳細說明裡第一個相同的數字跟著改
+// 改了終局的數字，標題下的說明和詳細說明裡第一個相同的數字跟著改（step 寫在 give 之後，所以改最後一個）
 function setFinal(p, v) {
   const i = p.split('.')[1],
     old = get(p);
   put(p, v);
   for (const j of [1, 4]) {
     const q = `FINAL.${i}.${j}`;
-    put(q, get(q).replace(new RegExp(`(?<![\\d.])${String(old).replace('.', '\\.')}(?![\\d.])`), v));
+    const num = new RegExp(`(?<![\\d.])${String(old).replace('.', '\\.')}(?![\\d.])`, 'g'),
+      at = [...get(q).matchAll(num)].map((x) => x.index),
+      n = p.endsWith('.step') ? at.at(-1) : at[0];
+    if (n !== undefined) put(q, get(q).slice(0, n) + v + get(q).slice(n + String(old).length));
     const t = document.querySelector(`[data-p="${q}"]`);
     if (t) t.value = get(q);
   }
@@ -305,7 +309,9 @@ const FORM = {
 const FINUM = {
   rent: ['租金', { min: 1, max: 5, unit: '倍', dec: 1 }],
   give: ['每人派', { min: 10, max: 2000, step: 10, unit: '元' }],
-  help: ['最後一名收', { min: 10, max: 2000, step: 10, unit: '元' }],
+  step: ['每低一個名次多派', { min: 10, max: 2000, step: 10, unit: '元' }],
+  help: ['最後一名最少收', { min: 10, max: 2000, step: 10, unit: '元' }],
+  gap: ['最後一名收差距的', { min: 1, max: 100, unit: '%' }],
   pot: ['獎池加', { min: 10, max: 2000, step: 10, unit: '元' }],
 };
 const THEMES = {
