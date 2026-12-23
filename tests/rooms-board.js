@@ -163,7 +163,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await D.goto(`${ROOT}/?r=${code}`);
   await D.fill('#jn', '阿遲');
   await D.click('[data-a=enter]');
-  await D.waitForSelector('.qrs svg');
+  await D.waitForSelector('.qrs img');
   await go(D, 'board');
   await D.waitForFunction(() => BD.on && BD.spec);
   is('遲來的人旁觀', (await D.textContent('#app')).includes('旁觀中'));
