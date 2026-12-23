@@ -1,22 +1,29 @@
 // 行大運的畫面。彩蛋在 js/eggs.js
 /* ---------- 行大運：畫面 ---------- */
-// 上下每邊 9 格，左右每邊 9 格（標準）或 13 格（大地圖）。所以大地圖只會高了，格子和字一樣大
+// 四個角之外，起點那邊和對面永遠是 9 格；另外兩邊是 9 格（標準）、13 格（大）或 19 格（特大）
+// 長的兩邊平時放左右，地圖只會高了，格子和字一樣大。電腦玩特大地圖會打橫（wideMap），長邊放上下
+let wideMap = 0;
 const rows = () => ROUTE.length / 2 - 11,
-  mapH = () => 264 + 84 * rows();
-// 第 p 格在哪一邊（0 上、1 右、2 下、3 左），是那邊的第幾格。0 是角落
+  longSide = () => 264 + 84 * rows(),
+  mapH = () => (wideMap ? 1020 : longSide()),
+  mapW = () => (wideMap ? longSide() : 1020),
+  mapTurn = (big) => (wideMap = +(big > 1 && bigScreen()));
+// 第 p 格在哪一邊（0 上、1 右、2 下、3 左），是那邊的第幾格。0 是角落。打橫時整圈轉了一個角，起點在左下
 const edge = (p) => {
   const k = AT[p],
-    r = rows() + 1;
-  return k < 10 ? [0, k] : k < 10 + r ? [1, k - 10] : k < 20 + r ? [2, k - 10 - r] : [3, k - 20 - r];
+    r = rows() + 1,
+    [s, j] = k < 10 ? [0, k] : k < 10 + r ? [1, k - 10] : k < 20 + r ? [2, k - 10 - r] : [3, k - 20 - r];
+  return [(s + 3 * wideMap) % 4, j];
 };
 const ctr = (p) => {
   const [s, k] = edge(p),
     a = k ? 132 + 84 * (k - 1) + 42 : 66,
-    H = mapH();
+    H = mapH(),
+    W = mapW();
   return [
     [a, 66],
-    [954, a],
-    [1020 - a, H - 66],
+    [W - 66, a],
+    [W - a, H - 66],
     [66, H - a],
   ][s];
 };
@@ -46,7 +53,7 @@ const place = (p, k = 0, n = 1) => {
       half = ((w - 1) * gap) / 2,
       c = s % 2 ? y : x,
       // 近角落的格：整組移入一點，不走到旁邊那一行
-      e = Math.min(Math.max(c, 172 + half), (s % 2 ? mapH() : 1020) - 172 - half) - c - half + (k % 4) * gap;
+      e = Math.min(Math.max(c, 172 + half), (s % 2 ? mapH() : mapW()) - 172 - half) - c - half + (k % 4) * gap;
     [ix, iy] = [
       [e, far],
       [-far, e],
@@ -343,15 +350,15 @@ const finBar = () => {
 /* 玩多少輪：按選項，或者自己填。
    maxT 是正在填的字，null 是沒有在填。填錯時 o.max 不變，也不可以開始 */
 let maxT = null;
-const maxOwn = (o) => !ROUNDS[+!!o.big].includes(o.max),
+const maxOwn = (o) => !ROUNDS[+o.big].includes(o.max),
   maxBad = () => maxT !== null && maxT !== '' && !(+maxT >= ROUNDLIM[0] && +maxT <= ROUNDLIM[1]),
   maxErr = () => (maxBad() ? `輪數要填 ${ROUNDLIM[0]} 至 ${ROUNDLIM[1]} 輪，未改好唔可以開始。` : '');
 const maxPick = (o) =>
-  `<h2>玩多少輪？</h2><div class="row wrap rds">${ROUNDS[+!!o.big].map((n) => `<button data-a="max" data-i="${n}" aria-pressed="${o.max === n && !maxBad()}">${n} 輪</button>`).join('')}</div><label class="row rdo" for="maxv"><b>自己填</b><input id="maxv" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="3" placeholder="${ROUNDLIM.join('–')}" value="${maxT ?? (maxOwn(o) ? o.max : '')}" class="${maxOwn(o) && !maxBad() ? 'on' : ''}" aria-invalid="${maxBad()}" aria-describedby="maxe"><span>輪</span></label><p class="rde" id="maxe" role="alert">${maxErr()}</p>${finHint(o.max)}`;
+  `<h2>玩多少輪？</h2><div class="row wrap rds">${ROUNDS[+o.big].map((n) => `<button data-a="max" data-i="${n}" aria-pressed="${o.max === n && !maxBad()}">${n} 輪</button>`).join('')}</div><label class="row rdo" for="maxv"><b>自己填</b><input id="maxv" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="3" placeholder="${ROUNDLIM.join('–')}" value="${maxT ?? (maxOwn(o) ? o.max : '')}" class="${maxOwn(o) && !maxBad() ? 'on' : ''}" aria-invalid="${maxBad()}" aria-describedby="maxe"><span>輪</span></label><p class="rde" id="maxe" role="alert">${maxErr()}</p>${finHint(o.max)}`;
 // 打字時只改旁邊的字和按鈕，不重畫整頁，手機鍵盤才不會收起
 function maxType(o, t) {
   maxT = t;
-  if (!maxBad()) o.max = +t || ROUNDS[+!!o.big][1];
+  if (!maxBad()) o.max = +t || ROUNDS[+o.big][1];
   const at = (q) => app.querySelector(q);
   app.querySelectorAll('[data-a=max]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === o.max && !maxBad()));
   at('#maxv').className = maxOwn(o) && !maxBad() ? 'on' : '';
@@ -363,26 +370,19 @@ function maxType(o, t) {
   keep();
 }
 // 開局選項，測試模式和真人房間共用。o 是 { big, max, deal }
-const setupForm = (o) => `<h2>玩邊張地圖？</h2><div class="row mps">${[
-  ['標準', N, '一盤快啲玩完'],
-  [
-    '大地圖',
-    N + MORE.length,
-    `多咗${MORE.filter((x) => x[1] === 'p')
-      .map((x) => x[0])
-      .slice(0, 3)
-      .join('、')}等 ${MORE.length} 格，玩耐啲`,
-  ],
-]
-  .map(
-    ([t, n, d], k) =>
-      `<button class="x" data-a="big" data-i="${k}" aria-pressed="${+!!o.big === k}"><svg viewBox="0 0 40 52" aria-hidden="true">${k ? '<path d="M3 1h34v50H3Z"/><path d="M10 8h20v36H10Z"/>' : '<path d="M3 9h34v34H3Z"/><path d="M10 16h20v20H10Z"/>'}</svg><span><b>${t}　${n} 格</b><small>${d}</small></span></button>`,
-  )
-  .join('')}</div>
+const MAPS = [
+  ['標準', '一盤快啲玩完', '<path d="M3 9h34v34H3Z"/><path d="M10 16h20v20H10Z"/>'],
+  ['大地圖', '玩耐啲', '<path d="M3 4h34v44H3Z"/><path d="M10 11h20v30H10Z"/>'],
+  ['特大地圖', '玩成晚', '<path d="M5 0h30v52H5Z"/><path d="M12 7h16v38H12Z"/>'],
+];
+const setupForm = (o) => `<h2>玩邊張地圖？</h2><div class="row mps">${MAPS.map(([t, d, v], k) => {
+  const add = (k > 1 ? EXTRA : k ? MORE : []).filter((x) => x[1] === 'p').slice(0, 3);
+  return `<button class="x" data-a="big" data-i="${k}" aria-pressed="${+o.big === k}"><svg viewBox="0 0 40 52" aria-hidden="true">${v}</svg><span><b>${t}</b><b>${N + mapMore(k).length} 格</b><small>${add.length ? `多咗${add.map((x) => x[0]).join('、')}，` : ''}${d}</small></span></button>`;
+}).join('')}</div>
 ${maxPick(o)}${secPick()}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${o.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>`;
 // 換地圖：輪數跟着換成那張地圖的預設。自己填的就不變
 const setBig = (o, k) => {
-  if (+!!o.big !== k && !maxOwn(o)) o.max = ROUNDS[k][1];
+  if (+o.big !== k && !maxOwn(o)) o.max = ROUNDS[k][1];
   o.big = k;
 };
 function pick(B) {
@@ -588,7 +588,8 @@ function boardView() {
   let B = S.board;
   if (B && B.who >= 0 && ((!B.turn && ['buy', 'shop', 'land'].includes(B.ph)) || /^(cas|race)/.test(B.ph))) B.who = -1;
   if (!B || B.v !== 3) B = S.board = newBoard();
-  mapSet(B.ph === 'pick' ? 0 : B.big); // 開局前藏彩蛋，用標準地圖
+  mapSet(B.big);
+  mapTurn(B.ph === 'pick' ? 0 : B.big);
   if (B.ph === 'pick') return pick(B);
   const over = B.ph === 'over',
     rank = bdRank(),
@@ -599,7 +600,7 @@ function boardView() {
       return `<button data-a="who" data-i="${i}" aria-pressed="${B.who === i}" style="--o:${COL[i]}" class="${i === B.turn && !over ? 'on' : ''}" aria-label="${E(n)}，第 ${q + 1} 名，總資產 ${f(worth(i))}，現金 ${f(B.cash[i])}"><i class="rk r${q}">${q + 1}</i>${tkn(i)}<span class="x"><span class="zn"><span>${E(n)}</span>${zchip(i)}</span><span class="wl"><b class="num">${f(worth(i))}</b>${bdLive(i) ? '' : `<i class="offl">${bdGone(i) ? '已離開' : '離線'}</i>`}</span></span><span class="cs"><small>現金 <span class="num">${f(B.cash[i])}</span><span class="ata">　在<b class="at" id="at${i}">${B.jail[i] ? '差館，收唔到租' : C[B.pos[i]][0]}</b></span></small>${chipsOf(i)}</span></button>`;
     })
     .join('')}</div>
-<div class="evw">${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i="0">${sv(IC[NW(B.news)[3]])}<span class="x"><b><i>今輪大事：</i>${NW(B.news)[0]}</b><span>${NW(B.news)[1]}</span></span><u>看效果</u></button>` : ''}<button class="rkb" data-a="ranks"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h7v12H3Z" fill="#e2856e"/><path d="M12.5 5h7v24h-7Z" fill="#ffd23f"/><path d="M22 11h7v18h-7Z" fill="#7fb2e5"/></svg>資產排名</button></div>${over || B.who >= 0 ? '' : finBar()}<div class="cbox"><div class="cam ${B.who >= 0 ? 'whom' : ''} ${!over && fin().on ? 'fin' : ''}" id="cam" style="--mh:${mapH()}"><div class="world ${B.big ? 'tall' : ''} ${zoom ? 'ov' : ''}" id="wd" style="--mh:${mapH()}px"><div class="flat">${C.map(
+<div class="evw">${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i="0">${sv(IC[NW(B.news)[3]])}<span class="x"><b><i>今輪大事：</i>${NW(B.news)[0]}</b><span>${NW(B.news)[1]}</span></span><u>看效果</u></button>` : ''}<button class="rkb" data-a="ranks"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h7v12H3Z" fill="#e2856e"/><path d="M12.5 5h7v24h-7Z" fill="#ffd23f"/><path d="M22 11h7v18h-7Z" fill="#7fb2e5"/></svg>資產排名</button></div>${over || B.who >= 0 ? '' : finBar()}<div class="cbox"><div class="cam ${B.who >= 0 ? 'whom' : ''} ${!over && fin().on ? 'fin' : ''}" id="cam" style="--mh:${mapH()}"><div class="world ${wideMap ? 'long' : ['', 'tall', 'tall max'][+B.big || 0]} ${zoom ? 'ov' : ''}" id="wd" style="--mh:${mapH()}px;--mw:${mapW()}px"><div class="flat">${C.map(
     ([n, k, v, g, a], c) => {
       const o = own(c),
         [e, j] = edge(c),
@@ -631,7 +632,7 @@ function boardView() {
     },
   ).join(
     '',
-  )}<div class="mid3">${B.big ? MIDTALL : MID}<span class="d ttl3">行大運</span>${((t) => (t && !over ? `<span class="ban">${t}</span>` : ''))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(B.pot)}</b></span></button>`}${eggCount(B)}</div></div>
+  )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}<span class="d ttl3">行大運</span>${((t) => (t && !over ? `<span class="ban">${t}</span>` : ''))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(B.pot)}</b></span></button>`}${eggCount(B)}</div></div>
 ${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i ? '' : '<b class="you">你</b>'}</i>`).join('')}</div>
 <button class="zm" data-a="zoom" aria-pressed="${!!zoom}">${zoom ? '近看' : '全圖'}</button><div class="zb"><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">找我</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${B.toast && B.foc >= 0 && own(B.foc) && !pop(B) ? `<div class="bb" id="bb" role="status">${HOUSE(own(B.foc)[1] || 1)}<span>${E(B.toast)}</span></div>` : ''}${pop(B)}</div>
 ${

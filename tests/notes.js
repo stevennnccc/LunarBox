@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
       p.on('pageerror', (e) => errs.push(e.message));
       await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
       await p.goto(process.env.ROOT + '/index.html#board');
-      for (const big of [0, 1]) {
+      for (const big of [0, 1, 2]) {
         await p.evaluate((big) => {
           S.board = Object.assign(newBoard(), { big });
           mapSet(big);
@@ -108,7 +108,7 @@ const { chromium } = require('playwright');
             return [...new Set(L)];
           }, near);
           is(
-            `${name}${big ? '大地圖' : ''}${['全圖', '近看', '有卡片'][near]}：通知不蓋住格子、棋子、按鈕和玩家資料`,
+            `${name}${['', '大地圖', '特大地圖'][big]}${['全圖', '近看', '有卡片'][near]}：通知不蓋住格子、棋子、按鈕和玩家資料`,
             !bad.length,
             `${bad.length} 項：${bad.slice(0, 6).join('；')}`,
           );

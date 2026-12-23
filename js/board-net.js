@@ -297,7 +297,8 @@ function bdAuto(auto = 1) {
 /* ---------- 開局前 ---------- */
 const bdSeats = () => RoomRules.members(NET.room).filter((p) => !BD.out.has(p.id));
 function lobby(L) {
-  mapSet(0);
+  mapSet(BD.big);
+  mapTurn(0);
   S.zoo = L.people[0].zoo ?? -1;
   const n = bdSeats().length;
   return `${head('行大運')}${netBar()}<section class="hero">${HERO}</section><section class="card"><h2>邊個一齊玩？</h2><div class="who seat">${L.act

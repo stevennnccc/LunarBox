@@ -54,6 +54,7 @@ function draw() {
     potFx();
     turnFx();
     notePlace();
+    camSee();
     rankFresh();
   }
   if (BD.on) bdSync();

@@ -1,6 +1,6 @@
 // 模擬大量對局，看行大運的金額是否平衡。用遊戲本身的規則和資料，每個人用同一套打法
-// 用法：node tools/balance.js [每種盤數，預設 400] [輪數，預設 10,15,25] [人數，預設 2,3,4] [big]
-// 最後加 big 就用大地圖，例如 node tools/balance.js 400 15,25,35 2,3,4 big
+// 用法：node tools/balance.js [每種盤數，預設 400] [輪數，預設 10,15,25] [人數，預設 2,3,4] [big 或 max]
+// 最後加 big 就用大地圖，加 max 就用特大地圖，例如 node tools/balance.js 400 15,25,35 2,3,4 big
 // 地圖、金額和終局輪數都由 data/ 讀入，所以換了地圖也可以用
 const fs = require('fs'),
   path = require('path'),
@@ -194,7 +194,9 @@ else if (require.main === module) {
     list(process.argv[4], '2,3,4').map(
       (n) =>
         new Promise((ok, no) =>
-          new Worker(__filename, { workerData: { n, games, rounds, big: +(process.argv[5] === 'big') } }).on('message', ok).on('error', no),
+          new Worker(__filename, { workerData: { n, games, rounds, big: ['', 'big', 'max'].indexOf(process.argv[5] || '') } })
+            .on('message', ok)
+            .on('error', no),
         ),
     ),
   ).then((x) => console.table(x.flat()));

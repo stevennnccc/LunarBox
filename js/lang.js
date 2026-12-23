@@ -26,7 +26,7 @@ const Lang = (() => {
   };
   const KEPT = kept();
   // 格子和道具的名稱，長的先（「討利是」要在「利是」之前）
-  const PLACES = [...new Set([...C, ...MORE, ...IT].map((c) => c[0]))].filter((n) => !has(n)).sort((a, b) => b.length - a.length);
+  const PLACES = [...new Set([...C, ...MORE, ...EXTRA, ...IT].map((c) => c[0]))].filter((n) => !has(n)).sort((a, b) => b.length - a.length);
   const people = () => [...new Set([...S.names, ...(NET.room?.people || NET.guest || []).map((p) => p.name)])].filter((n) => n.length > 1);
 
   function t(s) {

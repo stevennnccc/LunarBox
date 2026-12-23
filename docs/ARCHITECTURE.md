@@ -128,7 +128,8 @@
 - `js/board-cam.js`：鏡頭、手勢和行走。`zoom` 是現在的看法，`pref` 是玩家自己選的，`cam0` 是玩家拖到的位置。改鏡頭只用 `camHome()`、`camReset()`，不要在別人行動時改 `zoom`，否則畫面會突然跳。
 - 手勢的監聽放在 `document`，由 `#app` 接管手指（`setPointerCapture`），因為 `draw()` 會換走整張地圖。`.cam.free` 時才擋住瀏覽器捲動。
 - `js/board-money.js`：規則用 `inc()` 把收錢的事記在 `B.inc`（有遞增編號 `n`，`i`、`j` 是座位），每部手機自己記住顯示到第幾件。
-- 大地圖：多出的格在 `data/places.js` 的 `MORE`，編號由 40 起。`mapSet(big)` 會改 `C` 的長度，所以 `C[c]` 照用。編號不等於走路的次序，前進、後退一定要用 `stepOf(c, n)`，比較先後用 `AT[c]`，不可以寫 `(c + n) % N`。局面用 `S.board.big` 記住是哪張地圖。
+- 大地圖：多出的格在 `data/places.js` 的 `MORE`，編號由 40 起。`mapSet(big)` 會改 `C` 的長度，所以 `C[c]` 照用。編號不等於走路的次序，前進、後退一定要用 `stepOf(c, n)`，比較先後用 `AT[c]`，不可以寫 `(c + n) % N`。局面用 `S.board.big` 記住是哪張地圖（0 標準、1 大、2 特大）。
+- 特大地圖：再多出的格在 `EXTRA`，編號由 48 起。電腦上打橫：`mapTurn()` 設定 `wideMap`，`edge()` 把整圈轉一個角，寬和高一律用 `mapW()`、`mapH()`，不可以寫死 1020。手機上地圖比畫面高，`camSee()` 在行完後捲到停下的格。地圖格數改了，要同時改 `EggRules.SIZES`（伺服器讀不到 `data/places.js`），`tests/bigmap.js` 會檢查。
 - 格子版面規則寫在 `js/board-view.js` 的 `place()` 前面和 `css/style.css` 的「格子版面規則」。改了格子內容，要跑 `npm test -- phone`。
 - `tests/contrast.js`：量度文字和底色的對比度，可以在其他測試用。
 - `js/board-item.js`：道具的說明、用之前的確認和用完的提示。規則用 `itLog()` 記在 `B.its`，做法和 `B.inc` 一樣。加道具一律用 `itGet()`。`B.bby` 是放掘路牌的人。

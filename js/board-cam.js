@@ -17,7 +17,7 @@ const camHome = () => {
 };
 const bigScreen = () => innerWidth >= 1000;
 // 鏡頭中心不可以離開地圖。畫面比地圖大就放正中
-const camLim = (v, len, size = 1020) => {
+const camLim = (v, len, size) => {
   const h = len / 2 / vs;
   return h * 2 >= size + 80 ? size / 2 : Math.max(h - 40, Math.min(size + 40 - h, v));
 };
@@ -33,9 +33,9 @@ function view() {
   const B = S.board,
     { W, H, bar, dy } = camBox(w.parentElement),
     k = Math.max(1, Math.min(1.7, Math.min(W, H) / 520));
-  vs = zoom ? Math.min(W / 1044, (H - bar) / (mapH() + 24)) * zf[1] : k * zf[0];
-  const c = cam0 || (zoom ? [510, mapH() / 2] : walkAt || ctr(B.view >= 0 ? B.view : B.foc >= 0 ? B.foc : B.pos[B.turn])),
-    X = camLim(c[0], W),
+  vs = zoom ? Math.min(W / (mapW() + 24), (H - bar) / (mapH() + 24)) * zf[1] : k * zf[0];
+  const c = cam0 || (zoom ? [mapW() / 2, mapH() / 2] : walkAt || ctr(B.view >= 0 ? B.view : B.foc >= 0 ? B.foc : B.pos[B.turn])),
+    X = camLim(c[0], W, mapW()),
     Y = camLim(c[1], H - bar, mapH());
   if (cam0) cam0 = [X, Y];
   const r = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio,
@@ -72,7 +72,7 @@ function camNow() {
   if (cam0) return cam0.slice();
   const e = document.getElementById('cam'),
     m = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(document.getElementById('wd').style.transform);
-  return m ? [-m[1] / vs, (camBox(e).dy - m[2]) / vs] : [510, mapH() / 2];
+  return m ? [-m[1] / vs, (camBox(e).dy - m[2]) / vs] : [mapW() / 2, mapH() / 2];
 }
 
 /* ---------- 手勢 ---------- */
@@ -189,8 +189,30 @@ function camNow() {
 }
 addEventListener('resize', () => {
   // 還未載入完就轉向或改大小：之後第一次畫畫面自然會對
-  if (document.readyState !== 'loading' && cur() === 'board') view();
+  if (document.readyState !== 'loading' && cur() === 'board') {
+    // 視窗由闊變窄（或者相反），特大地圖要轉方向
+    if (!anim && S.board && S.board.ph !== 'pick' && wideMap !== +(S.board.big > 1 && bigScreen())) draw();
+    else view();
+  }
 });
+
+// 手機玩特大地圖：整張地圖比畫面高。行完一步，如果停的那格被頂部或按鈕欄遮住，就捲到看得見
+let seenAt = '';
+function camSee() {
+  const B = S.board;
+  if (!B) return;
+  const now = String([B.gid, B.pos]);
+  if (anim || now === seenAt) return;
+  const first = !seenAt.startsWith(B.gid + ',');
+  seenAt = now;
+  if (first || !(B.big > 1) || !zoom || bigScreen() || BD.spec) return;
+  const q = document.querySelector(`.sq[data-i="${B.foc >= 0 ? B.foc : B.pos[B.turn]}"]`)?.getBoundingClientRect(),
+    top = (document.querySelector('.tbar')?.getBoundingClientRect().bottom || 0) + 8,
+    end = Math.min(innerHeight, document.querySelector('.dockb')?.getBoundingClientRect().top || innerHeight) - 8;
+  if (!q || end - top < q.height) return;
+  const by = q.top < top ? q.top - top : q.bottom > end ? q.bottom - end : 0;
+  if (by) scrollBy({ top: by, behavior: 'smooth' });
+}
 
 /* ---------- 棋子行走 ---------- */
 let walkAt = null; // 行走中的棋子在地圖的位置，近看時鏡頭跟着它
