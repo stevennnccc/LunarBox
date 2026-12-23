@@ -5898,3 +5898,74 @@ html:has(#itfx) #cashin {
   border: 5px solid #ffd23f;
   box-shadow: 0 0 28px #ffd23f73;
 }
+
+/* ---------- 大地圖：左右每邊 13 格，地圖高了，格子和字不變 ---------- */
+.world,
+.world .mid3 {
+  height: var(--mh);
+}
+.world .mid3 {
+  height: calc(var(--mh) - 264px);
+}
+.tall :is(.ttl3, .p1, .p2, .egn, .ban) {
+  margin-top: 155px;
+}
+@media (max-width: 999px) {
+  .cbox > .cam:not(.whom) {
+    height: calc((100vw - 4px) * (var(--mh) + 24) / 1044);
+    max-height: 1000px;
+  }
+  .tall.ov ~ .zm {
+    top: 67.4%;
+  }
+}
+@media (min-width: 1000px) {
+  /* 地圖兩旁有空位，按鈕放在右上角，和近看時同一位置 */
+  .tall.ov ~ .zm {
+    left: auto;
+    right: 12px;
+    top: 12px;
+    transform: none;
+  }
+  .tall.ov ~ .zb {
+    left: auto;
+    right: 12px;
+    top: 72px;
+    grid-auto-flow: row;
+    transform: none;
+  }
+}
+.mps {
+  align-items: stretch;
+  margin-bottom: 12px;
+}
+.mps button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  text-align: left;
+}
+.mps svg {
+  flex: none;
+  width: 40px;
+  height: 52px;
+}
+.mps path {
+  fill: #e0b43c;
+  stroke: #8e1a1c;
+  stroke-width: 2;
+}
+.mps path + path {
+  fill: #17614a;
+}
+.mps b,
+.mps small {
+  display: block;
+}
+@media (max-width: 480px) {
+  .mps button {
+    flex-direction: column;
+    text-align: center;
+  }
+}

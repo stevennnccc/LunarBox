@@ -17,6 +17,7 @@ const BD = {
   off: 0, // 找到彩蛋的人何時離線
   out: new Set(), // 開局前：不玩的人
   max: 15,
+  big: 0,
   deal: true,
 };
 const IDLE = 60, // 在線但沒有動作，多少秒後代行
@@ -100,6 +101,7 @@ function bdLoad(bd) {
   if (old && (old.turn !== B.turn || old.ph !== B.ph)) Object.assign(B, { sub: '', msg: '', tr: null });
   for (const f of ['cas', 'race']) if (B[f]) Object.assign(B[f], { f: old?.[f]?.f ?? -1, v: old?.[f]?.v ?? 100 });
   S.board = B;
+  mapSet(B.big);
   bdNames();
   BD.last = JSON.stringify(bdOut());
 }
@@ -330,6 +332,7 @@ function bdIdle(left) {
 /* ---------- 開局前 ---------- */
 const bdSeats = () => NET.room.people.filter((p) => !BD.out.has(p.id));
 function lobby(L) {
+  mapSet(0);
   S.zoo = L.people[0].zoo ?? -1;
   const n = bdSeats().length;
   return `${head('行大運')}${netBar()}<section class="hero">${HERO}</section><section class="card"><h2>邊個一齊玩？</h2><div class="who seat">${L.people
@@ -338,7 +341,7 @@ function lobby(L) {
         `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，屬${ZOO[p.zoo][0]}` : ''}</small></button>`,
     )
     .join('')}</div><p class="sm">點一下可以剔走這盤不玩的人。未入房的親友，可以在<a href="#home">首頁</a>掃 QR code。</p>
-<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${[10, 15, 25].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${BD.max === n}">${n} 輪</button>`).join('')}</div>${finHint(BD.max)}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${BD.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。輪數和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
@@ -434,6 +437,9 @@ const LA = {
   max(d) {
     BD.max = +d.i;
   },
+  big(d) {
+    setBig(BD, +d.i);
+  },
   zoo(d) {
     const now = RoomRules.person(NET.room, NET.me).zoo ?? -1;
     send({ k: 'edit', who: NET.me, zoo: now === +d.i ? -1 : +d.i });
@@ -452,8 +458,9 @@ const LA = {
     BD.me = ids.indexOf(NET.me);
     BD.rev = NET.room.bd?.rev || 0;
     S.names = ids.map(() => '');
-    S.board = Object.assign(newBoard(), { ids, z: (ids.length - BD.me) % ids.length, max: BD.max });
+    S.board = Object.assign(newBoard(), { ids, z: (ids.length - BD.me) % ids.length, max: BD.max, big: BD.big });
     const B = S.board;
+    mapSet(B.big);
     B.turn = B.z;
     bdNames();
     if (BD.deal) dealOut();

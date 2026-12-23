@@ -12,6 +12,12 @@ const IC = {
   煙花: `<path d="M16 18v12" stroke="#8a7f80" stroke-width="1.500" stroke-dasharray="2 2"/><path d="M21.0 14.0L27.0 14.0M19.5 17.5L23.8 21.8M16.0 19.0L16.0 25.0M12.5 17.5L8.2 21.8M11.0 14.0L5.0 14.0M12.5 10.5L8.2 6.2M16.0 9.0L16.0 3.0M19.5 10.5L23.8 6.2" stroke="#c9302b" stroke-width="2.600" stroke-linecap="round"/><path d="M21.5 16.3L24.3 17.4M18.3 19.5L19.4 22.3M13.7 19.5L12.6 22.3M10.5 16.3L7.7 17.4M10.5 11.7L7.7 10.6M13.7 8.5L12.6 5.7M18.3 8.5L19.4 5.7M21.5 11.7L24.3 10.6" stroke="#e0a01f" stroke-width="2.600" stroke-linecap="round"/><circle cx="16" cy="14" r="2.500" fill="#e0a01f"/>`,
   彩蛋: `<path d="M16 1c7 0 12 10 12 17a12 12 0 0 1-24 0C4 11 9 1 16 1Z" fill="#e0b43c"/><path d="M4.500 15q3-3 5.750 0t5.750 0 5.750 0 5.750 0l.5 5q-3 3-6 0t-6 0-6 0-6 0Z" fill="#c9302b"/><circle cx="16" cy="8" r="2" fill="#c9302b"/><circle cx="12" cy="25" r="1.500" fill="#c9302b"/><circle cx="20" cy="25" r="1.500" fill="#c9302b"/><path d="M10 9q1.500-4 4-5" fill="none" stroke="#fff3c4" stroke-width="1.800" stroke-linecap="round"/>`,
   巴士: `<rect x="3" y="5" width="26" height="21" rx="4" fill="#e0a01f"/><path d="M6 9h20v8H6Z" fill="#bfe3f2"/><path d="M13 9v8m7-8v8" stroke="#e0a01f" stroke-width="1.500"/><path d="M3 20h26" stroke="#fff" stroke-width="2"/><circle cx="9" cy="26" r="3.500" fill="#33272a"/><circle cx="23" cy="26" r="3.500" fill="#33272a"/>`,
+  衫: `<path d="M11 4 2 10l4 8 4-2v13h12V16l4 2 4-8-9-6q-5 5-10 0Z" fill="#e0572f"/><path d="M11 4q5 5 10 0l-2-1q-3 3-6 0Z" fill="#fff3c9"/><path d="M10 20h12v3H10Z" fill="#ffd23f"/>`,
+  雀: `<path d="M3 13 9 10q1-7 8-7 8 0 9 9 0 11-10 11-9 0-8-9Z" fill="#3aa0a8"/><path d="M14 14q9-3 12 2-3 7-11 5Z" fill="#1f6f78"/><path d="M24 17l7 8-9-3Z" fill="#1f6f78"/><circle cx="14" cy="9" r="1.800" fill="#33070f"/><path d="M3 13l6-3v5Z" fill="#f2a52c"/><path d="M15 23v5m4-5v5" stroke="#8a4a22" stroke-width="2"/><path d="M4 29h24" stroke="#8a4a22" stroke-width="3" stroke-linecap="round"/>`,
+  燈塔: `<path d="M20 7 31 2v10Z" fill="#ffd95e"/><path d="M11 12h10l3 17H8Z" fill="#fff"/><path d="M10.300 16h11.400l.7 4H9.600Zm-1.400 8h14.200l.9 5H8Z" fill="#d7262b"/><path d="M12 6h8v6h-8Z" fill="#ffd23f"/><path d="M10 6q6-7 12 0Z" fill="#8e1a1c"/><path d="M9 11h14v2H9Z" fill="#33070f"/><path d="M4 29h24v2H4Z" fill="#3a7d44"/>`,
+  廟: `<path d="M5 14h22v14H5Z" fill="#c9302b"/><path d="M1 14q5-1 7-6h16q2 5 7 6l-1 2H2Z" fill="#17614a"/><path d="M7 8q9-6 18 0Z" fill="#e0b43c"/><path d="M12 19q4-4 8 0v9h-8Z" fill="#33070f"/><path d="M7 18h3v10H7Zm15 0h3v10h-3Z" fill="#ffd23f"/><path d="M3 28h26v3H3Z" fill="#a89a8c"/>`,
+  噴水: `<path d="M16 24V7M16 9Q9 2 6 14m10-5q7-7 10 5M16 13q-4-3-6 6m6-6q4-3 6 6" stroke="#3a9bd0" stroke-width="2.500" fill="none" stroke-linecap="round"/><path d="M2 21h28l-4 8H6Z" fill="#a89a8c"/><path d="M4 21h24l-1 3H5Z" fill="#7fd0f0"/>`,
+  火鍋: `<path d="M10 9q-3-3 0-6m6 6q-3-3 0-6m6 6q-3-3 0-6" stroke="#a89a8c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M3 14h26q0 11-9 11h-8q-9 0-9-11Z" fill="#5a5560"/><path d="M4 12h24v4H4Z" fill="#d7262b"/><path d="M16 12h12v4H16Z" fill="#fff0b0"/><path d="M0 15h4v3H0Zm28 0h4v3h-4Z" fill="#33070f"/><path d="M11 30q-1-4 2-5 0 2 2 1 1-1 1-2 4 2 5 6Z" fill="#f2a52c"/>`,
   菜籃: `<path d="M9 14Q4 6 9 3q5 2 4 10m1 1Q12 4 18 1q5 5 1 13" fill="#3a9a4d"/><circle cx="23" cy="11" r="5" fill="#e0572f"/><path d="M23 7V4" stroke="#3a7d44" stroke-width="2"/><path d="M2 14h28l-4 16H6Z" fill="#c98a45"/><path d="M4 20h24M5 25h22M11 14l1 16m9-16-1 16" stroke="#8a5522" stroke-width="1.500"/>`,
   三燈: `<path d="M16 31V9M6 14q0-4 10-4t10 4" stroke="#3f4a46" stroke-width="2.500" fill="none"/><path d="M10 31h12" stroke="#3f4a46" stroke-width="3"/><g fill="#ffd94f" stroke="#c98a1f" stroke-width="1.200"><circle cx="16" cy="6" r="4.500"/><circle cx="6" cy="17" r="4.500"/><circle cx="26" cy="17" r="4.500"/></g>`,
   紅樓: `<path d="M1 14h30v16H1Z" fill="#b53a2b"/><path d="M11 5h10v25H11Z" fill="#cf4a37"/><path d="M10 5h12l-6-4Z" fill="#8d2a1f"/><circle cx="16" cy="11" r="3.300" fill="#fff"/><path d="M16 9v2h1.500" stroke="#33070f" stroke-width="1"/><path d="M4 18h4v5H4Zm20 0h4v5h-4Z" fill="#ffe08a"/><path d="M13.500 30v-8h5v8Z" fill="#5a1c14"/><path d="M1 14h10m10 0h10" stroke="#f3ead9" stroke-width="1.800"/>`,
@@ -93,7 +99,18 @@ IC.的 = TK[4][1];
 const sv = (s, l) => `<svg viewBox="0 0 32 32" ${l ? `role="img" aria-label="${l}"` : 'aria-hidden="true"'}>${s}</svg>`;
 // 中央海景：上面是香港的樂園和吊車，中間大橋，下面澳門
 // 棋盤中間用的版本：景物留出位置給大字、卡牌、彩蛋和按鈕，互相不遮住（位置見 css 的 .mid3）
-const MIDART = (win, fw) => `<path d="M-90-60h390v200H-90Z" fill="url(#sky)"/>${fw(-22, 30, 16, '#ffd45e')}${fw(232, 30, 16, '#ff8fa3')}
+const TALLART = (fw) =>
+  `<circle cx="105" cy="-44" r="17" fill="#fff3c9"/>${fw(-58, -34, 18, '#9be0d0')}${fw(262, -40, 18, '#ffd45e')}${fw(34, -50, 11, '#ff8fa3')}${fw(186, -20, 11, '#9be0d0')}<path d="M-40-4q14-12 30-3 12-9 24 2 10 0 10 5h-68Zm210-52q12-10 26-3 11-7 20 2 8 0 8 5h-56Z" fill="#fff" opacity=".18"/>`;
+// 石仔路上的花市：兩邊桃花，中間三個檔口
+const STALL = (x, c, k) =>
+  `<g transform="translate(${x} 404)"><path d="M3 14h50v40H3Z" fill="#fff6e2"/><path d="M3 14h4v46H3Zm46 0h4v46h-4Z" fill="#5a2c18"/><path d="M0 34h56v22H0Z" fill="#8a4a22"/><path d="M0 34h56v5H0Z" fill="#c98a45"/><g transform="translate(17 15) scale(.7)">${IC[k]}</g><path d="M-3 14 4 0h48l7 14Z" fill="${c}"/><path d="M8 14 13 0h8l-2 14Zm19 0V0h8l2 14Z" fill="#fff"/></g>`;
+const TALLROAD = `${STALL(4, '#c9302b', '燈')}${STALL(77, '#e0b43c', '桃')}${STALL(150, '#17614a', '風車')}<g transform="translate(-62 398) scale(1.900)">${IC.桃}</g><g transform="translate(212 398) scale(1.900)">${IC.桃}</g>`;
+// tall 是大地圖用的：上面多一截天空，下面多一截石仔路和花市
+const MIDART = (
+  win,
+  fw,
+  tall,
+) => `<path d="${tall ? 'M-90-90h390v230' : 'M-90-60h390v200'}H-90Z" fill="url(#sky)"/>${tall ? TALLART(fw) : ''}${fw(-22, 30, 16, '#ffd45e')}${fw(232, 30, 16, '#ff8fa3')}
 <path d="M-90 112q50-20 90-14 40-22 80-8 40-20 80-4 40-10 140 14v40H-90Z" fill="#2b2350"/>
 ${win(-70, 104, 24, 34, '#4a3a78')}${win(-42, 98, 18, 40, '#5a4488')}${win(-20, 106, 22, 32, '#3d3168')}${win(8, 100, 18, 38, '#6a4b90')}${win(30, 108, 24, 30, '#4a3a78')}
 <g transform="translate(86 97) scale(1.300)">${IC.城堡}</g>
@@ -104,7 +121,7 @@ ${win(136, 106, 20, 32, '#5a4488')}<circle cx="178" cy="118" r="15" fill="none" 
 <path d="M-90 268q40-10 100-3 60-11 110 0 60-9 180 2v150H-90Z" fill="#2f6b4c"/><path d="M-90 318q90-14 180-5t210-3v110H-90Z" fill="#24543c"/>
 <g transform="translate(-30 291) scale(1.900)">${IC.三巴}</g><path d="M-36 351h73l6 8h-85Z" fill="#cfae7a"/><path d="M-42 359h85l6 8h-97Z" fill="#b8955f"/>
 <g transform="translate(186 277) scale(1.700 2.810)">${IC.塔}</g>
-<path d="M-90 367h390v60H-90Z" fill="#f4ede0"/><path d="${[376, 388, 400].map((y) => `M-90 ${y}${'q9.750-8 19.500 0t19.500 0'.repeat(10)}`).join('')}" stroke="#22252c" stroke-width="5" fill="none"/>`;
+<path d="M-90 367h390v${tall ? 120 : 60}H-90Z" fill="#f4ede0"/><path d="${(tall ? [376, 388, 400, 412, 424, 436, 448, 460, 472, 484] : [376, 388, 400]).map((y) => `M-90 ${y}${'q9.750-8 19.500 0t19.500 0'.repeat(10)}`).join('')}" stroke="#22252c" stroke-width="5" fill="none"/>${tall ? TALLROAD : ''}`;
 const SCENE = (VB, mid) => {
   const win = (x, y, w, h, c) => {
     let o = '';
@@ -123,7 +140,7 @@ const SCENE = (VB, mid) => {
   return `<svg class="scene" viewBox="${VB}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#152a55"/><stop offset="1" stop-color="#8a3a62"/></linearGradient><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c5a80"/><stop offset="1" stop-color="#0e3a5c"/></linearGradient></defs>
 ${
   mid
-    ? MIDART(win, fw)
+    ? MIDART(win, fw, mid > 1)
     : `<path d="M-90-60h390v200H-90Z" fill="url(#sky)"/>${fw(48, 30, 20, '#ffd45e')}${fw(160, 24, 16, '#ff8fa3')}${fw(108, 16, 11, '#9be0d0')}
 <path d="M-90 100q50-30 90-22 40-34 80-14 40-30 80-6 40-14 130 20v62H-90Z" fill="#2b2350"/>
 ${win(-60, 88, 26, 50, '#4a3a78')}${win(-30, 72, 20, 66, '#5a4488')}${win(-6, 92, 20, 46, '#4a3a78')}${win(16, 70, 18, 68, '#6a4b90')}${win(37, 84, 20, 54, '#3d3168')}
@@ -139,4 +156,5 @@ ${win(134, 78, 20, 60, '#4a3a78')}<path d="M118 66 300 54" stroke="#e6f3ff" stro
 }</svg>`;
 };
 const HERO = SCENE('0 0 210 406'),
-  MID = SCENE('-90 0 390 406', 1);
+  MID = SCENE('-90 0 390 406', 1),
+  MIDTALL = SCENE('-90 -80 390 563', 2);

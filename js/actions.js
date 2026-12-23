@@ -379,8 +379,12 @@ const A = {
   max(d) {
     S.board.max = +d.i;
   },
+  big(d) {
+    setBig(S.board, +d.i);
+  },
   bstart() {
     const B = S.board;
+    mapSet(B.big);
     if (B.deal) {
       dealOut();
       B.logs = ['每人派了兩間舖，由你先擲骰'];
@@ -653,6 +657,7 @@ const A = {
     const o = S.board,
       B = newBoard();
     B.max = o.max;
+    B.big = o.big;
     B.deal = o.deal;
     camHome();
     S.board = B;

@@ -17,9 +17,9 @@ const camHome = () => {
 };
 const bigScreen = () => innerWidth >= 1000;
 // 鏡頭中心不可以離開地圖。畫面比地圖大就放正中
-const camLim = (v, len) => {
+const camLim = (v, len, size = 1020) => {
   const h = len / 2 / vs;
-  return h * 2 >= 1100 ? 510 : Math.max(h - 40, Math.min(1060 - h, v));
+  return h * 2 >= size + 80 ? size / 2 : Math.max(h - 40, Math.min(size + 40 - h, v));
 };
 // 電腦的訊息列在地圖上面，要留位；手機的在地圖外面
 const camBox = (e) => {
@@ -33,10 +33,10 @@ function view() {
   const B = S.board,
     { W, H, bar, dy } = camBox(w.parentElement),
     k = Math.max(1, Math.min(1.7, Math.min(W, H) / 520));
-  vs = zoom ? Math.min(W / 1044, (H - bar) / 1044) * zf[1] : k * zf[0];
-  const c = cam0 || (zoom ? [510, 510] : walkAt || ctr(B.view >= 0 ? B.view : B.foc >= 0 ? B.foc : B.pos[B.turn])),
+  vs = zoom ? Math.min(W / 1044, (H - bar) / (mapH() + 24)) * zf[1] : k * zf[0];
+  const c = cam0 || (zoom ? [510, mapH() / 2] : walkAt || ctr(B.view >= 0 ? B.view : B.foc >= 0 ? B.foc : B.pos[B.turn])),
     X = camLim(c[0], W),
-    Y = camLim(c[1], H - bar);
+    Y = camLim(c[1], H - bar, mapH());
   if (cam0) cam0 = [X, Y];
   const r = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio,
     free = !zoom || zf[1] > 1.01; // 放大了才可以拖；看全圖時，手指上下掃是捲動頁面
@@ -71,7 +71,7 @@ function camNow() {
   if (cam0) return cam0.slice();
   const e = document.getElementById('cam'),
     m = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(document.getElementById('wd').style.transform);
-  return m ? [-m[1] / vs, (camBox(e).dy - m[2]) / vs] : [510, 510];
+  return m ? [-m[1] / vs, (camBox(e).dy - m[2]) / vs] : [510, mapH() / 2];
 }
 
 /* ---------- 手勢 ---------- */
