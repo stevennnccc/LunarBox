@@ -1,5 +1,5 @@
 // 即時表情：全部手機都見到、不蓋住任何東西、不可以洗版、國語版
-require('./room-server')(8804, async ({ party, go, is }) => {
+require('./room-server')(8814, async ({ party, go, is }) => {
   const names = ['阿晴', '阿樂', '小美', '志豪'],
     { L } = await party(names, { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }),
     [A, B, C, D] = L,
@@ -108,6 +108,11 @@ require('./room-server')(8804, async ({ party, go, is }) => {
   );
   await turn.click('.crd [data-a=news]');
   await Promise.all(L.map((p) => p.waitForFunction(() => S.board.ph === 'roll')));
+  // 有些生肖開局就有道具，面板會高一點；這裡量度沒有道具的樣子
+  await turn.evaluate(() => {
+    S.board.items[0] = [];
+    draw();
+  });
   await turn.waitForTimeout(200);
   is(
     '一打開就見到整張棋盤和倒數',
