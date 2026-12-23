@@ -13,6 +13,15 @@
 
 步驟按 [Cloudflare 官方說明](https://developers.cloudflare.com/workers/ci-cd/builds/)整理，畫面文字可能會改。2026-12-23 已照做一次成功。中文版畫面是「建立應用程式」→「從 Git 儲存庫」→「連接 GitHub」。
 
+## PR 上的紅色 `Workers Builds`
+
+`main` 以外的 branch，Cloudflare 會跑 `npx wrangler preview`，而 `wrangler.jsonc` 沒有 `previews`，所以估計一定會失敗。不影響 `main` 和正式網站。
+
+- 不需要預覽：在 Cloudflare 的 `lunarbox` → **Settings** → **Build** → **Branch control** 關掉預覽。
+- 需要預覽：在 `wrangler.jsonc` 加 `"previews": { "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] } }`。預覽有自己的房間資料，但網址會公開貼在 PR。
+
+參考 [Cloudflare 的預覽設定](https://developers.cloudflare.com/workers/previews/configuration/)。
+
 ## 上線後要試
 
 - [ ] 用 WeChat 掃首頁的 QR code，可以打開並加入

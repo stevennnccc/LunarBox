@@ -164,6 +164,23 @@ const site = () =>
       );
       s.srv.close();
     },
+    async 頁頂不疊住狀態列() {
+      const s = await site(),
+        p = await phone(s, { at: '#rules' }),
+        cdp = await p.context().newCDPSession(p);
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });
+      const top = () => p.evaluate(() => [10, 195, 380].map((x) => document.elementFromPoint(x, 50).id));
+      is('頁名在狀態列下面', await p.evaluate(() => document.querySelector('header').getBoundingClientRect().top >= 59), true);
+      await p.screenshot({ path: 'pwa_top.png' });
+      await p.evaluate(() => scrollTo(0, 200));
+      await p.waitForTimeout(100);
+      is('有捲動', await p.evaluate(() => scrollY > 50), true);
+      is('捲上去的內容被底色遮住', await top(), ['sbar', 'sbar', 'sbar']);
+      await p.screenshot({ path: 'pwa_top_scrolled.png' });
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+      is('沒有瀏海的手機不受影響', await p.evaluate(() => sbar.offsetHeight), 0);
+      s.srv.close();
+    },
     async 安裝說明() {
       const s = await site(),
         UA = {

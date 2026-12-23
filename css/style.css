@@ -64,6 +64,26 @@ main {
   min-height: 100vh;
   min-height: 100dvh;
 }
+/* 狀態列底下的一條底色，和頁頂同色。內容捲上去時就不會和時間、電量疊在一起 */
+#sbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: env(safe-area-inset-top, 0px);
+  background: radial-gradient(130% 560px at 50% -80px, #ffffff2e, #fff0) no-repeat var(--red);
+}
+/* iPhone 的 Safari 沒有給狀態列高度，但會把貼住頂部的固定元素的底色伸延上去，所以留 4px */
+@supports (-webkit-touch-callout: none) {
+  @media not all and (display-mode: standalone) {
+    #sbar {
+      height: max(4px, env(safe-area-inset-top, 0px));
+      background: var(--red);
+      background: color-mix(in srgb, #fff 15%, var(--red));
+    }
+  }
+}
 h1,
 .d {
   font-family: 'WDXL Lubrifont TC', 'Noto Sans TC', sans-serif;
@@ -4387,7 +4407,7 @@ td:last-child {
 }
 .idle {
   position: sticky;
-  top: 6px;
+  top: calc(6px + env(safe-area-inset-top, 0px));
   z-index: 8;
 }
 .seat button[aria-pressed='false'] {
