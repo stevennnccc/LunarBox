@@ -13,6 +13,7 @@
 | `js/pay-rules.js` | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用 |
 | `js/core.js` | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算 |
 | `js/art.js`、`js/icons.js` | 全部 SVG 插圖 |
+| `js/zodiac.js` | 十二生肖的圖案。`zpic(編號)` 取圖，旁邊一定要寫生肖的字。五隻沿用 `js/avatar.js` 的動物 |
 | `js/state.js` | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()` |
 | `data/lang.js`、`js/lang.js` | 粵語和國語的對照表、切換介面語言，見下面 |
 | `js/avatar.js`、`js/sound.js`、`js/intro.js`、`js/music.js` | 頭像、音效、開場介紹和語音、背景音樂和聲音設定 |

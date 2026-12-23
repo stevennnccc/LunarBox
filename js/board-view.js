@@ -114,12 +114,12 @@ const tag = (c, on, a) =>
   `<button class="pt" data-a="${a}" data-i="${c}" aria-pressed="${on}" ${free4(c) ? '' : 'disabled'}><i style="background:${GC[C[c][3]] || '#5a5560'}"></i>${C[c][0]}</button>`;
 const zchip = (i) => {
   const z = S.board.zoo ? S.board.zoo[i] : -1;
-  return z >= 0 ? `<i class="zc" title="屬${ZOO[z][0]}：${ZOO[z][2]}">${ZOO[z][0]}</i>` : '';
+  return z >= 0 ? `<i class="zc" title="屬${ZOO[z][0]}：${ZOO[z][2]}">${zpic(z)}${ZOO[z][0]}</i>` : '';
 };
 const dayBar = (k) => (k ? `<div class="fday"><b>${FDAY[k].t}　${FDAY[k].w}</b><span>${FDAY[k].e}</span></div>` : '');
 // 開局前：選生肖和節日
 const zooPick = () => `<h2>你屬咩？</h2><div class="zoo" role="group" aria-label="選生肖">${ZOO.map(
-  ([n], k) => `<button data-a="zoo" data-i="${k}" aria-pressed="${S.zoo === k}">${n}</button>`,
+  ([n], k) => `<button data-a="zoo" data-i="${k}" aria-pressed="${S.zoo === k}">${zpic(k)}<span>${n}</span></button>`,
 ).join('')}</div><p class="zt">${
   S.zoo < 0
     ? '每個生肖有一個小能力。唔揀就隨機派。'
