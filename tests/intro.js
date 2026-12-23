@@ -34,8 +34,16 @@ const { chromium } = require('playwright');
       console.log(t, 'again?', await p.locator('#intro').count());
       await p.click('[data-a=intro]');
       console.log(t, 'manual', await p.locator('#intro').count());
-      await p.click('[data-v=t]');
-      console.log(await p.textContent('.ivo').catch(() => '(no voice here)'));
+      // 沒有粵語聲音（只有普通話）就完全不顯示朗讀按鈕；有粵語聲音才顯示
+      const voices = (lang) =>
+        p.evaluate((lang) => {
+          speechSynthesis.getVoices = () => [{ lang, name: 'Test Natural' }];
+          speechSynthesis.dispatchEvent(new Event('voiceschanged'));
+        }, lang);
+      await voices('zh-TW');
+      if (await p.locator('.ivo').count()) e.push(t + ' 只有普通話時不應有朗讀按鈕');
+      await voices('zh-HK');
+      if (!(await p.locator('.ivo').count())) e.push(t + ' 有粵語聲音時應有朗讀按鈕');
     }),
   );
   console.log('errs', e);

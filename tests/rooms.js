@@ -192,6 +192,9 @@ const errs = [],
       await pays(D),
     );
     await shot(A, 'settle');
+    // 單人試玩要標明對手是電腦
+    await go(A, 'board');
+    is('行大運標明單人試玩', (await A.textContent('.net')).includes('電腦'), true);
     // 10 離開後用同一房號回來；錯誤房號有提示
     await go(D, 'home');
     await D.click('[data-a=leave]');

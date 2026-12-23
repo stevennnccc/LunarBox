@@ -127,10 +127,10 @@ ${Object.keys(G.b)
   .filter((k) => k[0] === 'c')
   .map((k) => `<p class="tag ${hit(k) ? 'hit' : ''}">${nm(g, k)}：下了 ${G.b[k]}</p>`)
   .join('')}</div>`;
-  return `${head(t)}<section class="table"><div class="row bk"><span class="x">莊家：<b>${E(S.names[S.bank])}</b> 有 ${f(bk)}<br><small>${S.cap ? `每人每局上限 ${f(S.cap)}` : '每局不設上限'}</small></span>${S.pick ? '' : '<button data-a="bankers">枱面設定</button>'}</div>${
+  return `${head(t)}<section class="table"><div class="row bk"><span class="x">莊家：<b>${E(S.names[S.bank])}</b>${pc(S.bank)} 有 ${f(bk)}<br><small>${S.cap ? `每人每局上限 ${f(S.cap)}` : '每局不設上限'}</small></span>${S.pick ? '' : '<button data-a="bankers">枱面設定</button>'}</div>${
     S.pick
       ? `<div class="set"><b>誰做莊？</b><div class="row wrap">${onTable()
-          .map((i) => `<button data-a="bank" data-i="${i}" ${i === S.bank ? 'disabled' : ''}>${av(i)}${E(S.names[i])}</button>`)
+          .map((i) => `<button data-a="bank" data-i="${i}" ${i === S.bank ? 'disabled' : ''}>${av(i)}${E(S.names[i])}${pc(i)}</button>`)
           .join(
             '',
           )}</div><b>籌碼面額</b><div class="g4">${S.den.map((x, i) => `<input id="den${i}" data-den="${i}" inputmode="numeric" maxlength="5" aria-label="第 ${i + 1} 個籌碼面額" value="${x}">`).join('')}</div><label for="cap"><b>每人每局下注上限</b></label><input id="cap" inputmode="numeric" maxlength="6" placeholder="不設上限" value="${S.cap || ''}"><small>留空就不設上限。</small><button class="go" data-a="bankers">完成</button></div></section>`
@@ -142,9 +142,11 @@ ${g === 'dice' && G.hist.length ? `<div class="road" aria-label="最近開出">$
   }
 <section class="card"><h2>各人本金和輸贏</h2>${seats()}<div class="row wrap" style="margin-top:14px"><button class="x" data-a="more">${S.adding ? '收起' : '加本金'}</button><a class="b x go" style="min-height:46px;font-size:16px;width:auto" href="#tally">完場結算</a></div>${S.adding ? `<div style="margin-top:16px">${buyForm('加多少本金？', '加入', 'topup')}</div>` : ''}</section>`;
 }
+// 單人試玩時，0 號以外都是電腦
+const pc = (i) => (i ? '<small class="pcs">電腦</small>' : '');
 const seats = () => {
   const n = net();
-  return `<div class="cash">${S.names.map((x, i) => `<div class="row">${av(i)}<div>${E(x)}${i === S.bank && S.buy[i] != null ? '（莊）' : ''}<br>${S.buy[i] == null ? '<span class="sm">未入座</span>' : `<b class="num">${f(S.chips[i])}</b> <span class="num ${cl(n[i])}" style="font-size:14px">${n[i] ? sg(n[i]) : ''}</span>`}</div></div>`).join('')}</div>`;
+  return `<div class="cash">${S.names.map((x, i) => `<div class="row">${av(i)}<div>${E(x)}${pc(i)}${i === S.bank && S.buy[i] != null ? '（莊）' : ''}<br>${S.buy[i] == null ? '<span class="sm">未入座</span>' : `<b class="num">${f(S.chips[i])}</b> <span class="num ${cl(n[i])}" style="font-size:14px">${n[i] ? sg(n[i]) : ''}</span>`}</div></div>`).join('')}</div>`;
 };
 /* ---------- 結算 ---------- */
 function bill(src) {

@@ -3577,9 +3577,17 @@ header h1 {
   margin-bottom: 12px;
   padding: 10px 14px;
 }
+.egt > .x {
+  flex: 1;
+}
 .egt u {
+  flex: none;
   text-decoration: none;
   font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: #e0b43c;
+  color: #33070f;
 }
 .egf {
   margin-bottom: 14px;
@@ -3964,4 +3972,31 @@ td:last-child {
   background: #1c090c;
   opacity: 0.16;
   pointer-events: none;
+}
+
+/* 空白的提示不佔位置；小按鈕的字不拆行 */
+.hint:empty {
+  display: none;
+}
+.egr > button {
+  white-space: nowrap;
+}
+@media (min-width: 1000px) {
+  .pg-fish:has(.set),
+  .pg-dice:has(.set) {
+    display: block;
+    max-width: 680px;
+  }
+}
+.pcs {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #5a4a42;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: middle;
 }

@@ -304,7 +304,12 @@ ${NET.err ? `<p class="hint win" role="alert">${E(NET.err)}</p>` : ''}${
 ${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocomplete="off" maxlength="6" placeholder="例如：阿晴" value="${E(S.me)}"><h3>選一個頭像</h3>${faces}<button class="go" data-a="enter" ${NET.busy ? 'disabled' : ''}>${NET.busy ? '請等一等…' : make ? '開房' : '加入'}</button><p class="sm" style="margin:12px 0 0">請用暱稱。只供親友私下娛樂，網頁只記數，不處理付款。<a href="#rules">使用須知</a></p>` : ''}</section>`;
   },
 };
+const SOLO = ['fish', 'dice', 'tally', 'board'];
+const soloBar = () =>
+  `<div class="net off"><b>單人試玩</b><span>對手全部是電腦，不是${inRoom() ? '你房間的人，輸贏也不會記入房間' : '真人'}。</span></div>`;
 const page = (h) => {
+  if (NET.on && SOLO.includes(h) && !(h === 'board' && S.board && S.board.ph !== 'pick'))
+    return V[h]().replace('</header>', '</header>' + soloBar());
   if (!NET.on || !ROOMY.includes(h)) return V[h]();
   if (inRoom() && RV[h]) return withRoom((L) => RV[h](L));
   return LV0[h] ? LV0[h]() : V[h]();
