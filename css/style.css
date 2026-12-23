@@ -3987,6 +3987,14 @@ td:last-child {
 .mt[aria-pressed='true'] {
   outline: 0;
 }
+/* 介面語言：兩個選擇並排，選了的有金色框 */
+.lgs {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 240px;
+}
 /* 加到主畫面的步驟 */
 .stp {
   list-style: none;

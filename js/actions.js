@@ -516,6 +516,9 @@ const A = {
     S.theme = k[(k.indexOf(S.theme) + 1) % k.length];
     themeSet();
   },
+  lang(d) {
+    Lang.set(d.i);
+  },
   solo() {
     soloOpen();
     return 1;

@@ -225,7 +225,7 @@ function introOpen(h) {
     },
     show = () => {
       const [a, t, d0, y] = L[n];
-      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${y || d0}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${!window.LB_ALONE ? `<div class="row ivo"><button data-v="r" class="${held ? 'go x' : ''}">${held ? '撳一下，聽粵語介紹' : '再讀一次'}</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>` : ''}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
+      e.innerHTML = `<div class="ia">${a()}</div><div class="itx" aria-live="polite"><h2>${t}</h2><p>${Lang.on() ? d0 : y || d0}</p></div><div class="idt" aria-label="第 ${n + 1} 頁，共 ${L.length} 頁">${L.map((_, k) => `<i class="${k === n ? 'on' : ''}"></i>`).join('')}</div>${!window.LB_ALONE ? `<div class="row ivo"><button data-v="r" class="${held ? 'go x' : ''}">${held ? '撳一下，聽粵語介紹' : '再讀一次'}</button><button data-v="t" aria-pressed="${S.say}">自動讀：${S.say ? '開' : '關'}</button></div>` : ''}<div class="row"><button data-v="${n ? 'b' : 'x'}">${n ? '上一頁' : '跳過'}</button><button class="go x" data-v="n">${n < L.length - 1 ? '下一頁' : '開始玩'}</button></div>`;
     };
   e.addEventListener('click', (v) => {
     const b = v.target.closest('[data-v]');
