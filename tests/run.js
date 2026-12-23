@@ -23,6 +23,7 @@ const JOBS = [
   ['board-states'],
   ['desktop'],
   ['rooms'],
+  ['editor'],
 ];
 const only = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
@@ -43,7 +44,7 @@ srv.listen(0, '127.0.0.1', async () => {
           const c = spawn(process.execPath, [path.join(__dirname, n + '.js'), ...a], {
             cwd: out,
             env: { ...process.env, ROOT },
-            timeout: 100000,
+            timeout: 150000,
           });
           c.stdout.on('data', (d) => (log += d));
           c.stderr.on('data', (d) => (log += d));
