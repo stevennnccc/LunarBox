@@ -16,7 +16,7 @@ const nm = (g, k) => {
   );
 };
 const sum = (b) => Object.values(b || {}).reduce((a, x) => a + x, 0);
-const onTable = () => S.names.map((_, i) => i).filter((i) => S.buy[i] != null);
+const onTable = () => S.names.map((_, i) => i).filter((i) => S.buy[i] != null && !S.out?.[i]);
 const net = () => S.names.map((_, i) => (S.buy[i] == null ? 0 : S.chips[i] - S.buy[i]));
 const allBets = (g, mine) => S.names.map((_, i) => (i ? S[g].o[i] : mine || S[g].b));
 function others(g) {
@@ -250,7 +250,7 @@ ${room && !G.done && !invite && !shut ? `<div class="wait" role="status">${ps.ma
 const pc = (i) => (i && !inRoom() ? '<small class="pcs">電腦</small>' : '');
 const seats = () => {
   const n = net();
-  return `<div class="cash">${S.names.map((x, i) => `<div class="row">${av(i)}<div>${E(x)}${pc(i)}${i === S.bank && S.buy[i] != null ? '（莊）' : ''}<br>${S.buy[i] == null ? '<span class="sm">未入座</span>' : `<b class="num">${f(S.chips[i])}</b> <span class="num ${cl(n[i])}" style="font-size:14px">${n[i] ? sg(n[i]) : ''}</span>`}</div></div>`).join('')}</div>`;
+  return `<div class="cash">${S.names.map((x, i) => (S.out?.[i] && S.buy[i] == null ? '' : `<div class="row">${av(i)}<div>${E(x)}${pc(i)}${i === S.bank && S.buy[i] != null ? '（莊）' : ''}<br>${S.buy[i] == null ? '<span class="sm">未入座</span>' : `<b class="num">${f(S.chips[i])}</b> <span class="num ${cl(n[i])}" style="font-size:14px">${n[i] ? sg(n[i]) : ''}</span>`}</div></div>`)).join('')}</div>`;
 };
 /* ---------- 結算 ---------- */
 function bill(src) {

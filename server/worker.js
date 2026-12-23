@@ -9,7 +9,7 @@ import { parse, plain } from '../edit/source.js';
 import eggText from '../data/eggs.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
-const { newRoom, addPerson, apply, person, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
+const { newRoom, addPerson, apply, members, member, seated, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
   { EggRules, ClockRules } = globalThis;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
@@ -118,7 +118,7 @@ export class Room extends DurableObject {
   clock(on, o = {}) {
     const st = this.doc.room.bd?.st;
     if (!st) return (this.doc.ck = null);
-    const live = st.ids.some((id) => on.includes(id)),
+    const live = seated(st).some((id) => on.includes(id)),
       now = Date.now(),
       c = ClockRules.step(this.doc.ck, st, now, { live, auto: o.auto });
     c.live = live;
@@ -133,7 +133,14 @@ export class Room extends DurableObject {
   early(m) {
     const { ck, room } = this.doc,
       st = room.bd?.st;
-    return !!m.auto && !!ck && ClockRules.runs(st) && this.online().includes(st.ids[st.turn]) && ClockRules.left(ck, Date.now()) > 700;
+    return (
+      !!m.auto &&
+      !!ck &&
+      ClockRules.runs(st) &&
+      seated(st).includes(st.ids[st.turn]) &&
+      this.online().includes(st.ids[st.turn]) &&
+      ClockRules.left(ck, Date.now()) > 700
+    );
   }
   // 傳給每部手機。未加入的人只看到名單，看不到帳目
   tell(except) {
@@ -141,17 +148,17 @@ export class Room extends DurableObject {
       { room, ck } = this.doc,
       st = room.bd?.st;
     // 進行中的一盤：第一次計時，或者由有人變成沒有人在線（或相反）
-    if (st && st.ph !== 'over' && (!ck || ck.live !== st.ids.some((id) => on.includes(id)))) {
+    if (st && st.ph !== 'over' && (!ck || ck.live !== seated(st).some((id) => on.includes(id)))) {
       this.clock(on);
       this.save();
     }
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const me = ws.deserializeAttachment()?.me;
-      if (me && person(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time() });
+      if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time() });
       else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
-        this.send(ws, { t: 'guest', on, people: room.people });
+        this.send(ws, { t: 'guest', on, people: members(room) });
       }
     }
   }
@@ -169,7 +176,7 @@ export class Room extends DurableObject {
       const key = await hash(m.key);
       if (!this.doc) return this.gone(ws);
       const me = this.doc.keys[key];
-      ws.serializeAttachment({ key, me: me && person(this.doc.room, me) ? me : 0 });
+      ws.serializeAttachment({ key, me: me && member(this.doc.room, me) ? me : 0 });
       return this.tell();
     }
     if (!this.doc) return this.gone(ws);
@@ -178,7 +185,7 @@ export class Room extends DurableObject {
     const { room, keys, ops } = this.doc;
     if (m.t === 'join' || m.t === 'claim') {
       let id = keys[a.key];
-      if (!id || !person(room, id)) {
+      if (!id || !member(room, id)) {
         if (m.t === 'join') {
           const p = addPerson(room, m.name, m.av);
           if (typeof p === 'string') return this.send(ws, { t: 'no', msg: p });
@@ -186,7 +193,7 @@ export class Room extends DurableObject {
           room.rev++;
         } else {
           // 換了手機的人，或者由別人代加的人，可以認回自己；正在線的人不可以被頂替
-          if (!person(room, m.who)) return this.send(ws, { t: 'no', msg: '這個人不在房間裡' });
+          if (!member(room, m.who)) return this.send(ws, { t: 'no', msg: '這個人不在房間裡' });
           if (this.online().includes(m.who)) return this.send(ws, { t: 'no', msg: '這個人正在線上，請選自己的名字' });
           id = m.who;
           for (const k in keys) if (keys[k] === id) delete keys[k];
@@ -203,12 +210,12 @@ export class Room extends DurableObject {
     }
     // 行大運：base 是手機以為的版本。別人快一步就退回，並附上最新局勢
     if (m.t === 'bd') {
-      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
+      if (!a.me || !member(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
       const now = room.bd || { rev: 0, st: null };
       // 這個版本已經擲了骰：新局勢一定要用那個結果，不可以當沒有擲過（結束整盤除外）
       const { roll } = this.doc,
         dodge = m.st && roll?.rev === now.rev && !usedRoll(now.st, m.st, roll.v);
-      if (m.base !== now.rev || boardError(room, m.st, a.me) || dodge || this.early(m))
+      if (m.base !== now.rev || boardError(room, m.st, a.me, this.online()) || dodge || this.early(m))
         return this.send(ws, { t: 'bdno', bd: now, time: this.time() });
       EggRules.step(this.doc.eggs, now.st, m.st, eggTpl, rnd);
       room.bd = { rev: now.rev + 1, by: a.me, st: m.st };
@@ -218,17 +225,17 @@ export class Room extends DurableObject {
       this.send(ws, { t: 'bdok', bd: room.bd, eggs: this.eggs(a.me), time });
       for (const o of this.ctx.getWebSockets()) {
         const p = o !== ws && o.deserializeAttachment()?.me;
-        if (p && person(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p), time });
+        if (p && member(room, p)) this.send(o, { t: 'bd', bd: room.bd, eggs: this.eggs(p), time });
       }
       return;
     }
     // 行大運擲骰：由伺服器擲。同一個版本只擲一次，重新整理或重送都是同一個結果
     if (m.t === 'bdr') {
       const now = room.bd;
-      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
+      if (!a.me || !member(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
       if (!now?.st) return this.send(ws, { t: 'bdno', bd: now || { rev: 0, st: null } });
       if (this.doc.roll?.rev !== now.rev) {
-        const v = m.base === now.rev && now.st.ids.includes(a.me) && !now.st.egg && !this.early(m) && boardRoll(now.st);
+        const v = m.base === now.rev && seated(now.st).includes(a.me) && !now.st.egg && !this.early(m) && boardRoll(now.st);
         if (!v) return this.send(ws, { t: 'bdno', bd: now, time: this.time() });
         this.doc.roll = { rev: now.rev, v };
         this.save();
@@ -240,7 +247,7 @@ export class Room extends DurableObject {
     }
     // 藏彩蛋：egg 是新增或修改，drop 是刪除。別人只會知道每人藏了幾個
     if (m.t === 'egg') {
-      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
+      if (!a.me || !member(room, a.me)) return this.send(ws, { t: 'no', msg: '你已經不在這個房間' });
       const { pool } = this.doc.eggs;
       const err = m.drop ? EggRules.drop(pool, a.me, m.drop) : EggRules.put(pool, a.me, m.egg);
       if (err) return this.send(ws, { t: 'no', msg: err });
@@ -248,11 +255,18 @@ export class Room extends DurableObject {
       return this.tell();
     }
     if (m.t === 'op') {
-      if (!a.me || !person(room, a.me)) return this.send(ws, { t: 'no', id: m.op?.id, msg: '你已經不在這個房間' });
+      if (!a.me || !member(room, a.me)) return this.send(ws, { t: 'no', id: m.op?.id, msg: '你已經不在這個房間' });
       const id = m.op?.id;
       if (ops.includes(id)) return this.send(ws, { t: 'ok', id });
-      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, online: (who) => this.online().includes(who) });
+      const on = this.online(),
+        rev = room.bd?.rev;
+      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who) });
       if (err) return this.send(ws, { t: 'no', id, msg: err });
+      // 移除了的人，他的手機會退回加入頁；行大運如果有變就重新計時
+      if (m.op.k === 'rm') {
+        for (const k in keys) if (!member(room, keys[k])) delete keys[k];
+        if (room.bd?.rev !== rev) this.clock(on, { moved: true });
+      }
       ops.push(id);
       if (ops.length > 1000) ops.splice(0, ops.length - 1000);
       this.save();
