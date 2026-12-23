@@ -3,6 +3,8 @@
   "name": "lunarbox",
   "main": "server/worker.js",
   "compatibility_date": "2026-12-01",
+  // 上線前算出版本，手機靠它知道有沒有更新
+  "build": { "command": "node tools/version.js" },
   // 網頁檔案由同一個服務提供；.assetsignore 列出不上傳的檔案
   "assets": { "directory": "./", "run_worker_first": ["/api/*"] },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
