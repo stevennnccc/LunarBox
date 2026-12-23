@@ -184,6 +184,7 @@ require('./room-server')(8797, async ({ party, go, is }) => {
       end();
       const a = rent(6);
       end();
+      S.board.fx = ''; // 新一輪可能抽到全城停工
       const b = rent(6) > 0;
       S.board = JSON.parse(keep);
       return [a, b];
