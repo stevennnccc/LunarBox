@@ -1,7 +1,21 @@
 // 多人房間：連線、離線等待、加入和分享。帳目以伺服器為準，未送出的動作先存在手機
 const NETKEY = 'lunarbox-net',
   OPKEY = 'lunarbox-op:';
-const NET = { on: false, st: 'off', key: '', code: '', room: null, me: 0, online: [], guest: null, msg: '', undo: null, err: '', busy: 0 };
+const NET = {
+  on: false,
+  st: 'off',
+  key: '',
+  code: '',
+  room: null,
+  me: 0,
+  online: [],
+  guest: null,
+  msg: '',
+  undo: null,
+  err: '',
+  busy: 0,
+  eggs: null,
+};
 let ws = null,
   tries = 0,
   retry = 0,
@@ -99,7 +113,7 @@ function hear(m) {
     NET.busy = 0;
     NET.err = '';
     const old = had && live && NET.room.tb;
-    Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null });
+    Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs });
     netKeep();
     if (NET.test) return flush(); // 正在跟電腦玩，不要換走畫面。離開測試時會重新取房間的資料
     // 剛連線：不補播動畫。離線時自己有下注的那一局，就直接顯示結果
@@ -114,8 +128,15 @@ function hear(m) {
     if (had && m.room.tx.some((x) => !had.has(x.id) && !x.x && x.by !== m.me && x.t === m.me)) snd('coin');
     if (first && cur() === 'join') location.hash = 'home';
     flush();
-  } else if (/^bd/.test(m.t)) return inRoom() && bdHear(m);
-  else if (m.t === 'guest') {
+  } else if (/^bd/.test(m.t)) {
+    const old = NET.eggs;
+    if (m.eggs) NET.eggs = m.eggs;
+    if (!inRoom()) return;
+    bdHear(m);
+    // 自己開局或完場時，彩蛋的數目由伺服器回覆才知道
+    if (m.t === 'bdok' && BD.on && !anim && (old?.all !== NET.eggs?.all || old?.open.length !== NET.eggs?.open.length)) draw();
+    return;
+  } else if (m.t === 'guest') {
     NET.st = 'on';
     tries = 0;
     Object.assign(NET, { room: null, me: 0, online: m.on, guest: m.people });
@@ -461,7 +482,7 @@ const roomLog = (from) => {
   S.amt = '';
 };
 const goRoom = (code) => {
-  Object.assign(NET, { code, room: null, me: 0, guest: null, err: '', msg: '', undo: null, st: 'wait' });
+  Object.assign(NET, { code, room: null, me: 0, eggs: null, guest: null, err: '', msg: '', undo: null, st: 'wait' });
   S.from = 0;
   S.to = -1;
   S.fp = -1;
@@ -634,7 +655,19 @@ function quit() {
     ws.close();
     ws = null;
   }
-  Object.assign(NET, { code: '', room: null, me: 0, guest: null, online: [], st: 'off', msg: '', undo: null, err: '', busy: 0 });
+  Object.assign(NET, {
+    code: '',
+    room: null,
+    me: 0,
+    eggs: null,
+    guest: null,
+    online: [],
+    st: 'off',
+    msg: '',
+    undo: null,
+    err: '',
+    busy: 0,
+  });
   S.from = 0;
   S.to = -1;
   netKeep();
