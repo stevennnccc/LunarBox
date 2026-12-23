@@ -99,6 +99,10 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
 
 /* ---------- 手指按下 ---------- */
 document.addEventListener('touchstart', () => {}, { passive: true }); // iPhone 要有這一句，按下的樣式才會出現
+// 用鍵盤時才顯示焦點框，手指和滑鼠點按不用
+const keys = (on) => document.documentElement.classList.toggle('keys', on);
+addEventListener('keydown', (e) => /^(Tab|Arrow)/.test(e.key) && keys(true), true);
+addEventListener('pointerdown', () => keys(false), true);
 // 長按不要拉起圖片、連結，也不要彈出選單（樣式見 css/style.css）。QR code 和輸入欄照常；滑鼠右鍵不受影響
 const HOLD = '.qrs, input, textarea, select, .code';
 for (const t of ['dragstart', 'contextmenu'])
