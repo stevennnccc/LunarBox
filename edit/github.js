@@ -3,6 +3,7 @@ export const REPO = 'stevennnccc/LunarBox',
   BRANCH = 'main';
 const API = `https://api.github.com/repos/${REPO}/`,
   KEY = 'lunarbox-edit-token';
+export const TOKEN_KEY = KEY;
 
 // 預先填好名稱、期限和權限的開權杖頁
 export const TOKEN_URL =
@@ -66,7 +67,7 @@ export async function latest(paths) {
   return { sha, text };
 }
 
-// 試寫一小段沒有人用到的內容，確認權杖真的可以寫入這個 repo（不會產生 commit）
+// 試寫一小段沒有人用到的內容，由 GitHub 確認權杖真的可以寫入這個 repo（不會產生 commit）
 export const checkToken = (auth) =>
   call('git/blobs', { method: 'POST', auth, body: { content: 'LunarBox editor check', encoding: 'utf-8' } });
 
