@@ -133,8 +133,12 @@ function texts(src) {
   // 道具的提示由名稱和句子拼成，每件道具、自己和別人都試一次
   const items = await p.evaluate(() =>
     IT.flatMap((_, k) =>
-      ['use', 'get', 'hit'].flatMap((y) =>
-        [0, 1].flatMap((i) => itText({ k, y, i, j: 1 - i, v: 50, c: 9 }).flatMap((x) => (Array.isArray(x) ? x.map((z) => z[1]) : x))),
+      ['use', 'get', 'hit', 'ward'].flatMap((y) =>
+        [0, 1].flatMap((i) =>
+          itText({ k, y, i, j: 1 - i, v: k === 12 ? 1 : k === 11 ? 8 : 50, c: 9, p: [1, 3] }).flatMap((x) =>
+            Array.isArray(x) ? x.map((z) => z[1]) : x,
+          ),
+        ),
       ),
     ).map(Lang.t),
   );
@@ -143,6 +147,27 @@ function texts(src) {
     items.filter((s) => ORAL.test(s)),
     [],
   );
+  const picks = await p.evaluate(() => {
+    const B = S.board,
+      out = [];
+    clearTimeout(tm);
+    Object.assign(B, { ph: 'roll', turn: 0, jail: [0, 0, 0, 0], pos: [8, 13, 15, 18], own: { 1: [0, 0, 0], 6: [1, 1, 0] } });
+    Object.assign(B, { items: [[0], [5], [1], []], fast: 1, twice: 1, slow: [1, 0, 0, 0] });
+    for (const sub of ['', 'beg', 'taxi', 'shut', 'aim9', 'aim10', 'aim11', 'aim12', 'use6', 'use7', 'use14']) {
+      B.sub = sub;
+      out.push(dock(B));
+    }
+    for (let k = 0; k < IT.length; k++) out.push(itNo(0, k), itWhen(k), ISHORT[k]);
+    Object.assign(B, { sub: '', fast: 0, twice: 0, slow: [0, 0, 0, 0] });
+    return out.flatMap((h) => h.split(/<[^>]*>/)).map((x) => Lang.t(x));
+  });
+  is(
+    '用道具之前的說明：沒有粵語',
+    picks.filter((s) => ORAL.test(s)),
+    [],
+  );
+  await p.evaluate(() => guideOpen('item'));
+  await look('道具規則');
   await p.evaluate(() => guideOpen('pot'));
   await look('棋局規則');
   await p.evaluate(() => {

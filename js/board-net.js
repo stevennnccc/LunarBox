@@ -24,7 +24,7 @@ const BD = {
 
 /* ---------- 座位轉換 ---------- */
 const LOCAL = ['who', 'view', 'sub', 'msg', 'tab', 'tr'],
-  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'fw'];
+  ROT = ['tok', 'pos', 'cash', 'jail', 'free', 'broke', 'earn', 'paid', 'items', 'zoo', 'bonus', 'slow', 'fw'];
 // 把座位轉動 k 位。st 會複製一份，不改原來的
 function bdTurn(st, k) {
   const B = JSON.parse(JSON.stringify(st)),
@@ -54,6 +54,7 @@ function bdTurn(st, k) {
   for (const e of [...(B.inc || []), ...(B.its || []), ...(B.potL || [])]) {
     e.i = ix(e.i);
     if ('j' in e) e.j = ix(e.j);
+    if (e.p) e.p = arr(e.p); // 大風吹之後每人的位置
   }
   return B;
 }
@@ -463,7 +464,7 @@ function boardAction(a) {
   if (VIEWS.includes(a)) return fn;
   return (d) => {
     const B = S.board,
-      cellView = a === 'cell' && B.sub !== 'place';
+      cellView = a === 'cell' && !itMap(B);
     if (cellView) return fn(d);
     if (
       anim ||
