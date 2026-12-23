@@ -69,6 +69,32 @@ const { chromium } = require('playwright'),
     }, max);
   is('15 輪的終局', await steps(15), ['1:1/1/1/0', '6:1.5/1/1/0', '9:1.5/1/1/1', '12:2/2/2/1', '15:2.5/2/2/1']);
   is('10 輪的終局', await steps(10), ['1:1/1/1/0', '6:1.5/1/1/0', '7:1.5/1/1/1', '8:2/2/2/1', '10:2.5/2/2/1']);
+  is('自己填 42 輪的終局', await steps(42), ['1:1/1/1/0', '33:1.5/1/1/0', '36:1.5/1/1/1', '39:2/2/2/1', '42:2.5/2/2/1']);
+  is('自己填 12 輪的終局', await steps(12), ['1:1/1/1/0', '8:1.5/1/1/0', '9:1.5/1/1/1', '10:2/2/2/1', '12:2.5/2/2/1']);
+  is(
+    '收爐獎金計算同色：大地圖的新區也計，標準地圖不多計',
+    await p.evaluate(() => {
+      const was = JSON.stringify(S.board),
+        out = [1, 0].map((big) => {
+          mapSet(big);
+          Object.assign(S.board, {
+            big,
+            max: 15,
+            round: 15,
+            turn: S.names.length - 1,
+            z: 0,
+            again: 0,
+            own: big ? { 40: [0, 0, 0], 41: [0, 0, 0], 43: [0, 0, 0] } : { 1: [0, 0, 0], 3: [0, 0, 0] },
+          });
+          end();
+          return S.board.bonus.map((x) => x[0]).join();
+        });
+      S.board = JSON.parse(was);
+      mapSet(S.board.big);
+      return out;
+    }),
+    ['1,0,0,0', '1,0,0,0'],
+  );
   is(
     '租金倍數有上限',
     await p.evaluate(() => {

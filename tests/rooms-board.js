@@ -48,10 +48,13 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await A.screenshot({ path: 'rb_lobby.png', fullPage: true });
   // B 選了大地圖，但由 A 開始，所以用 A 選的標準地圖
   await B.click('[data-a=big][data-i="1"]');
-  await A.click('[data-a=max][data-i="10"]');
+  await A.fill('#maxv', '7');
+  is('輪數填錯，房間開始不到', await A.isDisabled('[data-a=bstart]'));
+  await A.fill('#maxv', '10');
   await A.click('[data-a=bstart]');
   for (const p of P) await p.waitForSelector('.crd.deal');
   is('一個人開始，全部手機入局', await settled());
+  is('用自己填的輪數', await B.evaluate(() => S.board.max), 10);
   is('自己揀的生肖有效', await B.evaluate(() => S.board.zoo[0]), 4);
   is('名單次序一樣而且自己排第一', await Promise.all(P.map((p) => p.evaluate(() => S.names[0]))), ['阿晴', '阿樂', '阿康']);
   is('每部手機顏色一樣', new Set(await Promise.all(P.map((p) => p.evaluate(() => COL[S.names.indexOf('阿樂')])))).size, 1);

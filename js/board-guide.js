@@ -249,7 +249,7 @@ function guideParts() {
       'final',
       '煙花',
       `終局：收爐倒數`,
-      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n]) => `玩 ${m} 輪，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${live || e[5].long === e[5].short ? finAt(e) : `${e[5].long}（短終局尾 ${e[5].short}）`} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`).join('')}</ul><p class="sm">幾個加租效果會相乘，最多 ${RENTCAP} 倍。</p>`,
+      `<p>${live ? `最後 ${finLen(B.max)} 輪` : FINLEN.map(([m, n], k) => `${FINLEN[k + 1] ? `玩 ${m} 至 ${FINLEN[k + 1][0] - 1} 輪` : `玩 ${m} 輪或以上`}，最後 ${n} 輪`).join('；')}，越嚟越刺激：</p><ul class="evr all">${FINAL.map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${live || e[5].long === e[5].short ? finAt(e) : `${e[5].long}（短終局尾 ${e[5].short}）`} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`).join('')}</ul><p class="sm">幾個加租效果會相乘，最多 ${RENTCAP} 倍。</p>`,
     ],
     [
       'zoo',

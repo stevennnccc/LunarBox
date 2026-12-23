@@ -113,7 +113,7 @@ const benming = (i) => zo(i, lny()[1]);
 // 大事編號：先是 NEWS，之後接着 FINAL
 const NW = (k) => NEWS[k] || FINAL[k - NEWS.length],
   evt = (x) => EVT[x] || FINAL.find((e) => e[2] === x)?.[4] || '';
-const finLen = (max) => (FINLEN.find(([m]) => m === max) || [0, 5])[1],
+const finLen = (max) => ([...FINLEN].reverse().find(([m]) => m <= max) || [0, 5])[1],
   finLeft = () => S.board.max - S.board.round + 1,
   finAt = (e) => e[5][finLen(S.board.max) > 5 ? 'long' : 'short'];
 // 已經開始的終局大事合起來的效果。未到終局就全部是原本的數值
@@ -833,7 +833,7 @@ function newRound() {
   if (++B.round > B.max) {
     B.round = B.max;
     B.bonus = S.names.map((_, j) => {
-      const s = [...'ABCDEFGH'].filter((g) => full(j, g)).length,
+      const s = Object.keys(GC).filter((g) => grp(g).length && full(j, g)).length,
         h = mine(j).filter((c) => own(c)[1] > 3).length;
       B.cash[j] += s * FINBONUS.set + h * FINBONUS.hotel;
       return [s, h];
