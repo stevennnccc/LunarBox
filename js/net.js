@@ -796,6 +796,7 @@ function quit() {
 const JA = {
   teston() {
     NET.test = 1;
+    oldCheck();
     scrollTo(0, 0);
   },
   testoff() {

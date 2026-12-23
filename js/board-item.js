@@ -253,7 +253,7 @@ const itNew = () => (S.board.its || []).filter((e) => e.n > itSeen && !itDone.ha
 // 每次重畫後：有新的就彈出來。畫面在背景時先留着，回來再顯示
 function itemFx() {
   const B = S.board;
-  if (cur() !== 'board' || !B?.gid) return itOff();
+  if (!onBoard()) return itOff();
   if (itOf !== B.gid) {
     itOf = B.gid;
     itSeen = B.itN || 0;
