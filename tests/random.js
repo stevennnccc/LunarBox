@@ -217,6 +217,7 @@ const { chromium } = require('playwright'),
   await p.click('[data-a=bamt][data-i="500"]');
   await p.click('#bgo');
   is('未玩過就沒有開出紀錄', await p.locator('.road').count(), 0);
+  await p.click('[data-a=free]');
   await p.click('[data-a=put][data-i="big"]');
   await p.click('[data-a=roll]');
   const r = await p.evaluate(() => [S.dice.r, S.chips]);

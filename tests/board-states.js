@@ -95,6 +95,7 @@ const { chromium } = require('playwright');
       await p.waitForTimeout(200);
       await p.click('[data-a=bamt][data-i="500"]');
       await p.click('#bgo');
+      await p.click('[data-a=free]');
       await p.locator('[data-a=put]:not([disabled])').first().click();
       await p.click('[data-a=roll]');
       await p.waitForTimeout(400);

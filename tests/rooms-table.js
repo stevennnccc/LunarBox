@@ -23,6 +23,15 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
       await T.click('[data-a=bamt][data-i="500"]');
       await T.click('#bgo');
     }
+    is(g + ' 試搖前不可以下注', await T.locator('[data-a=put]:not([disabled])').count(), 0);
+    if (g === 'fish') {
+      await T.click('[data-a=try]');
+      await T.waitForSelector('.thr .dmo');
+      await T.waitForTimeout(350);
+      await T.screenshot({ path: 'rt_try_fish.png' });
+      await T.click('.thr');
+      is('試搖不影響籌碼', await T.evaluate(() => S.chips[0]), 500);
+    } else await T.click('[data-a=free]');
     await T.locator('[data-a=put]:not([disabled])').first().click();
     await T.click('[data-a=roll]');
     await T.waitForFunction((g) => S[g].done, g, { timeout: 8000 });
@@ -69,6 +78,29 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   );
   is('莊家不可以下注', await A.locator('[data-a=put]:not([disabled])').count(), 0);
   is('閒家沒有開骰掣', await B.locator('[data-a=roll]').count(), 0);
+  // 莊家先試搖一把：三部手機都見到，之後才可以下注
+  is('未試搖不可以下注', await B.locator('[data-a=put]:not([disabled])').count(), 0);
+  is('閒家沒有試搖掣', await B.locator('[data-a=try], [data-a=free]').count(), 0);
+  await B.evaluate(() => {
+    send({ k: 'bet', g: 'dice', n: 1, b: { big: 50 } });
+    send({ k: 'try', g: 'dice', n: 1 });
+  });
+  await B.waitForFunction(() => !pending().length);
+  is('伺服器也擋住未試搖的注，閒家也不能試搖', [Object.keys((await tb(B)).dice.b).length, (await tb(B)).dice.demo], [0, null]);
+  await B.screenshot({ path: 'rt_shut.png' });
+  await A.screenshot({ path: 'rt_shut_bank.png' });
+  await A.click('[data-a=try]');
+  for (const p of [A, B, C]) await p.waitForSelector('.thr .dmo');
+  await B.waitForTimeout(350);
+  await B.screenshot({ path: 'rt_try.png' });
+  for (const p of [A, B, C]) await p.click('.thr');
+  const d1 = await tb(B);
+  is('試搖不計輸贏', [Object.values(d1.dice.demo.r).length, d1.dice.last, d1.dice.n], [3, null, 1]);
+  is('試搖後籌碼不變', d1.chips, d1.buy);
+  is('籌碼面額出現', await B.locator('[data-a=chip]').count(), 4);
+  await A.click('[data-a=try]'); // 未有人下注，可以再試搖
+  for (const p of [A, B, C]) await p.waitForSelector('.thr .dmo');
+  for (const p of [A, B, C]) await p.click('.thr');
   // 同時下注
   await B.click('[data-a=chip][data-i="50"]');
   await Promise.all([put(B, 'big'), put(C, 'small')]);
@@ -87,8 +119,9 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await A.click('[data-a=roll]');
   for (const p of [A, B, C]) await p.waitForSelector('.thr');
   is('三部手機都見到擲骰', true);
-  await B.waitForSelector('.thr .tr b', { state: 'attached' });
-  await B.waitForTimeout(100);
+  await B.waitForSelector('.thr .cal', { state: 'attached' });
+  await B.waitForTimeout(350);
+  is('大畫面寫明輸贏', /你(贏|輸)了 100/.test(await B.textContent('.thr')));
   await B.screenshot({ path: 'rt_roll.png' });
   for (const p of [A, B, C]) await p.waitForSelector('[data-a=next]');
   const last = (await tb(A)).dice.last;
@@ -115,6 +148,8 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await C.waitForFunction(() => !pending().length);
   is('伺服器也擋住', Object.values((await tb(C)).dice.b).length, 1);
   // 兩個遊戲一起玩，莊家換人，改上限
+  await go(A, 'fish');
+  await A.click('[data-a=free]');
   await go(B, 'fish');
   await put(B, 0);
   await B.waitForFunction(() => !pending().length);
@@ -130,6 +165,8 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await B.waitForFunction(() => NET.room.tb.bank === NET.me);
   is('換莊後清空注碼', Object.keys((await tb(B)).fish.b).length, 0);
   await B.waitForFunction(() => document.querySelector('.res').textContent.includes('你做莊'));
+  is('換莊後要重新開枱', (await tb(B)).fish.open, 0);
+  await B.click('[data-a=free]');
   // 莊家離線：其他人可以代開
   await go(C, 'fish');
   await put(C, 2);
