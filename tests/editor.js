@@ -1,4 +1,4 @@
-// 編輯頁：用假的 GitHub 測試修改、預覽、commit、撞改和錯誤處理。不會連到真的 GitHub
+// 編輯頁：用假的 GitHub 測試登入、修改、預覽、commit、撞改和錯誤處理。不會連到真的 GitHub
 const ROOT = process.env.ROOT || 'http://127.0.0.1:8123',
   fs = require('fs'),
   path = require('path');
@@ -79,12 +79,16 @@ function hub() {
 
 (async () => {
   const b = await chromium.launch();
-  const open = async (H, size = { width: 1440, height: 860 }) => {
+  const open = async (H, size = { width: 1440, height: 860 }, signed = true) => {
     const c = await b.newContext({ viewport: size, permissions: ['clipboard-read', 'clipboard-write'] }),
       p = await c.newPage();
     p.on('pageerror', (x) => err.push(x.message));
+    p.on('console', (m) => /Content Security Policy/.test(m.text()) && err.push(m.text()));
     await c.route(/^https:\/\/(api\.github\.com|raw\.githubusercontent\.com)\//, H.route);
     await p.goto(ROOT + '/edit.html');
+    if (!signed) return p;
+    await p.fill('#tok', 'github_pat_good');
+    await p.click('#ok');
     await p.waitForFunction(() => document.querySelector('#form .item svg'));
     // 等地圖的縮放動畫完成，否則點到的位置會移動
     await p.waitForTimeout(700);
@@ -93,6 +97,75 @@ function hub() {
   const game = (p) => p.frames().find((f) => f.url().includes('preview=1')),
     names = (p) => p.locator('.diff b').allTextContents();
   const box = (p, t) => p.waitForFunction((t) => document.getElementById('box').textContent.includes(t), t);
+
+  // 0. 登入：沒有寫入權限的人進不了
+  {
+    const H = hub(),
+      p = await open(H, undefined, false),
+      out = () =>
+        p.evaluate(
+          () =>
+            !document.querySelector('#form').firstChild &&
+            !document.querySelector('#game').getAttribute('src') &&
+            ['#review', '#logout', '#form', '#game'].every((q) => !document.querySelector(q).checkVisibility()) &&
+            document.querySelector('#login').checkVisibility(),
+        ),
+      try1 = async (t, want) => {
+        await p.fill('#tok', t);
+        await p.click('#ok');
+        await p.waitForFunction((w) => document.getElementById('why').textContent.includes(w), want);
+        ok(`進不了：${want}`, (await out()) && (await p.evaluate(() => !localStorage['lunarbox-edit-token'])));
+      };
+    await p.waitForSelector('#login:not([hidden])');
+    ok('未登入只看到登入畫面', await out());
+    await p.screenshot({ path: 'e_login.png' });
+    await try1('ghp_abcdef', '不像第 1 步');
+    await try1('github_pat_bad', '權杖無效');
+    H.deny = 1;
+    await try1('github_pat_good', '不可以寫入');
+    H.deny = 0;
+    await p.uncheck('#mem');
+    await p.fill('#tok', 'github_pat_good');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#form .item svg');
+    ok(
+      '不記住：權杖只放在這個分頁',
+      await p.evaluate(() => !localStorage['lunarbox-edit-token'] && !!sessionStorage['lunarbox-edit-token']),
+    );
+    await p.fill('[data-p="C.1.0"]', '測試街');
+    await p.click('#logout');
+    await p.waitForSelector('#login:not([hidden])');
+    ok(
+      '登出會清除權杖',
+      (await out()) && (await p.evaluate(() => !localStorage['lunarbox-edit-token'] && !sessionStorage['lunarbox-edit-token'])),
+    );
+    // 記住了的權杖後來失效
+    await p.evaluate(() => localStorage.setItem('lunarbox-edit-token', 'github_pat_old'));
+    await p.reload();
+    await p.waitForSelector('#login:not([hidden])');
+    ok('記住了的權杖失效，要重新登入', (await out()) && (await p.evaluate(() => !localStorage['lunarbox-edit-token'])));
+    await p.fill('#tok', 'github_pat_good');
+    await p.click('#ok');
+    await p.waitForSelector('#form .item svg');
+    ok('登出後修改仍在', (await p.inputValue('[data-p="C.1.0"]')) === '測試街');
+    // 修改途中失效：回到登入畫面，修改不會消失
+    await p.evaluate(() => localStorage.setItem('lunarbox-edit-token', 'github_pat_old'));
+    await p.click('#review');
+    await p.click('#send');
+    await p.waitForSelector('#login', { state: 'visible' });
+    ok('修改途中權杖失效', !H.writes && (await p.textContent('#why')).includes('仍然保留'));
+    await p.fill('#tok', 'github_pat_good');
+    await p.click('#ok');
+    await p.waitForSelector('#review', { state: 'visible' });
+    ok('重新登入後可以繼續', (await p.inputValue('[data-p="C.1.0"]')) === '測試街' && !(await p.locator('#review').isDisabled()));
+    // 第二個分頁登出
+    const q = await p.context().newPage();
+    await q.goto(ROOT + '/edit.html');
+    await q.click('#logout');
+    await p.waitForSelector('#login', { state: 'visible' });
+    ok('在另一個分頁登出，這裡也登出', await p.evaluate(() => !localStorage['lunarbox-edit-token']));
+    await p.context().close();
+  }
 
   // 1. 點地圖、改名、改價、預覽、commit
   {
@@ -146,11 +219,6 @@ function hub() {
     await p.click('#review');
     await p.screenshot({ path: 'e_review.png' });
     await p.click('#send');
-    await p.fill('#tok', 'github_pat_bad');
-    await p.click('#ok');
-    await box(p, '權杖無效');
-    await p.fill('#tok', 'github_pat_good');
-    await p.click('#ok');
     await box(p, '已 Commit');
     const f = H.now().files,
       n = Object.keys(f).filter((k) => f[k] !== was[k]);
@@ -194,7 +262,6 @@ function hub() {
         const L = C.map((x, i) => [x[0], i]).filter((x) => C[x[1]][1] === 'p');
         return [L[0], L[1]];
       });
-    await p.evaluate(() => localStorage.setItem('lunarbox-edit-token', 'github_pat_good'));
     await p.fill(`[data-p="C.${a[1]}.2"]`, '500');
     H.push({ 'data/places.js': price(src, z[0], 640) });
     H.race = { 'README.md': H.now().files['README.md'] + '\n' };
@@ -241,14 +308,6 @@ function hub() {
     ok('復原', (await g.evaluate((i) => C[i][0], fire)) === '新名');
     await p.click('#undo');
     ok('全部復原後，狀態寫明沒有修改', (await p.textContent('#state')) === '沒有未 commit 的修改');
-    await p.fill(`[data-p="C.${fire}.0"]`, '新名');
-    await p.click('#review');
-    await p.click('#manual');
-    await box(p, '自己貼到 GitHub');
-    await p.locator('[data-cp]').first().click();
-    await p.waitForTimeout(100);
-    ok('不用權杖也可以複製整個檔案', (await p.evaluate(() => navigator.clipboard.readText())).includes('新名'));
-    await p.keyboard.press('Escape');
     for (const [tab, sel, want] of [
       ['LAIS', '.crd', 'LAIS.0.1'],
       ['news', '[data-a=ev]', 'NEWS.0.0'],
@@ -280,7 +339,6 @@ function hub() {
       was = disk(),
       p = await open(H),
       g = game(p);
-    await p.evaluate(() => localStorage.setItem('lunarbox-edit-token', 'github_pat_good'));
     await p.click('[data-tab=fest]');
     await p.fill('[data-p="FDAY.d2.w"]', '測試開年');
     ok('預覽顯示節日', (await g.locator('.fday').textContent()).includes('測試開年'));

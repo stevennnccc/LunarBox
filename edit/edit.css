@@ -118,6 +118,30 @@ input[type='checkbox'] {
 .switch {
   display: none;
 }
+/* 未確認權限前，只顯示登入畫面 */
+.locked .state,
+.locked .top button,
+.locked .switch,
+.locked .panes,
+body:not(.locked) .gate {
+  display: none;
+}
+.gate {
+  flex: 1;
+  overflow-y: auto;
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: 8px 20px 40px;
+}
+#why {
+  font-weight: 700;
+}
+#login > * {
+  margin: 14px 0;
+}
+#login .go {
+  width: 100%;
+}
 .panes {
   flex: 1;
   min-height: 0;
@@ -466,7 +490,10 @@ dialog h2 {
   }
   .state {
     order: 5;
-    flex: 1 1 100%;
+    flex: 1 1 60%;
+  }
+  #logout {
+    order: 6;
   }
   .switch {
     display: flex;

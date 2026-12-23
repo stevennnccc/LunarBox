@@ -16,13 +16,17 @@
 
 未 commit 的修改會暫存在這部裝置，關掉再開仍然在。
 
-### 第一次 commit 前：連接 GitHub
+### 登入
 
-1. 按編輯頁的「打開 GitHub 的權杖頁」，名稱、90 日期限和權限已經填好。
+編輯頁一打開是登入畫面。只有可以寫入這個 repo 的人能進入，陌生人就算知道網址也進不了。
+
+1. 按「打開 GitHub 的權杖頁」，名稱、90 日期限和權限已經填好。
 2. 在 **Repository access** 選 **Only select repositories**，再選 `LunarBox`。
-3. 按 **Generate token**，複製 `github_pat_` 開頭的那串字，貼回編輯頁。
+3. 按 **Generate token**，複製 `github_pat_` 開頭的那串字，貼回編輯頁，按「登入」。
 
-權杖等於這個 repo 的鑰匙：只存在你的瀏覽器，不要傳給別人，也不要貼到對話或檔案。想取消，在編輯頁按「中斷連接」，再到 [GitHub 的權杖列表](https://github.com/settings/personal-access-tokens)刪除。不想用權杖，可以選「自己貼到 GitHub」。
+選了「記住在這部電腦」，90 日內不用再貼。權杖過期就重新開一條，未 commit 的修改仍然在。
+
+權杖等於這個 repo 的鑰匙：只存在你的瀏覽器，不要傳給別人，也不要貼到對話或檔案。用完別人的電腦要按「登出」。懷疑外洩，就到 [GitHub 的權杖列表](https://github.com/settings/personal-access-tokens)刪除它，馬上失效。
 
 ### 如果有人同時改了
 

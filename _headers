@@ -1,0 +1,6 @@
+# Cloudflare 會按這個檔案加標頭：其他網站不可以把編輯頁嵌入自己的頁面，騙人按鈕
+/edit
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex
