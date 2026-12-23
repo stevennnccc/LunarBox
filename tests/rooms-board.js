@@ -17,9 +17,12 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
       }
       return false;
     },
-    late = [], // 中途加入的人，下一盤也會輪到他
     turnOf = async () => {
-      for (const p of [...P, ...late]) if (await p.evaluate(() => S.board.turn === 0)) return p;
+      // 可能輪到不在 P 的那個人（他沒有開手機），等系統代行
+      for (let k = 0; k < 150; k++) {
+        for (const p of P) if (await p.evaluate(() => S.board.turn === 0)) return p;
+        await P[0].waitForTimeout(200);
+      }
     },
     // 由輪到的人設定一個局面，再同步
     set = async (o) => {
@@ -50,10 +53,13 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await A.screenshot({ path: 'rb_lobby.png', fullPage: true });
   // B 選了大地圖，但由 A 開始，所以用 A 選的標準地圖
   await B.click('[data-a=big][data-i="1"]');
-  await A.click('[data-a=max][data-i="10"]');
+  await A.fill('#maxv', '7');
+  is('輪數填錯，房間開始不到', await A.isDisabled('[data-a=bstart]'));
+  await A.fill('#maxv', '10');
   await A.click('[data-a=bstart]');
   for (const p of P) await p.waitForSelector('.crd.deal');
   is('一個人開始，全部手機入局', await settled());
+  is('用自己填的輪數', await B.evaluate(() => S.board.max), 10);
   is('自己揀的生肖有效', await B.evaluate(() => S.board.zoo[0]), 4);
   is('名單次序一樣而且自己排第一', await Promise.all(P.map((p) => p.evaluate(() => S.names[0]))), ['阿晴', '阿樂', '阿康']);
   is('每部手機顏色一樣', new Set(await Promise.all(P.map((p) => p.evaluate(() => COL[S.names.indexOf('阿樂')])))).size, 1);
@@ -184,7 +190,6 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await D.click('[data-a=enter]');
   await D.waitForSelector('.qrs img');
   await go(D, 'board');
-  late.push(D);
   await D.waitForFunction(() => BD.on && BD.spec);
   is('遲來的人旁觀', (await D.textContent('#app')).includes('旁觀中'));
   await D.screenshot({ path: 'rb_spec.png' });

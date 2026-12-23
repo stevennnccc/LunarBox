@@ -317,7 +317,7 @@ function lobby(L) {
         `<button data-a="seat" data-i="${p.id}" aria-pressed="${!BD.out.has(p.id)}">${av(i)}${E(p.name)}${i ? '' : '（你）'}<small>${BD.out.has(p.id) ? '這盤不玩' : S.on[i] || !i ? '準備好' : '離線'}${p.zoo >= 0 ? `，屬${ZOO[p.zoo][0]}` : ''}</small></button>`,
     )
     .join('')}</div><p class="sm">點一下可以剔走這盤不玩的人。未入房的親友，可以在<a href="#home">首頁</a>掃 QR code。</p>
-${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數、時間和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n < 2 || maxBad() ? 'disabled' : ''}>${n < 2 ? '最少要兩個人' : `開始（${n} 人）`}</button><p class="sm" style="margin:12px 0 0">其中一個人按開始，全部手機就會一齊入局。地圖、輪數、時間和節日用按開始的人所選的。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
@@ -427,6 +427,7 @@ const LA = {
     BD.out.has(id) ? BD.out.delete(id) : BD.out.add(id);
   },
   max(d) {
+    maxT = null;
     BD.max = +d.i;
   },
   big(d) {
@@ -438,7 +439,8 @@ const LA = {
   },
   bstart() {
     const people = bdSeats();
-    if (people.length < 2 || NET.st !== 'on') return;
+    if (people.length < 2 || NET.st !== 'on' || maxBad()) return;
+    maxT = null;
     // 隨機由一個人先行，之後按名單次序
     const k = R(people.length),
       seats = [...people.slice(k), ...people.slice(0, k)],

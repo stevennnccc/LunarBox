@@ -408,6 +408,28 @@ const finBar = () => {
     ? `<div class="fbar" role="status"><b>${finLeft() > 1 ? `收爐倒數 ${finLeft()} 輪` : '最後一輪！'}</b><span>租金 ×${F.rent}</span>${F.go > 1 ? `<span>起點 ×${F.go}</span>` : ''}${F.build > BUILDMAX ? `<span>可起 ${F.build} 層</span>` : ''}</div>`
     : '';
 };
+/* 玩多少輪：按選項，或者自己填。
+   maxT 是正在填的字，null 是沒有在填。填錯時 o.max 不變，也不可以開始 */
+let maxT = null;
+const maxOwn = (o) => !ROUNDS[+!!o.big].includes(o.max),
+  maxBad = () => maxT !== null && maxT !== '' && !(+maxT >= ROUNDLIM[0] && +maxT <= ROUNDLIM[1]),
+  maxErr = () => (maxBad() ? `輪數要填 ${ROUNDLIM[0]} 至 ${ROUNDLIM[1]} 輪，未改好唔可以開始。` : '');
+const maxPick = (o) =>
+  `<h2>玩多少輪？</h2><div class="row wrap rds">${ROUNDS[+!!o.big].map((n) => `<button data-a="max" data-i="${n}" aria-pressed="${o.max === n && !maxBad()}">${n} 輪</button>`).join('')}</div><label class="row rdo" for="maxv"><b>自己填</b><input id="maxv" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="3" placeholder="${ROUNDLIM.join('–')}" value="${maxT ?? (maxOwn(o) ? o.max : '')}" class="${maxOwn(o) && !maxBad() ? 'on' : ''}" aria-invalid="${maxBad()}" aria-describedby="maxe"><span>輪</span></label><p class="rde" id="maxe" role="alert">${maxErr()}</p>${finHint(o.max)}`;
+// 打字時只改旁邊的字和按鈕，不重畫整頁，手機鍵盤才不會收起
+function maxType(o, t) {
+  maxT = t;
+  if (!maxBad()) o.max = +t || ROUNDS[+!!o.big][1];
+  const at = (q) => app.querySelector(q);
+  app.querySelectorAll('[data-a=max]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.i === o.max && !maxBad()));
+  at('#maxv').className = maxOwn(o) && !maxBad() ? 'on' : '';
+  at('#maxv').setAttribute('aria-invalid', maxBad());
+  at('#maxe').textContent = maxErr();
+  at('.fh').outerHTML = finHint(o.max);
+  const go = at('[data-a=bstart]');
+  if (go) go.disabled = maxBad() || (inRoom() && bdSeats().length < 2);
+  keep();
+}
 // 開局選項，測試模式和真人房間共用。o 是 { big, max, deal }
 const setupForm = (o) => `<h2>玩邊張地圖？</h2><div class="row mps">${[
   ['標準', N, '一盤快啲玩完'],
@@ -425,15 +447,15 @@ const setupForm = (o) => `<h2>玩邊張地圖？</h2><div class="row mps">${[
       `<button class="x" data-a="big" data-i="${k}" aria-pressed="${+!!o.big === k}"><svg viewBox="0 0 40 52" aria-hidden="true">${k ? '<path d="M3 1h34v50H3Z"/><path d="M10 8h20v36H10Z"/>' : '<path d="M3 9h34v34H3Z"/><path d="M10 16h20v20H10Z"/>'}</svg><span><b>${t}　${n} 格</b><small>${d}</small></span></button>`,
   )
   .join('')}</div>
-<h2>玩多少輪？</h2><div class="row" style="margin-bottom:12px">${ROUNDS[+!!o.big].map((n) => `<button class="x" data-a="max" data-i="${n}" aria-pressed="${o.max === n}">${n} 輪</button>`).join('')}</div>${finHint(o.max)}${secPick()}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${o.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>`;
-// 換地圖：輪數跟着換成那張地圖中間那個選擇
+${maxPick(o)}${secPick()}<label class="row mix" style="margin-bottom:12px"><input type="checkbox" id="deal" ${o.deal ? 'checked' : ''}><span>開局每人派兩間舖，節奏快些</span></label>`;
+// 換地圖：輪數跟着換成那張地圖的預設。自己填的就不變
 const setBig = (o, k) => {
-  if (+!!o.big !== k) o.max = ROUNDS[k][1];
+  if (+!!o.big !== k && !maxOwn(o)) o.max = ROUNDS[k][1];
   o.big = k;
 };
 function pick(B) {
   return `${head('行大運')}<section class="hero">${HERO}</section><section class="card"><h2>選你的頭像做棋子</h2>${avPick(0, S.av[0])}
-${setupForm(B)}${zooPick()}${eggForm()}<button class="go" data-a="bstart">開始</button><p class="sm" style="margin:12px 0 0">買舖、起樓、拍賣、交易，每輪還有全城大事。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
+${setupForm(B)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${maxBad() ? 'disabled' : ''}>開始</button><p class="sm" style="margin:12px 0 0">買舖、起樓、拍賣、交易，每輪還有全城大事。遊戲入面的錢是虛擬的，不計入結算。</p></section>`;
 }
 // 局勢：排名、全部舖位、剛才發生的事
 const lvl = (c) => {

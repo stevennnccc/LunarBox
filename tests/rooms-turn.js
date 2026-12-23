@@ -93,6 +93,7 @@ require('./room-server')(8831, async ({ party, go, is }) => {
   is('有獎池音效', await O.evaluate(() => window.heard.includes(1568)));
   await O.waitForFunction(() => document.querySelector('.potm b')?.textContent === '0');
   is('獎池歸零', 1, 1);
+  await T.waitForFunction(() => !seeWait() && !BD.fly);
 
   /* ---------- 分頁在背景時輪到你 ---------- */
   await O.evaluate(() => {
