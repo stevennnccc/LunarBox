@@ -249,6 +249,7 @@ function introOpen(h) {
 }
 const introAuto = () => {
   const h = cur();
-  if (!NOI && INTRO[h] && !S.seen[h] && !busy && (h !== 'board' || S.board?.ph === 'pick')) introOpen(h);
+  if (!NOI && INTRO[h] && !S.seen[h] && !busy && (h !== 'board' || (inRoom() ? !BD.on : !(NET.on && !NET.test) && S.board?.ph === 'pick')))
+    introOpen(h);
 };
 addEventListener('hashchange', () => document.getElementById('intro')?.close());

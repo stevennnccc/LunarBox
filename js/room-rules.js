@@ -127,7 +127,9 @@
   };
   const TABLE = ['buyin', 'bank', 'rule', 'close', 'bet', 'roll'];
   const used = (room, id) =>
-    room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) || !!(room.tb && id in room.tb.buy) || !!room.bd?.st?.ids.includes(id);
+    room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) ||
+    !!(room.tb && id in room.tb.buy) ||
+    (!!room.bd?.st?.ids.includes(id) && room.bd.st.ph !== 'over');
   // 執行一個動作，直接改 room。成功回傳 ''，失敗回傳給人看的原因
   const apply = (room, op, by, now, ctx) => {
     if (!op || typeof op !== 'object' || !ID.test(op.id)) return '資料格式不對';
@@ -164,6 +166,10 @@
         if (room.people.some((q) => q !== p && q.av === op.av)) return '這個頭像剛剛被人選了';
         p.av = op.av;
       }
+      if (op.zoo !== undefined) {
+        if (!whole(op.zoo, -1, 11)) return '生肖不對';
+        p.zoo = op.zoo;
+      }
     } else if (op.k === 'add') {
       const p = addPerson(room, op.name, op.av);
       if (typeof p === 'string') return p;
@@ -176,5 +182,32 @@
     room.rev++;
     return '';
   };
-  globalThis.RoomRules = { newTable, betError, total, newRoom, addPerson, apply, used, cleanName, freeAvatar, person, MAX_PEOPLE };
+  // 行大運的局勢由輪到的手機計算，伺服器只檢查身份、人數和大小，再按版本號決定先後
+  const boardError = (room, st, by) => {
+    const now = room.bd?.st;
+    if (now && now.ph !== 'over' && !now.ids.includes(by)) return '你不在這一盤';
+    if (st === null) return '';
+    if (!st || typeof st !== 'object' || !Array.isArray(st.ids)) return '棋局資料不對';
+    const n = st.ids.length;
+    if (n < 2 || n > MAX_PEOPLE || new Set(st.ids).size !== n || !st.ids.every((i) => person(room, i)) || !st.ids.includes(by))
+      return '玩家名單不對';
+    if (now && String(now.ids) !== String(st.ids)) return '這盤已經開始';
+    if (![st.pos, st.cash, st.items].every((a) => Array.isArray(a) && a.length === n) || !st.cash.every(Number.isFinite))
+      return '棋局資料不對';
+    return JSON.stringify(st).length > 32000 ? '棋局資料太大' : '';
+  };
+  globalThis.RoomRules = {
+    boardError,
+    newTable,
+    betError,
+    total,
+    newRoom,
+    addPerson,
+    apply,
+    used,
+    cleanName,
+    freeAvatar,
+    person,
+    MAX_PEOPLE,
+  };
 })();
