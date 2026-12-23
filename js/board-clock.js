@@ -220,7 +220,7 @@ function turnFx() {
   const B = S.board,
     c = B?.cas || B?.race,
     want =
-      !B?.gid || BD.spec || ['over', 'pick'].includes(B.ph)
+      !onBoard() || BD.spec || ['over', 'pick'].includes(B.ph)
         ? ''
         : betOn(B)
           ? c.rd[0]
@@ -230,7 +230,7 @@ function turnFx() {
             ? 'turn'
             : '';
   if (!want) {
-    if (!B?.gid || B.turn || c) myT = '';
+    if (!onBoard() || B.turn || c) myT = '';
     return turnOff();
   }
   if (myT === want || anim) return;
@@ -271,7 +271,7 @@ document.addEventListener('visibilitychange', () => {
   clearInterval(myTab);
   myTab = 0;
   document.title = TITLE;
-  if (myT && cur() === 'board') turnShow();
+  if (myT && onBoard()) turnShow();
 });
 addEventListener('hashchange', turnOff);
 
@@ -280,7 +280,7 @@ addEventListener('hashchange', turnOff);
 const ckOpen = () => document.querySelector('dialog:not([data-stay])');
 function clockTick() {
   const B = S?.board;
-  if (cur() !== 'board' || !B?.gid || ['pick', 'over'].includes(B.ph)) return;
+  if (!onBoard() || ['pick', 'over'].includes(B.ph)) return;
   if (!RB()) {
     // 測試模式：看規則、離開畫面、播動畫時都不計時
     if (NET.on && inRoom()) return;

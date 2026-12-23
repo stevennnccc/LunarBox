@@ -1251,7 +1251,7 @@ function botPlan(i) {
 }
 function bots() {
   clearTimeout(tm);
-  if (RB()) return;
+  if (RB() || !onBoard()) return;
   if (S.board?.egg) return eggRun();
   billRun();
   const B = S.board;

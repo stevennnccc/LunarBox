@@ -669,8 +669,34 @@ const finEnd = (B) =>
         )
         .join('')}</ul>`
     : '';
+/* ---------- 上一盤未玩完 ----------
+   重新打開網頁或再入試玩時，手機可能留着未玩完的一盤。先問，不會自動接着玩 */
+let oldSolo = false, // 試玩：要先問
+  oldRoom = ''; // 真人房間：已經問過，或者正在玩的那一盤
+const midGame = (B) => !!B?.gid && !['pick', 'over'].includes(B.ph),
+  oldCheck = () => (oldSolo = !BD.on && midGame(S.board)),
+  // 房間的一盤，十分鐘沒有人行過就當作停了
+  oldAsk = () => {
+    const B = S.board;
+    if (!midGame(B)) return false;
+    if (!BD.on) return oldSolo;
+    if (BD.spec || oldRoom === B.gid) return false;
+    if (CK?.g !== B.gid) return false; // 未連上伺服器，還不知道停了多久
+    if (CK.ch && Date.now() - CK.ch > 600000) return true;
+    oldRoom = B.gid;
+    return false;
+  };
+const oldPage = (B) =>
+  `${head('行大運')}<section class="hero">${HERO}</section><section class="card oldg"><h2>上一盤未玩完</h2><p>玩到第 <b>${B.round}</b> 輪，全局 ${B.max} 輪。${BD.on ? '' : '呢盤係跟電腦試玩。'}</p><ul class="bres">${S.names
+    .map((n, i) => `<li>${tkn(i)}<span class="x"><b>${E(n)}</b><small>總資產 ${f(worth(i))}</small></span></li>`)
+    .join(
+      '',
+    )}</ul><button class="go" data-a="oldgo">繼續上一盤</button><button data-a="oldnew">開新一盤</button><p class="sm">${BD.on ? '開新一盤，全部人嘅上一盤都會結束。' : '開新一盤，上一盤就會取消。'}</p></section>`;
+// 棋盤真的在畫面上：開局設定、選試玩、問要不要繼續時，都沒有棋盤，不可以有提示、聲音和倒數
+const onBoard = () => cur() === 'board' && !!S.board?.gid && !!app.querySelector('.cbox') && (!BD.on || !!CK);
 function boardView() {
   let B = S.board;
+  if (oldAsk()) return oldPage(B);
   if (B && B.who >= 0 && ((!B.turn && ['buy', 'shop', 'land'].includes(B.ph)) || /^(cas|race)/.test(B.ph))) B.who = -1;
   if (!B || B.v !== 3) B = S.board = newBoard();
   mapSet(B.ph === 'pick' ? 0 : B.big); // 開局前藏彩蛋，用標準地圖

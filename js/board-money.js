@@ -21,7 +21,7 @@ const incText = ({ i, j, y, c, v, x }) => {
 // 每次重畫後：有新的錢就彈出來。畫面在背景時先留着，回來再顯示
 function moneyFx() {
   const B = S.board;
-  if (cur() !== 'board' || !B?.gid) {
+  if (!onBoard()) {
     potOff();
     return moneyOff();
   }
@@ -176,7 +176,7 @@ async function potNow() {
 }
 function potFx() {
   const B = S.board;
-  if (!B?.gid) return potOff();
+  if (!onBoard()) return potOff();
   if (potOf !== B.gid) {
     potOf = B.gid;
     potSeen = B.potN || 0;
