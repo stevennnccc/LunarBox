@@ -1,4 +1,4 @@
-// 收錢提示：別人付租給你、經過起點、派利是。規則把事件記在 B.inc，這裡負責顯示
+// 收錢提示（位置在 js/board-item.js 的 notePlace）：別人付租給你、經過起點、派利是。規則把事件記在 B.inc，這裡負責顯示
 let incOf = 0, // 正在看哪一盤
   incSeen = 0, // 已經顯示到第幾件
   incT = 0,
@@ -49,14 +49,12 @@ function moneyShow(L) {
   e.type = 'button';
   e.setAttribute('role', 'status');
   if (sum < 0) e.className = 'out';
-  e.innerHTML = `${sum > 0 ? `<span class="rainc" aria-hidden="true">${'<i></i>'.repeat(7)}</span>` : ''}${tkn(incL[0].y === 'go' ? incL[0].i : incL[0].j, 'big')}<span class="x">${incL
+  e.innerHTML = `${tkn(incL[0].y === 'go' ? incL[0].i : incL[0].j, 'big')}<span class="x">${incL
     .map((x) => ((t) => `<span class="ci"><b>${E(t[0])}</b>${E(t[1])}${many ? ` <b>${sg(x.v)}</b>` : ''}</span>`)(incText(x)))
     .join('')}</span><strong>${many ? '<small>合共</small>' : ''}${sg(sum)}</strong>`;
   e.onclick = moneyOff;
-  // 電腦版面：對正地圖，不要壓在兩欄之間
-  const cam = document.getElementById('cam')?.getBoundingClientRect();
-  if (cam) e.style.left = cam.left + cam.width / 2 + 'px';
   document.body.append(e);
+  notePlace();
   snd(sum > 0 ? 'cash' : 'pay');
   try {
     navigator.vibrate?.(sum > 0 ? [60, 50, 60] : 40);
