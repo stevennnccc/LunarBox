@@ -110,9 +110,12 @@ require('./room-server')(8796, async ({ phone, go, is, ROOT }) => {
   await O[0].evaluate(() => action('eggok')({}));
   await O[0].waitForTimeout(200);
   is('別人硬按沒有效', await T.evaluate(() => NET.room.bd.rev), rev);
-  // 找到之後重新載入，彩蛋仍在，而且不會加兩次錢
+  // 彩蛋開了 6 秒才重新載入：彩蛋仍在，沒有因為稍為斷線就被代收，也不會加兩次錢
+  for (const p of O) await p.evaluate(() => (BD.t0 = Date.now() - 6000));
   await T.reload();
   await T.waitForSelector('[data-a=eggok]');
+  await O[0].waitForTimeout(1500);
+  is('稍為斷線不會被代收', await O[0].evaluate(() => !!S.board.egg));
   await T.click('[data-a=eggok]');
   await settled();
   is('按多謝後，人人收起彩蛋', (await Promise.all(P.map((p) => p.evaluate(() => !S.board.egg)))).every(Boolean));

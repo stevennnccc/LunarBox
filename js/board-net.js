@@ -13,6 +13,7 @@ const BD = {
   fly: '', // 已送出、未確認的局勢
   redo: null, // 鬥快的動作，被退回時再試一次
   t0: 0, // 局勢上次改變的時間
+  off: 0, // 找到彩蛋的人何時離線
   out: new Set(), // 開局前：不玩的人
   max: 15,
   deal: true,
@@ -245,7 +246,13 @@ const bdWho = () => (S.board.egg ? Math.max(0, egSeat(S.board, S.board.egg.f)) :
 function bdLeft() {
   const B = S.board,
     gone = !bdLive(bdWho());
-  if (B.egg) return B.hold ? Infinity : (gone ? 5 : 15) - (Date.now() - BD.t0) / 1000;
+  if (B.egg) {
+    // 離線由斷線那刻起計，否則彩蛋開了一會後，稍為斷一斷線就會即時被收起
+    BD.off = gone ? BD.off || Date.now() : 0;
+    if (B.hold) return Infinity;
+    return Math.min(15 - (Date.now() - BD.t0) / 1000, gone ? 5 - (Date.now() - BD.off) / 1000 : 15);
+  }
+  BD.off = 0;
   if (B.hold || B.ph === 'over') return Infinity;
   const max =
     B.ph === 'auc' ? LAST : B.ph === 'bill' && !B.bill.s ? 2 : B.ph === 'bill' && B.bill.s === 1 ? 20 : gone ? (B.auto ? 3 : AWAY) : IDLE;
