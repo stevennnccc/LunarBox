@@ -9,6 +9,38 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await T.click('[data-a=teston]');
   is('測試模式有標明', (await T.textContent('.tst')).includes('電腦'));
   await T.click('[data-a=testoff]');
+  // 首頁一眼見到入口，三個遊戲都可以一個人玩
+  await T.waitForSelector('[data-a=solo]');
+  const top = await T.evaluate(() => [document.querySelector('[data-a=solo]').getBoundingClientRect().bottom, innerHeight]);
+  is('不用捲動就見到試玩按鈕', top[0] < top[1], true);
+  await T.screenshot({ path: 'rt_solo.png' });
+  for (const g of ['fish', 'dice']) {
+    await T.click('[data-a=solo]');
+    if (g === 'fish') await T.screenshot({ path: 'rt_solo2.png' });
+    await T.click(`#solo [data-v=${g}]`);
+    await T.waitForSelector('.tst');
+    if (await T.locator('[data-a=bamt][data-i="500"]').count()) {
+      await T.click('[data-a=bamt][data-i="500"]');
+      await T.click('#bgo');
+    }
+    await T.locator('[data-a=put]:not([disabled])').first().click();
+    await T.click('[data-a=roll]');
+    await T.waitForFunction((g) => S[g].done, g, { timeout: 8000 });
+    is(g + ' 有電腦落注', await T.evaluate((g) => document.querySelectorAll('.pcs').length > 0, g), true);
+    await T.waitForFunction(() => !busy);
+    await T.click('[data-a=testoff]');
+    await T.waitForFunction(() => !NET.test);
+  }
+  await T.click('[data-a=solo]');
+  await T.click('#solo [data-v=board]');
+  await T.waitForSelector('.tst');
+  await T.locator('[data-a=bstart]').first().click();
+  await T.waitForFunction(() => S.board && S.board.ph !== 'pick' && S.board.cash.length === 4);
+  await T.click('.crd [data-a=news]');
+  await T.click('[data-a=broll]');
+  await T.waitForFunction(() => S.board.turn > 0 || S.board.ph !== 'roll', null, { timeout: 15000 });
+  await go(T, 'home');
+  is('回到首頁就結束測試', await T.evaluate(() => NET.test), 0);
   await go(T, 'fish');
   await T.waitForSelector('[data-a=teston]');
 
@@ -155,6 +187,25 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
     await C.waitForTimeout(80);
     await C.screenshot({ path: `rt_${w}.png`, fullPage: true });
   }
+  // 在房間裡也可以去跟電腦玩：房間的人不受影響，回來見到最新的帳
+  await C.setViewportSize({ width: 390, height: 844 });
+  await go(C, 'home');
+  await C.click('[data-a=solo]');
+  await C.click('#solo [data-v=dice]');
+  await C.waitForSelector('.tst');
+  is('試玩時說明位置保留', (await C.textContent('.tst')).includes('仍然保留'));
+  is('試玩時對手是電腦', (await C.textContent('#app')).includes('阿明'));
+  await C.screenshot({ path: 'rt_solo_room.png' });
+  await A.evaluate(() => send({ k: 'tx', f: [NET.me], t: NET.room.people[1].id, v: 35 }));
+  await C.waitForFunction(() => NET.room.tx.length === 2);
+  is('房間有更新也不會換走試玩畫面', await C.locator('.tst').count(), 1);
+  is('其他人仍然見到他在線', await A.evaluate(() => NET.online.length), 3);
+  is('房間裡沒有電腦', (await A.textContent('#app')).includes('阿明'), false);
+  await C.click('[data-a=testoff]');
+  await C.waitForFunction(() => inRoom() && NET.st === 'on');
+  await go(C, 'mahjong');
+  await C.waitForFunction(() => cur() === 'mahjong' && document.getElementById('app').textContent.includes('35'));
+  is('離開試玩後回到房間', (await C.textContent('#app')).includes('阿明'), false);
   // 收檔要按兩次
   await go(A, 'tally');
   await A.click('[data-a=closeTable]');
