@@ -120,12 +120,13 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   is('交易成交', await T.evaluate(() => [mine(0).length, S.board.cash[0]]), [2, 950]);
 
   // 馬場：各自下注，齊人自動開跑
-  T = await set({ ph: 'race', race: { o: [-1, -1, -1], vs: [0, 0, 0], rd: [0, 0, 0], r: null } });
+  T = await set({ ph: 'race', race: { bt: [0, 0, 0], rd: [0, 0, 0], r: null } });
   for (const [i, p] of P.entries()) {
-    await p.click(`[data-a=cface][data-i="${i}"]`);
     await p.fill('#cv', '60');
+    await p.click(`[data-a=cface][data-i="${i}"]`);
   }
   await Promise.all(P.map((p) => p.click('[data-a=croll]')));
+  await Promise.all(P.map((p) => p.waitForFunction(() => S.board.ph === 'race2')));
   is('同時下注後一致', await settled());
   is('齊人自動開跑', await A.evaluate(() => S.board.ph), 'race2');
   is(
@@ -185,7 +186,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   is('遲來的人旁觀', (await D.textContent('#app')).includes('旁觀中'));
   await D.screenshot({ path: 'rb_spec.png' });
 
-  // 隨機亂按，直到完場。每部手機的局勢都要一樣
+  // 隨機亂按（不按「改注」，否則每次都要等足 30 秒；改注由 rooms-bets 檢查），直到完場。每部手機的局勢都要一樣
   await A.evaluate(() => 1);
   for (const p of P)
     await p.evaluate(() => {
@@ -198,7 +199,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
           ...document.querySelectorAll(
             '.crd button:not([disabled]),.dockb button:not([disabled]):not([data-a=cell]):not([data-a=man]):not([data-a=item]):not([data-a=trade])',
           ),
-        ].filter((b) => !['ev'].includes(b.dataset.a));
+        ].filter((b) => !['ev', 'cedit'].includes(b.dataset.a));
         if (L.length) L[(Math.random() * L.length) | 0].click();
       }, 25);
     });

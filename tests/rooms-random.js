@@ -119,13 +119,13 @@ require('./room-server')(8798, async ({ party, go, is }) => {
         race: null,
         hold: 0,
         cash: [2000, 2000, 2000],
-        [f]: { o: [-1, -1, -1], vs: [0, 0, 0], rd: [0, 0, 0], r: null },
+        [f]: { bt: [0, 0, 0], rd: [0, 0, 0], r: null },
       });
       await Promise.all(
         P.map((p, j) =>
           p.evaluate(
             ([f, j]) => {
-              Object.assign(S.board[f], { f: j, v: 100 * (j + 1) });
+              S.board[f].my = S.board[f].my.map((_, k) => (k === j ? 100 * (j + 1) : 0));
               if (!action('croll')({})) draw();
             },
             [f, j],
@@ -140,7 +140,7 @@ require('./room-server')(8798, async ({ party, go, is }) => {
               ([f, j]) => {
                 const c = S.board[f],
                   hit = f === 'cas' ? c.r.filter((x) => x === j).length || -1 : c.r[0] === j ? 3 : -1;
-                return c.o[0] === j && c.w[0] === hit * 100 * (j + 1) && S.board.cash[0] === 2000 + c.w[0];
+                return c.bt[0][j] === 100 * (j + 1) && c.w[0] === hit * 100 * (j + 1) && S.board.cash[0] === 2000 + c.w[0];
               },
               [f, j],
             ),
