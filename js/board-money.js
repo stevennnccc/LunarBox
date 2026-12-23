@@ -21,7 +21,10 @@ const incText = ({ i, j, y, c, v, x }) => {
 // 每次重畫後：有新的錢就彈出來。畫面在背景時先留着，回來再顯示
 function moneyFx() {
   const B = S.board;
-  if (cur() !== 'board' || !B?.gid) return moneyOff();
+  if (cur() !== 'board' || !B?.gid) {
+    potOff();
+    return moneyOff();
+  }
   if (incOf !== B.gid) {
     incOf = B.gid;
     incSeen = B.incN || 0;
@@ -36,7 +39,7 @@ function moneyFx() {
 function moneyOff() {
   clearTimeout(incT);
   incL = [];
-  document.getElementById('cashin')?.remove();
+  noteOff('cashin');
 }
 function moneyShow(L) {
   const old = document.getElementById('cashin');
@@ -54,13 +57,14 @@ function moneyShow(L) {
     .join('')}</span><strong>${many ? '<small>合共</small>' : ''}${sg(sum)}</strong>`;
   e.onclick = moneyOff;
   document.body.append(e);
-  notePlace();
+  noteSee();
   snd(sum > 0 ? 'cash' : 'pay');
   try {
     navigator.vibrate?.(sum > 0 ? [60, 50, 60] : 40);
   } catch {}
   clearTimeout(incT);
-  incT = setTimeout(moneyOff, 3200 + incL.length * 600);
+  // 前面還有其他通知，就留久一點，等得到它顯示
+  incT = setTimeout(moneyOff, 3200 + incL.length * 600 + (e.style.visibility === 'hidden' ? 3500 : 0));
 }
 // 棋子行到起點那一刻，全部手機都即時見到；之後不再重複
 async function goPass(i) {
@@ -72,4 +76,113 @@ async function goPass(i) {
 }
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && document.readyState !== 'loading') moneyFx();
+});
+
+/* ---------- 獎池 ----------
+   地圖左下的空位一直寫着獎池有多少。有錢放入去，硬幣由棋子飛去獎池；有人贏走，全部人都見到大提示 */
+const COINS =
+  '<svg viewBox="0 0 48 40" aria-hidden="true"><g fill="#ffd23f" stroke="#8a4b00" stroke-width="2.5"><ellipse cx="16" cy="33" rx="13" ry="5"/><ellipse cx="16" cy="26" rx="13" ry="5"/><ellipse cx="16" cy="19" rx="13" ry="5"/><ellipse cx="33" cy="33" rx="13" ry="5"/><ellipse cx="33" cy="26" rx="13" ry="5"/></g><circle cx="35" cy="11" r="9" fill="#ffd23f" stroke="#8a4b00" stroke-width="2.5"/><path d="M32 8h6v6h-6Z" fill="#8a4b00"/></svg>';
+let potOf = 0,
+  potSeen = 0,
+  potT = 0;
+const potNew = () => (S.board.potL || []).filter((e) => e.n > potSeen).reverse();
+// 地圖上的獎池看不見時（近看，或者有卡片），改用頂部那一個
+function potSpot() {
+  const m = document.querySelector('.potm');
+  return m && zoom && zf[1] < 1.01 && !document.querySelector('.cbox > .crd') ? m : document.getElementById('idle');
+}
+const potText = (v) => document.querySelectorAll('.potm b, #idle [data-i="pot"] b').forEach((e) => (e.textContent = f(v)));
+function coinFly(a, b, n) {
+  if (!a || !b || calm()) return;
+  const [p, q] = [a, b].map((e) => {
+    const r = e.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  });
+  for (let k = 0; k < n; k++) {
+    const e = document.createElement('i'),
+      x = (Math.random() - 0.5) * 40,
+      y = (Math.random() - 0.5) * 30;
+    e.className = 'coinf';
+    document.body.append(e);
+    e.animate(
+      [
+        { transform: `translate(${p[0]}px, ${p[1]}px) scale(0.6)`, opacity: 0 },
+        { transform: `translate(${p[0] + x}px, ${p[1] + y}px) scale(1.1)`, opacity: 1, offset: 0.25 },
+        { transform: `translate(${q[0]}px, ${q[1]}px) scale(0.8)`, opacity: 1 },
+      ],
+      { duration: 700, delay: k * 55, easing: 'ease-in-out', fill: 'backwards' },
+    ).onfinish = () => e.remove();
+  }
+}
+// 放錢入獎池：簡短，不出大提示
+async function potIn({ i, v }, was) {
+  const e = potSpot();
+  potText(was);
+  coinFly(document.querySelector(`#tk${i} .tkn`), e, 6);
+  if (!calm()) await wait(750);
+  potText(was + v);
+  if (!e?.isConnected) return;
+  e.classList.remove('up');
+  void e.offsetWidth;
+  e.dataset.up = '+' + f(v);
+  e.classList.add('up');
+  snd('coin');
+  setTimeout(() => e.classList.remove('up'), 1600);
+}
+// 贏走獎池：全部手機都見到誰贏、贏多少，錢由獎池飛去那個人
+function potGone({ i, v }) {
+  potOff();
+  const e = document.createElement('button'),
+    n = -v,
+    me = !i && !BD.spec;
+  e.id = 'potwin';
+  e.type = 'button';
+  e.setAttribute('role', 'status');
+  e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}贏走獎池！</span><strong>+${f(n)}</strong>`;
+  e.onclick = potOff;
+  document.body.append(e);
+  noteSee();
+  potText(n);
+  coinFly(potSpot(), document.querySelector(`#tk${i} .tkn`), 18);
+  setTimeout(() => S.board && potText(S.board.pot), calm() ? 0 : 900);
+  app.querySelector(`.ply [data-i="${i}"]`)?.classList.add('ihit');
+  snd('jackpot');
+  try {
+    if (me) navigator.vibrate?.([80, 60, 80, 60, 200]);
+  } catch {}
+  potT = setTimeout(potOff, 5000);
+}
+function potOff() {
+  clearTimeout(potT);
+  noteOff('potwin');
+}
+async function potShow() {
+  const L = potNew();
+  if (!L.length) return;
+  potSeen = S.board.potN;
+  let was = S.board.pot - L.reduce((a, e) => a + e.v, 0);
+  for (const e of L) {
+    if (e.v < 0) {
+      potGone(e);
+      if (!calm()) await wait(2600);
+    } else await potIn(e, was);
+    was = Math.max(0, was + e.v);
+  }
+}
+// 棋子停低那一刻，未彈出卡片之前播放
+async function potNow() {
+  if (!document.hidden) await potShow();
+}
+function potFx() {
+  const B = S.board;
+  if (!B?.gid) return potOff();
+  if (potOf !== B.gid) {
+    potOf = B.gid;
+    potSeen = B.potN || 0;
+    return potOff();
+  }
+  if (!anim && !document.hidden) potShow();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && document.readyState !== 'loading' && cur() === 'board') potFx();
 });

@@ -172,7 +172,7 @@ function itemFx() {
 function itOff() {
   clearTimeout(itT);
   itL = [];
-  document.getElementById('itfx')?.remove();
+  noteOff('itfx');
   itGlow();
 }
 // 頂部的玩家卡，把受影響的人圈起來
@@ -185,65 +185,107 @@ function itGlow() {
       b?.classList.toggle('bad', !ok);
     }
 }
-// 全部通知（道具、起樓、收錢）共用的位置：地圖正中的空位，四邊留給格子和棋子，不蓋住按鈕
-// 近看、有卡片，或者地圖中間不在畫面時，改放在頂部倒數那一行，向上伸展
-const NOTES = ['itfx', 'bb', 'cashin'];
+// 全部通知（輪到你、獎池、道具、起樓、收錢）共用的位置：
+// 一、地圖中間看得見的空位，四邊留給格子和棋子，不蓋住按鈕
+// 二、有卡片，或者空位不夠時，放在地圖下面寫消息的那一行，一次顯示一個，其餘的等前面那個收起
+const NOTES = ['myturn', 'potwin', 'itfx', 'bb', 'cashin'];
+// 地圖中間現在看得見的空位：[左, 上, 右, 下]
+function noteRoom() {
+  const rect = (q) => document.querySelector(q)?.getBoundingClientRect(),
+    mid = rect('.mid3'),
+    cam = rect('.cam'),
+    bar = rect('.tbar'),
+    dock = rect('.dockb'),
+    wide = bigScreen();
+  if (!mid || !cam || document.querySelector('.cbox > .crd')) return;
+  const k = mid.width / 756,
+    // 看全圖時，棋子站在格子內側約 100 單位；近看時棋子也在那裏
+    e = 104 * k,
+    low = !wide && dock && !app.classList.contains('moving') ? dock.top : innerHeight,
+    r = [
+      Math.max(mid.left + e, cam.left + 6),
+      Math.max(mid.top + e, cam.top + 6, !wide && bar ? bar.bottom + 6 : 6),
+      Math.min(mid.right - e, cam.right - 6),
+      Math.min(mid.bottom - e, cam.bottom - 6, low - 6),
+    ];
+  for (const b of document.querySelectorAll('.cam > .zm, .cam > .zb, .ubar .toast, #bd')) {
+    const q = b.getBoundingClientRect();
+    if (!q.height || q.left >= r[2] || q.right <= r[0] || q.top >= r[3] || q.bottom <= r[1]) continue;
+    // 避開按鈕：上、下、左、右，揀剩下最大的一邊
+    const cut = [
+      [r[0], r[1], r[2], q.top - 6],
+      [r[0], q.bottom + 6, r[2], r[3]],
+      [r[0], r[1], q.left - 6, r[3]],
+      [q.right + 6, r[1], r[2], r[3]],
+    ].sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0];
+    r.splice(0, 4, ...cut);
+  }
+  return r;
+}
 function notePlace() {
   const L = NOTES.map((k) => document.getElementById(k)).filter(Boolean),
-    mid = document.querySelector('.mid3')?.getBoundingClientRect();
-  if (!L.length || !mid) return;
-  const bar = document.getElementById('tbar')?.getBoundingClientRect(),
-    dock = document.querySelector('.dockb')?.getBoundingClientRect(),
-    top0 = bigScreen() || !bar ? 8 : Math.min(bar.bottom, innerHeight / 3),
-    k = mid.width / 756,
-    // 棋子站在格子內側，約 100 單位；按鈕在下面
-    btn = [...document.querySelectorAll('.cam > .zm, .cam > .zb')]
-      .map((e) => e.getBoundingClientRect())
-      .filter((q) => q.height && q.left < mid.right && q.right > mid.left && q.top > mid.top + mid.height / 2),
-    y0 = mid.top + 104 * k,
-    y1 = Math.min(mid.bottom - 104 * k, ...btn.map((q) => q.top - 6)),
-    low = dock && !bigScreen() && !app.classList.contains('moving') ? dock.top : innerHeight,
-    over = zoom && zf[1] < 1.01 && !document.querySelector('.cbox > .crd'),
-    x = mid.left + mid.width / 2,
-    w = mid.width - 208 * k;
-  for (const e of L) {
-    e.classList.remove('strip', 'sm');
-    e.style.cssText = `left:${x}px;width:${Math.min(w, 420)}px`;
-  }
-  const gap = 6,
+    toast = document.querySelector('.ubar .toast')?.getBoundingClientRect();
+  if (!L.length) return;
+  const r = noteRoom(),
+    gap = 6,
+    w = r ? Math.min(r[2] - r[0], 420) : 0,
     sum = (a) => a.reduce((p, q) => p + q + gap, -gap),
     size = () => L.map((e) => e.offsetHeight);
-  let hs = size(),
-    n = L.length;
-  // 中間放不下，先用細一級的字；再放不下，就由最後一個開始移去頂部
-  if (sum(hs) > y1 - y0) {
-    L.forEach((e) => e.classList.add('sm'));
+  let n = 0,
+    hs = [],
+    y = 0;
+  for (const e of L) e.classList.remove('strip', 'sm');
+  if (w > 150) {
+    const x = (r[0] + r[2]) / 2,
+      h = r[3] - r[1];
+    for (const e of L) e.style.cssText = `left:${x}px;width:${w}px`;
     hs = size();
+    // 放不下，先用細一級的字
+    if (sum(hs) > h) {
+      L.forEach((e) => e.classList.add('sm'));
+      hs = size();
+    }
+    n = L.length;
+    while (n && sum(hs.slice(0, n)) > h) n--;
+    y = r[1] + (h - sum(hs.slice(0, n))) / 2;
   }
-  while (n && sum(hs.slice(0, n)) > y1 - y0) n--;
-  let y = y0 + (y1 - y0 - sum(hs.slice(0, n))) / 2;
-  if (!over || y < top0 || y + sum(hs.slice(0, n)) > low) n = 0;
-  // 頂部：第一個的底邊貼住倒數那一行，其餘向上疊；上面沒有位就排在下面
-  const q = bar || mid;
-  let up = q.bottom + gap,
-    down = 0;
+  const dock = document.querySelector('.dockb')?.getBoundingClientRect(),
+    end = !bigScreen() && dock && !app.classList.contains('moving') ? Math.min(dock.top, innerHeight) : innerHeight;
+  let used = 0;
   L.forEach((e, i) => {
     if (i < n) {
       e.style.top = y + 'px';
       y += hs[i] + gap;
       return;
     }
+    e.classList.remove('sm');
     e.classList.add('strip');
-    e.style.cssText = `left:${q.left + q.width / 2}px;width:${Math.min(q.width, 560)}px`;
-    const h = e.offsetHeight,
-      t = up - gap - h;
-    if (t >= 6) up = t;
-    const top = t >= 6 ? t : down ? down + gap : 6;
-    if (t < 6) up = 0;
-    down = Math.max(down, top + h);
-    e.style.top = top + 'px';
+    // 起樓的內容，那一行本身已經有寫
+    if (used || n || e.id === 'bb') return (e.style.cssText = 'visibility:hidden');
+    used = 1;
+    const q = toast?.height ? toast : { left: 8, width: innerWidth - 16, height: 66, top: end };
+    const h = Math.max(q.height, 56),
+      top = q.top - (h - q.height) / 2;
+    e.style.cssText = `left:${q.left + q.width / 2}px;width:${q.width}px;height:${h}px;top:${Math.max(6, Math.min(top, end - h - 1))}px`;
   });
 }
+// 通知剛出現：手機捲到一半，寫消息的那一行看不見，就捲到看得見整張地圖
+function noteSee() {
+  notePlace();
+  if (bigScreen() || anim || !document.querySelector('.strip')) return;
+  const [c, t, d, b] = ['.cbox', '.ubar .toast', '.dockb', '.tbar'].map((q) => document.querySelector(q)?.getBoundingClientRect());
+  if (!t?.height || c.top > innerHeight || c.bottom < 60) return;
+  const low = Math.min(innerHeight, d?.top ?? innerHeight) - 6,
+    high = (b?.bottom || 0) + 6;
+  if (t.bottom > low) scrollBy(0, t.bottom - low);
+  else if (t.top < high) scrollBy(0, t.top - high);
+  notePlace();
+}
+// 收起一個之後，讓下一個補上
+const noteOff = (id) => {
+  document.getElementById(id)?.remove();
+  notePlace();
+};
 addEventListener('scroll', notePlace, { passive: true });
 addEventListener('resize', () => requestAnimationFrame(notePlace));
 document.addEventListener('transitionend', (e) => e.target.id === 'wd' && notePlace());
@@ -267,7 +309,7 @@ function itShow(L) {
     .join('');
   e.onclick = itOff;
   document.body.append(e);
-  notePlace();
+  noteSee();
   itGlow();
   snd('chip');
   clearTimeout(itT);

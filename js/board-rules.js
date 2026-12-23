@@ -195,7 +195,7 @@ const canBuild = (i, c) => {
 const canMort = (i, c) => own(c) && own(c)[0] === i && !own(c)[2] && (!C[c][3] || mine(i, C[c][3]).every((x) => !own(x)[1]));
 // 獎池的進出，最近幾筆寫在規則的「獎池」。v 是正數即放入，負數即贏走；y 是原因
 function potLog(i, v, y) {
-  if (v) (S.board.potL ||= []).unshift({ i, v, y });
+  if (v) (S.board.potL ||= []).unshift({ n: (S.board.potN = (S.board.potN || 0) + 1), i, v, y });
   if (S.board.potL?.length > 8) S.board.potL.length = 8;
 }
 // to 是收錢的人；沒有就放入獎池，why 是放入獎池的原因
@@ -325,7 +325,7 @@ function walk(i, two) {
 }
 // 擲骰結果：3 + 5 = 8，行 8 步。被掘路牌截停或在差館，步數會不同
 const rollSum = (d, two, n) =>
-  `<b class="eq">${d.length > 1 ? `${d.join(' + ')} = <i>${d[0] + d[1]}</i>` : `<i>${d[0]}</i>`}</b><strong class="${two ? 'up' : ''}">${two ? '孖寶！' : ''}${n ? `行 ${n} 步` : '留在原位'}</strong>`;
+  `<b class="eq">${d.length > 1 ? `<span>${d.join(' + ')} =</span><i>${d[0] + d[1]}</i>` : `<i>${d[0]}</i>`}</b><strong class="${two ? 'up' : ''}">${two ? '孖寶！' : ''}${n ? `行 ${n} 步` : '留在原位'}</strong>`;
 // 播放一次擲骰和行走。局勢已經是最後結果，這裡只是暫時把棋子放回路上
 async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
   const B = S.board,
@@ -391,6 +391,8 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
   await itNow((e) => e.y === 'hit', 900);
   if (S.board !== B) return done();
   if (go) await wait(380);
+  await potNow();
+  if (S.board !== B) return done();
   done();
   if (RB()) bdNext();
   else upd();
@@ -419,7 +421,8 @@ function land(i) {
     }
     if (o[0] !== i) {
       let r = rent(p);
-      if (!r) note(o[2] ? '，舖頭按揭中，不用付租' : '，停工免租');
+      if (r && B.jail[o[0]]) note(`，${S.names[o[0]]}坐監，今次免租`);
+      else if (!r) note(o[2] ? '，舖頭按揭中，不用付租' : '，停工免租');
       else if (use(i, 1)) {
         note('，風車擋了租金');
         itLog(1, 'use', i, o[0], r, p);

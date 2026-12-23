@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..'),
 
 // 只提供規則需要的東西，沒有畫面。真人房間模式：規則不會自動出價或行動
 const HEAD = `
+  const addEventListener = () => {};
   const document = { addEventListener() {}, querySelector() {}, getElementById() {} };
   let S, seed = 1;
   const R = (n) => {
