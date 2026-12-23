@@ -77,7 +77,7 @@ const measure = async ([png, L]) => {
 };
 const HIDE =
   '*,*::before,*::after,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important;transition:none!important;animation:none!important}svg text{fill:transparent!important}#fall{display:none!important}';
-require('./room-server')(8798, async ({ ROOT, phone, party, go }) => {
+require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
   const bad = new Map();
   let seen = 0;
   async function look(p, name) {
