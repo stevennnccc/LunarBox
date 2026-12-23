@@ -777,6 +777,7 @@ app.addEventListener('input', (e) => {
   } else if (d.n && inRoom()) return;
   else if (d.n) S.names[d.n] = t.value.trim() || '第' + (+d.n + 1) + '位';
   else if (t.id === 'jn') S.me = t.value;
+  else if (t.id === 'rc') S.rc = t.value = t.value.replace(/\D/g, '');
   keep();
 });
 app.addEventListener('change', (e) => {

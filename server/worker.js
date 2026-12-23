@@ -37,6 +37,12 @@ export default {
     const origin = request.headers.get('origin');
     if (!origin || new URL(origin).host !== url.host) return json({ error: '不接受這個來源' }, 403);
     if (path === '/api/rooms' && request.method === 'POST') {
+      const want = (await request.json().catch(() => null))?.code;
+      if (want) {
+        if (typeof want !== 'string' || !/^\d{6}$/.test(want)) return json({ error: '房號要六個數字' }, 400);
+        // 已經有人用的房號不會覆蓋，也不會帶人進去
+        return (await env.ROOMS.getByName(want).create(want)) ? json({ code: want }) : json({ error: '有人用緊' }, 409);
+      }
       for (let i = 0; i < 8; i++) {
         const code = randomCode();
         if (await env.ROOMS.getByName(code).create(code)) return json({ code });
@@ -160,7 +166,13 @@ export class Room extends DurableObject {
       if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time() });
       else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
-        this.send(ws, { t: 'guest', on, people: members(room) });
+        // 房號可以自選，容易被人估中，所以未加入的人只看到認回名字和選頭像所需的資料
+        this.send(ws, {
+          t: 'guest',
+          on,
+          wipe: room.wipe || 0,
+          people: members(room).map(({ id, av, name }) => ({ id, av, name: on.includes(id) ? '' : name })),
+        });
       }
     }
   }
@@ -265,7 +277,11 @@ export class Room extends DurableObject {
       const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who) });
       if (err) return this.send(ws, { t: 'no', id, msg: err });
       // 移除了的人，他的手機會退回加入頁；行大運如果有變就重新計時
-      if (m.op.k === 'rm') {
+      if (m.op.k === 'reset') {
+        this.doc.eggs = EggRules.room();
+        this.doc.ck = this.doc.roll = null;
+      }
+      if (['rm', 'reset'].includes(m.op.k)) {
         for (const k in keys) if (!member(room, keys[k])) delete keys[k];
         if (room.bd?.rev !== rev) this.clock(on, { moved: true });
       }
