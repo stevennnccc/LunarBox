@@ -124,6 +124,61 @@ function ckPaint() {
   if (s <= 5) snd('tick');
 }
 
+/* ---------- 輪到你 ----------
+   輪到自己那一刻：叮噹兩聲、震一震、地圖中間寫「輪到你！」。分頁在背景時，標題會閃 */
+const TITLE = document.title;
+let myT = 0, // 已經提過這個回合
+  myOff = 0,
+  myTab = 0;
+function turnFx() {
+  const B = S.board;
+  if (!B?.gid || B.turn || BD.spec || B.ph === 'over' || B.ph === 'pick') {
+    myT = 0;
+    return turnOff();
+  }
+  if (B.ph !== 'roll') return turnOff();
+  if (myT || anim) return;
+  myT = 1;
+  snd('turn');
+  try {
+    if (!S.mute) navigator.vibrate?.([120, 80, 120]);
+  } catch {}
+  if (document.hidden) {
+    let k = 0;
+    clearInterval(myTab);
+    const flip = () => (document.title = k++ % 2 ? TITLE : '輪到你！');
+    flip();
+    myTab = setInterval(flip, 1000);
+  } else turnShow();
+}
+function turnShow() {
+  document.getElementById('myturn')?.remove();
+  const e = document.createElement('button');
+  e.id = 'myturn';
+  e.type = 'button';
+  e.setAttribute('role', 'status');
+  e.innerHTML = `${tkn(0, 'big')}<b>輪到你！</b>`;
+  e.onclick = turnOff;
+  document.body.append(e);
+  noteSee();
+  clearTimeout(myOff);
+  myOff = setTimeout(turnOff, 2600);
+}
+function turnOff() {
+  clearTimeout(myOff);
+  clearInterval(myTab);
+  if (document.title !== TITLE) document.title = TITLE;
+  noteOff('myturn');
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || (document.title === TITLE && !myTab)) return;
+  clearInterval(myTab);
+  myTab = 0;
+  document.title = TITLE;
+  if (myT && cur() === 'board' && !S.board?.turn && S.board?.ph === 'roll') turnShow();
+});
+addEventListener('hashchange', turnOff);
+
 /* ---------- 每四分一秒看一次 ---------- */
 // 打開規則或者改時間的時候，不阻其他人繼續
 const ckOpen = () => document.querySelector('dialog:not([data-stay])');

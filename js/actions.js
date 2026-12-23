@@ -51,6 +51,8 @@ function draw() {
   moneyFx();
   itemFx();
   if (h === 'board') {
+    potFx();
+    turnFx();
     notePlace();
     rankFresh();
   }

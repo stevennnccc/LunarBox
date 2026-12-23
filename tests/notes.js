@@ -28,8 +28,11 @@ const { chromium } = require('playwright');
           draw();
           clearTimeout(tm);
         }, big);
-        for (const near of [0, 1]) {
-          const bad = await p.evaluate(async (near) => {
+        for (const near of [0, 1, 2]) {
+          const bad = await p.evaluate(async (mode) => {
+            // 0 看全圖，1 近看，2 有卡片打開
+            const near = mode === 1,
+              card = mode === 2;
             const L = [],
               B = S.board,
               snap = () => new Promise((ok) => setTimeout(ok, 0)),
@@ -45,51 +48,88 @@ const { chromium } = require('playwright');
               for (const at of ROUTE.filter((_, k) => k % 3 === 0)) {
                 itOff();
                 moneyOff();
+                turnOff();
+                potOff();
                 Object.assign(B, { toast: '', foc: -1, pos: [at, at, at, at], turn: 1 });
                 zoom = pref = near ? 0 : 1;
                 camReset();
                 draw();
+                if (card) Object.assign(B, { ph: 'land', turn: 0, land: { c: at, d: 0, t: '試' } });
+                else B.ph = 'roll';
                 if (n === '派錢') moneyShow([{ y: 'go', i: 1, j: 1, v: 350 }]);
                 else fn();
                 draw();
                 clearTimeout(tm);
                 document.getElementById('wd').style.transition = 'none';
                 const c = document.querySelector('.cbox');
-                scrollTo(0, near ? 0 : scrollY + c.getBoundingClientRect().top - 60);
+                scrollTo(0, near && at % 2 ? 0 : scrollY + c.getBoundingClientRect().top - 60);
+                await snap();
+                noteSee();
                 await snap();
                 notePlace();
-                const N = [...document.querySelectorAll('#itfx, #bb, #cashin')].map((e) => [e, e.getBoundingClientRect()]);
-                if (!N.length) L.push(n + ' 沒有出現');
+                const N = [...document.querySelectorAll('#itfx, #bb, #cashin, #myturn, #potwin')]
+                  .filter((e) => getComputedStyle(e).visibility !== 'hidden')
+                  .map((e) => [e, e.getBoundingClientRect()]);
+                // 起樓的內容，下面寫消息的一行本身有寫
+                if (!N.length && n !== '起樓') L.push(n + ' 沒有出現');
                 const hit = (a, r) =>
                   Math.min(a.right, r.right) - Math.max(a.left, r.left) > 2 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 2;
-                const cam = document.getElementById('cam').getBoundingClientRect();
+                const cam = document.getElementById('cam').getBoundingClientRect(),
+                  pot = document.querySelector('.potm').getBoundingClientRect();
+                // 地圖上的獎池也不可以蓋住東西
+                if (!mode)
+                  for (const o of document.querySelectorAll('.sq, .pw .tkn, .cam > .zm, .cam > .zb button'))
+                    if (hit(pot, o.getBoundingClientRect()))
+                      L.push(`${C[at][0]} 獎池蓋住 ${o.textContent.trim().slice(0, 8) || o.id || o.className}`);
                 for (const [e, a] of N) {
                   if (a.top < 0 || a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) L.push(`${n} ${C[at][0]} ${e.id} 出界`);
-                  for (const o of document.querySelectorAll('.sq, .pw .tkn, .cam > .zm, .cam > .zb button')) {
+                  for (const o of document.querySelectorAll(
+                    '.sq, .pw .tkn, .cam > .zm, .cam > .zb button, .tbar button, .ply > button, .dockb, .crd, #bd',
+                  )) {
                     const r = o.getBoundingClientRect();
+                    if (card && o.closest('.cam')) continue; // 卡片本身已經蓋住地圖
                     // 近看時，畫面外的格子不計
-                    const v = {
-                      left: Math.max(r.left, cam.left),
-                      right: Math.min(r.right, cam.right),
-                      top: Math.max(r.top, cam.top),
-                      bottom: Math.min(r.bottom, cam.bottom),
-                    };
+                    const v = !o.closest('.cam')
+                      ? r
+                      : {
+                          left: Math.max(r.left, cam.left),
+                          right: Math.min(r.right, cam.right),
+                          top: Math.max(r.top, cam.top),
+                          bottom: Math.min(r.bottom, cam.bottom),
+                        };
                     if (v.right > v.left && v.bottom > v.top && hit(a, v))
                       L.push(`${n} ${C[at][0]} ${e.id} 蓋住 ${o.textContent.trim().slice(0, 8) || o.className}`);
                   }
                   for (const [f, r] of N) if (f !== e && hit(a, r)) L.push(`${n} 兩個通知重疊`);
-                  if (e.scrollWidth > e.clientWidth + 1) L.push(`${n} 文字走出通知`);
+                  if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)
+                    L.push(`${n} ${e.id} ${e.className} 文字走出通知`);
                 }
               }
             return [...new Set(L)];
           }, near);
           is(
-            `${name}${big ? '大地圖' : ''}${near ? '近看' : '全圖'}：通知不蓋住格子、棋子和按鈕`,
+            `${name}${big ? '大地圖' : ''}${['全圖', '近看', '有卡片'][near]}：通知不蓋住格子、棋子、按鈕和玩家資料`,
             !bad.length,
             `${bad.length} 項：${bad.slice(0, 6).join('；')}`,
           );
-          if (!near) await p.screenshot({ path: `/tmp/notes_${width}_${big}.png` });
+          await p.screenshot({ path: `notes_${width}_${big}_${near}.png` });
         }
+      }
+      // 電腦版右邊欄：有多少項都好，排名要緊接在操作區下面
+      if (width > 999) {
+        const gaps = await p.evaluate(() =>
+          [0, 1, 2, 3, 4, 5].map((n) => {
+            Object.assign(S.board, { round: S.board.max - 2, turn: n % 2 });
+            draw();
+            clearTimeout(tm);
+            const d = document.querySelector('.dockb');
+            for (let k = 0; k < n; k++) d.before(document.createElement('div'));
+            const a = d.getBoundingClientRect(),
+              b = d.nextElementSibling.getBoundingClientRect();
+            return Math.round(b.top - a.bottom);
+          }),
+        );
+        is(`${name}：資產排名緊接在操作區下面`, Math.max(...gaps) < 40, gaps.join());
       }
       // 只有一顆骰子時，文字框和骰子位不可以移動
       const dice = await p.evaluate(() =>
@@ -102,6 +142,24 @@ const { chromium } = require('playwright');
         }),
       );
       is(`${name}：一顆骰子和兩顆骰子，版面位置一樣`, dice[0] === dice[1], dice.join(' / '));
+      // 擲骰結果的黃色框：一顆、兩顆、一位和兩位數都要置中
+      const mid = await p.evaluate(() =>
+        [
+          [[5], 5],
+          [[5, 3], 8],
+          [[6, 6], 12],
+        ].map(([d, n]) => {
+          showRoll(d, 'dice', '阿明擲骰', rollSum(d, false, n), 0, -1, 2300);
+          document.querySelector('.thr .tr').innerHTML = rollSum(d, false, n);
+          const e = document.querySelector('.thr .eq'),
+            g = document.createRange();
+          g.selectNodeContents(e);
+          const [a, b] = [e, g].map((x) => x.getBoundingClientRect());
+          document.querySelector('.thr').remove();
+          return Math.round(b.left - a.left - (a.right - b.right));
+        }),
+      );
+      is(`${name}：擲骰結果在框內置中`, Math.max(...mid.map(Math.abs)) <= 2, mid.join());
       // 格子色條上的「×3」「可起」「停低」：四邊都不可以走出格子，闊身字型也一樣
       const tag = await p.evaluate(() => {
         const L = [];
