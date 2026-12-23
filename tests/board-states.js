@@ -88,7 +88,7 @@ const { chromium } = require('playwright');
       await shot('rent');
       await set({ ph: 'news', news: 9, fx: 'rate', round: 5, hist: [{ r: 5, n: 9, d: ['沒有按揭，不用付', '', '', ''] }] });
       await shot('news');
-      await set({ own, ph: 'roll', turn: 1, pos: [18, 3, 5, 24], toast: '小美在波鞋街起到大酒樓', foc: 8, fx: '' });
+      await set({ own, ph: 'roll', turn: 1, pos: [18, 3, 5, 24], toast: '小美在三盞燈起到大酒樓', foc: 8, fx: '' });
       await shot('bot');
       await p.evaluate(() => (location.hash = 'fish'));
       await p.waitForTimeout(200);

@@ -3,8 +3,8 @@ const V = {
   home: () => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${BOX()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${S.code}</b></div><div class="qr">上線後這裡是加入用的 QR code</div></div>
 <div class="ps">${S.names.map((n, i) => `<div>${av(i)}${E(n)}</div>`).join('')}</div>
-<div class="row wrap"><a class="b x" href="#players">改名／選頭像／加人</a><a class="b x" href="#join">親友加入畫面</a></div></section>
-<p class="on-red">這是操作樣板：其他玩家由程式模擬，未連接真實房間。</p><p style="text-align:center"><a class="b ghost" href="#rules">規則與賠率</a> ${muteB()}</p>`,
+<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><a class="b x" href="#join">親友加入畫面</a></div></section>
+<p class="on-red">這是操作樣板：其他玩家由程式模擬，未連接真實房間。</p><p class="foot"><a class="b ghost" href="#rules">規則與賠率</a> ${muteB()}</p>`,
   join: () =>
     `${head('加入房間')}<img class="jl" src="logo.png" width="400" height="507" alt="LunarBox"><section class="card"><p>親友打開連結或掃 QR code 後，會看到這一頁。不用下載，也不用註冊。</p><p><label for="jc">房號</label><input id="jc" inputmode="numeric" maxlength="4" value="${S.code}"></p><p><label for="jn">你的名字</label><input id="jn" maxlength="6" placeholder="例如：阿晴" value="${E(S.me)}"></p><h3>選一個頭像</h3>${avPick(-1, S.jav >= 0 && !S.av.includes(S.jav) ? S.jav : freeAv())}<p class="hint win" id="jm" role="status"></p><button class="go" data-a="join">加入</button></section>`,
   players: () =>
@@ -41,7 +41,7 @@ ${
         .reverse()
         .join('') || '<p>還沒有紀錄。</p>'
     }</section>
-<p style="text-align:center"><button class="ghost" data-a="clear" ${S.tx.length ? '' : 'disabled'}>${S.sure ? '再按一次，清空全部紀錄' : '開新的一場'}</button></p>`;
+<p class="foot"><button class="ghost" data-a="clear" ${S.tx.length ? '' : 'disabled'}>${S.sure ? '再按一次，清空全部紀錄' : '開新的一場'}</button></p>`;
   },
   settle: () => bill('m'),
   tally: () => bill('g'),
@@ -62,6 +62,6 @@ ${
   ]
     .map(([a, b]) => `<tr><td>總和 ${a === 9 ? '9 至 12' : a + '、' + b}<td>1 賠 ${SUM[a]}`)
     .join('')}</table><p class="sm">規章容許總和 5、16 賠 18 至 30，總和 6、15 賠 14 至 18，這裡取最高。</p></section>
-<section class="card"><h2>行大運</h2><ul><li>每人 2,000 元虛擬本金，擲兩粒骰，由香港經大橋行到澳門，再坐船回起點。經過起點領 200。</li><li>停在空舖可以買。不買就公開拍賣，人人可以出價。</li><li>同色有兩間就可以起樓，最多三層，再起就是大酒樓。要平均起，每間差距不可多過一層。</li><li>同色集齊而未起樓，收雙倍租。</li><li>地鐵、天星小輪、輕軌、港澳船，擁有越多條，車費越貴。</li><li>輪到自己擲骰前，可以起樓、拆賣、按揭、贖回，或者和任何人交易舖位和現金。</li><li>擲到孖寶可以再擲，連續三次就去差館。在差館可以擲孖寶、付 100 或用保釋紙離開。</li><li>由第二輪起，每輪有一件全城大事，例如八號風球、樓市大跌、煙花匯演，影響所有人。</li><li>稅、罰款和維修費會放入獎池，停在茶餐廳的人全部贏走。</li><li>停在娛樂場或馬場，全部人一齊玩一局。</li><li>付不出錢時，會自動拆樓和按揭。仍然不夠就破產，舖位歸債主，親友夾 500 給你重新開始，最後總資產扣 500。沒有人會出局。</li><li>地圖上藏了幾棟屋，點一下可以拜年收利是。開局前可以自己寫地點和祝福。</li><li>走完指定輪數，現金、舖位和樓加起來最多的人贏。</li></ul></section>
+<section class="card"><h2>行大運</h2><ul><li>每人 2,000 元虛擬本金，擲兩粒骰，由澳門北區出發，經大橋去香港，再坐船回氹仔和路環。經過起點領 200。</li><li>停在空舖可以買。不買就公開拍賣，人人可以出價。</li><li>同色有兩間就可以起樓，最多三層，再起就是大酒樓。要平均起，每間差距不可多過一層。</li><li>同色集齊而未起樓，收雙倍租。</li><li>巴士、的士、港澳船、輕軌，擁有越多條，車費越貴。</li><li>輪到自己擲骰前，可以起樓、拆賣、按揭、贖回，或者和任何人交易舖位和現金。</li><li>擲到孖寶可以再擲，連續三次就去差館。在差館可以擲孖寶、付 100 或用保釋紙離開。</li><li>由第二輪起，每輪有一件全城大事，例如八號風球、樓市大跌、煙花匯演，影響所有人。</li><li>稅、罰款和維修費會放入獎池，停在新勝利茶餐廳的人全部贏走。</li><li>停在娛樂場或馬場，全部人一齊玩一局。</li><li>付不出錢時，會自動拆樓和按揭。仍然不夠就破產，舖位歸債主，親友夾 500 給你重新開始，最後總資產扣 500。沒有人會出局。</li><li>地圖上藏了幾棟屋，點一下可以拜年收利是。開局前可以自己寫地點和祝福。</li><li>走完指定輪數，現金、舖位和樓加起來最多的人贏。</li></ul></section>
 <section class="card" id="notice"><h2>使用須知</h2><ul>${NOTICE.map((x) => `<li>${x}</li>`).join('')}</ul></section>`,
 };

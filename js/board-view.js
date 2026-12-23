@@ -485,7 +485,7 @@ ${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i
     ([n, k, v, g, a], c) => {
       const o = own(c),
         s = c % 10 ? 'tblr'[[0, 3, 1, 2][(c / 10) | 0]] : 'z';
-      return `<button class="sq ${k} e-${s} ${o ? 'ow' : ''} ${o && o[1] ? 'bt' : ''} ${B.who >= 0 && !(o && o[0] === B.who) ? 'dim' : ''}" data-a="cell" data-i="${c}" style="${box(c)};--g:${GC[g] || 'transparent'};${o ? `--o:${COL[o[0]]}` : ''}" aria-label="${n}${v ? `，${o ? `${E(S.names[o[0]])}擁有，租金 ${rent(c)}` : `${v} 元`}` : ''}"><span class="in">${o && o[1] ? HOUSE(o[1]) : sv(IC[a])}<b>${n}</b>${v ? `<small class="${'pt'.includes(k) && (o ? off(rent, c) !== rent(c) : off(price, c) !== price(c)) ? 'chg' : ''}">${o ? (o[2] ? '按揭中' : '租 ' + rent(c)) : k === 'x' ? '付 ' + v : price(c)}</small>` : k === 'y' ? `<small>獎池 ${f(B.pot)}</small>` : ''}</span>${o ? `<em>${E(S.names[o[0]])}</em>${o[1] ? `<strong class="${o[1] > 3 ? 'top' : ''}">${o[1] > 3 ? '大酒樓' : o[1] + ' 層樓'}</strong>` : ''}` : ''}${mark(c) ? `<q>${mark(c)}</q>` : ''}</button>`;
+      return `<button class="sq ${k} e-${s} ${o ? 'ow' : ''} ${o && o[1] ? 'bt' : ''} ${B.who >= 0 && !(o && o[0] === B.who) ? 'dim' : ''}" data-a="cell" data-i="${c}" style="${box(c)};--g:${GC[g] || 'transparent'};${o ? `--o:${COL[o[0]]}` : ''}" aria-label="${n}${v ? `，${o ? `${E(S.names[o[0]])}擁有，租金 ${rent(c)}` : `${v} 元`}` : ''}"><span class="in">${o && o[1] ? HOUSE(o[1]) : sv(IC[a])}<b>${n.length > 5 ? n.slice(0, 3) + '<br>' + n.slice(3) : n}</b>${v ? `<small class="${'pt'.includes(k) && (o ? off(rent, c) !== rent(c) : off(price, c) !== price(c)) ? 'chg' : ''}">${o ? (o[2] ? '按揭中' : '租 ' + rent(c)) : k === 'x' ? '付 ' + v : price(c)}</small>` : k === 'y' ? `<small>獎池 ${f(B.pot)}</small>` : ''}</span>${o ? `<em>${E(S.names[o[0]])}</em>${o[1] ? `<strong class="${o[1] > 3 ? 'top' : ''}">${o[1] > 3 ? '大酒樓' : o[1] + ' 層樓'}</strong>` : ''}` : ''}${mark(c) ? `<q>${mark(c)}</q>` : ''}</button>`;
     },
   ).join(
     '',
@@ -513,5 +513,5 @@ ${
         ? `<div class="dock dockb">${deed(B.view)}<button data-a="cell" data-i="${B.view}">關閉</button></div>`
         : `<div class="dock dockb">${dock(B)}</div>`
 }
-${info(B, rank)}<p style="text-align:center"><a class="b ghost" href="#rules">看規則</a> <button class="ghost" data-a="again">重新開始</button></p>`;
+${info(B, rank)}<p class="foot"><a class="b ghost" href="#rules">看規則</a> <button class="ghost" data-a="again">重新開始</button></p>`;
 }
