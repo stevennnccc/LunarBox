@@ -3,7 +3,7 @@
 let ac = null,
   nb = null,
   cueB = null;
-// 音效和背景音樂共用一個聲音出口。來電或鎖屏後，iPhone 會停在 interrupted
+// 音效、背景音樂和朗讀共用一個聲音出口。音量用 gain 調，因為 iPhone 不准網頁改 audio 元素的音量。來電或鎖屏後，iPhone 會停在 interrupted
 const audioOn = () => {
   try {
     ac ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -13,6 +13,25 @@ const audioOn = () => {
     return 0;
   }
 };
+// 音量條 0 至 100 換成倍數。耳朵對細聲較敏感，所以用平方。MAX 是拉到盡的倍數
+const MAX = { bgm: 0.4, sfx: 2, say: 1.6 };
+const volOf = (k) => MAX[k] * ((S.vol?.[k] ?? 50) / 100) ** 2;
+const outs = {}; // 每種聲音一個出口
+const outOf = (k) => {
+  if (!outs[k]) {
+    outs[k] = ac.createGain();
+    outs[k].gain.value = volOf(k);
+    outs[k].connect(ac.destination);
+  }
+  return outs[k];
+};
+// 調音量時慢慢轉過去，免得有「啪」一聲
+const volSet = (k, x = 1, s = 0.05) => {
+  if (!ac) return;
+  const g = outOf(k).gain;
+  g.cancelScheduledValues(ac.currentTime);
+  g.setTargetAtTime(volOf(k) * x, ac.currentTime, s);
+};
 const snd = (() => {
   const on = () => !S.mute && audioOn();
   const out = (t, d, v) => {
@@ -20,7 +39,7 @@ const snd = (() => {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(v, t + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0008, t + d);
-    g.connect(ac.destination);
+    g.connect(outOf('sfx'));
     return g;
   };
   const tone = (f, at, d, v = 0.16, type = 'sine', to) => {

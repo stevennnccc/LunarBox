@@ -27,7 +27,9 @@ const { chromium } = require('playwright');
       await is(true, '按過畫面後沒有音樂');
       const len = await p.evaluate(() => music.state().len);
       if (len < 64.5) e.push(`${t} 音樂只有 ${len} 秒，不夠循環`);
-      await p.waitForFunction(() => music.state().level > 0.2);
+      await p.waitForFunction(() => music.state().level > 0.05);
+      const base = await p.evaluate(() => music.state().level);
+      if (base > 0.12) e.push(`${t} 音樂預設太大聲 ${base}`);
       // 有聲音的證明：錄下輸出的音量
       const loud = await p.evaluate(async () => {
         const o = new OfflineAudioContext(1, 44100 * 2, 44100),
@@ -47,11 +49,11 @@ const { chromium } = require('playwright');
       await p.evaluate(() => (location.hash = 'board'));
       await p.click('[data-a=intro]');
       await p
-        .waitForFunction(() => music.state().talk && music.state().level < 0.1, null, { timeout: 8000 })
+        .waitForFunction(() => voice.on && music.state().level < 0.03, null, { timeout: 8000 })
         .catch(() => e.push(t + ' 朗讀時沒有調低'));
       await p.click('#intro [data-v=x]');
       await p
-        .waitForFunction(() => !music.state().talk && music.state().level > 0.2, null, { timeout: 8000 })
+        .waitForFunction(() => !voice.on && music.state().level > 0.08, null, { timeout: 8000 })
         .catch(() => e.push(t + ' 朗讀後沒有回復'));
       // 離開畫面
       const hide = (v) =>
@@ -85,6 +87,30 @@ const { chromium } = require('playwright');
       await is(false, '關了音樂仍然播');
       const st = await p.evaluate(() => [S.bgm, S.mute, S.say]);
       if (String(st) !== 'false,false,true') e.push(`${t} 開關互相影響 ${st}`);
+      // 音量條：即時生效，關了的時候拉一下就會打開，並會記住
+      const drag = (k, v) =>
+        p.locator(`.snc[data-k=${k}] input`).evaluate((x, v) => {
+          x.value = v;
+          x.dispatchEvent(new Event('input', { bubbles: true }));
+          x.dispatchEvent(new Event('change', { bubbles: true }));
+        }, v);
+      await drag('bgm', 100);
+      await is(true, '拉音量條沒有打開音樂');
+      await p.waitForFunction(() => music.state().level > 0.38, null, { timeout: 5000 }).catch(() => e.push(t + ' 音量條沒有調大音樂'));
+      await drag('sfx', 20);
+      await drag('say', 40);
+      await p
+        .waitForFunction(() => voice.on && voice.id === 'test', null, { timeout: 5000 })
+        .catch(() => e.push(t + ' 調朗讀音量時沒有試聽'));
+      const vol = await p.evaluate(() => [
+        JSON.parse(localStorage.getItem('lunarbox-proto-1')).vol,
+        outs.sfx.gain.value,
+        outs.say.gain.value,
+      ]);
+      if (JSON.stringify(vol[0]) !== '{"bgm":100,"sfx":20,"say":40}' || vol[1] > 0.3 || vol[2] > 0.5)
+        e.push(`${t} 音量不對 ${JSON.stringify(vol)}`);
+      await p.screenshot({ path: `mu_${t}_vol.png` });
+      await p.click('#snds [data-v=bgm]');
       await p.click('#snds [data-v=x]');
       await p.reload();
       await p.click('h1');

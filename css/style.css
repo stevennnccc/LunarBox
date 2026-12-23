@@ -4542,6 +4542,36 @@ td:last-child {
   background: #c9302b;
   color: #fff;
 }
+/* 每種聲音：開關加音量條 */
+.snc {
+  margin-bottom: 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+.snc .snr {
+  margin: 0;
+  border: 0;
+}
+.snv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 8px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.snv input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #c9302b;
+}
+.snc.off input {
+  opacity: 0.45;
+}
 /* 首頁和遊戲頁的「跟電腦試玩」 */
 .solo {
   width: 100%;
