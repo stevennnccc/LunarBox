@@ -73,6 +73,7 @@ require('./room-server')(8798, async ({ party, go, is }) => {
 
   // 問了之後斷線：重連後補回，只擲一次
   T = await set({ ph: 'roll', pos: [0, 0, 0] });
+  await T.waitForFunction(() => NET.st === 'on' && ws); // 電腦忙的時候可能剛好在重連，要先連好才測試斷線
   const k0 = await T.evaluate(() => S.board.mv.k);
   await T.evaluate(() => {
     action('broll')({});
