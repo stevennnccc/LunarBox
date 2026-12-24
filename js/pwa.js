@@ -157,6 +157,9 @@
         'beforeend',
         `<button class="ghost" id="ver" data-a="news1"><b>版本 ${NO}</b><span>睇最新內容</span><small>${when()}</small></button>`,
       );
+    // 給專案主人用，放在最底，不搶遊戲的位置。按了先到登入畫面，沒有 GitHub 寫入權限就進不了
+    if (!document.getElementById('edl'))
+      document.getElementById('ver').insertAdjacentHTML('afterend', '<a id="edl" href="edit.html">編輯遊戲（要登入）</a>');
     if (!fresh || document.getElementById('wnew')) return;
     const e = document.createElement('div');
     e.id = 'wnew';

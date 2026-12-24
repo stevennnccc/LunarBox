@@ -38,6 +38,35 @@ const site = () =>
   });
 (async () => {
   const b = await chromium.launch();
+  {
+    // 首頁的編輯頁入口：只在首頁最底，按了先到登入畫面，也回得到遊戲
+    const s = await site(),
+      p = await b.newPage({ viewport: { width: 390, height: 844 } });
+    await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+    await p.goto(s.url + '/');
+    await p.waitForSelector('#edl');
+    is('入口在首頁最底', await p.evaluate(() => app.lastElementChild.id), 'edl');
+    is('入口夠大，容易撳', await p.evaluate(() => document.getElementById('edl').offsetHeight >= 44), true);
+    await p.locator('#edl').scrollIntoViewIfNeeded();
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: 'pwa_edl.png' });
+    await p.evaluate(() => (location.hash = 'rules'));
+    await p.waitForSelector('.pg-rules');
+    is('其他頁沒有入口', await p.locator('#edl').count(), 0);
+    await p.evaluate(() => (location.hash = 'home'));
+    await p.click('#edl');
+    await p.waitForSelector('#login:not([hidden])');
+    is('未登入見不到編輯欄位', await p.evaluate(() => [document.body.className, document.getElementById('form').childElementCount]), [
+      'locked',
+      0,
+    ]);
+    await p.screenshot({ path: 'pwa_edl2.png' });
+    await p.click('#home');
+    await p.waitForSelector('.pg-home');
+    is('返回遊戲', new URL(p.url()).pathname, '/');
+    await p.close();
+    s.srv.close();
+  }
   const phone = async (s, o = {}) => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, ...o }),
       p = await c.newPage();

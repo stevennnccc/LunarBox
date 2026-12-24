@@ -185,7 +185,7 @@ body:not(.locked) .gate {
   margin: 0 auto;
   padding: 8px 20px 40px;
 }
-#theme {
+#home {
   margin-left: auto;
 }
 #why {
@@ -553,11 +553,13 @@ dialog h2 {
   }
   .state {
     order: 5;
-    flex: 1 1 30%;
+    flex: 1 1 100%;
   }
+  #home,
   #theme,
   #logout {
     order: 6;
+    padding: 6px 10px;
   }
   .switch {
     display: flex;
