@@ -29,6 +29,7 @@ const JOBS = [
   ['bets'],
   ['board-states'],
   ['desktop'],
+  ['dice-turn'],
   ['rooms'],
   ['rooms-table'],
   ['rooms-host'],
