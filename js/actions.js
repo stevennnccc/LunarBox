@@ -259,6 +259,9 @@ const A = {
         }
       }
   },
+  bsec(d) {
+    S.bsec = +d.i;
+  },
   bank(d) {
     S.bank = +d.i;
     clearBets();
@@ -413,6 +416,7 @@ const A = {
       S.chips[i] += v;
     });
     G.done = 1;
+    G.t0 = 0;
     G.msg = '';
     const X = S[g === 'dice' ? 'fish' : 'dice'];
     if (!X.done) Object.assign(X, { b: {}, st: [], o: null, msg: '' });
@@ -430,7 +434,7 @@ const A = {
   next(d) {
     const G = S[d.g];
     if (sum(G.b)) G.last = G.b;
-    Object.assign(G, { b: {}, st: [], done: 0, o: null, demo: null, old: G.r });
+    Object.assign(G, { b: {}, st: [], done: 0, o: null, demo: null, old: G.r, t0: 0 });
   },
   face(d) {
     const w = +d.w;
@@ -822,6 +826,18 @@ const A = {
     S.board = B;
   },
 };
+// 測試模式：封盤後不能改注；自己第一次下注就開始計時
+for (const k of ['put', 'back', 'follow', 'less', 'unbet', 'wipe', 'same']) {
+  const go = A[k];
+  A[k] = (d) => {
+    const G = S[d.g];
+    if (tbLeft(G) <= 0) return;
+    const r = go(d);
+    if (!sum(G.b)) G.t0 = 0;
+    else if (!G.t0) Object.assign(G, { t0: Date.now(), s: S.bsec ?? RoomRules.SEC });
+    return r;
+  };
+}
 Object.assign(A, EGA, CKA, GDA, MJA, LIA, SYA, PKA);
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');

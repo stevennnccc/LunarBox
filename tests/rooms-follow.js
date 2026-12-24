@@ -52,6 +52,8 @@ require('./room-server')(8841, async ({ party, go, is }) => {
     await p.evaluate((v) => send({ k: 'buyin', v }), i ? 5000 : 90000);
     await idle(p);
   }
+  await A.evaluate(() => send({ k: 'rule', den: [10, 20, 50, 100], cap: 0, sec: 0 })); // 逐個畫面截圖要很久
+  await idle(A);
   for (const g of ['fish', 'dice']) {
     for (const p of P) await go(p, g);
     await A.waitForSelector('[data-a=free]');

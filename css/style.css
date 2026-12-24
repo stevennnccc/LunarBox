@@ -10973,6 +10973,24 @@ a.b,
   }
 }
 
+/* ---------- 下注限時 ---------- */
+/* 面板第一行。平時是細字，最後五秒才轉紅色。高度固定，倒數開始時下面的東西不會走位 */
+.btk {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.btk .bclk {
+  font-size: 18px;
+}
+.set .secs button {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
 /* ---------- 全晚總結算 ---------- */
 .duem {
   margin: 0 0 12px;
