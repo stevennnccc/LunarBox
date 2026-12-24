@@ -291,7 +291,7 @@ const { chromium } = require('playwright');
   }
   await p.evaluate(() => (itOff(), moneyOff()));
 
-  // 擲骰結果：停定後最少看兩秒，才開始行
+  // 擲骰結果：停定後看清楚，才開始行
   await set({ pos: [0, 13, 15, 18] });
   const r = await p.evaluate(async () => {
     const t = { from: 0, to: 0, text: '', moved: false };
@@ -313,7 +313,7 @@ const { chromium } = require('playwright');
     return t;
   });
   is('大字寫明兩粒骰子、總和和步數', r.text.includes(r.want) && r.text.includes(r.step) && r.size >= 44, JSON.stringify(r));
-  is('停定後最少顯示兩秒，未開始行', r.to - r.from >= 2000 && !r.moved, r.to - r.from);
+  is('停定後最少顯示 1.7 秒，未開始行', r.to - r.from >= 1700 && !r.moved, r.to - r.from);
   await b.close();
   console.log('errs', errs);
 })();

@@ -367,9 +367,10 @@ function pop(B) {
 }
 /* ---------- 娛樂場和馬場的面板 ---------- */
 const spotName = (cas, k) => (cas ? FACE[k] : HORSE[k][0]);
-const betText = (cas, b) =>
+// hit：開了哪幾格，押中的寫「中」
+const betText = (cas, b, hit = []) =>
   b
-    .map((v, k) => (v ? `${spotName(cas, k)} ${f(v)}` : ''))
+    .map((v, k) => (v ? (hit.includes(k) ? `<b class="hit">${spotName(cas, k)} ${f(v)} 中</b>` : `${spotName(cas, k)} ${f(v)}`) : ''))
     .filter(Boolean)
     .join('、');
 // 每人一行：押了什麼、贏輸多少
@@ -377,18 +378,14 @@ const betRows = (c, cas) =>
   `<ul class="bres">${S.names
     .map((n, j) => {
       const b = c.bt?.[j];
-      return `<li class="${b ? '' : 'none'}">${tkn(j)}<span class="x"><b>${E(n)}</b><small>${b ? '押 ' + betText(cas, b) : '今局冇參加'}</small></span>${b ? `<b class="${cl(c.w[j])}">${c.w[j] ? sg(c.w[j]) : '打和'}</b>` : ''}</li>`;
+      return `<li class="${b ? '' : 'none'}">${tkn(j)}<span class="x"><b>${E(n)}</b><small>${b ? '押 ' + betText(cas, b, cas ? c.r : [c.r[0]]) : '今局冇參加'}</small></span>${b ? `<b class="${cl(c.w[j])}">${c.w[j] ? sg(c.w[j]) : '打和'}</b>` : ''}</li>`;
     })
     .join('')}</ul>`;
-// 開了哪幾格、自己押中哪幾格：開中的亮起並寫「中」，沒開的變暗
-const casHit = (c) =>
-  `<div class="chit">${FACE.map((x, j) => {
-    const n = c.r.filter((y) => y === j).length,
-      b = BD.spec ? 0 : c.bt?.[0]?.[j] || 0;
-    return n || b
-      ? `<span class="${n ? 'on' : ''}">${ic(j)}<b>${x}${n > 1 ? ` ×${n}` : ''}</b><small>${b ? (n ? `中，押 ${f(b)}` : `冇中，押 ${f(b)}`) : BD.spec ? '' : '你冇押'}</small></span>`
-      : '';
-  }).join('')}</div>`;
+// 結果最想知道的一句：你贏輸多少。其他人的在下面
+const myWin = (c) =>
+  BD.spec || !c.bt?.[0]
+    ? ''
+    : `<p class="mywin ${cl(c.w[0])}">${c.w[0] > 0 ? `你贏咗 <b>${f(c.w[0])}</b>` : c.w[0] < 0 ? `你輸咗 <b>${f(-c.w[0])}</b>` : '你今局打和'}</p>`;
 // 誰已經落好注
 const betWho = (c) =>
   `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? (c.bt?.[j] ? '落好注' : '唔參加') : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線，唔等'}</b></span>`).join('')}</div>`;
@@ -408,12 +405,12 @@ function betPanel(B) {
       `<div class="trk">${HORSE.map(([n, col], j) => {
         const at = c.r ? c.r.indexOf(j) : 0,
           mine = !c.r && !c.rd[0] ? my[j] : 0;
-        return `<button data-a="cface" data-i="${j}" aria-pressed="${!!mine}" ${tap ? '' : 'disabled'}><span>${n}${S.names.map((x, q) => (c.bt?.[q]?.[j] ? `<i style="background:${COL[q]}">${E([...x][0])} ${f(c.bt[q][j])}</i>` : '')).join('')}${mine ? `<i class="me">你 ${f(mine)}</i>` : ''}</span><em><u class="${c.r ? 'run' : ''}" style="--e:${c.r ? [100, 86, 74, 60][at] : 0}%;--s:${c.r ? 1.7 + at * 0.12 : 0}s;background:${col}">${sv(IC.馬)}</u></em></button>`;
+        return `<button data-a="cface" data-i="${j}" aria-pressed="${!!mine}" ${tap ? '' : 'disabled'}><span><b>${n}</b>${mine ? `<i class="me">你 ${f(mine)}</i>` : ''}${S.names.map((x, q) => (c.bt?.[q]?.[j] ? `<i style="background:${COL[q]}">${E([...x][0])}${q || BD.spec ? '' : ` ${f(c.bt[q][j])}`}</i>` : '')).join('')}</span><em><u class="${c.r ? 'run' : ''}" style="--e:${c.r ? [100, 86, 74, 60][at] : 0}%;--s:${c.r ? 1.7 + at * 0.12 : 0}s;background:${col}">${sv(IC.馬)}</u></em></button>`;
       }).join('')}</div>`;
   if (c.r)
     return cas
-      ? `<b class="bhd">娛樂場：魚蝦蟹</b>${faces(c.r, 'fish')}${casHit(c)}<div class="late l2s">${betRows(c, cas)}${goAll('ccont', c.due && c.w.some(Boolean) ? '派彩，繼續' : '繼續')}</div>`
-      : `<b class="bhd">馬場</b>${horses(0)}<div class="late"><p class="opn"><b>${HORSE[c.r[0]][0]}</b>跑第一！</p>${betRows(c, cas)}${goAll('ccont', c.due && c.w.some(Boolean) ? '派彩，繼續' : '繼續')}</div>`;
+      ? `<b class="bhd">娛樂場：魚蝦蟹</b>${faces(c.r, 'fish')}<div class="late l2s">${myWin(c)}${betRows(c, cas)}${goAll('ccont', c.due && c.w.some(Boolean) ? '派彩，繼續' : '繼續')}</div>`
+      : `<b class="bhd">馬場</b>${horses(0)}<div class="late"><p class="opn"><b>${HORSE[c.r[0]][0]}</b>跑第一！</p>${myWin(c)}${betRows(c, cas)}${goAll('ccont', c.due && c.w.some(Boolean) ? '派彩，繼續' : '繼續')}</div>`;
   const head = `<div class="bhd"><b>${cas ? '娛樂場：大家落注，魚蝦蟹' : '馬場：揀一隻馬，跑第一 1 賠 3'}</b><span class="bclk" id="betT" role="timer">${betClock()}</span></div>`;
   if (ready)
     return `${head}${cas ? '' : horses(0)}${BD.spec ? '' : `<p class="mybet">${c.bt?.[0] ? `你押咗 <b>${betText(cas, c.bt[0])}</b>` : '你今局唔參加'}</p>`}${betWho(c)}<p class="sm">齊人就${cas ? '開骰' : '起步'}，或者等到夠鐘。</p>${BD.spec || !RB() ? '' : '<button data-a="cedit">改注</button>'}`;
@@ -421,7 +418,7 @@ function betPanel(B) {
     cas
       ? `<div class="g6">${FACE.map((x, j) => `<button data-a="cface" data-i="${j}" aria-pressed="${!!my[j]}">${ic(j)}<small>${x}</small>${my[j] ? `<em class="chp">${f(my[j])}</em>` : ''}</button>`).join('')}</div>`
       : horses(1)
-  }<div class="stk"><span>每下加</span>${[50, 100, 200].map((v) => `<button data-a="camt" data-i="${v}" aria-pressed="${c.v === v}">${v}</button>`).join('')}<input id="cv" inputmode="numeric" enterkeyhint="done" maxlength="6" aria-label="自訂每下加多少" placeholder="自訂" value="${c.v || ''}"></div>${betChips(my.map((v, k) => (v ? [k, cas ? FACE[k] : HORSE[k][0], v] : 0)).filter(Boolean), ['cless', 'cdel'], c.v || 50)}<div class="tot"><span>${cas ? '可以押幾格。' : ''}已押 <b>${f(sum)}</b>，現金 ${f(cash)}</span><button data-a="cclr" ${sum ? '' : 'disabled'}>清除</button></div><button class="go" data-a="croll" ${sum > cash ? 'disabled' : ''}>${sum ? '落好注' : '今局唔參加'}</button>${RB() ? betWho(c) : ''}`;
+  }<div class="stk"><span>每下加</span>${[50, 100, 200].map((v) => `<button data-a="camt" data-i="${v}" aria-pressed="${c.v === v}">${v}</button>`).join('')}<input id="cv" inputmode="numeric" enterkeyhint="done" maxlength="6" aria-label="自訂每下加多少" placeholder="自訂" value="${[50, 100, 200].includes(c.v) ? '' : c.v || ''}"></div>${betChips(my.map((v, k) => (v ? [k, cas ? FACE[k] : HORSE[k][0], v] : 0)).filter(Boolean), ['cless', 'cdel'], c.v || 50)}<div class="tot"><span>${cas ? '可以押幾格。' : ''}已押 <b>${f(sum)}</b>，現金 ${f(cash)}</span><button data-a="cclr" ${sum ? '' : 'disabled'}>清除</button></div><button class="${sum ? 'go' : ''}" data-a="croll" ${sum > cash ? 'disabled' : ''}>${sum ? '落好注' : '今局唔參加'}</button>${RB() ? betWho(c) : ''}`;
 }
 // 擲骰：點一下就擲，按住可以蓄力（js/board-throw.js）
 const rollBtn = (t) =>
@@ -919,7 +916,7 @@ function boardView() {
       return `<button data-a="who" data-i="${i}" aria-pressed="${B.who === i}" style="--o:${COL[i]}" class="${i === B.turn && !over ? 'on' : ''}" aria-label="${E(n)}，第 ${q + 1} 名，總資產 ${f(worth(i))}，現金 ${f(B.cash[i])}"><i class="rk r${q}">${q + 1}</i>${tkn(i)}<span class="x"><span class="zn"><span>${E(n)}</span>${zchip(i)}</span><span class="wl"><b class="num">${f(worth(i))}</b>${bdLive(i) ? '' : `<i class="offl">${bdGone(i) ? '已離開' : '離線'}</i>`}</span></span><span class="cs"><small>現金 <span class="num">${f(B.cash[i])}</span><span class="ata">　在<b class="at" id="at${i}">${B.jail[i] ? '差館，收唔到租' : C[B.pos[i]][0]}</b></span></small>${chipsOf(i)}</span></button>`;
     })
     .join('')}</div>
-<div class="evw">${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i="0">${sv(IC[NW(B.news)[3]])}<span class="x"><b><i>今輪大事：</i>${NW(B.news)[0]}</b><span>${NW(B.news)[1]}</span></span><u>看效果</u></button>` : ''}<button class="rkb" data-a="ranks"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h7v12H3Z" fill="#e2856e"/><path d="M12.5 5h7v24h-7Z" fill="#ffd23f"/><path d="M22 11h7v18h-7Z" fill="#7fb2e5"/></svg>資產排名</button></div>${over || B.who >= 0 ? '' : finBar()}<div class="cbox"><div class="cam ${B.who >= 0 ? 'whom' : ''} ${!over && fin().on ? 'fin' : ''}" id="cam" style="--mh:${mapH()}"><div class="pan"><div class="world ${wideMap ? 'long' : ['', 'tall', 'tall max'][+B.big || 0]} ${zoom ? 'ov' : ''}" id="wd" style="--mh:${mapH()}px;--mw:${mapW()}px"><div class="flat">${C.map(
+<div class="evw">${B.news >= 0 && !over && !(B.who >= 0) ? `<button class="ev" data-a="ev" data-i="0">${sv(IC[NW(B.news)[3]])}<span class="x"><b><i>今輪大事：</i>${NW(B.news)[0]}</b><span>${NW(B.news)[1]}</span></span><u>看效果</u></button>` : ''}</div>${over || B.who >= 0 ? '' : finBar()}<div class="cbox"><div class="cam ${B.who >= 0 ? 'whom' : ''} ${!over && fin().on ? 'fin' : ''}" id="cam" style="--mh:${mapH()}"><div class="pan"><div class="world ${wideMap ? 'long' : ['', 'tall', 'tall max'][+B.big || 0]} ${zoom ? 'ov' : ''}" id="wd" style="--mh:${mapH()}px;--mw:${mapW()}px"><div class="flat">${C.map(
     ([n, k, v, g, a], c) => {
       const o = own(c),
         [e, j] = edge(c),
@@ -959,7 +956,7 @@ function boardView() {
     },
   ).join(
     '',
-  )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}${B.who >= 0 ? asset(B, B.who, rank) : ''}<div class="mtop">${((t) => (t && !over ? `<span class="ban">${t}</span>` : '<span class="d fun ttl3">行大運</span>'))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${eggCount(B)}</div>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(potLook())}</b></span></button>`}</div></div>
+  )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}${B.who >= 0 ? asset(B, B.who, rank) : ''}<div class="mtop">${((t) => (t && !over ? `<span class="ban">${t}</span>` : '<span class="d fun ttl3">行大運</span>'))(BAN[B.fx])}${eggCount(B)}</div>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(potLook())}</b></span></button>`}</div></div>
 ${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i || BD.spec ? '' : '<b class="you">你</b>'}</i>`).join('')}</div></div>
 <div class="mapbtn"><button class="zm" data-a="zoom"></button><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">${BD.spec ? '找棋子' : '找我'}</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${bbNow(B)}${pop(B)}</div>
 ${

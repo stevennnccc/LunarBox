@@ -94,7 +94,7 @@ const { chromium } = require('playwright');
           (paid.potL || []).filter((x) => x.y === (ph === 'cas' ? '娛樂場' : '馬場')).reduce((a, x) => a + x.v, 0),
           -c.w.filter((x) => x < 0).reduce((a, x) => a + x, 0),
         );
-        const txt = res;
+        const txt = res.replaceAll(' 中', ''); // 押中的會寫「中」
         is(
           '用文字寫開了什麼',
           txt.includes(ph === 'cas' ? c.r.map((x) => ['魚', '蝦', '蟹', '雞', '葫蘆', '金錢'][x]).join('、') : '跑第一'),
