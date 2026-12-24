@@ -16,7 +16,9 @@ require('./room-server')(8851, async ({ party, go, is }) => {
       await go(p, 'home');
       await p.waitForSelector('[data-a=leave]');
       await p.click('[data-a=leave]');
-      await p.click('[data-a=leave]');
+      // 自己還有錢未付或未收，會先問一次
+      if (await p.locator('#duep').count()) await p.click('#duep [data-v=leave]');
+      else await p.click('[data-a=leave]');
     },
     count = (p, n) => p.waitForFunction((n) => NET.room && RoomRules.members(NET.room).length === n, n),
     back = async (p) => {
