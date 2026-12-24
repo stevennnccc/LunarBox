@@ -7889,8 +7889,7 @@ a.b,
   height: var(--m);
   flex: none;
 }
-.lcl em,
-.ltp em {
+.lcl em {
   font-style: normal;
   font-weight: 700;
   border-radius: 8px;
@@ -7899,11 +7898,9 @@ a.b,
   color: #33070f;
 }
 .ltp {
-  font-size: 15px;
+  font-size: 14px;
+  color: #ffffffc4;
   justify-content: space-between;
-}
-.ltp em:not(.z) {
-  background: #fff;
 }
 /* 圍枱：木邊綠檯布，座位壓在枱邊。--c 是兩邊座位的闊度，--v 頭像，--h 每行的高度 */
 .lfe {
@@ -7920,9 +7917,9 @@ a.b,
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 24px 18px 12px;
+  inset: 14px 18px 6px;
   border: 7px solid #b98a4a;
-  border-radius: 72px;
+  border-radius: 64px;
   background: radial-gradient(#1f7a5d, #125040);
   box-shadow:
     0 4px 0 #6f4d22,
@@ -7949,12 +7946,31 @@ a.b,
   width: 66%;
   height: 66%;
 }
-.lps {
-  position: relative;
-  display: flex;
-  align-items: center;
+/* 頭像在枱邊，骰盅在他面前的枱上，左右對稱 */
+.ltb:not(.lhs) .lrg li {
+  grid-template: 'tag tag' 'av cup' / auto auto;
   justify-content: center;
-  gap: 2px;
+  align-items: center;
+  gap: 3px 5px;
+}
+.ltb:not(.lhs) .lrg li[data-side='r'] {
+  grid-template-areas: 'tag tag' 'cup av';
+}
+.ltb:not(.lhs) .lrg li[data-side='t'] {
+  grid-template-areas: 'av tag' 'cup cup';
+}
+.ltb:not(.lhs) .lrg li[data-side='b'] {
+  grid-template-areas: 'cup cup' 'av tag';
+  align-content: end;
+}
+.ltb:not(.lhs) .lhd {
+  grid-area: av;
+}
+.ltb:not(.lhs) .ltg {
+  grid-area: tag;
+}
+.lcu {
+  grid-area: cup;
 }
 .lhd,
 .lhd .av {
@@ -7993,55 +8009,8 @@ a.b,
   background: #ffd23f;
   color: #33070f;
 }
-.lrg .now .av {
-  box-shadow: 0 0 0 3px #ffd23f;
-}
-/* 叫過的數。最新那個是白色對話泡，尖角指住叫的人 */
-.lbb {
-  position: relative;
-  --m: 16px;
-  padding: 0 6px;
-  border-radius: 9px;
-  background: #0b3a2b;
-  color: #fff;
-  font-size: 13px;
-  line-height: 20px;
-}
-.lbb.new {
-  --m: 20px;
-  background: #fffaf0;
-  color: #33070f;
-  font-size: 15px;
-  line-height: 23px;
-  box-shadow: 0 2px 6px #0006;
-}
-.lbb.new::before {
-  content: '';
-  position: absolute;
-  left: calc(50% - 6px);
-  top: -5px;
-  border: 6px solid transparent;
-  border-top: 0;
-  border-bottom-color: #fffaf0;
-}
-.lbb .lcl em {
-  font-size: 12px;
-  line-height: 16px;
-  padding: 0 4px;
-}
-.lye {
-  position: absolute;
-  top: -3px;
-  right: 0;
-  padding: 0 6px;
-  border: 2px solid #fff;
-  border-radius: 10px;
-  background: #17614a;
-  color: #fff;
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 18px;
+.lrg .said:not(.now) .ltg {
+  border-color: #fff;
 }
 /* 枱中間：現在叫到幾多，全頁最大的字 */
 .lmid {
@@ -8093,24 +8062,19 @@ a.b,
 }
 /* 倒數：由伺服器的時間計，條會慢慢縮短 */
 .lcd {
-  position: relative;
+  width: 110px;
+  max-width: 100%;
+  height: 8px;
+  margin: 7px 0;
   overflow: hidden;
-  min-width: 124px;
-  min-height: 22px;
-  border-radius: 10px;
-  background: #fff3cc;
-  color: #33070f;
-  font-size: 14px;
-  line-height: 22px;
+  border-radius: 4px;
+  background: #0006;
 }
 .lcd i {
-  position: absolute;
-  inset: 0;
+  display: block;
+  height: 100%;
+  border-radius: 4px;
   background: #ffd23f;
-}
-.lcd b {
-  position: relative;
-  padding: 0 8px;
 }
 .lof {
   padding: 0 6px;
@@ -8292,6 +8256,9 @@ a.b,
   color: #33070f;
   outline: 0;
 }
+.lz:not([aria-pressed='true']) small {
+  display: none;
+}
 .lz[aria-pressed='true']:disabled {
   opacity: 1;
 }
@@ -8322,8 +8289,11 @@ a.b,
   background: #c9302b;
   color: #fff;
 }
+/* 劈很少用，所以不搶眼 */
 .ldk .lct {
-  background: #8e1a1c;
+  background: none;
+  border: 2px solid currentcolor;
+  color: inherit;
   min-height: 54px;
   white-space: nowrap;
 }
@@ -8339,7 +8309,8 @@ a.b,
 .lgo > .go small {
   display: block;
 }
-.lw + .row > .lct {
+.lok ~ .lop,
+.lgo > .lct:first-child {
   flex: 1;
 }
 /* 開盅 */
@@ -8732,11 +8703,11 @@ a.b,
   .lfe {
     --c: 150px;
     --v: 56px;
-    --h: 128px;
+    --h: 142px;
     max-width: 680px;
   }
   .lfe::before {
-    inset: 44px 40px 30px;
+    inset: 24px 40px 14px;
     border-width: 12px;
     border-radius: 140px;
   }
@@ -8744,18 +8715,12 @@ a.b,
     font-size: 17px;
     line-height: 26px;
   }
-  .lbb {
-    --m: 20px;
-    font-size: 16px;
-    line-height: 26px;
-  }
-  .lbb.new {
-    --m: 28px;
-    font-size: 21px;
-    line-height: 36px;
-  }
-  .lmid small,
   .lcd {
+    width: 200px;
+    height: 10px;
+    margin: 9px 0;
+  }
+  .lmid small {
     font-size: 18px;
     line-height: 28px;
   }
@@ -8800,12 +8765,9 @@ a.b,
     --c: 92px;
     --d: 24px;
   }
-  .lcd {
-    min-width: 0;
-    font-size: 12.5px;
-  }
-  .lcd b {
-    padding: 0 4px;
+  /* 中間不夠闊，名字放在上面 */
+  .ltb:not(.lhs) .lrg li[data-side='t'] {
+    grid-template-areas: 'tag tag' 'av cup';
   }
   .lmid small {
     font-size: 12.5px;
@@ -8831,17 +8793,24 @@ a.b,
     gap: 3px;
     font-size: 14px;
   }
-  .lbb.new {
-    --m: 17px;
-    padding: 0 4px;
-    font-size: 14px;
+}
+@media (max-width: 350px) {
+  .lmid .lcl {
+    --m: 24px;
+    gap: 3px;
+  }
+  .lmid .lcl b {
+    font-size: 27px;
+  }
+  .lcd {
+    width: 80px;
+  }
+  /* 名字已經有白框 */
+  .lby {
+    display: none;
   }
 }
 /* 地方不夠高（js/liar.js 的 liSmall）：座位再縮細，整張枱仍然在面板上面 */
-/* 對話泡已經指住叫的人，中間就不用再寫 */
-.ltb.sm .lby {
-  display: none;
-}
 .ltb.sm:not(.lhs) .lfe {
   --v: 23px;
   --h: 65px;

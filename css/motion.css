@@ -533,9 +533,9 @@
     animation: li-shake 0.18s var(--e) 5 both;
   }
   .lkp {
-    animation: li-lift 0.9s var(--e) ease-in both;
+    animation: li-lift 0.7s var(--e) ease-in both;
   }
-  .lbb.new {
+  .lmid .lcl {
     animation: m-pop 0.25s var(--s) both;
   }
   .lcd i {

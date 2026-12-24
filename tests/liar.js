@@ -109,7 +109,7 @@ const table = (n = 3) => {
       delete o.lr.ok;
       return [o.do(1, 'go'), o.do(1, 'call', { q: 2, f: 2 }), o.do(2, 'call', { q: 3, f: 2 }), o.lr.w];
     })(),
-    ['', '', '', 5],
+    ['', '', '', 3],
   );
 }
 {
@@ -169,7 +169,7 @@ const table = (n = 3) => {
         d = box(document.querySelector('.ldk'));
       if (c.bottom > d.top + 1 && c.right > d.left && !scrollY) L.push('面板蓋住枱 ' + Math.round(c.bottom - d.top));
       // 不同的人、中間的數，互相不可以疊住
-      const P = [...document.querySelectorAll('.lrg .av, .lrg .ltg, .lrg .lbb, .lrg .lds, .lmid > *')].filter((e) => box(e).width);
+      const P = [...document.querySelectorAll('.lrg .av, .lrg .ltg, .lrg .lcu, .lrg .lds, .lmid > *')].filter((e) => box(e).width);
       P.forEach((a, i) =>
         P.slice(i + 1).forEach((b) => {
           const x = box(a),

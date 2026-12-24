@@ -9,7 +9,7 @@
   const DICE = 5,
     MIN = 2, // 最少幾多人先開得波
     SLOW = 45000, // 等了這麼久仍然未叫，其他人可以跳過他
-    LOOK = 2500, // 開盅後最少看這麼久才可以下一鋪
+    LOOK = 1500, // 開盅後最少看這麼久才可以下一鋪
     WAITS = [0, 3, 5, 8], // 叫完等幾多秒，可以選的
     GRACE = 1500; // 網絡慢的人，過了時間仍然收這麼久
   const fresh = (t = 0) => ({
@@ -25,7 +25,7 @@
     lost: {},
     off: '',
     at: 0,
-    w: 5,
+    w: 3,
     ok: [],
   });
   // 點數大小：2、3、4、5、6，1 最大
@@ -70,7 +70,7 @@
     const away = (id) => !!c.online && !c.online(id),
       slow = c.now - lr.at > SLOW - 1500;
     // 舊房間沒有這兩項
-    lr.w ??= 5;
+    lr.w ??= 3;
     lr.ok ||= [];
     if (op.a === 'sit') {
       if (!lr.p.includes(by)) lr.p.push(by);

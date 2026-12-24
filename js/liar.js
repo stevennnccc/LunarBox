@@ -21,14 +21,16 @@ const LI = {
   own: false,
 };
 const LSHAKE = 900, // 搖盅的時間，毫秒
-  LLIFT = 900, // 全枱一起揭盅的時間
-  LROW = 650; // 開盅後逐個人數，每人隔多久
+  LLIFT = 700, // 全枱一起揭盅的時間
+  LROW = (n) => Math.min(450, 1500 / n); // 開盅後逐個人數，每人隔多久。人多就快些，全部數完不超過 1.5 秒
 // 測試模式：座位編號就是人的編號，0 是自己，其他是電腦。骰子只存在這部手機
 const liSolo = () => {
   if (!S.liar) {
     S.liar = { lr: LiarRules.fresh(), sec: { n: 0, h: {} } };
     S.liar.lr.p = S.names.map((_, i) => i);
   }
+  // 早期版本預設等 5 秒，太慢
+  if (!S.liar.v) Object.assign(S.liar, { v: 2 }).lr.w = 3;
   return S.liar;
 };
 const liNow = () => {
@@ -74,7 +76,7 @@ const liWait = (lr) => Date.now() - LI.since > LiarRules.SLOW && lr.ph !== 'idle
 function liTrack({ lr, me }) {
   clearTimeout(LI.tm);
   LI.due = 0;
-  liSpeak.ready();
+  liSpeak.ready(0);
   const was = LI.t,
     first = LI.n < 0 || !document.querySelector('.pg-liar');
   if (was !== lr.t) {
@@ -84,15 +86,18 @@ function liTrack({ lr, me }) {
     const c = LiarRules.next(lr);
     LI.own = false;
     if (c && lr.ph === 'play') Object.assign(LI, c);
-    // 有人叫數就讀出來；輪到自己的提示音等讀完才響
+    // 有人叫數就讀出來，讀不到才用音效；輪到自己的提示音等讀完才響
     if (!first && lr.ph === 'play' && lr.call) {
-      snd('put');
-      const said = liSayCall(lr.call);
-      if (lr.turn === me) setTimeout(() => LI.t === lr.t && snd('turn'), said ? 1500 : 200);
+      const { t } = lr;
+      liSayCall(lr.call, () => LI.t === t).then((sec) => {
+        if (!sec) snd('put');
+        if (lr.turn === me) setTimeout(() => LI.t === t && snd('turn'), sec * 1000 + 150);
+      });
     }
+    if (lr.ph === 'play') liSpeak.ready(...[0, 1, 2].map((i) => Math.max(LiarRules.least(lr), lr.call?.q || 0) + i));
     if (!first && lr.ph === 'show') {
       snd('slam');
-      liSpeak.say(lr.last.cut ? 'cut' : 'open');
+      liSpeak.say([[0, lr.last.cut ? 2 : 1]]);
     }
   }
   if (LI.n !== lr.n || LI.ph !== lr.ph) {
@@ -104,55 +109,67 @@ function liTrack({ lr, me }) {
 }
 
 /* ---------- 叫數的聲音 ---------- */
-// audio/calls.mp3 是預先錄好的粵語，每 1.5 秒一格：2 至 40 個、1 至 6 點、齋、開、劈。由 tools/voice.py 產生
+// 預先錄好的粵語，每句整句錄，中間才不會斷開。audio/calls/12.mp3 是「十二個一」至「十二個六」，0.mp3 是齋、開、劈
+// 每 2 秒一格，由 tools/voice.py calls 產生。只下載就快用得着的數目
 const liSpeak = (() => {
-  const SLOT = 1.5,
-    NAMES = [...Array.from({ length: 39 }, (_, i) => 'q' + (i + 2)), ...[1, 2, 3, 4, 5, 6].map((f) => 'f' + f), 'z', 'open', 'cut'];
-  let buf = null,
-    busy = null,
-    now = [];
-  const cuts = {}; // 每格實際有聲的起點和長度，首次播放時量度
-  const load = () =>
-    (busy ||= fetch('audio/calls.mp3')
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-      .then((b) => ac.decodeAudioData(b))
-      .then((b) => (buf = b))
-      .catch(() => (busy = null)));
-  const cut = (k) =>
-    (cuts[k] ||= (() => {
-      const x = buf.getChannelData(0),
-        a = Math.round(NAMES.indexOf(k) * SLOT * buf.sampleRate),
-        b = Math.min(x.length, a + Math.round(SLOT * buf.sampleRate));
-      let i = a,
-        j = b - 1;
-      while (i < b && Math.abs(x[i]) < 0.012) i++;
-      while (j > i && Math.abs(x[j]) < 0.012) j--;
-      return { from: Math.max(0, i / buf.sampleRate - 0.02), len: (j - i) / buf.sampleRate + 0.05 };
-    })());
+  const SLOT = 2,
+    KEEP = 6, // 解碼後佔記憶體，只留最近幾個
+    got = new Map(); // 檔案號碼 → 解碼中或已解碼的聲音
+  let now = null; // 正在讀的 { gain, end }
+  const load = (n) => {
+    const b =
+      got.get(n) ||
+      fetch(`audio/calls/${n}.mp3`)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+        .then((x) => ac.decodeAudioData(x))
+        .catch(() => (setTimeout(() => got.delete(n), 2e4), null)); // 下載不到，過一陣才再試
+    // 放到最後，即是最近用過
+    got.delete(n);
+    got.set(n, b);
+    for (const k of got.keys()) if (got.size > KEEP && k) got.delete(k);
+    return b;
+  };
+  const can = () => !window.LB_ALONE && !S.mute && audioOn();
+  // 每格實際有聲的起點和長度
+  const cut = (buf, i) => {
+    const x = buf.getChannelData(0),
+      a = Math.round(i * SLOT * buf.sampleRate),
+      b = Math.min(x.length, a + Math.round(SLOT * buf.sampleRate));
+    let from = a,
+      to = b - 1;
+    while (from < b && Math.abs(x[from]) < 0.012) from++;
+    while (to > from && Math.abs(x[to]) < 0.006) to--;
+    return { from: Math.max(a, from - 900) / buf.sampleRate, len: (to - from + 2700) / buf.sampleRate };
+  };
   return {
-    ready: () => !window.LB_ALONE && !S.mute && audioOn() && !buf && load(),
-    // 回傳有沒有讀出。未下載好或者關了聲音就沒有，由音效代替
-    say(...L) {
-      if (S.mute || !buf || !audioOn() || ac.state !== 'running' || document.hidden || document.querySelector('#intro')) return false;
-      now.forEach((s) => s.stop());
-      now = [];
+    ready: (...L) => can() && L.forEach((n) => n <= 40 && load(n)),
+    // L 是 [檔案, 第幾格] 的次序。回傳讀多少秒，0 是沒有讀：未下載好或者關了聲音，由音效代替
+    async say(L, still = () => true) {
+      if (!can() || document.hidden || document.querySelector('#intro')) return 0;
+      const B = await Promise.race([Promise.all(L.map(([n]) => load(n))), new Promise((ok) => setTimeout(ok, 700, []))]);
+      if (!B.length || B.includes(null) || !still() || ac.state !== 'running') return 0;
       volSet('say', 1, 0.001);
       music.duck('call');
-      let t = ac.currentTime + 0.12;
-      for (const k of L) {
-        const c = cut(k),
+      const t0 = ac.currentTime + 0.03;
+      // 上一句未讀完就等它，最多等一秒；再長就漸弱，不會突然切斷
+      let t = Math.min(Math.max(t0, now?.end || 0), t0 + 1);
+      if (now?.end > t) now.gain.gain.setTargetAtTime(0, t - 0.06, 0.02);
+      const gain = ac.createGain();
+      gain.connect(outOf('say'));
+      L.forEach(([, i], k) => {
+        const c = cut(B[k], i),
           s = ac.createBufferSource();
-        s.buffer = buf;
-        s.connect(outOf('say'));
+        s.buffer = B[k];
+        s.connect(gain);
         s.start(t, c.from, c.len);
         t += c.len;
-        now.push(s);
-      }
-      return true;
+      });
+      now = { gain, end: t };
+      return t - ac.currentTime;
     },
   };
 })();
-const liSayCall = (c) => liSpeak.say('q' + c.q, 'f' + c.f, ...(c.z && c.f !== 1 ? ['z'] : []));
+const liSayCall = (c, still) => liSpeak.say([[c.q, c.f - 1], ...(c.z && c.f !== 1 ? [[0, 0]] : [])], still);
 
 /* ---------- 畫面 ---------- */
 // 圍枱的位置，直行 1 至 3、橫行 1 至 3。自己（旁觀就是第一個人）坐最下面中間，其他人順時針，中間那格寫現在叫的數
@@ -174,13 +191,15 @@ const liTable = ({ me, p, on }, ids, seat, mid, cls) => {
   return `<div class="lfe" style="--e:-${LI.t0 ? Date.now() - LI.t0 : 9999}ms;--s:-${Date.now() - LI.since}ms"><ol class="lrg">${L.map(
     (id, i) => {
       const x = p(id);
-      return `<li class="${cls(id)}" style="grid-area:${at[i]}">${seat(id, `<span class="lhd">${liAv(x)}</span>`, `<b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}`)}</li>`;
+      return `<li class="${cls(id)}" style="grid-area:${at[i]}" data-side="${at[i] === '3/2' ? 'b' : { 1: 'l', 2: 't', 3: 'r' }[at[i][2]]}">${seat(id, `<span class="lhd">${liAv(x)}</span>`, `<b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}`)}</li>`;
     },
   ).join('')}</ol><div class="lmid" role="status">${mid}</div></div>`;
 };
 // 真人房間多了連線狀態和表情兩行，所以較高的手機也要縮細
 const liSmall = () => (innerWidth < 1000 && innerHeight < (inRoom() ? 780 : 650) ? 'sm' : '');
 const LCUP = CUP.replace('role="img" aria-label="骰盅蓋着"', 'aria-hidden="true"');
+// 頭像在枱邊，骰盅在他面前的枱上
+const liSeat = (id, av, name) => `${av}<span class="ltg">${name}</span><span class="lcu">${LCUP}</span>`;
 // 自己的骰一直在操作面板最上面，叫數時不用滑也看得到
 const liMine = (d) =>
   `<div class="lmy"><div class="lds" role="img" aria-label="我的骰：${LI.hide ? '已蓋住' : d.join('、')}">${d.map((n) => (LI.hide ? '<i class="lq"></i>' : mini(n))).join('')}</div><button data-a="lhide">${LI.hide ? '打開看' : '蓋住'}</button></div>`;
@@ -194,23 +213,19 @@ const liPlay = (G) => {
     c = lr.call,
     who = p(lr.turn),
     left = LI.t0 ? LSHAKE - (Date.now() - LI.t0) : 0,
-    hold = liHold(G),
-    sec = Math.min(lr.w, Math.ceil(hold / 1000));
+    hold = liHold(G);
   if (left > 0) liLater(left);
-  if (hold) liLater(hold % 1000 || 1000);
+  if (hold) liLater(hold);
+  // 枱中間：誰叫、叫什麼，下面只有一樣：等候的時間條，或者輪到誰
   const mid = c
-    ? `<small class="lby">${c.by === me ? '我' : E(p(c.by).name)}叫</small>${liCall(c)}${hold ? `<span class="lcd" style="--w:${lr.w}s;--p:-${Math.min(lr.w * 1000, Date.now() - LI.since)}ms"><i></i><b>有沒有人開？${sec}</b></span>` : `<small class="lto ${lr.turn === me ? 'me' : ''}">${lr.turn === me ? '輪到你！' : zh`輪到${E(who.name)}`}</small>`}`
-    : `<b class="${lr.turn === me ? 'lto me' : ''}">${lr.turn === me ? '由你先叫！' : zh`由${E(who.name)}先叫`}</b>`;
-  return `<section class="table ltb ${liSmall()}"><div class="row ltp"><span class="x">第 ${lr.n} 鋪，全場 ${LiarRules.most(lr)} 粒骰</span><em class="${c?.z ? 'z' : ''}">${c?.z ? '齋：1 不是百搭' : '1 是百搭'}</em></div>${liTable(
+    ? `<small class="lby">${c.by === me ? '我' : E(p(c.by).name)}叫</small>${liCall(c)}${hold ? `<span class="lcd" role="timer" aria-label="等其他人決定開不開" style="--w:${lr.w}s;--p:-${Math.min(lr.w * 1000, Date.now() - LI.since)}ms"><i></i></span>` : `<small class="lto ${lr.turn === me ? 'me' : ''}">${lr.turn === me ? '輪到你！' : zh`輪到${E(who.name)}`}</small>`}`
+    : `<b class="lto ${lr.turn === me ? 'me' : ''}">${lr.turn === me ? '由你先叫！' : zh`由${E(who.name)}先叫`}</b>`;
+  return `<section class="table ltb ${liSmall()}"><div class="row ltp"><span class="x">第 ${lr.n} 鋪，全場 ${LiarRules.most(lr)} 粒骰</span><span>${c?.z ? '1 不是百搭' : '1 是百搭'}</span></div>${liTable(
     G,
     lr.in,
-    (id, av, name) => {
-      const x = lr.log.filter((y) => y.by === id).pop(),
-        yes = lr.ok?.includes(id);
-      return `<span class="lps">${av}<span class="lcu">${LCUP}</span>${yes ? '<em class="lye">信</em>' : ''}</span><span class="ltg">${name}</span>${x ? `<span class="lbb ${c.by === id ? 'new' : ''}">${liCall(x)}</span>` : ''}`;
-    },
+    liSeat,
     mid,
-    (id) => `${lr.turn === id && !hold ? 'now' : ''} ${left > 0 ? 'shk' : ''}`,
+    (id) => `${!hold && lr.turn === id ? 'now' : ''} ${c?.by === id ? 'said' : ''} ${left > 0 ? 'shk' : ''}`,
   )}</section>
 <div class="dock ldk ${lr.turn === me && !hold ? 'my' : ''}">${
     !d || !lr.in.includes(me)
@@ -219,7 +234,7 @@ const liPlay = (G) => {
         : '<p class="lw">你在旁觀。入座之後，下一鋪就可以玩。</p><button class="go" data-a="lsit">入座</button>'
       : left > 0
         ? `<div class="shake">${CUP}</div>`
-        : `${liMine(d)}${LI.err ? `<p class="lerr" role="alert">${E(LI.err)}</p>` : ''}${lr.turn === me ? liBid(G, sec) : liIdle(G, who, on, hold)}`
+        : `${liMine(d)}${LI.err ? `<p class="lerr" role="alert">${E(LI.err)}</p>` : ''}${lr.turn === me ? liBid(G, hold) : liIdle(G, who, on, hold)}`
   }</div>`;
 };
 // 劈：任何時候都可以，要按兩次，因為輸了計雙倍
@@ -227,7 +242,7 @@ const liCut = (lr, me) =>
   lr.call && lr.call.by !== me
     ? `<button data-a="lcut" class="lct ${S.sure === 'lcut' ? 'on' : ''}">${S.sure === 'lcut' ? '再按一次' : '劈'}<small>輸贏雙倍</small></button>`
     : '';
-const LOPEN = '<button data-a="lopen" class="lop">開<small>不信</small></button>';
+const LOPEN = '<button data-a="lopen" class="lop">開<small>不信他</small></button>';
 const liIdle = ({ lr, me }, who, on, hold) => {
   const away = !on(lr.turn),
     skip = away || liWait(lr),
@@ -244,7 +259,7 @@ const liIdle = ({ lr, me }, who, on, hold) => {
         : `${zh`等${E(who.name)}叫`}${away ? '（離線）' : ''}`
   }</p>${
     cut || skip
-      ? `<div class="row lgo">${mine ? LOPEN : ''}${cut}${mine ? '<button class="go x two lok" data-a="lok">信<small>不開</small></button>' : ''}${skip && !hold ? '<button data-a="lskip" class="x">跳過他</button>' : ''}</div>`
+      ? `<div class="row lgo">${mine ? '<button class="go x two lok" data-a="lok">信<small>不開</small></button>' + LOPEN : ''}${cut}${skip && !hold ? '<button data-a="lskip" class="x">跳過他</button>' : ''}</div>`
       : ''
   }`;
 };
@@ -253,17 +268,17 @@ const liLaterSlow = () => {
   if (Date.now() - LI.t0 > LSHAKE) liLater(LI.since + LiarRules.SLOW + 200 - Date.now());
 };
 // 輪到自己：數目、點數、齋，再按叫。其他人還在決定時，可以先選好
-const liBid = ({ lr, me, d }, sec) => {
+const liBid = ({ lr, me, d }, hold) => {
   const c = lr.call,
     can = LiarRules.next(lr),
     low = LiarRules.callError(lr, { ...LI, q: LI.q - 1 }) !== '',
     own = d.filter((x) => LiarRules.hit(x, LI.f, LI.z)).length;
   return `${can ? '' : '<p class="lw">已經叫到最大，只可以開</p>'}${
     can
-      ? `<div class="lbq"><button data-a="lq" data-i="-1" aria-label="少一個" ${low ? 'disabled' : ''}>−</button><b><span class="num">${LI.q}</span> 個${LI.hide ? '' : `<small>你有 ${own} 個</small>`}</b><button data-a="lq" data-i="1" aria-label="多一個" ${LI.q >= LiarRules.most(lr) ? 'disabled' : ''}>＋</button><button data-a="lz" class="lz" aria-pressed="${LI.z}" ${c?.z || LI.f === 1 ? 'disabled' : ''}>齋<small>${LI.z ? '1 不是百搭' : '未叫齋'}</small></button></div>
+      ? `<div class="lbq"><button data-a="lq" data-i="-1" aria-label="少一個" ${low ? 'disabled' : ''}>−</button><b><span class="num">${LI.q}</span> 個${LI.hide ? '' : `<small>你有 ${own} 個</small>`}</b><button data-a="lq" data-i="1" aria-label="多一個" ${LI.q >= LiarRules.most(lr) ? 'disabled' : ''}>＋</button><button data-a="lz" class="lz" aria-pressed="${LI.z}" ${c?.z || LI.f === 1 ? 'disabled' : ''}>齋<small>1 不是百搭</small></button></div>
 <div class="lbf">${[2, 3, 4, 5, 6, 1].map((n) => `<button data-a="lf" data-i="${n}" aria-label="${n} 點" aria-pressed="${LI.f === n}">${mini(n)}</button>`).join('')}</div>`
       : ''
-  }<div class="row lgo">${c ? LOPEN + liCut(lr, me) : ''}${can ? `<button class="go x two" data-a="lcall" ${sec ? 'disabled' : ''}>叫 ${liSay(LI)}${sec ? `<small>等 ${sec} 秒</small>` : ''}</button>` : ''}</div>`;
+  }<div class="row lgo">${c ? LOPEN + liCut(lr, me) : ''}${can ? `<button class="go x two" data-a="lcall" ${hold ? 'disabled' : ''}>叫 ${liSay(LI)}${hold ? '<small>等其他人決定</small>' : ''}</button>` : ''}</div>`;
 };
 // 開盅：全枱一起揭開，再逐個人數，最後才講輸贏
 const liShow = (G) => {
@@ -271,17 +286,17 @@ const liShow = (G) => {
     L = lr.last,
     c = L.call,
     N = lr.in.length,
+    row = LROW(N),
     past = LI.t0 ? Date.now() - LI.t0 - LLIFT : 1e9,
-    k = Math.min(N + 1, Math.max(0, Math.floor(past / LROW) + 1)),
+    k = Math.min(N + 1, Math.max(0, Math.floor(past / row) + 1)),
     done = k > N,
     seen = lr.in.slice(0, k),
     n = LiarRules.count(Object.fromEntries(seen.map((id) => [id, L.h[id]])), c.f, c.z),
     name = (id) => (id === me ? '你' : E(p(id).name));
-  if (!done) liLater(LI.t0 + LLIFT + k * LROW - Date.now());
+  if (!done) liLater(LI.t0 + LLIFT + k * row - Date.now());
   if (!LI.told && k > LI.rows) {
     LI.rows = k;
-    if (!done) snd('chip');
-    else {
+    if (done) {
       LI.told = true;
       snd(L.lose === me ? 'lose' : [L.by, c.by].includes(me) ? 'win' : 'result');
     }
@@ -313,7 +328,7 @@ const liStart = (G) => {
   return `<section class="table ltb lidle ${liSmall()}">${liTable(
     G,
     lr.p,
-    (id, av, name) => `<span class="lps">${av}<span class="lcu">${LCUP}</span></span><span class="ltg">${name}</span>`,
+    liSeat,
     lr.p.length ? `<b>${lr.p.length} 個人入座</b>` : CUP,
     () => '',
   )}<p role="status">${lr.off ? `${E(lr.off)}。` : ''}${sat ? (ready ? '人齊就可以搖骰' : '等其他人入座。最少要兩個人先玩得。') : '每人五粒骰，只看到自己的。輪流叫數，不信就開。'}</p></section>
@@ -325,9 +340,9 @@ const liScore = ({ lr, me, p, on }) =>
     lr.p.length
       ? `<div class="lsc">${lr.p.map((id) => `<div>${liAv(p(id))}<span class="x"><b>${id === me ? '我' : E(p(id).name)}</b>${id && !inRoom() ? '<small class="pcs">電腦</small>' : ''}${on(id) ? '' : '<small class="lof">離線</small>'}</span><b class="num">${lr.lost[id] || 0}</b></div>`).join('')}</div>`
       : '<p>還沒有人入座。</p>'
-  }<p class="sm">輸了要做什麼，你們自己講好。劈輸計 2 次。</p>${
+  }${lr.ph === 'play' ? '' : '<p class="sm">輸了要做什麼，你們自己講好。劈輸計 2 次。</p>'}${
     lr.p.includes(me) && lr.ph !== 'play'
-      ? `<h3>叫完等多久，讓其他人決定開不開</h3><div class="quick lwt">${LiarRules.WAITS.map((w) => `<button data-a="lwait" data-i="${w}" aria-pressed="${(lr.w ?? 5) === w}">${w ? w + ' 秒' : '不等'}</button>`).join('')}</div>`
+      ? `<h3>叫完等多久，讓其他人決定開不開</h3><div class="quick lwt">${LiarRules.WAITS.map((w) => `<button data-a="lwait" data-i="${w}" aria-pressed="${(lr.w ?? 3) === w}">${w ? w + ' 秒' : '不等'}</button>`).join('')}</div>`
       : ''
   }${
     lr.p.includes(me) && lr.ph !== 'play'
@@ -437,7 +452,7 @@ const liBots = (again) => {
   }
   const { lr, sec } = liSolo(),
     wait = LiarRules.undecided(lr),
-    ask = wait.find((id) => id), // 要決定的電腦
+    ask = wait.find((id) => id), // 要決定的電腦。逐個決定，但中間幾乎不隔開
     t = lr.t,
     key = [t, ask, wait.length].join();
   // 同一步已經在等就不用由頭等過，否則一重畫就會拖慢
@@ -456,7 +471,7 @@ const liBots = (again) => {
       LiarRules.step(lr, { t, ...(ask ? liBotAsk : liBot)(lr, sec.h[by]) }, by, { rnd: R, sec, now: Date.now() });
       draw();
     },
-    Math.max(rest, (LI.t0 && lr.log.length === 0 ? LSHAKE : 0) + (ask ? 900 : 1400)),
+    Math.max(rest, lr.at + (lr.call ? (ask ? 900 : 1900) : LSHAKE + 1000) - Date.now()),
   );
 };
 // motion.js 在這個檔案之後才載入
