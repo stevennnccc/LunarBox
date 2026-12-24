@@ -183,6 +183,9 @@ const rx = (() => {
     e.style.cssText = `left:${x}px;top:${y}px;width:${s.offsetWidth}px`;
   }
   addEventListener('resize', () => requestAnimationFrame(place));
+  // 重畫之後才插入的橫條（例如「有新版本」）會推低預留的空位，表情按鈕要跟住移
+  new MutationObserver(place).observe(app, { childList: true });
+  window.ResizeObserver && new ResizeObserver(place).observe(app);
   // 換遊戲時不要留住上一頁的選擇
   addEventListener('hashchange', () => e && pick(0));
   return { hear, sync, tall: () => (e && !e.hidden && !bigScreen() ? e.offsetHeight : 0) };
