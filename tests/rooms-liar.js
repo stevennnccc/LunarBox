@@ -155,10 +155,14 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   await lose.context().setOffline(true);
   await lose.evaluate(() => ws?.close());
   const other = all.find((p) => p !== lose && p !== D);
-  await other.waitForSelector('[data-a=lskip]');
+  await at(other, (x) => !NET.online.includes(x), R.lose);
   await other.screenshot({ path: 'rl_away.png' });
-  await other.click('[data-a=lskip]');
+  const t2 = (await lr(other)).t;
+  await other.evaluate(() => send({ k: 'lr', a: 'late', t: NET.room.lr.t }));
+  await other.waitForTimeout(300);
+  is('離線的人未夠十秒，伺服器不會代叫', (await lr(other)).t, t2);
   await at(other, (x) => NET.room.lr.turn !== x, R.lose);
+  is('離線夠十秒，手機自動報，伺服器代叫', [(await lr(other)).call?.late, (await lr(other)).call?.by], [true, R.lose]);
   await lose.waitForSelector('.net.off');
   await lose.context().setOffline(false);
   await lose.evaluate(() => connect());

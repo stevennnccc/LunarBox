@@ -33,7 +33,11 @@ const table = (n = 3) => {
   is('一樣的不可以', !!call(3, 3, 4));
   is('點數細些不可以', !!call(3, 3, 3));
   is('同一個數，1 最大', L.callError(lr, { q: 3, f: 1 }), '');
-  is('同一個叫法，加齋就大些', L.callError(lr, { q: 3, f: 4, z: true }), '');
+  is(
+    '轉叫齋可以少一個，點數任選，不可以少兩個',
+    [L.callError(lr, { q: lr.call.q - 1, f: 2, z: true }), !!L.callError(lr, { q: lr.call.q - 2, f: 6, z: true })],
+    ['', true],
+  );
   is('數目多些，點數可以細些', call(3, 4, 2), '');
   is('超過全場的骰', !!L.callError(lr, { q: 16, f: 2 }));
   is(
@@ -41,7 +45,11 @@ const table = (n = 3) => {
     [{}, { q: 5.5, f: 2 }, { q: 5, f: 7 }, { q: '5', f: 2 }].every((x) => !!L.callError(lr, x)),
   );
   is('叫 1 就是齋', [call(1, 4, 1), lr.call.z], ['', true]);
-  is('齋之後不可以轉回', !!L.callError(lr, { q: 9, f: 3, z: false }));
+  is(
+    '齋轉回飛，最少多兩個，點數任選',
+    [L.callError(lr, { q: 6, f: 2, z: false }), !!L.callError(lr, { q: 5, f: 6, z: false }), !!L.callError(lr, { q: 6, f: 1, z: false })],
+    ['', true, false],
+  );
   sec.h = { 1: [1, 1, 1, 2, 2], 2: [1, 3, 3, 3, 3], 3: [2, 2, 2, 2, 2] };
   is('叫的人不可以開自己', [!!T.do(1, 'open'), !!T.do(1, 'cut')], [true, true]);
   is('未輪到不可以開', !!T.do(3, 'open'));
@@ -61,12 +69,31 @@ const table = (n = 3) => {
   T.do(1, 'go');
   is('離線的人不派骰', lr.in, [1, 2]);
   T.do(1, 'call', { q: 2, f: 2 });
-  is('在線的人不可以即刻跳過', !!T.do(1, 'skip'));
+  T.do(1, 'late');
+  is('在線的人未夠鐘，不會代叫', lr.turn, 2);
   T.away.add(2);
-  is('只剩叫的人，這一鋪不計', [T.do(1, 'skip'), lr.ph, lr.lost], ['', 'idle', {}]);
+  T.do(1, 'late');
+  is('離線未夠十秒，不會代叫', lr.turn, 2);
+  T.wait(10000);
+  is('離線十秒：代叫最細的數', [T.do(1, 'late'), lr.call, lr.turn], ['', { by: 2, q: 2, f: 3, z: false, late: true }, 1]);
+  T.do(1, 'open');
+  T.wait(3000);
   T.away.clear();
-  T.do(1, 'go');
-  is('太久沒有叫就可以跳過', [T.wait(50000) > 0, T.do(2, 'skip'), lr.turn], [true, '', 2]);
+  T.do(lr.last.lose, 'go');
+  const slow = lr.turn;
+  is('夠鐘就代叫，連自己的手機都可以報', [T.wait(31000) > 0, T.do(slow, 'late'), lr.turn !== slow, lr.call.by], [true, '', true, slow]);
+  Object.assign(lr, { call: { by: slow, q: L.most(lr), f: 1, z: true }, t: lr.t + 1, at: 0 });
+  is('沒有更大的數就代開', [T.do(slow, 'late'), lr.ph, lr.last.late, lr.last.by !== slow], ['', 'show', true, true]);
+  T.wait(3000);
+  is('每人的時間只可以選幾種', [!!T.do(slow, 'limit', { s: 7 }), T.do(slow, 'limit', { s: 0 }), lr.s], [true, '', 0]);
+  T.do(lr.last.lose, 'go');
+  T.wait(31000);
+  T.do(
+    lr.in.find((id) => id !== lr.turn),
+    'late',
+  );
+  is('不限時就不會夠鐘', lr.call, null);
+  T.do(slow, 'limit', { s: 30 });
   is('未完不可以離座', !!T.do(2, 'up'));
   L.drop(lr, 2, T.sec);
   is('移除玩緊的人', [lr.ph, lr.p, T.sec.h], ['idle', [1, 3], {}]);
@@ -162,7 +189,13 @@ const table = (n = 3) => {
       const L = [];
       if (document.documentElement.scrollWidth > innerWidth) L.push('左右捲動');
       for (const e of document.querySelectorAll('.ltb *, .ldk *, .lsc *'))
-        if (!(e instanceof SVGElement) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth && getComputedStyle(e).display !== 'inline')
+        if (
+          !(e instanceof SVGElement) &&
+          !e.matches('.now, .lhx') &&
+          e.scrollWidth > e.clientWidth + 2 &&
+          e.clientWidth &&
+          getComputedStyle(e).display !== 'inline'
+        )
           L.push(e.className + ' ' + e.textContent.slice(0, 12));
       const box = (e) => e.getBoundingClientRect(),
         c = box(document.querySelector('.lfe')),
@@ -246,7 +279,7 @@ const table = (n = 3) => {
       const say = () => p.textContent('[data-a=lcall]');
       is(n + '預先填好最細的一叫', await say(), '叫 4 個 2');
       await p.click('[data-a=lf][data-i="1"]');
-      is(n + '叫 1 自動變齋', [await say(), await p.isDisabled('[data-a=lz]')], ['叫 4 個 1 齋', true]);
+      is(n + '叫 1 自動變齋', [await say(), await p.isDisabled('[data-a=lz][data-i="0"]')], ['叫 4 個 1 齋', true]);
       await p.click('[data-a=lf][data-i="5"]');
       await p.click('[data-a=lq][data-i="1"]');
       is(n + '改點數和數目', await say(), '叫 5 個 5');
@@ -285,6 +318,7 @@ const table = (n = 3) => {
           S.liar = null;
           const { lr, sec } = liSolo();
           LiarRules.step(lr, { a: 'go', t: lr.t }, 0, { rnd: R, sec, now: Date.now() });
+          lr.at = Date.now() + 1e5; // 電腦對手先不要動
           lr.log = lr.in.slice(1).map((by, i) => ({ by, q: k * 4 + i - 1, f: 6, z: true }));
           lr.call = lr.log.at(-1);
           lr.turn = 0;
@@ -294,6 +328,25 @@ const table = (n = 3) => {
           LI.botT = null;
         }, k);
         await look(k + '人叫');
+        // 未有人叫：輪到自己，和輪到名字最長的人
+        for (const [turn, t] of [
+          [0, '自己先叫'],
+          [1, '別人先叫'],
+        ]) {
+          await p.evaluate((turn) => {
+            const { lr } = S.liar;
+            Object.assign(lr, { log: [], call: null, turn, t: lr.t + 1 });
+            draw();
+            clearTimeout(LI.bot);
+            LI.botT = null;
+          }, turn);
+          is(n + k + '人' + t + '：只有他亮起', await p.locator('.lrg .now').count(), 1);
+          await look(k + '人' + t);
+        }
+        await p.evaluate((k) => {
+          const { lr } = S.liar;
+          lr.log = lr.in.slice(1).map((by, i) => ({ by, q: k * 4 + i - 1, f: 6, z: true }));
+        }, k);
         await p.evaluate(() => {
           const { lr } = S.liar;
           lr.call = lr.log[0];
