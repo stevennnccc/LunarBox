@@ -188,7 +188,7 @@ const liTable = ({ me, p, on }, ids, seat, mid, cls) => {
   const s = Math.max(0, ids.indexOf(me)),
     L = [...ids.slice(s), ...ids.slice(0, s)],
     at = ['3/2', ...(LSEAT[L.length - 1] || [])];
-  return `<div class="lfe" style="--e:-${LI.t0 ? Date.now() - LI.t0 : 9999}ms;--s:-${Date.now() - LI.since}ms"><ol class="lrg">${L.map(
+  return `<div class="lfe cup${castOf('liar', LI.n)}" style="--e:-${LI.t0 ? Date.now() - LI.t0 : 9999}ms;--s:-${Date.now() - LI.since}ms"><ol class="lrg">${L.map(
     (id, i) => {
       const x = p(id);
       return `<li class="${cls(id)}" style="grid-area:${at[i]}" data-side="${at[i] === '3/2' ? 'b' : { 1: 'l', 2: 't', 3: 'r' }[at[i][2]]}">${seat(id, `<span class="lhd">${liAv(x)}</span>`, `<b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}`)}</li>`;
@@ -233,7 +233,7 @@ const liPlay = (G) => {
         ? '<p class="lw">這一鋪已經開始，下一鋪就有你。</p>'
         : '<p class="lw">你在旁觀。入座之後，下一鋪就可以玩。</p><button class="go" data-a="lsit">入座</button>'
       : left > 0
-        ? `<div class="shake">${CUP}</div>`
+        ? `<div class="cup${castOf('liar', LI.n)}"><div class="shake">${CUP}</div></div>`
         : `${liMine(d)}${LI.err ? `<p class="lerr" role="alert">${E(LI.err)}</p>` : ''}${lr.turn === me ? liBid(G, hold) : liIdle(G, who, on, hold)}`
   }</div>`;
 };

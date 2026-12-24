@@ -108,7 +108,7 @@ const { chromium } = require('playwright');
       const out = [];
       for (const pw of [10, 50, 95]) {
         const P = throwPlan(throwLv(pw), pw);
-        showRoll([2, 6, 4], 'dice', '測試', '', 0, pw, 9e5);
+        showRoll([2, 6, 4], 'dice', '測試', '', 0, pw, 9e5, 1); // 同一款擲法才可以比較高度
         const e = document.querySelector('.thr'),
           t0 = performance.now();
         let up = 0,
@@ -134,6 +134,129 @@ const { chromium } = require('playwright');
       L.every((x) => x[3] && x[2] > 1.35),
       L,
     );
+    await p.close();
+  }
+  // 三款路線 × 三種力度：時間不變、骰子不重疊、不蓋住名字、一開始就見到、途中一直在動
+  for (const [name, viewport] of [
+    ['手機', phone],
+    ['窄手機', small],
+    ['打橫', side],
+    ['電腦', pc],
+  ]) {
+    const p = await b.newPage({ viewport });
+    p.on('pageerror', (e) => errs.push(name + ' ' + e.message));
+    await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+    await p.goto(process.env.ROOT + '/index.html');
+    const R = await p.evaluate(async () => {
+      // 自己撥時鐘，逐格看，不受電腦快慢影響
+      const now = performance.now,
+        raf = requestAnimationFrame,
+        out = [];
+      let t = 0,
+        next = null;
+      performance.now = () => t;
+      window.requestAnimationFrame = (f) => ((next = f), 1);
+      for (const way of [0, 1, 2])
+        for (const pw of [10, 50, 95])
+          for (const r of [[4], [5, 2], [5, 2, 4]]) {
+            const e = document.createElement('div'),
+              P = throwPlan(throwLv(pw), pw);
+            e.className = 'thr fly ' + throwLv(pw);
+            e.innerHTML = `<div class="tq">測試</div><div class="ts">${cubes(r, 'dice')}</div><div class="tr"></div>`;
+            document.body.append(e);
+            const dz = [...e.querySelectorAll('.dz')],
+              box = (x) => x.getBoundingClientRect(),
+              rest = dz.map(box),
+              top = box(e.querySelector('.tq')).bottom,
+              pose = () => e.querySelector('.ts').innerHTML;
+            t = 0;
+            const end = throwDice(e.querySelector('.ts'), P, way);
+            let near = 9,
+              over = 0,
+              seen = 9,
+              up = 0,
+              stop = 0,
+              was = '';
+            for (let k = 0; k <= 60; k++) {
+              t = (P.T * 1000 * k) / 60;
+              const f = next;
+              next = null;
+              f?.(t);
+              const q = dz.map(box),
+                y = [...e.querySelectorAll('.lf')].map((x) => box(x).top);
+              q.slice(1).forEach((a, i) => (near = Math.min(near, (a.left - q[i].left) / a.width)));
+              if (Math.min(...y) < top) over = 1;
+              up = Math.max(up, rest[0].top - Math.min(...y));
+              if (seen === 9 && q.some((a) => a.right > 4 && a.left < innerWidth - 4)) seen = k / 60;
+              if (pose() !== was) stop = k / 60;
+              was = pose();
+            }
+            end();
+            const last = dz.map(box);
+            out.push({
+              way,
+              pw,
+              n: r.length,
+              T: P.T,
+              near,
+              over,
+              seen,
+              up,
+              stop,
+              off: Math.max(...last.map((a, i) => Math.hypot(a.left - rest[i].left, a.top - rest[i].top))),
+            });
+            e.remove();
+          }
+      performance.now = now;
+      window.requestAnimationFrame = raf;
+      return out;
+    });
+    const no = (f) => R.filter((x) => !f(x));
+    for (const [what, f] of [
+      ['停在原位', (x) => x.off < 0.6],
+      ['不互相重疊', (x) => x.near > 1.3],
+      ['不蓋住名字', (x) => !x.over],
+      ['一開始就見到骰子', (x) => x.seen < 0.12],
+      ['一直滾到最後才停', (x) => x.stop > 0.9],
+    ])
+      is(`${name}：九種擲法${what}`, !no(f).length, no(f));
+    is(
+      `${name}：每款都是愈大力愈高`,
+      [0, 1, 2].every((w) =>
+        [1, 2, 3].every((n) => {
+          const u = [10, 50, 95].map((pw) => R.find((x) => x.way === w && x.pw === pw && x.n === n).up);
+          return u[0] < u[1] && u[1] < u[2];
+        }),
+      ),
+      R.map((x) => [x.way, x.pw, x.n, Math.round(x.up)]),
+    );
+    if (name === '手機') {
+      const c = await p.evaluate(() => {
+        const code = NET.code,
+          run = (kind) => [...Array(300)].map((_, i) => castOf(kind, i + 1)),
+          o = {};
+        NET.code = '111111';
+        o.a = run('dice');
+        o.b = run('dice');
+        o.cup = run('cup');
+        NET.code = '222222';
+        o.c = run('dice');
+        NET.code = code;
+        o.solo = [...Array(300)].map(() => castOf('dice'));
+        return o;
+      });
+      for (const [k, L] of Object.entries(c)) {
+        is(
+          `款式 ${k}：不連續重複`,
+          L.every((x, i) => x !== L[i - 1]),
+        );
+        is(
+          `款式 ${k}：三款差不多一樣多`,
+          [0, 1, 2].every((w) => L.filter((x) => x === w).length > 70),
+        );
+      }
+      is('同一間房的手機見到同一款，其他房不同', '' + c.a === '' + c.b && '' + c.a !== '' + c.c && '' + c.a !== '' + c.cup);
+    }
     await p.close();
   }
   // 減少動態效果：不轉，直接見到結果
