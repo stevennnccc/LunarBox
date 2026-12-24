@@ -95,6 +95,7 @@ function log(p, vs) {
   const v = +S.amt;
   if ((!v && !vs) || S.to < 0) return;
   S.gone = S.tx.slice();
+  S.goned = '';
   const x = { id: newId(), f: p, t: S.to, v: vs ? vs[0] : v, at: Date.now(), ...(S.zm ? { z: 1 } : {}), ...(vs ? { vs } : {}) };
   S.tx.push(x);
   if (S.mj) S.mj = MjRules.paid(S.mj, x, x.at, S.tx);
@@ -125,6 +126,7 @@ const A = {
   },
   drop(d) {
     S.gone = S.tx.slice();
+    S.goned = '';
     const x = S.tx.splice(d.i, 1)[0];
     if (S.mj) S.mj = MjRules.sync(S.mj, S.tx);
     S.msg = `已刪除：${x.z ? zh`${S.names[x.t]}自摸` : zh`${who(x)}給${S.names[x.t]} ${f(x.v)}`}`;
@@ -135,6 +137,8 @@ const A = {
     // 剛清空的，局數也一齊復原
     if (S.mj) S.mj = MjRules.sync(S.tx.length ? S.mj : MjRules.unclear(S.mj, 1), S.gone);
     S.tx = S.gone;
+    if (S.goned) S.due = JSON.parse(S.goned);
+    S.goned = '';
     S.gone = null;
     S.msg = '已復原';
   },
@@ -151,21 +155,16 @@ const A = {
     }
     S.sure = 0;
     S.gone = S.tx;
+    S.goned = JSON.stringify(S.due);
+    dueKeep('m');
     S.tx = [];
     if (S.mj) S.mj = MjRules.clear(S.mj, 1);
     S.to = -1;
     S.msg = '已清空紀錄';
     scrollTo(0, 0);
   },
-  copy(d) {
-    const a = d.i === 'm',
-      g = net(),
-      t = (a ? tots() : g).map((v, i) => v + (S.mix ? (a ? g : tots())[i] : 0)),
-      txt = [
-        'LunarBox 結算',
-        ...(a && S.mj?.n ? [`麻雀打完 ${S.mj.q || 0} 圈，共 ${S.mj.n} 局`] : []),
-        ...settle(t).map(([a, b, v]) => `${S.names[a]} 轉給 ${S.names[b]}：${f(v)}`),
-      ].join('\n'),
+  copy() {
+    const txt = dueText(),
       m = document.getElementById('cm'),
       no = () => {
         m.style.whiteSpace = 'pre-line';
@@ -186,7 +185,7 @@ const A = {
     S.names.splice(k, 1);
     S.av.splice(k, 1);
     S.fp = -1;
-    S.lk = S.mj = null; // 座位號變了，試玩分數和風位由零開始
+    S.lk = S.mj = S.due = null; // 座位號變了，試玩分數和風位由零開始
     S.chips.splice(k, 1);
     S.buy.splice(k, 1);
     if (S.bank === k)
@@ -259,6 +258,9 @@ const A = {
         }
       }
   },
+  bsec(d) {
+    S.bsec = +d.i;
+  },
   bank(d) {
     S.bank = +d.i;
     clearBets();
@@ -276,6 +278,7 @@ const A = {
       return;
     }
     S.sure = 0;
+    dueKeep('g');
     if (S.lk) LuckRules.closed({ lk: S.lk, tb: { buy: S.buy } });
     S.buy = S.buy.map((x, i) => (i ? x : null));
     S.chips = S.buy.map((x) => x || 0);
@@ -412,6 +415,7 @@ const A = {
       S.chips[i] += v;
     });
     G.done = 1;
+    G.t0 = 0;
     G.msg = '';
     const X = S[g === 'dice' ? 'fish' : 'dice'];
     if (!X.done) Object.assign(X, { b: {}, st: [], o: null, msg: '' });
@@ -429,7 +433,7 @@ const A = {
   next(d) {
     const G = S[d.g];
     if (sum(G.b)) G.last = G.b;
-    Object.assign(G, { b: {}, st: [], done: 0, o: null, demo: null, old: G.r });
+    Object.assign(G, { b: {}, st: [], done: 0, o: null, demo: null, old: G.r, t0: 0 });
   },
   face(d) {
     const w = +d.w;
@@ -821,6 +825,18 @@ const A = {
     S.board = B;
   },
 };
+// 測試模式：封盤後不能改注；自己第一次下注就開始計時
+for (const k of ['put', 'back', 'follow', 'less', 'unbet', 'wipe', 'same']) {
+  const go = A[k];
+  A[k] = (d) => {
+    const G = S[d.g];
+    if (tbLeft(G) <= 0) return;
+    const r = go(d);
+    if (!sum(G.b)) G.t0 = 0;
+    else if (!G.t0) Object.assign(G, { t0: Date.now(), s: S.bsec ?? RoomRules.SEC });
+    return r;
+  };
+}
 Object.assign(A, EGA, CKA, GDA, MJA, LIA, SYA);
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
@@ -910,8 +926,8 @@ app.addEventListener('change', (e) => {
     netDraw();
     return;
   }
-  if (e.target.id === 'mix') {
-    S.mix = e.target.checked;
+  if (e.target.dataset.due) {
+    action('dueskip')({ g: e.target.dataset.due, v: +!e.target.checked });
     draw();
   } else if (e.target.id === 'deal') {
     if (inRoom()) BD.deal = e.target.checked;

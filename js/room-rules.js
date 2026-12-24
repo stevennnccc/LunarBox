@@ -70,12 +70,20 @@
   };
   // 賭枱：魚蝦蟹和賭大小共用本金和莊家。b 是今局的注，n 是第幾局，last 是上一局的結果
   const GAMES = ['fish', 'dice'];
+  // 下注限時：第一個人下注就由伺服器開始計，所以沒有人下注的時候不會自己一局接一局。s 是這一局的秒數，t0 是開始的時間
+  const SECS = [15, 30, 60, 0], // 可以選的秒數，0 是不限時
+    SEC = 30,
+    GRACE = 1500, // 網絡慢的人，過了時間仍然收這麼久
+    STALL = 10000; // 封盤之後莊家這麼久沒有開骰，其他人可以代開
+  // 還有多少毫秒封盤，負數是已經封盤多久。未開始計或者不限時就是 Infinity
+  const betLeft = (G, now) => (G.t0 && G.s && Object.keys(G.b).length ? Math.min(G.s * 1000, G.t0 + G.s * 1000 - now) : Infinity);
   const newTable = () => ({
     buy: {},
     chips: {},
     bank: 0,
     den: [10, 20, 50, 100],
     cap: 0,
+    sec: SEC,
     // open 是哪個莊家已經開枱。未開枱不可以下注，讓莊家先試搖一把給大家看
     fish: { n: 1, b: {}, last: null, open: 0, demo: null },
     dice: { n: 1, b: {}, last: null, open: 0, demo: null, hist: [] },
@@ -99,9 +107,10 @@
     return risk > t.chips[t.bank] ? '莊家的錢賠不起這注，請減注或換人做莊' : '';
   };
   // 賭枱的動作。ctx 由伺服器提供：dice() 擲骰、online(id) 是否在線。手機沒有 ctx.dice，所以不會自己開骰
-  const table = (room, op, by, ctx) => {
+  const table = (room, op, by, ctx, now) => {
     const t = (room.tb ||= newTable()),
       seated = by in t.buy;
+    t.sec ??= SEC; // 舊房間沒有這一項
     if (op.k === 'buyin') {
       if (!whole(op.v, 1, MAX_AMOUNT) || (t.buy[by] || 0) + op.v > MAX_AMOUNT) return '金額不對';
       t.buy[by] = (t.buy[by] || 0) + op.v;
@@ -122,6 +131,8 @@
     if (op.k === 'rule') {
       if (!Array.isArray(op.den) || op.den.length !== 4 || !op.den.every((x) => whole(x, 1, 99999)) || !whole(op.cap, 0, MAX_AMOUNT))
         return '面額或上限不對';
+      if (op.sec !== undefined && !SECS.includes(op.sec)) return '時間不對';
+      if (op.sec !== undefined) t.sec = op.sec;
       t.den = [...op.den];
       t.cap = op.cap;
       for (const g of GAMES) for (const id in t[g].b) if (t.cap && total(t[g].b[id]) > t.cap) delete t[g].b[id];
@@ -129,9 +140,11 @@
     }
     if (op.k === 'close') {
       LuckRules.closed(room);
+      DueRules.carry(room, 'g'); // 未付的錢留在總結算
       room.tb = newTable();
       room.tb.den = t.den;
       room.tb.cap = t.cap;
+      room.tb.sec = t.sec;
       return '';
     }
     const g = op.g,
@@ -155,15 +168,19 @@
       if (op.n !== G.n) return '這局已經開骰，請下一局再下注';
       if (!op.b || typeof op.b !== 'object' || Array.isArray(op.b)) return '下注的資料不對';
       if (G.open !== t.bank) return '等莊家先試搖一把，看完才下注';
+      if (ctx.dice && betLeft(G, now) < -GRACE) return '時間到，已經封盤，這局不能再改';
+      if (!Object.keys(G.b).length) G.t0 = 0;
       const why = total(op.b) ? betError(room, by, g, op.b, ctx.pay) : '';
       if (why) return why;
       if (total(op.b)) G.b[by] = { ...op.b };
       else delete G.b[by];
+      // 只有伺服器開始計時，手機的時鐘未必準。改了限時，由下一次開始計時起生效
+      if (ctx.dice && !G.t0 && Object.keys(G.b).length) Object.assign(G, { t0: now, s: t.sec });
       return '';
     }
     if (op.k === 'roll') {
       if (op.n !== G.n) return '';
-      if (by !== t.bank && (!ctx.online || ctx.online(t.bank))) return ctx.dice ? '由莊家開骰' : '';
+      if (by !== t.bank && (!ctx.online || ctx.online(t.bank)) && betLeft(G, now) > 700 - STALL) return ctx.dice ? '由莊家開骰' : '';
       if (!Object.keys(G.b).length) return '還沒有人下注';
       if (!ctx.dice) return '';
       const r = ctx.dice().map((x) => x + (g === 'dice' ? 1 : 0)),
@@ -183,6 +200,7 @@
         G.hist.length = Math.min(20, G.hist.length);
       }
       G.b = {};
+      G.t0 = 0;
       G.n++;
       return '';
     }
@@ -195,6 +213,7 @@
     !!(room.tb && id in room.tb.buy) ||
     !!room.bd?.st?.ids.includes(id) ||
     MjRules.used(room.mj, id) ||
+    DueRules.used(room, id) ||
     LuckRules.used(room, id);
   // 移除一個人，或者他自己離開。開房的人一定留在名單（out），用原名回來仍然是開房的人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
   const remove = (room, id, ctx) => {
@@ -250,7 +269,7 @@
     const when = ctx?.when ?? now;
     if (!op || typeof op !== 'object' || !ID.test(op.id)) return '資料格式不對';
     if (TABLE.includes(op.k)) {
-      const why = table(room, op, by, ctx);
+      const why = table(room, op, by, ctx, now);
       // 首頁靠這個時間知道賭枱是否仍然有人玩
       if (!why && GAMES.includes(op.g) && room.tb?.[op.g]) room.tb[op.g].at = now;
       if (!why) room.rev++;
@@ -275,16 +294,25 @@
     } else if (op.k === 'del') {
       // 只刪除指定的紀錄，所以不會誤刪別人剛剛記下的一筆
       if (!Array.isArray(op.tx)) return '資料格式不對';
-      const s = new Set(op.tx);
-      for (const x of room.tx)
-        if (s.has(x.id) && !x.x) {
-          x.x = op.id;
-          x.xa = when;
-        }
+      const s = new Set(op.tx),
+        gone = room.tx.filter((x) => s.has(x.id) && !x.x);
+      // 開新的一場：帳清走，未付的錢仍然留在總結算（xc）。逐筆刪除就是記錯，不用留
+      if (op.all && gone.length) DueRules.carry(room, 'm', DueRules.txNet(gone));
+      for (const x of gone) {
+        x.x = op.id;
+        x.xa = when;
+        if (op.all) x.xc = 1;
+      }
       // 開新的一場會清走全部帳，但不影響莊家和風位
       if (room.mj) room.mj = op.all ? MjRules.clear(room.mj, op.id) : MjRules.sync(room.mj, room.tx);
     } else if (op.k === 'restore') {
-      for (const x of room.tx) if (x.x === op.op && x.f.concat(x.t).every((i) => person(room, i))) delete x.x;
+      const back = room.tx.filter((x) => x.x === op.op && x.f.concat(x.t).every((i) => person(room, i))),
+        kept = back.filter((x) => x.xc);
+      if (kept.length) DueRules.carry(room, 'm', DueRules.txNet(kept), -1);
+      for (const x of back) {
+        delete x.x;
+        delete x.xc;
+      }
       if (room.mj) room.mj = MjRules.sync(MjRules.unclear(room.mj, op.op), room.tx);
     } else if (op.k === 'edit') {
       const p = person(room, op.who);
@@ -343,6 +371,10 @@
         online: ctx?.online,
       });
       if (err) return err;
+    } else if (op.k === 'due') {
+      // 全晚總結算：標記已付、取消、計不計賭枱
+      const err = DueRules.step(room, op, by, now);
+      if (err) return err;
     } else if (op.k === 'crown') {
       // 今晚財神：揭曉。每部手機見到新的 at 就打開那張圖
       if (!LuckRules.total(room).length) return '仲未有分，玩完一場先可以揭曉';
@@ -357,6 +389,7 @@
       room.tx = [];
       delete room.tb;
       delete room.mj;
+      delete room.due;
       delete room.lk; // 今晚財神的排名
       if (room.lr) room.lr = LiarRules.fresh(room.lr.t + 1); // t 不重用，舊手機遲來的動作不會算
       if (ctx?.liar) ctx.liar.h = {};
@@ -392,6 +425,10 @@
     usedRoll,
     boardError,
     newTable,
+    SECS,
+    SEC,
+    STALL,
+    betLeft,
     betError,
     total,
     newRoom,
