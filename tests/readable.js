@@ -244,6 +244,7 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
       const { lr } = S.liar;
       lr.log = [1, 2, 3].map((by, i) => ({ by, q: 5 + i, f: 4, z: true }));
       lr.call = lr.log[2];
+      lr.ok = [1, 2]; // 免得電腦開了
       lr.t++;
       draw();
     });
@@ -262,6 +263,14 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
       draw();
     });
     await look(p, '大話骰等人');
+    await p.evaluate(() => {
+      const { lr } = S.liar;
+      Object.assign(lr, { turn: 2, call: { by: 1, q: 5, f: 4, z: false }, ok: [3], t: lr.t + 1 });
+      lr.log = [lr.call];
+      draw();
+      clearTimeout(LI.bot);
+    });
+    await look(p, '大話骰信不信');
     await go(p, 'tally');
     await look(p, '遊戲結算');
     for (const h of ['mahjong', 'settle', 'players', 'luck']) {

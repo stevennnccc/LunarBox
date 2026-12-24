@@ -27,6 +27,8 @@ const songNow = () => {
 // 重要的音效響起時，音樂讓開幾多秒。行棋、籌碼等小聲音不理
 const DUCK = {
   shake: 1.2,
+  slam: 1.2,
+  call: 1.8, // 大話骰讀出叫數
   roll: 2,
   result: 1,
   lucky: 1.2,
