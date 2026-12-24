@@ -130,8 +130,8 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
       go = () => {
         ts.className = 'ts';
         ts.innerHTML = cubes(r, g) + (lv === 'hard' && !cm ? '<i class="bang"></i><i class="bang b2"></i>' : '');
-        e.classList.add('fly');
         if (cm) return;
+        e.classList.add('fly');
         rest = throwDice(ts, P);
         snd('roll', r.length, lv, P);
         // 有震動功能的手機，大力落地時震一震
