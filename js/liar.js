@@ -146,13 +146,13 @@ const liSpeak = (() => {
     // L 是 [檔案, 第幾格] 的次序。回傳讀多少秒，0 是沒有讀：未下載好或者關了聲音，由音效代替
     async say(L, still = () => true) {
       if (!can() || document.hidden || document.querySelector('#intro')) return 0;
-      const B = await Promise.race([Promise.all(L.map(([n]) => load(n))), new Promise((ok) => setTimeout(ok, 700, []))]);
+      const B = await Promise.race([Promise.all(L.map(([n]) => load(n))), new Promise((ok) => setTimeout(() => ok([]), 700))]);
       if (!B.length || B.includes(null) || !still() || ac.state !== 'running') return 0;
       volSet('say', 1, 0.001);
       music.duck('call');
       const t0 = ac.currentTime + 0.03;
       // 上一句未讀完就等它，最多等一秒；再長就漸弱，不會突然切斷
-      let t = Math.min(Math.max(t0, now?.end || 0), t0 + 1);
+      let t = Math.min(Math.max(t0, (now?.end || 0) + 0.12), t0 + 1);
       if (now?.end > t) now.gain.gain.setTargetAtTime(0, t - 0.06, 0.02);
       const gain = ac.createGain();
       gain.connect(outOf('say'));
