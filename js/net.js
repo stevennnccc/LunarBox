@@ -423,6 +423,7 @@ function tableView({ people, tb }, ix) {
       bank: ix.get(tb.bank) ?? -1,
       den: TB.rule ? TB.rule.den : tb.den,
       cap: TB.rule ? TB.rule.cap : tb.cap,
+      bsec: (TB.rule ? TB.rule.sec : tb.sec) ?? RoomRules.SEC,
     };
   for (const g of ['fish', 'dice']) {
     const G = tb[g],
@@ -442,6 +443,8 @@ function tableView({ people, tb }, ix) {
       hist: G.hist || [],
       n: G.n,
       open: ix.get(G.open) ?? -2,
+      t0: Object.keys(G.b).length ? G.t0 || 0 : 0,
+      s: G.s,
       demo: G.demo,
       old: L?.r,
     };
@@ -775,8 +778,9 @@ const sure2 = (k) => {
 };
 // 改自己的注：先在手機用同一份規則檢查，再把整份注送出
 function betting(g, fn) {
-  const { tb } = look(),
-    b = { ...tb[g].b[NET.me] },
+  const { tb } = look();
+  if (RoomRules.betLeft(tb[g], Date.now() + (NET.skew || 0)) <= 0) return void (TB.msg[g] = '');
+  const b = { ...tb[g].b[NET.me] },
     st = TB.st[g].slice(),
     why = fn(b, st) || (RoomRules.total(b) ? RoomRules.betError({ tb }, NET.me, g, b, Pay) : '');
   TB.msg[g] = why;
@@ -854,12 +858,16 @@ const RA = {
   bankers() {
     const T = look().tb;
     S.pick = !S.pick;
-    if (S.pick) TB.rule = { den: [...T.den], cap: T.cap };
+    if (S.pick) TB.rule = { den: [...T.den], cap: T.cap, sec: T.sec ?? RoomRules.SEC };
     else {
       const R = TB.rule;
       TB.rule = null;
-      if (R && (R.cap !== T.cap || R.den.some((x, i) => x !== T.den[i]))) send({ k: 'rule', den: R.den, cap: R.cap });
+      if (R && (R.cap !== T.cap || R.sec !== (T.sec ?? RoomRules.SEC) || R.den.some((x, i) => x !== T.den[i])))
+        send({ k: 'rule', den: R.den, cap: R.cap, sec: R.sec });
     }
+  },
+  bsec(d) {
+    TB.rule.sec = +d.i;
   },
   bank(d) {
     send({ k: 'bank', who: look().people[+d.i].id });

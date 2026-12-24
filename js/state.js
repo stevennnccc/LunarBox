@@ -44,6 +44,7 @@ const FRESH = () => ({
   chip: 10,
   den: [10, 20, 50, 100],
   cap: 500,
+  bsec: 30, // 測試模式的下注限時。真人房間用 room.tb.sec
   cmb: [1, 2, 2],
   fish: { b: {}, st: [], o: null, r: [1, 4, 2], w: [], done: 0, last: null, msg: '' },
   dice: {
