@@ -99,6 +99,43 @@ const { chromium } = require('playwright');
       }
     }),
   );
+  // 三種力度：時間、高度和落地次數都不同；骰子不越過名字，也不互相重疊
+  {
+    const p = await b.newPage({ viewport: phone });
+    p.on('pageerror', (e) => errs.push('力度 ' + e.message));
+    await p.goto(process.env.ROOT + '/index.html');
+    const L = await p.evaluate(async () => {
+      const out = [];
+      for (const pw of [10, 50, 95]) {
+        const P = throwPlan(throwLv(pw), pw);
+        showRoll([2, 6, 4], 'dice', '測試', '', 0, pw, 9e5);
+        const e = document.querySelector('.thr'),
+          t0 = performance.now();
+        let up = 0,
+          near = 9,
+          tq = 1;
+        const rest = e.querySelector('.dz').getBoundingClientRect().top;
+        while (!e.classList.contains('turn') && performance.now() - t0 < 6000) {
+          const q = [...e.querySelectorAll('.dz')].map((x) => x.getBoundingClientRect()),
+            y = [...e.querySelectorAll('.lf')].map((x) => x.getBoundingClientRect().top);
+          up = Math.max(up, rest - Math.min(...y));
+          q.slice(1).forEach((a, i) => (near = Math.min(near, (a.left - q[i].left) / a.width)));
+          if (Math.min(...y) < e.querySelector('.tq').getBoundingClientRect().bottom) tq = 0;
+          await new Promise(requestAnimationFrame);
+        }
+        out.push([P.T, up, near, tq, P.at.length]);
+        e.remove();
+      }
+      return out;
+    });
+    is('三種力度：愈大力愈久、愈高、彈得愈多', [0, 1, 4].every((k) => L[0][k] < L[1][k] && L[1][k] < L[2][k]) && L[2][0] < 2.2, L);
+    is(
+      '骰子不蓋住名字，不互相重疊',
+      L.every((x) => x[3] && x[2] > 1.35),
+      L,
+    );
+    await p.close();
+  }
   // 減少動態效果：不轉，直接見到結果
   const p = await b.newPage({ viewport: phone, reducedMotion: 'reduce' });
   p.on('pageerror', (e) => errs.push(e.message));

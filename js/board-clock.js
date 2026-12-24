@@ -173,7 +173,7 @@ function ckMid() {
 function clockBar(B) {
   if (B.ph === 'over') return '';
   const x = ckFace();
-  return `<div class="tbar" id="tbar"><button id="ck" class="ck ${x.cls}" data-a="clock" aria-label="回合時間，按一下可以改">${x.h}</button><span id="idle">${ckMid()}</span><button data-a="guide" data-i="">規則</button></div>`;
+  return `<div class="tbar" id="tbar"><button id="ck" class="ck ${x.cls}" data-a="clock" aria-label="回合時間，按一下可以改">${x.h}</button>${BD.spec ? '' : `<button class="myl" data-a="who" data-i="0" aria-pressed="${B.who === 0}">我的舖</button>`}<span id="idle">${ckMid()}</span><button data-a="guide" data-i="">規則</button></div>`;
 }
 function ckPaint() {
   const e = document.getElementById('ck'),

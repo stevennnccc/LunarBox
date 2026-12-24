@@ -194,9 +194,9 @@ def join_calls(takes):
             # 太短的錄音辨識會漏字或者亂寫，所以前面接一句已知讀得準的
             joined = takes / f'pad-{wav.name}'
             save_wav(lead + pcm + gap, joined)
-            segments, _ = asr.transcribe(str(joined), language='zh', word_timestamps=True, max_new_tokens=60)
-            start = len(lead) / RATE
-            words = [w for s in segments for w in s.words if re.search(r'\w', w.word) and w.end > start + 0.05]
+            segments, _ = asr.transcribe(str(joined), language='zh', word_timestamps=True, max_new_tokens=60, temperature=0)
+            start, stop = len(lead) / RATE, (len(lead) + len(pcm)) / RATE
+            words = [w for s in segments for w in s.words if re.search(r'\w', w.word) and w.end > start + 0.05 and w.start < stop]
             joined.unlink()
             points = score(text, ''.join(w.word for w in words)) if words else 0
             note = ' '.join(f'{w.word}{w.start - start:.2f}' for w in words)

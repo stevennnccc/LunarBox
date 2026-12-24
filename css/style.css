@@ -1802,74 +1802,6 @@ select {
   background: #0007;
   filter: blur(5px);
 }
-.go3 .dz {
-  animation: thx var(--rt, 1.25s) var(--d) cubic-bezier(0.2, 0.7, 0.35, 1) both;
-}
-.go3 .lf {
-  animation: thy var(--rt, 1.25s) var(--d) both;
-}
-.go3 .sd {
-  animation: sdw var(--rt, 1.25s) var(--d) both;
-}
-@keyframes thx {
-  from {
-    transform: translate(var(--x), var(--y));
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-}
-@keyframes thy {
-  0% {
-    transform: translateY(0);
-    animation-timing-function: ease-out;
-  }
-  22% {
-    transform: translateY(calc(var(--amp, 1) * -120px));
-    animation-timing-function: ease-in;
-  }
-  48% {
-    transform: translateY(0);
-    animation-timing-function: ease-out;
-  }
-  62% {
-    transform: translateY(calc(var(--amp, 1) * -42px));
-    animation-timing-function: ease-in;
-  }
-  77% {
-    transform: translateY(0);
-    animation-timing-function: ease-out;
-  }
-  85% {
-    transform: translateY(calc(var(--amp, 1) * -12px));
-    animation-timing-function: ease-in;
-  }
-  93%,
-  100% {
-    transform: none;
-  }
-}
-@keyframes sdw {
-  0%,
-  22% {
-    opacity: 0.25;
-    transform: scale(1.5);
-  }
-  48% {
-    opacity: 1;
-    transform: none;
-  }
-  62% {
-    opacity: 0.45;
-    transform: scale(1.3);
-  }
-  77%,
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
 .stage {
   position: relative;
 }
@@ -2669,8 +2601,24 @@ select {
   padding: 16px;
   animation: late 0.15s both;
 }
+/* 骰子在空中時，名字放在畫面頂，骰子不會越過它 */
+.thr.fly .tq {
+  position: absolute;
+  top: max(20px, 7vh);
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 auto;
+}
+.thr.fly .tr {
+  display: none;
+}
+.thr.fly .ts {
+  margin-top: 16vh;
+}
 .thr .cubes {
-  --z: min(20vw, 150px);
+  --z: min(20vw, 26vh, 150px);
   padding: 24px 0 34px;
 }
 .thr .cup {
@@ -2727,10 +2675,6 @@ select {
 }
 .tr .dn {
   background: #17614a;
-}
-.thr .go3 .dz {
-  --x: -38vw;
-  --y: 46vh;
 }
 
 .ask {
@@ -3438,7 +3382,6 @@ td:last-child {
   .trk .run,
   .late,
   .hs.new > *,
-  .go3 *,
   .open .cup,
   .tr b {
     animation: none;
@@ -5463,7 +5406,7 @@ div.itc {
   }
 }
 .shake .cup {
-  animation-duration: calc(0.3s - 0.08s * var(--amp, 1));
+  animation-duration: 0.22s;
 }
 /* 電腦版：格子很多，讓枱面自己捲動，右邊的籌碼和開骰掣永遠見到 */
 @media (min-width: 1000px) {
@@ -9316,6 +9259,210 @@ a.b,
   .crd.eggc {
     inset-block: 12px;
   }
+}
+
+/* ---------- 樓的層數和起樓 ---------- */
+.own .lvl {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+}
+:is(.e-l, .e-r) .own .lvl {
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+}
+.sq .lvl .flr {
+  flex: none;
+  width: auto;
+  height: auto;
+}
+:is(.e-l, .e-r) .lvl .flr {
+  width: 14px;
+}
+.lvl.top :is(.flr) {
+  max-width: 26px;
+}
+.sq.upg {
+  z-index: 3;
+  box-shadow:
+    inset 0 0 0 3px #ffd23f,
+    0 0 0 7px #ffd23f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sq.upg {
+    animation: upgl 0.5s var(--at, 0ms) 6 alternate;
+  }
+  .sq.upg .lvl .flr {
+    transform-origin: 50% 100%;
+    animation: upgr 0.9s var(--at, 0ms) cubic-bezier(0.3, 1.5, 0.6, 1) both;
+  }
+  #bb > svg {
+    transform-origin: 50% 100%;
+    animation: upgr 0.8s 0.15s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+  }
+}
+@keyframes upgl {
+  from {
+    box-shadow:
+      inset 0 0 0 1px #ffd23f,
+      0 0 0 1px #ffd23f;
+  }
+}
+@keyframes upgr {
+  from {
+    transform: scaleY(0);
+  }
+}
+#bb {
+  gap: 12px;
+  text-align: left;
+}
+#bb.top {
+  border-color: #c9302b;
+  box-shadow:
+    0 0 0 4px #ffd23f,
+    0 6px 26px #000b;
+}
+#bb > span > * {
+  display: block;
+}
+#bb .fr i {
+  display: inline-block;
+  margin: 2px 4px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: #33070f;
+  color: #ffd23f;
+  font-style: normal;
+}
+#bb .fr i:first-child {
+  margin-left: 0;
+  background: #fffaf0;
+  color: #33070f;
+}
+#bb small {
+  font-size: 17px;
+  font-weight: 700;
+}
+#bb strong {
+  color: #a3121f;
+  font-size: 1.35em;
+}
+#bb:not(.sm) > svg {
+  height: 72px;
+}
+
+/* ---------- 看資產：地圖中間寫總數，自己的格寫租金 ---------- */
+.tbar:has(.myl) {
+  grid-template-columns: 1fr auto auto auto;
+}
+.tbar .myl[aria-pressed='true'] {
+  background: #ffd23f;
+  box-shadow: 0 0 0 3px #c9302b;
+}
+.world:has(.asum) :is(.mtop, .potm) {
+  visibility: hidden;
+}
+.asum {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 560px;
+  max-width: calc(100% - 230px);
+  box-sizing: border-box;
+  padding: 24px 20px;
+  border: 6px solid #ffd23f;
+  border-radius: 28px;
+  background: #4a0a12;
+  color: #fff;
+  font-size: 34px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.asum strong {
+  color: #ffd23f;
+  font-size: 84px;
+  line-height: 1.05;
+}
+.asum span:not(.tkn) {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 30px;
+}
+.asum i {
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ov .sq.sel:not(.go0) small {
+  display: block;
+  font-size: 20px;
+  line-height: 1.1;
+}
+@media (max-width: 999px) {
+  /* 手機看資產時，下面的清單不貼住畫面底，整張地圖都見到 */
+  .dockb.fol {
+    position: static;
+  }
+  .cbox > .cam.whom {
+    height: calc((100vw - 4px) * (var(--mh) + 24) / 1044);
+    max-height: 1000px;
+  }
+  .tbar button {
+    padding-inline: 8px;
+  }
+}
+/* 看資產時主人已經寫在中間，格內不用再放頭像，讓位給租金 */
+.ov .sq.sel .own .tkn {
+  display: none;
+}
+.ov .sq.sel:not(.go0) small {
+  font-size: 24px;
+}
+.ov .sq.sel .own .lvl {
+  font-size: 20px;
+}
+:is(.e-t, .e-b):is(.n4, .n5) .lvl .flr {
+  max-height: 16px;
+}
+#bb.sm b {
+  font-size: 17px;
+}
+#bb.sm .fr i {
+  margin-block: 0;
+}
+@media (max-width: 999px) {
+  #bb.sm {
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  #bb.sm > svg {
+    display: none;
+  }
+  #bb.sm b,
+  #bb.sm .fr,
+  #bb.sm small {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  #bb.sm .tkn {
+    width: 30px;
+    height: 30px;
+  }
+  #bb.sm .tkn svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+.ov :is(.e-l, .e-r).sq.sel:has(.lvl, .own u) small {
+  font-size: 20px;
+  line-height: 1;
 }
 
 /* ---------- 誰是臥底 ---------- */

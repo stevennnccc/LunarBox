@@ -81,14 +81,29 @@ const snd = (() => {
       const g = v > 1.5 ? 0.06 : v < 0.6 ? 0.16 : 0.09; // 大力搖得密，細力搖得疏
       for (let i = 0; i * g < 0.7 * f; i++) knock(i * g, v * (0.55 + 0.3 * (i % 2)));
     },
-    // 落地的時間跟 css 的 thy、thyh 一樣。大力先有一下掠過的風聲，每次落地都有低音
-    roll(n = 2, f = 1, v = 1) {
-      const big = v > 1.5,
-        at = (big ? [0.4, 0.66, 0.84] : [0.48, 0.77, 0.93]).map((x) => x * 1.25 * f);
-      for (let i = 0; i < n; i++) at.forEach((x, k) => knock(x + i * 0.09, v / (k + 1)));
-      if (!big) return;
-      hiss(0, 0.45, 900, 0.35, 0.7);
-      at.forEach((x, k) => tone(95, x, 0.4, 0.55 / (k + 1), 'sine', 34));
+    // 每次落地的時間和輕重由 throwPlan 決定，跟畫面同一套數
+    // 細力：輕輕碰枱，之後低聲滾過；普通和中力：清脆的骰聲；大力：先有拋起的風聲，落地低沉有重量
+    roll(n = 2, lv = '', P = throwPlan(lv)) {
+      const soft = lv === 'soft',
+        hard = lv === 'hard';
+      if (hard) {
+        hiss(0.05, P.at[0].t - 0.05, 700, 0.3, 0.6);
+        P.at.forEach((x, k) => tone(105, x.t, 0.42 - k * 0.06, 0.6 / (k + 1), 'sine', 32));
+        hiss(P.at[0].t, 0.22, 320, 0.7, 0.7);
+      }
+      for (let i = 0; i < n; i++)
+        for (const x of P.at) {
+          const t = x.t + i * 0.022;
+          if (soft) tone(300 - i * 30, t, 0.05, 0.09, 'sine', 170);
+          else knock(t, (hard ? 1.7 : 1.25) * x.v);
+        }
+      // 貼着枱面滾停：愈滾愈慢，愈來愈細聲
+      const from = P.at.at(-1).t;
+      for (let k = 1; k < (soft ? 6 : 4); k++) {
+        const t = from + P.roll * (1 - Math.sqrt(1 - k / (soft ? 6 : 4)));
+        if (soft) hiss(t, 0.035, 1500, 0.1, 1);
+        else knock(t, 0.16);
+      }
     },
     result() {
       tone(660, 0, 0.18, 0.15, 'triangle');
@@ -160,7 +175,8 @@ const snd = (() => {
       tone(700, 0, 0.12, 0.12, 'triangle', 420);
       tone(420, 0.1, 0.2, 0.1, 'triangle', 260);
     },
-    build() {
+    build(top) {
+      if (top) run([1047, 1319, 1568, 2093], 0.09, 0.5, 0.14, 'triangle');
       [0, 0.2, 0.4].forEach((x) => {
         hiss(x, 0.07, 1400, 0.55, 1);
         tone(230, x, 0.1, 0.25, 'square', 120);
@@ -217,7 +233,7 @@ function cue() {
   if (n.ph !== o.ph && n.ph === 'over') return snd('party');
   if (n.ph !== o.ph && n.ph === 'race2') return snd('gallop');
   if (n.ph !== o.ph && n.ph === 'cas2') return snd('roll', 3);
-  if (n.t && n.t !== o.t) return snd('build');
+  if (n.t && n.t !== o.t) return snd('build', /大酒樓/.test(n.t));
   if (n.ph !== o.ph && n.ph === 'news') return snd('news');
   if (n.j !== o.j && B.jail.some((x, i) => x && !+o.j.split(',')[i])) return snd('jail');
   if (n.ph !== o.ph && ['card', 'auc', 'offer'].includes(n.ph)) return snd('card');
