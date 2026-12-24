@@ -251,6 +251,8 @@
     if (!op || typeof op !== 'object' || !ID.test(op.id)) return '資料格式不對';
     if (TABLE.includes(op.k)) {
       const why = table(room, op, by, ctx);
+      // 首頁靠這個時間知道賭枱是否仍然有人玩
+      if (!why && GAMES.includes(op.g) && room.tb?.[op.g]) room.tb[op.g].at = now;
       if (!why) room.rev++;
       return why;
     }
@@ -318,7 +320,10 @@
       // 麻將的座位、抽莊和風位。只有伺服器有 ctx.dice，所以手機不會自己抽
       const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd, when, room.tx);
       if (err) return err;
-      if (mj) room.mj = mj;
+      if (mj) {
+        room.mj = mj;
+        room.mjAt = now;
+      }
     } else if (op.k === 'lr') {
       // 大話骰。只有伺服器有 ctx.liar（全部人的骰），手機只預先計算叫數
       const err = LiarRules.step((room.lr ||= LiarRules.fresh()), op, by, {

@@ -192,7 +192,16 @@ function hear(m) {
     NET.want = null;
     const old = had && live && NET.room.tb,
       mj0 = had && live ? NET.room.mj || null : undefined;
-    Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs, hand: m.hand, card: m.card });
+    Object.assign(NET, {
+      room: m.room,
+      me: m.me,
+      online: m.on,
+      guest: null,
+      eggs: m.eggs,
+      hand: m.hand,
+      card: m.card,
+      skew: m.now ? m.now - Date.now() : 0,
+    });
     clockTake(m);
     netKeep();
     if (first || !live) recentSet(NET.code, 1);
@@ -223,6 +232,7 @@ function hear(m) {
     clockTake(m);
     if (!inRoom()) return;
     bdHear(m);
+    nowPaint();
     // 自己開局或完場時，彩蛋的數目由伺服器回覆才知道
     if (m.t === 'bdok' && BD.on && !anim && (old?.all !== NET.eggs?.all || old?.open.length !== NET.eggs?.open.length)) draw();
     return;
@@ -509,11 +519,11 @@ const dot = (id) => {
 const RV = {
   home: (
     L,
-  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}${luckB()}${soloB()}
+  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${nowBar()}${BOX()}${luckB()}${soloB()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.act.length} 人</h3><div class="ps">${L.act.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
-${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">行大運進行中，第 ${+NET.room.bd.st.round} 輪</a>` : ''}<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
+<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
 <p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}${langB()}</p>`,
   players: (L) => {
     const host = NET.st === 'on' ? RoomRules.boss(NET.room, NET.online) : 0,

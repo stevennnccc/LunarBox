@@ -472,7 +472,7 @@ const A = {
     if (anim) return 1;
     B.view = -1;
     B.who = -1;
-    B.foc = B.pos[0];
+    B.foc = B.pos[BD.spec ? B.turn : 0]; // 觀戰的人找輪到的那個
     zoom = pref = 0;
     camReset();
   },
