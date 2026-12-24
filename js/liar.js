@@ -532,7 +532,9 @@ const liBots = (again) => {
       if (S.liar?.lr !== lr || lr.t !== t || cur() !== 'liar') return;
       if (document.querySelector('dialog')) return liBots(true);
       LI.botT = null;
-      LiarRules.step(lr, { t, ...(ask ? liBotAsk : liBot)(lr, sec.h[by]) }, by, { rnd: R, sec, now: Date.now() });
+      const does = (op) => LiarRules.step(lr, { t, ...op }, by, { rnd: R, sec, now: Date.now() });
+      // 過了可以開的時間（例如看玩法看了很久），開會被退回，那就當信了，不可以卡住
+      if (does((ask ? liBotAsk : liBot)(lr, sec.h[by])) && ask) does({ a: 'ok' });
       draw();
     },
     Math.max(rest, lr.at + (lr.call ? (ask ? 900 : 1900) : LSHAKE + 1000) - Date.now()),
