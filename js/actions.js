@@ -370,7 +370,7 @@ const A = {
       pw = takeForce();
     busy = 1;
     app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-    showRoll(r, g, shook(S.names[S.bank], pw, '試搖'), tolddemo(g, r), 1, pw).then(() => {
+    showRoll(r, g, shook(S.names[S.bank], pw, '試搖'), tolddemo(g, r, S.bank === 0), 1, pw).then(() => {
       busy = 0;
       G.open = S.bank;
       G.demo = { n: G.n, r };
@@ -387,7 +387,7 @@ const A = {
       pw = takeForce(),
       all = allBets(g);
     if (all.some((b, i) => sum(b) > S.chips[i]) || worst(g, all) > Math.max(0, S.chips[S.bank])) {
-      Object.assign(G, { b: {}, st: [], o: null, msg: '本金有變，請重新下注' });
+      Object.assign(G, { b: {}, st: [], o: null, msg: S.bank ? '本金有變，請重新下注' : '本金有變，大家要重新下注' });
       return;
     }
     if (!allBets(g).some((b) => sum(b))) {
