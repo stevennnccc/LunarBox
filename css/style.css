@@ -4619,7 +4619,7 @@ div.itc {
   .pg-board .ply {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .pg-board .ply.few {
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
@@ -4653,10 +4653,11 @@ div.itc {
     width: 23px;
     height: 37px;
     gap: 1px;
+    font-size: 13px;
   }
   .pg-board .ply .zc svg {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
   }
   .pg-board .ply .zn,
   .pg-board .ply .wl {
@@ -4739,9 +4740,12 @@ div.itc {
     width: 24px;
     height: 24px;
   }
+  /* 和下面寫消息的一行同闊，蓋住它的時候兩邊不會露出來 */
   .pg-board .dockb {
     gap: 8px;
+    margin-inline: -8px;
     padding: 8px;
+    border-radius: 20px 20px 0 0;
     max-height: calc(100svh - 90px);
     overflow-y: auto;
   }
@@ -5355,8 +5359,8 @@ div.itc {
 }
 .ck span {
   min-width: 0;
-  padding-bottom: 4px;
-  line-height: 1.15;
+  padding-bottom: 5px;
+  line-height: 1.1;
 }
 .ck small,
 .ck b {
@@ -5376,7 +5380,7 @@ div.itc {
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 6px;
+  height: 5px;
   background: #17614a;
 }
 .tbar .ck.low {
@@ -5586,12 +5590,16 @@ div.itc {
     margin-bottom: 4px;
   }
   .wide .tbar button {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 10px;
     border-radius: 12px;
   }
+  /* 兩行字加進度條共 36px，框內有 40px，上下都留白 */
   .wide .ck span {
-    padding-bottom: 5px;
+    padding-bottom: 4px;
+  }
+  .wide .ck i {
+    height: 4px;
   }
   .wide .evw button {
     min-height: 40px;
@@ -5605,7 +5613,7 @@ div.itc {
     line-height: 1.1;
   }
   .wide > header {
-    margin-bottom: 3px;
+    margin: -3px 0 3px;
   }
 }
 
