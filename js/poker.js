@@ -375,12 +375,12 @@ const pkScore = ({ pk, me, p, on }) => {
     sat && free
       ? `<h3>小盲和大盲</h3><div class="quick">${[1, 5, 10, 25].map((v) => `<button data-a="pkblind" data-i="${v}" aria-pressed="${pk.sb === v}">${v}／${v * 2}</button>`).join('')}</div><div class="row psb"><label for="pksb" class="x">或者自己填小盲</label><input id="pksb" inputmode="numeric" maxlength="5" placeholder="${pk.sb}" value="${PK.sb}"><button data-a="pkblind">改</button></div><h3>每人有多少時間</h3><div class="quick lwt">${PKR.LIMITS.map((s) => `<button data-a="pklimit" data-i="${s}" aria-pressed="${pk.s === s}">${s ? s + ' 秒' : '不限時'}</button>`).join('')}</div>`
       : ''
-  }${pkEnd({ pk, free, sat })}</section>`;
+  }${ids.length && free ? '<p class="pdu"><a class="b" href="#settle">全晚總結算：誰付誰多少</a></p>' : ''}${pkEnd({ pk, free, sat })}</section>`;
 };
-// 收枱：清走全部籌碼。結算之後才用
+// 收枱：清走全部籌碼，未付的錢仍然留在全晚總結算
 const pkEnd = ({ pk, free, sat }) =>
   sat && free && Object.keys(pk.buy).length
-    ? `<button class="ghost pcl" data-a="pkclose">${S.sure === 'pkclose' ? '再按一次，清走全部籌碼和輸贏' : inRoom() ? '收枱，大家重新入座' : '收枱，重新入座'}</button>`
+    ? `<button class="ghost pcl" data-a="pkclose">${S.sure === 'pkclose' ? '再按一次，清走全部籌碼' : inRoom() ? '收枱，大家重新入座' : '收枱，重新入座'}</button>`
     : '';
 function pokerPage(bar) {
   const G = pkNow();
@@ -448,6 +448,7 @@ const pkSend = (op) => {
   if (op.a === 'go') for (const id of pk.p) if (id > 1 && !pk.chips[id]) PKR.step(pk, { a: 'sit', v: PKBOT }, id);
   if (op.a === 'close') {
     const { sb, s } = pk;
+    dueKeep('k'); // 未付的錢留在總結算
     S.poker = null;
     Object.assign(pkSolo().pk, { sb, s, t: pk.t + 1 });
     return;

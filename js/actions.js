@@ -96,6 +96,7 @@ function log(p, vs) {
   const v = +S.amt;
   if ((!v && !vs) || S.to < 0) return;
   S.gone = S.tx.slice();
+  S.goned = '';
   const x = { id: newId(), f: p, t: S.to, v: vs ? vs[0] : v, at: Date.now(), ...(S.zm ? { z: 1 } : {}), ...(vs ? { vs } : {}) };
   S.tx.push(x);
   if (S.mj) S.mj = MjRules.paid(S.mj, x, x.at, S.tx);
@@ -126,6 +127,7 @@ const A = {
   },
   drop(d) {
     S.gone = S.tx.slice();
+    S.goned = '';
     const x = S.tx.splice(d.i, 1)[0];
     if (S.mj) S.mj = MjRules.sync(S.mj, S.tx);
     S.msg = `已刪除：${x.z ? zh`${S.names[x.t]}自摸` : zh`${who(x)}給${S.names[x.t]} ${f(x.v)}`}`;
@@ -136,6 +138,8 @@ const A = {
     // 剛清空的，局數也一齊復原
     if (S.mj) S.mj = MjRules.sync(S.tx.length ? S.mj : MjRules.unclear(S.mj, 1), S.gone);
     S.tx = S.gone;
+    if (S.goned) S.due = JSON.parse(S.goned);
+    S.goned = '';
     S.gone = null;
     S.msg = '已復原';
   },
@@ -152,21 +156,16 @@ const A = {
     }
     S.sure = 0;
     S.gone = S.tx;
+    S.goned = JSON.stringify(S.due);
+    dueKeep('m');
     S.tx = [];
     if (S.mj) S.mj = MjRules.clear(S.mj, 1);
     S.to = -1;
     S.msg = '已清空紀錄';
     scrollTo(0, 0);
   },
-  copy(d) {
-    const a = d.i === 'm',
-      g = net(),
-      t = (a ? tots() : g).map((v, i) => v + (S.mix ? (a ? g : tots())[i] : 0)),
-      txt = [
-        'LunarBox 結算',
-        ...(a && S.mj?.n ? [`麻雀打完 ${S.mj.q || 0} 圈，共 ${S.mj.n} 局`] : []),
-        ...settle(t).map(([a, b, v]) => `${S.names[a]} 轉給 ${S.names[b]}：${f(v)}`),
-      ].join('\n'),
+  copy() {
+    const txt = dueText(),
       m = document.getElementById('cm'),
       no = () => {
         m.style.whiteSpace = 'pre-line';
@@ -187,7 +186,7 @@ const A = {
     S.names.splice(k, 1);
     S.av.splice(k, 1);
     S.fp = -1;
-    S.lk = S.mj = null; // 座位號變了，試玩分數和風位由零開始
+    S.lk = S.mj = S.due = null; // 座位號變了，試玩分數和風位由零開始
     S.chips.splice(k, 1);
     S.buy.splice(k, 1);
     if (S.bank === k)
@@ -277,6 +276,7 @@ const A = {
       return;
     }
     S.sure = 0;
+    dueKeep('g');
     if (S.lk) LuckRules.closed({ lk: S.lk, tb: { buy: S.buy } });
     S.buy = S.buy.map((x, i) => (i ? x : null));
     S.chips = S.buy.map((x) => x || 0);
@@ -371,7 +371,7 @@ const A = {
       pw = takeForce();
     busy = 1;
     app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-    showRoll(r, g, shook(S.names[S.bank], pw, '試搖'), tolddemo(g, r), 1, pw).then(() => {
+    showRoll(r, g, shook(S.names[S.bank], pw, '試搖'), tolddemo(g, r, S.bank === 0), 1, pw).then(() => {
       busy = 0;
       G.open = S.bank;
       G.demo = { n: G.n, r };
@@ -388,7 +388,7 @@ const A = {
       pw = takeForce(),
       all = allBets(g);
     if (all.some((b, i) => sum(b) > S.chips[i]) || worst(g, all) > Math.max(0, S.chips[S.bank])) {
-      Object.assign(G, { b: {}, st: [], o: null, msg: '本金有變，請重新下注' });
+      Object.assign(G, { b: {}, st: [], o: null, msg: S.bank ? '本金有變，請重新下注' : '本金有變，大家要重新下注' });
       return;
     }
     if (!allBets(g).some((b) => sum(b))) {
@@ -914,8 +914,8 @@ app.addEventListener('change', (e) => {
     netDraw();
     return;
   }
-  if (e.target.id === 'mix') {
-    S.mix = e.target.checked;
+  if (e.target.dataset.due) {
+    action('dueskip')({ g: e.target.dataset.due, v: +!e.target.checked });
     draw();
   } else if (e.target.id === 'deal') {
     if (inRoom()) BD.deal = e.target.checked;

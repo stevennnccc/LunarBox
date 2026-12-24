@@ -223,11 +223,20 @@ require('./room-server')(8817, async ({ ROOT, phone, party, go, is }) => {
   is('只剩一個人就贏了，不用開牌', [Object.keys((await pk(stay)).last.h), await sum(stay)], [[], before]);
   is('輸贏加起來是零', await stay.evaluate(() => Object.values(PokerRules.nets(NET.room.pk)).reduce((a, b) => a + b, 0)), 0);
   await stay.screenshot({ path: 'rp_left.png', fullPage: true });
+  // 計入全晚總結算，收枱之後未付的錢仍然在
+  const owe = () => stay.evaluate(() => DueRules.left(NET.room).all),
+    owe0 = await owe();
+  is(
+    '輸贏計入全晚總結算',
+    owe0,
+    await stay.evaluate(() => Object.fromEntries(Object.entries(PokerRules.nets(NET.room.pk)).filter((x) => x[1]))),
+  );
   // 收枱要按兩次
   await stay.click('[data-a=pkclose]');
   is('收枱要再按一次', Object.keys((await pk(stay)).buy).length > 0);
   await stay.click('[data-a=pkclose]');
   await at(stay, () => !Object.keys(NET.room.pk.buy).length);
+  is('收枱之後未付的錢仍然在', [Object.keys(owe0).length > 0, await owe()], [true, owe0]);
   await stay.waitForSelector('[data-a=pkbuy]');
   // 八個人，有表情列，全部按鈕仍然按得到
   const now8 = await stay.evaluate(() => NET.room.people.filter((p) => !p.out).length),

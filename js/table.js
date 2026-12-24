@@ -135,8 +135,9 @@ const hits = (g, b, r) => {
 };
 const told = (g, r, me, on, b) =>
   `<div class="cal">${called(r, g)}</div>${verdict(me, on)}${hits(g, b, r)}<span class="tap">點一下繼續</span>`;
-const tolddemo = (g, r) =>
-  `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><span class="tap">點一下，開始下注</span>`;
+// bank：看的人自己做莊。莊家不用下注，不可以叫他下注
+const tolddemo = (g, r, bank) =>
+  `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><span class="tap">${bank ? '你做莊，等大家下注' : '點一下，開始下注'}</span>`;
 
 // 力度分成三級，動作（js/dice.js 的 throwPlan）和聲音（js/sound.js 的 roll）都跟這一級。-1 是普通
 const throwLv = (pw) => (pw < 0 ? '' : pw < 34 ? 'soft' : pw < 75 ? 'mid' : 'hard');
@@ -270,10 +271,10 @@ function bet(g, t) {
         ? '等其他人入座。最少要兩個人先玩得。'
         : shut
           ? canRoll
-            ? `${mineB ? '你做莊。' : ''}先試搖一把給大家看，不計輸贏`
+            ? `${mineB ? '你做莊，不用下注。' : ''}先試搖一把給大家看，不計輸贏`
             : `莊家 ${E(S.names[S.bank])}會先試搖一把，看完就可以下注`
           : mineB
-            ? `你做莊。${room ? `${ready}／${ps.length} 人已下注，下好就開骰` : '大家下好注就開骰'}`
+            ? `你做莊，不用下注。${!room ? '可以開骰' : ready < ps.length ? `等大家下注：${ready}／${ps.length} 人` : '大家都下好注，可以開骰'}`
             : !bankOn
               ? `莊家 ${E(S.names[S.bank])}離線了，任何人都可以代開骰`
               : n && room
@@ -315,7 +316,7 @@ ${[...new Set([G.b, ...G.o].flatMap((b) => Object.keys(b || {})))]
             '',
           )}</div><b>籌碼面額</b><div class="g4">${S.den.map((x, i) => `<input id="den${i}" data-den="${i}" inputmode="numeric" maxlength="5" aria-label="第 ${i + 1} 個籌碼面額" value="${x}">`).join('')}</div><label for="cap"><b>每人每局下注上限</b></label><input id="cap" inputmode="numeric" maxlength="6" placeholder="不設上限" value="${S.cap || ''}"><small>留空就不設上限。</small><button class="go" data-a="bankers">完成</button></div></section>`
       : `
-<div class="stage" id="dc">${G.done ? `<div class="rslt">${faces(G.r, g)}<div class="cal">${called(G.r, g)}</div>${verdict(w, mineB || n)}${mineB ? '' : hits(g, G.b, G.r)}</div>` : CUP}</div><p class="res" role="status" ${said ? '' : 'hidden'}>${said}</p>
+<div class="stage" id="dc">${G.done ? `<div class="rslt">${faces(G.r, g)}<div class="cal">${called(G.r, g)}</div>${verdict(w, G.in ?? (mineB || n))}${hits(g, G.b, G.r)}</div>` : CUP}</div><p class="res" role="status" ${said ? '' : 'hidden'}>${said}</p>
 ${!G.done && prev ? `<div class="prv"><small>${prev[0]}</small>${faces(prev[1], g)}<span class="cal">${called(prev[1], g)}</span></div>` : ''}
 ${g === 'dice' && G.hist.length ? `<div class="road" aria-label="最近開出">${G.hist.map(([a, b]) => `<i class="${b ? 'w' : a > 10 ? 'b' : 's'}"><b>${b ? '圍' : a > 10 ? '大' : '小'}</b>${a}</i>`).join('')}</div>` : ''}</section>${body}
 ${invite || shut ? '' : whoBet(g, ps)}
@@ -329,7 +330,7 @@ ${
         S.chip || S.den[0],
         g,
       )
-}<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}${shut || invite || ps.every((i) => !i) ? '' : `<button class="see2" data-a="seebets">其他人的注 <b>${ps.filter((i) => i && sum(G.o[i])).length}人</b></button>`}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>直接下注</button>${shake('try', g, '試搖一把', invite)}` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button class="thw" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}><i class="pwr"></i><span>再試搖<small>按住蓄力</small></span></button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `${G.done ? `<button class="go sh" data-a="next" data-g="${g}">下一局</button>` : shake('roll', g, bankOn ? '開骰' : '代莊家開骰', room && !ready)}` : ''}</div></div>`
+}<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}${shut || invite || ps.every((i) => !i) ? '' : `<button class="see2" data-a="seebets">其他人的注 <b>${ps.filter((i) => i && sum(G.o[i])).length}人</b></button>`}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>不試搖</button>${shake('try', g, '試搖一把', invite)}` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button class="thw" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}><i class="pwr"></i><span>再試搖<small>按住蓄力</small></span></button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `${G.done ? `<button class="go sh" data-a="next" data-g="${g}">下一局</button>` : shake('roll', g, bankOn ? '開骰' : '代莊家開骰', room && !ready)}` : ''}</div></div>`
   }
 <section class="card"><h2>各人本金和輸贏</h2>${seats()}<div class="row wrap" style="margin-top:14px"><button class="x" data-a="more">${S.adding ? '收起' : '加本金'}</button><a class="b x go" style="min-height:46px;font-size:16px;width:auto" href="#tally">完場結算</a></div>${S.adding ? `<div style="margin-top:16px">${buyForm('加多少本金？', '加入', 'topup')}</div>` : ''}</section>`;
 }
@@ -373,21 +374,6 @@ const seats = () => {
   const n = net();
   return `<div class="cash">${S.names.map((x, i) => (S.out?.[i] && S.buy[i] == null ? '' : `<div class="row">${av(i)}<div>${i === S.bank && S.buy[i] != null ? '<small class="pcs bk">莊</small>' : ''}${E(x)}${pc(i)}<br>${S.buy[i] == null ? '<span class="sm">未入座</span>' : `<b class="num">${f(S.chips[i])}</b> <span class="num ${cl(n[i])}" style="font-size:14px">${n[i] ? sg(n[i]) : ''}</span>`}</div></div>`)).join('')}</div>`;
 };
-/* ---------- 結算 ---------- */
-function bill(src) {
-  const m = tots(),
-    g = net(),
-    a = src === 'm' ? m : g,
-    b = src === 'm' ? g : m,
-    has = b.some((x) => x),
-    t = a.map((v, i) => v + (S.mix && has ? b[i] : 0)),
-    p = settle(t);
-  return `${head('結算', src === 'm' ? 'mahjong' : 'dice')}${has ? `<label class="card row mix"><input type="checkbox" id="mix" ${S.mix ? 'checked' : ''}><span>連同${src === 'm' ? '魚蝦蟹、賭大小' : '麻將'}一起算</span></label>` : ''}
-<section class="card"><h2>${p.length ? `只要轉 ${p.length} 次就清帳` : '大家打平，不用轉帳'}</h2>${p.map(([a, b, v]) => `<div class="pay"><div>${av(a)}<span class="nm">${E(S.names[a])}</span></div><div><b class="d">${f(v)}</b><svg viewBox="0 0 96 14" aria-label="轉給" role="img"><path d="M0 7h84M78 1l10 6-10 6" fill="none" stroke="#e85d1c" stroke-width="3"/></svg><span class="sm">轉給</span></div><div>${av(b)}<span class="nm">${E(S.names[b])}</span></div></div>`).join('')}
-${p.length ? `<button class="go" data-a="copy" data-i="${src}">複製結算文字</button><p class="sm" id="cm" role="status" style="margin-top:8px"></p>` : ''}</section>
-<section class="card"><h2>總輸贏</h2>${src === 'm' && S.mj?.n ? `<p>這一場麻雀：打完 ${S.mj.q || 0} 圈，共 ${S.mj.n} 局。</p>` : ''}<div class="tot">${S.names.map((n, i) => `<div>${E(n)}<b class="num ${cl(t[i])}">${sg(t[i])}</b></div>`).join('')}</div></section>
-<p class="on-red">只計算金額，轉帳請用你們平常的方式。</p>${src === 'g' ? `<p class="foot"><button class="ghost" data-a="closeTable">${S.sure ? '再按一次，清走全部本金' : inRoom() ? '收檔，大家重新入座' : '收檔，重新入座'}</button></p>` : ''}`;
-}
 // 房間裡的賭枱
 const isOn = (i) => i === 0 || !!S.on?.[i];
 const tablePage = (g, t) => bet(g, t).replace('</header>', '</header>' + netBar());

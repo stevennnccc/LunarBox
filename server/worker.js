@@ -2,6 +2,7 @@
 // 每個房間是一個 Room 物件，所有改動按次序處理，再即時傳給房內每部手機
 import { DurableObject } from 'cloudflare:workers';
 import '../js/luck-rules.js';
+import '../js/due-rules.js';
 import '../js/mj-rules.js';
 import '../js/liar-rules.js';
 import '../js/spy-rules.js';

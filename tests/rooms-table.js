@@ -1,5 +1,20 @@
 // 多人賭枱：幾部模擬手機在同一個房間玩魚蝦蟹和賭大小
 require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
+  // 一直看着莊家的畫面：任何一刻出現叫人下注的字都記下來
+  const CALL = '開始下注|直接下注|點格子下注|先選金額|選金額|沒有下注|請重新下注|看完就可以下注|收回',
+    watch = (p) =>
+      p.evaluate((re) => {
+        const bank = () => (inRoom() ? NET.room.tb?.bank === NET.me : S.buy[0] != null && S.bank === 0),
+          look = () => {
+            if (!bank() || !['fish', 'dice'].includes(cur())) return;
+            const t = [...document.querySelectorAll('#app, .thr')].map((e) => e.innerText).join(' ');
+            const m = t.match(new RegExp(re));
+            if (m) window.called.push(m[0]);
+          };
+        window.called = [];
+        new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
+      }, CALL),
+    called = (p) => p.evaluate(() => [...new Set(window.called)]);
   // 測試模式和房間分開
   const T = await phone();
   await T.goto(ROOT + '/#dice');
@@ -40,6 +55,34 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
     await T.click('[data-a=testoff]');
     await T.waitForFunction(() => !NET.test);
   }
+  // 試玩時自己做莊
+  for (const g of ['fish', 'dice']) {
+    await T.click('[data-a=solo]');
+    await T.click(`#solo [data-v=${g}]`);
+    await T.waitForSelector('.tst');
+    await T.waitForSelector('#bgo, [data-a=bankers]');
+    if (await T.locator('#bgo').count()) {
+      await T.click('[data-a=bamt][data-i="2000"]');
+      await T.click('#bgo');
+    }
+    await T.click('[data-a=bankers]');
+    if (await T.locator('[data-a=bank][data-i="0"]:not([disabled])').count()) await T.click('[data-a=bank][data-i="0"]');
+    await T.click('[data-a=bankers]');
+    await watch(T);
+    await T.evaluate(() => draw());
+    await T.click('[data-a=try]');
+    await T.waitForSelector('.thr:not(.turn) .dmo');
+    is(g + ' 試玩做莊：試搖後寫等大家下注', (await T.textContent('.thr .tap')).includes('你做莊'));
+    await T.waitForSelector('.thr', { state: 'detached' });
+    is(g + ' 試玩做莊：寫明不用下注', (await T.textContent('.res')).includes('你做莊，不用下注'));
+    await T.click('[data-a=roll]');
+    await T.waitForSelector('.thr:not(.turn) .cal');
+    await T.click('.thr');
+    await T.click('[data-a=next]');
+    is(g + ' 試玩做莊：從來沒有叫他下注', await called(T), []);
+    await T.click('[data-a=testoff]');
+    await T.waitForFunction(() => !NET.test);
+  }
   await T.click('[data-a=solo]');
   await T.click('#solo [data-v=board]');
   await T.waitForSelector('.tst');
@@ -65,6 +108,7 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
     put = (p, k, n = 1) => p.click(`[data-a=put][data-i="${k}"]`, { clickCount: n });
   for (const p of [A, B, C]) await go(p, 'dice');
   is('房間裡沒有電腦', (await A.textContent('#app')).includes('阿明'), false);
+  for (const p of [A, B, C]) await watch(p);
   await sit(A, 2000);
   is('只有一個人時請等', (await A.textContent('.res')).includes('等其他人入座'));
   is('第一個入座的人做莊', (await A.textContent('.bk')).includes('阿晴'));
@@ -93,6 +137,12 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   for (const p of [A, B, C]) await p.waitForSelector('.thr:not(.turn) .dmo');
   await B.waitForTimeout(350);
   await B.screenshot({ path: 'rt_try.png' });
+  await A.screenshot({ path: 'rt_try_bank.png' });
+  is(
+    '試搖後閒家可以下注，莊家等人',
+    [await B.textContent('.thr .tap'), await A.textContent('.thr .tap')],
+    ['點一下，開始下注', '你做莊，等大家下注'],
+  );
   for (const p of [A, B, C]) await p.click('.thr');
   const d1 = await tb(B);
   is('試搖不計輸贏', [Object.values(d1.dice.demo.r).length, d1.dice.last, d1.dice.n], [3, null, 1]);
@@ -229,13 +279,14 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
     Object.values(end.buy).reduce((a, b) => a + b),
     Object.values(end.chips).reduce((a, b) => a + b),
   );
+  for (const p of [A, B, C]) is('做莊時從來沒有叫他下注', await called(p), []);
   // 結算：和麻將一起算，三部手機一樣
   await C.evaluate(() => send({ k: 'tx', f: [NET.me], t: NET.room.people[0].id, v: 70 }));
   await A.waitForFunction(() => NET.room.tx.length === 1);
   const pays = async (p) => {
     await go(p, 'tally');
-    await p.waitForSelector('#mix');
-    if (!(await p.isChecked('#mix'))) await p.check('#mix');
+    await p.waitForSelector('#mix-g');
+    if (!(await p.isChecked('#mix-g'))) await p.check('#mix-g');
     return (await p.locator('.pay').evaluateAll((L) => L.map((x) => x.innerText.replace(/\s+/g, ' ')))).sort();
   };
   is('連同麻將結算一致', await pays(A), await pays(C));

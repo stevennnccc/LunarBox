@@ -177,6 +177,17 @@ const NAMES = ['我', '新年快樂又發', 'WWWWWW', '小美小美小美', '阿
       await look('確定全下');
       await p.click('#pkgo');
       is(n + '全下了', await p.evaluate(() => S.poker.pk.chips[1]), 0);
+      // 試玩的輸贏都計入總結算，收枱之後仍然在
+      const due = await p.evaluate(() => {
+        const { pk } = S.poker;
+        Object.assign(S, { tx: [], buy: [], due: null }); // 不計示範用的帳
+        Object.assign(pk, { ph: 'idle', put: {}, chips: { 1: 100, 2: 500, 3: 0 }, buy: { 1: 300, 2: 200, 3: 100 } });
+        const L = () => JSON.stringify(dueNow().edges);
+        const a = L();
+        pkSend({ a: 'close' });
+        return [a, L()];
+      });
+      is(n + '計入總結算，收枱之後仍然在', due, ['[[0,1,200],[2,1,100]]', '[[0,1,200],[2,1,100]]']);
       if (width !== 402) return p.close();
       // 跟電腦玩很多鋪：每一步都合規則，錢沒有多也沒有少
       const r = await p.evaluate(async () => {

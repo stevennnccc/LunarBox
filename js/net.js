@@ -343,6 +343,7 @@ function look() {
       room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) ||
       (room.tb && id in room.tb.buy) ||
       PokerRules.used(room.pk, id) ||
+      DueRules.used(room, id) ||
       !!(room.mj && [...room.mj.p, ...(room.mj.last?.ws || [])].includes(id)),
     people = room.people
       .filter((p) => !p.out || has(p.id))
@@ -366,6 +367,7 @@ function look() {
     act: people.filter((p) => !p.out),
     tx,
     wait: stuck(wait).length,
+    due: dueView(DueRules.view(room), (id) => ix.get(id)),
     mj: room.mj,
     tb: room.tb || RoomRules.newTable(),
     lr: room.lr,
@@ -411,8 +413,13 @@ const mjView = (M, ix) => {
   return { ...M, p: M.p.map(at), win: (M.win || []).map(([i, n]) => [at(i), n]), last: M.last?.ws ? { ws: M.last.ws.map(at) } : null };
 };
 // 把房間的賭枱換成 table.js 用的格式。TB 是只屬於這部手機的東西：看過哪一局的結果、收回的次序、未儲存的設定
-const TB = { seen: { fish: 0, dice: 0 }, st: { fish: [], dice: [] }, last: {}, msg: {}, rule: null, sure: 0 };
+const TB = { seen: { fish: 0, dice: 0 }, st: { fish: [], dice: [] }, last: {}, msg: {}, bank: 0, rule: null, sure: 0 };
 function tableView({ people, tb }, ix) {
+  // 換了莊家：之前做閒家時的下注提示不再適用
+  if (TB.bank !== tb.bank) {
+    TB.bank = tb.bank;
+    TB.msg = {};
+  }
   const at = (o) => people.map((p) => (o && o[p.id]) || null),
     v = {
       on: people.map((p) => NET.st === 'on' && NET.online.includes(p.id)),
@@ -434,6 +441,7 @@ function tableView({ people, tb }, ix) {
       last: TB.last[g] || null,
       r: L ? L.r : [1, 2, 3],
       w: people.map((p) => (L && L.w[p.id]) || 0),
+      in: done ? NET.me in L.w : false, // 這一局自己有下注或者做莊。結果未收起就換莊，也照當時的身份寫
       done,
       msg: TB.msg[g] || '',
       hist: G.hist || [],
@@ -471,7 +479,16 @@ function tried(g) {
   busy = 1;
   document.getElementById('intro')?.close();
   app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-  showRoll(r, g, shook(RoomRules.person(NET.room, by)?.name || '', pw, '試搖'), tolddemo(g, r), 1, pw, undefined, castNo(g, 1)).then(() => {
+  showRoll(
+    r,
+    g,
+    shook(RoomRules.person(NET.room, by)?.name || '', pw, '試搖'),
+    tolddemo(g, r, by === NET.me),
+    1,
+    pw,
+    undefined,
+    castNo(g, 1),
+  ).then(() => {
     busy = 0;
     flush();
     draw();
@@ -527,11 +544,11 @@ const dot = (id) => {
 const RV = {
   home: (
     L,
-  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar(1)}${nowBar()}${BOX()}
+  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar(1)}${nowBar()}${dueBar(L.due)}${BOX()}
 <section class="card rm"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.act.length} 人</h3><div class="ps">${L.act.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
-<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>${luckB()}${soloB()}
+<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>${dueLink(L.due)}${luckB()}${soloB()}
 <p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}${langB()}</p>`,
   players: (L) => {
     const host = NET.st === 'on' ? RoomRules.boss(NET.room, NET.online) : 0,
@@ -558,9 +575,9 @@ const RV = {
   mahjong: () => V.mahjong().replace('</header>', '</header>' + netBar()),
   fish: (L) => tablePage('fish', '魚蝦蟹', L),
   dice: (L) => tablePage('dice', '賭大小', L),
-  tally: () => bill('g').replace('</header>', '</header>' + netBar()) + luckB(),
+  tally: (L) => duePage(L.due, 1).replace('</header>', '</header>' + netBar()) + luckB(),
   settle: (L) =>
-    bill('m').replace(
+    duePage(L.due).replace(
       '</header>',
       '</header>' + netBar() + (L.wait ? '<p class="on-red"><b>有紀錄未送出，其他人看到的數目可能不同。</b></p>' : ''),
     ),
@@ -634,10 +651,10 @@ function testEnd() {
 }
 const NAME = {
   mahjong: '麻雀開枱',
-  settle: '結算',
+  settle: '全晚總結算',
   fish: '魚蝦蟹',
   dice: '賭大小',
-  tally: '結算',
+  tally: '全晚總結算',
   board: '行大運',
   liar: '大話骰',
   spy: '誰是臥底',
@@ -659,7 +676,8 @@ function wipeOpen() {
   e.id = 'wipe';
   e.className = 'pop';
   e.setAttribute('aria-label', '清空房間');
-  e.innerHTML = `<h2>清空房間 ${NET.code}？</h2><p>以下全部會清走，不能復原：</p><ul>${[
+  const owe = L.due.edges.length;
+  e.innerHTML = `<h2>清空房間 ${NET.code}？</h2>${owe ? `<p class="hint win" role="alert"><b>還有 ${owe} 筆未付。</b>清空之後就找不回。</p><button class="go" data-v="s">先去總結算</button>` : ''}<p>以下全部會清走，不能復原：</p><ul>${[
     `麻將紀錄：${L.tx.length} 項${L.mj ? '，和座位、場風' : ''}`,
     `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
     `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
@@ -672,11 +690,12 @@ function wipeOpen() {
     .map((x) => `<li>${x}</li>`)
     .join(
       '',
-    )}</ul><p>房號不變，你會留在房間。其他人要再加入一次。未結算的數目，請先抄下來。</p><button class="go" data-v="y">全部清空</button><button data-v="x" style="width:100%;margin-top:10px">取消</button>`;
+    )}</ul><p>房號不變，你會留在房間。其他人要再加入一次。</p><button class="${owe ? '' : 'go'}" style="width:100%" data-v="y">全部清空</button><button data-v="x" style="width:100%;margin-top:10px">取消</button>`;
   e.addEventListener('click', (v) => {
     const k = v.target.closest('[data-v]')?.dataset.v;
     if (v.target !== e && !k) return;
     e.close();
+    if (k === 's') location.hash = 'settle';
     if (k !== 'y') return;
     send({ k: 'reset' });
     TB.last = {};
@@ -797,7 +816,7 @@ const RA = {
   clear() {
     if (!sure2('clear')) return;
     const id = send({ k: 'del', tx: look().tx.map((x) => x.id), all: 1 });
-    note1('已清空紀錄，房內每部手機都會清空', { op: id });
+    note1(`已清空紀錄${look().due.edges.length ? '，未付的錢留在總結算' : '，房內每部手機都會清空'}`, { op: id });
     S.to = -1;
     scrollTo(0, 0);
   },
@@ -811,7 +830,11 @@ const RA = {
   del(d) {
     const p = look().people[+d.i];
     note1('');
-    if (!sure2('rm' + p.id)) return;
+    if (!sure2('rm' + p.id)) {
+      const v = look().due.all[+d.i];
+      if (v) note1(zh`${p.name}還有 ${f(v)} 未結算。移除之後，總結算仍然會計。`);
+      return;
+    }
     if (!send({ k: 'rm', who: p.id })) return;
     note1(`已移除${p.name}`);
     S.fp = -1;
@@ -827,7 +850,6 @@ const RA = {
     send({ k: 'edit', who: look().people[+d.w].id, av: +d.i });
     S.fp = -1;
   },
-  copy: (d) => withRoom(() => A.copy(d)),
   // 賭枱
   buyin() {
     const v = +S.bamt;
@@ -921,6 +943,8 @@ const RA = {
     return 1;
   },
   leave() {
+    // 自己還有錢未付或未收，先問一次
+    if (S.sure !== 'leave' && dueMine().length) return dueAsk('leave');
     if (!sure2('leave')) return;
     const { code, st } = NET,
       p = look().people[0],

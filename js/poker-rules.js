@@ -124,7 +124,7 @@
     pk.bet[id] = (pk.bet[id] || 0) + v;
   };
   // 分勝負。sec 是空就是全部人棄牌，不用開牌
-  // last = {n, board, from 全下時已開了幾多張, h 開了的底牌, v 每人的牌型, use 用了哪五張, pot 每個底池 {v, top, who 有份的人, win 贏的人},
+  // last = {n, at 時間, board, from 全下時已開了幾多張, h 開了的底牌, v 每人的牌型, use 用了哪五張, pot 每個底池 {v, top, who 有份的人, win 贏的人},
   //   w 每人這一鋪的淨輸贏, got 贏的人一共收回幾多, back 沒有人跟而退回的 [人, 金額]}
   const finish = (pk, sec, now, from) => {
     const L = live(pk),
@@ -152,7 +152,7 @@
         return { v, top, who, win };
       });
     pk.last = {
-      ...{ n: pk.n, board: pk.board, from, h, pot, w, got, back: more ? [id0, more] : null },
+      ...{ n: pk.n, at: now, board: pk.board, from, h, pot, w, got, back: more ? [id0, more] : null },
       v: Object.fromEntries(Object.entries(e).map(([id, x]) => [id, x.v])),
       use: Object.fromEntries(Object.entries(e).map(([id, x]) => [id, x.five])),
     };
