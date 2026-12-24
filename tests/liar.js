@@ -79,7 +79,7 @@ const table = (n = 3) => {
   T.do(1, 'open');
   T.wait(3000);
   T.away.clear();
-  T.do(1, 'go');
+  T.do(lr.last.lose, 'go');
   const slow = lr.turn;
   is('夠鐘就代叫，連自己的手機都可以報', [T.wait(31000) > 0, T.do(slow, 'late'), lr.turn !== slow, lr.call.by], [true, '', true, slow]);
   Object.assign(lr, { call: { by: slow, q: L.most(lr), f: 1, z: true }, t: lr.t + 1, at: 0 });

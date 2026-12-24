@@ -8018,7 +8018,7 @@ a.b,
 /* 剩幾多秒：平時細字，最後五秒變大變紅底 */
 .lsec:not(:empty) {
   margin-left: 6px;
-  color: #ffffffc4;
+  color: #fff;
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
