@@ -188,6 +188,56 @@ require('./room-server')(8814, async ({ party, go, is }) => {
       ),
     ),
   );
+  // 橫條出現或收起時，表情按鈕跟住移，不蓋住字和按鈕
+  let ver = 'a';
+  await D.addInitScript(() => {
+    delete Navigator.prototype.serviceWorker;
+    const now = Date.now;
+    Date.now = () => now() + (window.skew || 0);
+  });
+  await D.route(/version\.json/, (r) => r.fulfill({ json: { v: ver, at: 1 } }));
+  for (const [t, width, height] of [
+    ['電腦', 1280, 800],
+    ['細電腦', 1000, 700],
+    ['手機', 402, 714],
+  ]) {
+    await D.setViewportSize({ width, height });
+    for (const h of ['mahjong', 'fish', 'dice', 'liar', 'spy', 'board']) {
+      ver = 'a';
+      await go(D, h);
+      const first = D.waitForResponse(/version\.json/);
+      await D.reload();
+      await first;
+      await D.waitForSelector('#rx:visible');
+      await D.waitForTimeout(200);
+      ver = 'b';
+      await D.evaluate(() => {
+        window.skew = 7e4;
+        dispatchEvent(new Event('online'));
+        window.skew = 0;
+      });
+      await D.waitForSelector('#newv');
+      await D.waitForTimeout(100);
+      is(`${t} ${h}：有新版本，沒有重疊`, await clash(D), []);
+      if (h === 'board') await D.screenshot({ path: `react-newv-${width}.png` });
+      await D.evaluate(() => draw());
+      await D.waitForTimeout(50);
+      is(`${t} ${h}：重畫後，沒有重疊`, await clash(D), []);
+      await D.evaluate(() => {
+        NET.st = 'off';
+        draw();
+      });
+      await D.waitForTimeout(50);
+      is(`${t} ${h}：斷線提示，沒有重疊`, await clash(D), []);
+      await D.evaluate(() => {
+        NET.st = 'on';
+        document.getElementById('newv').remove();
+      });
+      await D.waitForTimeout(50);
+      is(`${t} ${h}：橫條收起，沒有重疊`, await clash(D), []);
+    }
+  }
+
   // 首頁和測試模式沒有
   await go(A, 'home');
   await A.waitForTimeout(100);
