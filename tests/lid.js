@@ -62,6 +62,7 @@ const errs = [],
       '1',
       '1',
       '1',
+      '1',
     ]);
     await p.evaluate(() => (location.hash = 'rules'));
     await p.waitForSelector('.pg-rules');
@@ -78,7 +79,7 @@ const errs = [],
   await p.waitForSelector('.lidgo #lid');
   await p.evaluate(() => document.querySelector('.lcv').click());
   is('按蓋一下就跳過', [await on(p), await p.evaluate(() => location.hash)], [0, '']);
-  is('跳過後每格馬上看得見', await p.$$eval('.box a', (L) => L.map((e) => getComputedStyle(e).opacity)), ['1', '1', '1', '1', '1']);
+  is('跳過後每格馬上看得見', await p.$$eval('.box a', (L) => L.map((e) => getComputedStyle(e).opacity)), ['1', '1', '1', '1', '1', '1']);
   await p.click('.box a[href="#dice"]');
   await p.waitForSelector('.pg-dice');
   await p.context().close();

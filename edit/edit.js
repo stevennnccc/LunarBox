@@ -12,6 +12,7 @@ const FILES = [
     'data/final.js',
     'data/eggs.js',
     'data/notice.js',
+    'data/words.js',
     'css/style.css',
   ],
   DRAFT = 'lunarbox-edit-draft';
@@ -290,6 +291,11 @@ const FORM = {
           .map(([k, n]) => `<option value="${k}" ${k === x.e ? 'selected' : ''}>${n}</option>`)
           .join('')}</select><em></em></label>${txt(`EGG0.${i}.w`, '祝福語', { max: 40, cls: 'w' })}</div>${del('EGG0', i)}</div>`,
     ).join('')}<button class="add" data-do="add" data-i="EGG0">＋ 加一句</button>`,
+  words: () =>
+    `<p class="lead">每組兩個詞，平民和臥底各拿一個，哪邊拿哪個由系統抽。選相似但不同的東西，最好兩個都可以用同一句話形容。</p><p class="warn">這些內容會公開在 GitHub，請不要寫親友的名字。</p>${data.WORDS.map(
+      (_, i) =>
+        `<div class="item flat" data-s="words:${i}"><div class="fs">${txt(`WORDS.${i}.0`, `第 ${i + 1} 組`, { max: 8 })}${txt(`WORDS.${i}.1`, '相似的詞', { max: 8 })}</div>${del('WORDS', i, 10)}</div>`,
+    ).join('')}<button class="add" data-do="add" data-i="WORDS">＋ 加一組</button>`,
   notice: () =>
     `<p class="lead">顯示在規則頁。Commit 時會同時更新 README 裡的同一段。</p>${data.NOTICE.map(
       (x, i) =>
@@ -370,6 +376,7 @@ const TABS = {
   money: ['租金和金額', ['MONEY', 'RENT', 'RIDE', 'FINAL', 'FINBONUS']],
   odds: ['骰寶賠率', ['ODDS', 'SUM']],
   egg: ['彩蛋', ['EGG0']],
+  words: ['臥底詞語', ['WORDS']],
   notice: ['使用須知', ['NOTICE']],
   theme: ['顏色', ['THEME']],
 };
@@ -383,11 +390,12 @@ const FIRST = {
   money: 'rent',
   odds: 'odds',
   egg: 'egg:0',
+  words: 'words:0',
   notice: 'notice',
   theme: 'theme:light',
 };
 // 可以刪除的內容，刪除後預覽顯示旁邊那一項
-const NEXT = { LOTS: 'LOTS', LAIS: 'LAIS', BILLSAY: 'say', GIFT: 'gift', EGG0: 'egg' };
+const NEXT = { LOTS: 'LOTS', LAIS: 'LAIS', BILLSAY: 'say', GIFT: 'gift', EGG0: 'egg', WORDS: 'words' };
 
 /* ---------- 修改清單 ---------- */
 const cut = (v) => {
@@ -402,19 +410,20 @@ const effText = (e) => {
 function describe({ path, from, to }) {
   const [k, i, j] = path.split('.'),
     row = (list, n) => `${n}「${list[i]?.[0] ?? ''}」`;
-  if (Array.isArray(from) && Array.isArray(to) && from.length !== to.length) {
+  if (Array.isArray(from) && Array.isArray(to) && (from.length !== to.length || path === 'WORDS')) {
     const name =
         {
           LOTS: '求籤',
           LAIS: '利是',
           EGG0: '彩蛋範本',
           NOTICE: '使用須知',
+          WORDS: '誰是臥底的詞語',
           BILLSAY: '搶埋單的話',
           GIFT: '回禮',
           FIRE: '煙花匯演三倍租金',
           FOOD: '美食節三倍租金',
         }[k] || k,
-      show = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x[0] : `${x.n}「${x.w}」`),
+      show = (x) => (k === 'WORDS' ? x.join('／') : typeof x === 'string' ? x : Array.isArray(x) ? x[0] : `${x.n}「${x.w}」`),
       less = from.filter((x) => !to.some((y) => same(x, y))).map(show),
       more = to.filter((x) => !from.some((y) => same(x, y))).map(show);
     return [
@@ -451,6 +460,7 @@ function describe({ path, from, to }) {
     ODDS: () => `賠率「${i}」`,
     SUM: () => `總和 ${sumGroup(i).join('、')} 的賠率`,
     EGG0: () => `第 ${+i + 1} 個彩蛋範本${{ n: '類別', a: '圖案', w: '祝福語', e: '驚喜' }[j]}`,
+    WORDS: () => `誰是臥底第 ${+i + 1} 組詞語`,
     NOTICE: () => `使用須知第 ${+i + 1} 點`,
     THEME: () => `顏色「${THEMES[i.replace(/\d+$/, '')] || i}」${/0$/.test(i) ? '' : '（深色模式）'}`,
   }[k];
@@ -459,8 +469,13 @@ function describe({ path, from, to }) {
 }
 // 卡片效果例如 { m: 100 } 改成 { m: 200 } 時，當作整個效果改了
 const changes = () => {
-  const seen = new Set();
-  return diff(base, data).flatMap((d) => {
+  const seen = new Set(),
+    all = diff(base, data),
+    // 加一組又刪一組，之後每一組的位置都變了：當作一項修改，不要逐組列出
+    moved = all.filter((d) => d.path.startsWith('WORDS.')).length > 12;
+  if (moved)
+    all.splice(0, all.length, ...all.filter((d) => !d.path.startsWith('WORDS')), { path: 'WORDS', from: base.WORDS, to: data.WORDS });
+  return all.flatMap((d) => {
     const eff = EFFECT.exec(d.path);
     if (/^THEME\.\w+?2$/.test(d.path) || (d.path.startsWith('SUM.') && !SUMS.some((g) => g[0] === +d.path.slice(4)))) return [];
     if (!eff) return [d];
@@ -584,6 +599,8 @@ function check(e) {
     return +v % +step ? `要是 ${step} 的倍數` : '';
   }
   if (!v) return '不可以留空';
+  const w = /^WORDS\.(\d+)\.([01])$/.exec(p);
+  if (w && data.WORDS[w[1]][1 - w[2]] === clean(v)) return '兩個詞不可以一樣';
   return /^(C|MORE|EXTRA)\.\d+\.0$/.test(p) && ['C', 'MORE', 'EXTRA'].some((k) => data[k].some((c, i) => `${k}.${i}.0` !== p && c[0] === v))
     ? '已經有同名的格子'
     : '';
@@ -656,6 +673,7 @@ const NEW = {
   GIFT: () => ['回禮', '寫下收到什麼', { m: 100 }],
   EGG0: () => ({ n: data.EGG0.at(-1)?.n || '拜年', a: '利是', w: '新年快樂！', e: 'lai' }),
   NOTICE: () => '新的一點',
+  WORDS: () => ['新詞語', '相似的詞'],
 };
 const DO = {
   add(k) {
@@ -805,6 +823,7 @@ const TITLE = {
   FINBONUS: 'final rounds',
   EGG0: 'egg templates',
   NOTICE: 'notice',
+  WORDS: 'undercover words',
   THEME: 'colours',
 };
 const message = () => `content: update ${[...new Set(changes().map((c) => TITLE[c.path.split('.')[0]]))].join(', ')}`;
@@ -812,12 +831,12 @@ const message = () => `content: update ${[...new Set(changes().map((c) => TITLE[
 function review(note = '') {
   const L = changes();
   if (!L.length) return $('box').close();
-  const pub = L.some((c) => /^EGG0/.test(c.path));
+  const pub = L.some((c) => /^(EGG0|WORDS)/.test(c.path));
   box(`<h2>檢查 ${L.length} 項修改</h2>${note}<ul class="diff">${L.map((c, i) => {
     const [n, a, b] = describe(c),
       sw = (x) => (/^#[0-9a-f]{3,8}$/i.test(x) ? `<i style="background:${x}"></i>` : '');
     return `<li><div><b>${E(n)}</b><span><s>${sw(a)}${E(a)}</s> → <ins>${sw(b)}${E(b)}</ins></span></div>${follows(c) ? '<small>跟著地名更新</small>' : `<button data-back="${i}">還原</button>`}</li>`;
-  }).join('')}</ul>${pub ? '<p class="warn">彩蛋會公開在 GitHub，請確認沒有親友的真實資料。</p>' : ''}
+  }).join('')}</ul>${pub ? '<p class="warn">彩蛋和詞語會公開在 GitHub，請確認沒有親友的真實資料。</p>' : ''}
 <label class="fd w"><span>Commit 訊息（英文）</span><input id="msg" maxlength="100" value="${E(message())}"></label>
 <p class="err" id="err" role="alert"></p><div class="row"><button data-x>繼續修改</button><button class="go" id="send">Commit 到 GitHub</button></div>`).onclick =
     (e) => {
