@@ -3112,7 +3112,8 @@ header h1 {
     width: 58px;
   }
   .itb {
-    zoom: 0.86;
+    scale: 0.86;
+    margin: -16px -23px;
   }
   .iaw {
     font-size: 22px;

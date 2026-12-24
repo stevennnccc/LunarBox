@@ -2,51 +2,51 @@
 
 ## 檔案
 
-| 檔案                                                        | 內容                                                                                    |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `index.html`                                                | 只有一個 `<main id="app">`，按次序載入下面的檔案                                        |
-| `data/places.js`                                            | 行大運 40 格的名稱、價錢、顏色區                                                        |
-| `data/cards.js`                                             | 求籤、利是、全城大事、道具、馬名                                                        |
-| `data/odds.js`                                              | 骰寶賠率                                                                                |
-| `data/money.js`                                             | 行大運的本金、起點、舖位和交通租金。改完用 `node tools/balance.js` 模擬 2 至 4 人的對局 |
-| `data/eggs.js`                                              | 彩蛋的祝福範本                                                                          |
-| `js/pay-rules.js`                                           | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用                                |
-| `js/core.js`                                                | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算                                     |
-| `js/art.js`、`js/icons.js`                                  | 全部 SVG 插圖                                                                           |
-| `js/zodiac.js`                                              | 十二生肖的圖案。`zpic(編號)` 取圖，旁邊一定要寫生肖的字。五隻沿用 `js/avatar.js` 的動物 |
-| `js/state.js`                                               | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()`                                      |
-| `data/lang.js`、`js/lang.js`                                | 粵語和國語的對照表、切換介面語言，見下面                                                |
-| `js/avatar.js`、`js/sound.js`、`js/intro.js`、`js/music.js` | 頭像、音效、開場介紹和語音、背景音樂和聲音設定                                          |
-| `js/dice.js`                                                | 立體骰子，用 SVG 投影畫出；`faceOn()` 把停定的骰子轉到正面，接上平面骰面                |
-| `js/table.js`                                               | 魚蝦蟹和賭大小的賭枱、擲骰大畫面                                                        |
-| `js/board-rules.js`                                         | 行大運的規則和模擬對手                                                                  |
-| `js/board-view.js`                                          | 行大運的地圖、彈出卡                                                                    |
-| `js/egg-rules.js`                                           | 彩蛋規則：藏、找到、補位、誰可以看到什麼。純計算，手機和伺服器共用                      |
-| `js/eggs.js`                                                | 彩蛋畫面：藏、預覽、打開、煙花、完場揭曉                                                |
-| `js/pages.js`                                               | 首頁、加入、麻將、結算、規則等畫面，表 `V`                                              |
-| `js/mj-rules.js`                                            | 麻將座位、抽莊、場風、連莊和連胡的規則，純計算，手機和伺服器共用                        |
-| `js/mj.js`                                                  | 麻將座位、抽莊和風位的畫面                                                              |
-| `js/luck-rules.js`                                          | 今晚財神的計分，純計算，手機和伺服器共用                                                |
-| `js/luck.js`                                                | 今晚財神的排名頁、揭曉和圖                                                              |
-| `js/room-rules.js`                                          | 房間規則，純計算，手機和伺服器共用                                                      |
-| `js/net.js`                                                 | 連線、離線等待、加入、分享，以及房間版的首頁、成員、麻將、結算                          |
-| `js/board-net.js`                                           | 行大運真人連線：座位轉換、同步、系統代行、開局前                                        |
-| `js/clock-rules.js`                                         | 回合計時的計算，手機和伺服器共用                                                        |
-| `js/board-clock.js`                                         | 頂部的倒數、改時間、夠鐘代行                                                            |
-| `js/react-rules.js`、`js/react.js`                          | 即時表情：次數限制（手機和伺服器共用）、表情列和圖案                                    |
-| `js/board-guide.js`                                         | 詳細規則、每格說明、獎池來源                                                            |
-| `js/vendor/qrcode.js`                                       | qrcode-generator 2.0.4，MIT 授權，原封不動                                              |
-| `data/notice.js`                                            | 使用須知                                                                                |
-| `data/festival.js`                                          | 年初一日期表、生肖、節日、搶埋單的文字和回禮                                            |
-| `server/worker.js`                                          | 房間伺服器                                                                              |
-| `wrangler.jsonc`、`.assetsignore`                           | Cloudflare 設定，以及不上傳的檔案                                                       |
-| `js/actions.js`                                             | 按鈕動作表 `A`、輸入處理、機械人回合、啟動                                              |
-| `css/style.css`                                             | 全部樣式                                                                                |
-| `tests/`                                                    | Playwright 檢查，`tests/run.js` 是入口                                                  |
-| `audio/`                                                    | 背景音樂 `bgm.mp3`，和開場介紹的粵語音檔（檔名是遊戲名加頁數）                          |
-| `tools/bgm.py`                                              | 重新產生背景音樂。改旋律在檔案開頭                                                      |
-| `tools/voice.py`                                            | 重錄粵語音檔：先合成幾次，再用語音辨識揀最準的一次                                      |
-| `tools/bundle.py`                                           | 合成單一 HTML                                                                           |
+| 檔案                                                        | 內容                                                                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `index.html`                                                | 只有一個 `<main id="app">`，按次序載入下面的檔案                                               |
+| `data/places.js`                                            | 行大運 40 格的名稱、價錢、顏色區                                                               |
+| `data/cards.js`                                             | 求籤、利是、全城大事、道具、馬名                                                               |
+| `data/odds.js`                                              | 骰寶賠率                                                                                       |
+| `data/money.js`                                             | 行大運的本金、起點、舖位和交通租金。改完用 `node tools/balance.js` 模擬 2 至 4 人的對局        |
+| `data/eggs.js`                                              | 彩蛋的祝福範本                                                                                 |
+| `js/pay-rules.js`                                           | 魚蝦蟹和骰寶賠付、`worst` 莊家最壞情況，手機和伺服器共用                                       |
+| `js/core.js`                                                | `settle` 最少轉帳，並用 `data/odds.js` 建立賠付計算                                            |
+| `js/art.js`、`js/icons.js`                                  | 全部 SVG 插圖                                                                                  |
+| `js/zodiac.js`                                              | 十二生肖的圖案。`zpic(編號)` 取圖，旁邊一定要寫生肖的字。五隻沿用 `js/avatar.js` 的動物        |
+| `js/state.js`                                               | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()`                                             |
+| `data/lang.js`、`js/lang.js`                                | 粵語和國語的對照表、切換介面語言，見下面                                                       |
+| `js/avatar.js`、`js/sound.js`、`js/intro.js`、`js/music.js` | 頭像、音效、開場介紹和語音、背景音樂和聲音設定                                                 |
+| `js/dice.js`                                                | 立體骰子，用 SVG 投影畫出；`faceOn()` 把停定的骰子轉到正面，接上平面骰面                       |
+| `js/table.js`                                               | 魚蝦蟹和賭大小的賭枱、擲骰大畫面                                                               |
+| `js/board-rules.js`                                         | 行大運的規則和模擬對手                                                                         |
+| `js/board-view.js`                                          | 行大運的地圖、彈出卡                                                                           |
+| `js/egg-rules.js`                                           | 彩蛋規則：藏、找到、補位、誰可以看到什麼。純計算，手機和伺服器共用                             |
+| `js/eggs.js`                                                | 彩蛋畫面：藏、預覽、打開、煙花、完場揭曉                                                       |
+| `js/pages.js`                                               | 首頁、加入、麻將、結算、規則等畫面，表 `V`                                                     |
+| `js/mj-rules.js`                                            | 麻將座位、抽莊、場風、連莊和連胡的規則，純計算，手機和伺服器共用                               |
+| `js/mj.js`                                                  | 麻將座位、抽莊和風位的畫面                                                                     |
+| `js/luck-rules.js`                                          | 今晚財神的計分，純計算，手機和伺服器共用                                                       |
+| `js/luck.js`                                                | 今晚財神的排名頁、揭曉和圖                                                                     |
+| `js/room-rules.js`                                          | 房間規則，純計算，手機和伺服器共用                                                             |
+| `js/net.js`                                                 | 連線、離線等待、加入、分享，以及房間版的首頁、成員、麻將、結算                                 |
+| `js/board-net.js`                                           | 行大運真人連線：座位轉換、同步、系統代行、開局前                                               |
+| `js/clock-rules.js`                                         | 回合計時的計算，手機和伺服器共用                                                               |
+| `js/board-clock.js`                                         | 頂部的倒數、改時間、夠鐘代行                                                                   |
+| `js/react-rules.js`、`js/react.js`                          | 即時表情：次數限制（手機和伺服器共用）、表情列和圖案                                           |
+| `js/board-guide.js`                                         | 詳細規則、每格說明、獎池來源                                                                   |
+| `js/vendor/qrcode.js`                                       | qrcode-generator 2.0.4，MIT 授權，原封不動                                                     |
+| `data/notice.js`                                            | 使用須知                                                                                       |
+| `data/festival.js`                                          | 年初一日期表、生肖、節日、搶埋單的文字和回禮                                                   |
+| `server/worker.js`                                          | 房間伺服器                                                                                     |
+| `wrangler.jsonc`、`.assetsignore`                           | Cloudflare 設定，以及不上傳的檔案                                                              |
+| `js/actions.js`                                             | 按鈕動作表 `A`、輸入處理、機械人回合、啟動                                                     |
+| `css/style.css`                                             | 全部樣式                                                                                       |
+| `tests/`                                                    | Playwright 檢查，`tests/run.js` 是入口                                                         |
+| `audio/`                                                    | 背景音樂 `bgm.mp3`（首頁）和 `bgm-*.mp3`（各遊戲），和開場介紹的粵語音檔（檔名是遊戲名加頁數） |
+| `tools/bgm.py`                                              | 重新產生背景音樂。改旋律在檔案開頭                                                             |
+| `tools/voice.py`                                            | 重錄粵語音檔：先合成幾次，再用語音辨識揀最準的一次                                             |
+| `tools/bundle.py`                                           | 合成單一 HTML                                                                                  |
 
 檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`net.js` 要在 `pages.js` 之後，`actions.js` 最後。
 

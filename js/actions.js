@@ -47,6 +47,7 @@ function draw() {
   }
   keep();
   cue();
+  music.sync(); // 行大運去到最後幾輪會換音樂
   music.sync();
   eggFx();
   moneyFx();

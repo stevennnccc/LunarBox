@@ -11,8 +11,8 @@ const { chromium } = require('playwright');
     ].map(async ([width, height, t, colorScheme]) => {
       const p = await b.newPage({ viewport: { width, height }, colorScheme });
       p.on('pageerror', (x) => e.push(t + x.message));
-      p.on('request', (r) => r.url().endsWith('bgm.mp3') && asked++);
-      let asked = 0;
+      p.on('request', (r) => /bgm[^/]*\.mp3$/.test(r.url()) && asked.push(r.url().split('/').pop()));
+      const asked = [];
       const on = () => p.evaluate(() => music.state().on),
         is = (v, m) => p.waitForFunction((v) => music.state().on === v, v, { timeout: 8000 }).catch(() => e.push(`${t} ${m}`));
       await p.goto(ROOT + '/index.html');
@@ -22,7 +22,7 @@ const { chromium } = require('playwright');
       });
       await p.reload();
       await p.waitForTimeout(500);
-      if ((await on()) || asked) e.push(t + ' 未按畫面就播或下載');
+      if ((await on()) || asked.length) e.push(t + ' 未按畫面就播或下載');
       await p.click('h1');
       await is(true, '按過畫面後沒有音樂');
       const len = await p.evaluate(() => music.state().len);
@@ -30,21 +30,76 @@ const { chromium } = require('playwright');
       await p.waitForFunction(() => music.state().level > 0.05);
       const base = await p.evaluate(() => music.state().level);
       if (base > 0.12) e.push(`${t} 音樂預設太大聲 ${base}`);
-      // 有聲音的證明：錄下輸出的音量
-      const loud = await p.evaluate(async () => {
-        const o = new OfflineAudioContext(1, 44100 * 2, 44100),
-          s = o.createBufferSource();
-        s.buffer = await o.decodeAudioData(await (await fetch(BGM.url)).arrayBuffer());
-        s.loop = true;
-        s.loopStart = BGM.from;
-        s.loopEnd = BGM.from + BGM.len;
-        s.connect(o.destination);
-        s.start(0, BGM.from + BGM.len - 1); // 跨過循環點
-        const d = (await o.startRendering()).getChannelData(0),
-          rms = (i) => Math.sqrt(d.slice(i, i + 4410).reduce((a, x) => a + x * x, 0) / 4410);
-        return Math.min(...Array.from({ length: 20 }, (_, i) => rms(i * 4410)));
+      if (String(asked) !== 'bgm.mp3') e.push(`${t} 首頁下載了不需要的音樂 ${asked}`);
+      // 有聲音的證明：錄下輸出的音量。每一首都試，並量度大細
+      const all = await p.evaluate(async () => {
+        const one = async (B) => {
+          const o = new OfflineAudioContext(1, 44100 * 2, 44100),
+            s = o.createBufferSource();
+          s.buffer = await o.decodeAudioData(await (await fetch(B.url)).arrayBuffer());
+          s.loop = true;
+          s.loopStart = FROM;
+          s.loopEnd = FROM + B.len;
+          s.connect(o.destination);
+          s.start(0, FROM + B.len - 1); // 跨過循環點
+          const d = (await o.startRendering()).getChannelData(0),
+            rms = (i) => Math.sqrt(d.slice(i, i + 4410).reduce((a, x) => a + x * x, 0) / 4410);
+          return [Math.min(...Array.from({ length: 20 }, (_, i) => rms(i * 4410))), s.buffer.duration - B.len];
+        };
+        const o = {};
+        for (const k in BGM) o[k] = await one(BGM[k]);
+        return o;
       });
-      if (loud < 0.01) e.push(`${t} 循環點附近有靜音 ${loud}`);
+      for (const [k, [loud, more]] of Object.entries(all)) {
+        if (loud < 0.01) e.push(`${t} ${k} 循環點附近有靜音 ${loud}`);
+        if (more < 0.9 || more > 1.2) e.push(`${t} ${k} 循環長度和檔案不符 ${more}`);
+      }
+      // 每個遊戲有自己的音樂，而且比首頁細聲
+      const plays = (k, m = '') =>
+        p
+          .waitForFunction((k) => music.state().on && music.state().key === k && Math.abs(music.state().mix - BGM[k].vol) < 0.03, k, {
+            timeout: 9000,
+          })
+          .catch(async () => e.push(`${t} ${m}沒有轉到 ${k}：${JSON.stringify(await p.evaluate(() => [music.state(), cur()]))}`));
+      for (const [h, k] of [
+        ['fish', 'table'],
+        ['dice', 'table'],
+        ['mahjong', 'mahjong'],
+        ['rules', 'mahjong'],
+        ['home', 'home'],
+        ['board', 'board'],
+      ]) {
+        await p.evaluate((h) => (location.hash = h), h);
+        await plays(k, h + ' ');
+      }
+      if (await p.evaluate(() => Object.entries(BGM).some(([k, x]) => k !== 'home' && x.vol > 0.8))) e.push(t + ' 遊戲的音樂沒有細聲');
+      // 重要音效響起時再細一點，之後回復
+      await p.evaluate(() => snd('win'));
+      await p.waitForFunction(() => music.state().low < 0.45, null, { timeout: 3000 }).catch(() => e.push(t + ' 音效響起時沒有調低'));
+      await p.waitForFunction(() => music.state().low > 0.95, null, { timeout: 8000 }).catch(() => e.push(t + ' 音效之後沒有回復'));
+      await p.evaluate(() => snd('step'));
+      if (await p.evaluate(() => music.state().low < 0.9)) e.push(t + ' 行棋的小聲音也調低了音樂');
+      // 行大運去到最後幾輪換音樂，完場或者離開就換回
+      await p.evaluate(() => {
+        document.querySelector('[data-a=bstart]').click();
+        S.board.ph = 'roll';
+        S.board.fx = '';
+        draw();
+      });
+      await plays('board', '開局後 ');
+      await p.evaluate(() => {
+        S.board.round = S.board.max;
+        draw();
+      });
+      await plays('final', '最後一輪 ');
+      await p.evaluate(() => {
+        S.board.ph = 'over';
+        draw();
+      });
+      await plays('board', '完場後 ');
+      await p.evaluate(() => (S.board = null));
+      await p.evaluate(() => (location.hash = 'home'));
+      await plays('home');
       // 朗讀時調低，停了回復
       await p.evaluate(() => (location.hash = 'board'));
       await p.click('[data-a=intro]');
@@ -102,6 +157,7 @@ const { chromium } = require('playwright');
       await p
         .waitForFunction(() => voice.on && voice.id === 'test', null, { timeout: 5000 })
         .catch(() => e.push(t + ' 調朗讀音量時沒有試聽'));
+      await p.waitForFunction(() => outs.sfx.gain.value < 0.1, null, { timeout: 5000 }).catch(() => {});
       const vol = await p.evaluate(() => [
         JSON.parse(localStorage.getItem('lunarbox-proto-1')).vol,
         outs.sfx.gain.value,
