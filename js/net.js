@@ -406,8 +406,13 @@ const mjView = (M, ix) => {
   return { ...M, p: M.p.map(at), win: (M.win || []).map(([i, n]) => [at(i), n]), last: M.last?.ws ? { ws: M.last.ws.map(at) } : null };
 };
 // 把房間的賭枱換成 table.js 用的格式。TB 是只屬於這部手機的東西：看過哪一局的結果、收回的次序、未儲存的設定
-const TB = { seen: { fish: 0, dice: 0 }, st: { fish: [], dice: [] }, last: {}, msg: {}, rule: null, sure: 0 };
+const TB = { seen: { fish: 0, dice: 0 }, st: { fish: [], dice: [] }, last: {}, msg: {}, bank: 0, rule: null, sure: 0 };
 function tableView({ people, tb }, ix) {
+  // 換了莊家：之前做閒家時的下注提示不再適用
+  if (TB.bank !== tb.bank) {
+    TB.bank = tb.bank;
+    TB.msg = {};
+  }
   const at = (o) => people.map((p) => (o && o[p.id]) || null),
     v = {
       on: people.map((p) => NET.st === 'on' && NET.online.includes(p.id)),
@@ -429,6 +434,7 @@ function tableView({ people, tb }, ix) {
       last: TB.last[g] || null,
       r: L ? L.r : [1, 2, 3],
       w: people.map((p) => (L && L.w[p.id]) || 0),
+      in: done ? NET.me in L.w : false, // 這一局自己有下注或者做莊。結果未收起就換莊，也照當時的身份寫
       done,
       msg: TB.msg[g] || '',
       hist: G.hist || [],
@@ -466,7 +472,16 @@ function tried(g) {
   busy = 1;
   document.getElementById('intro')?.close();
   app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-  showRoll(r, g, shook(RoomRules.person(NET.room, by)?.name || '', pw, '試搖'), tolddemo(g, r), 1, pw, undefined, castNo(g, 1)).then(() => {
+  showRoll(
+    r,
+    g,
+    shook(RoomRules.person(NET.room, by)?.name || '', pw, '試搖'),
+    tolddemo(g, r, by === NET.me),
+    1,
+    pw,
+    undefined,
+    castNo(g, 1),
+  ).then(() => {
     busy = 0;
     flush();
     draw();
