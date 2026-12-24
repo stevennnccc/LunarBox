@@ -25,10 +25,12 @@ let ws = null,
   sent = new Set();
 const ROOMY = ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally'];
 // 這部手機最近進過的房間，只存在手機，首頁可以一按返回
+// 房號四位或六位。隨機的是四位
+const CODE = /^(\d{4}|\d{6})$/;
 const RECENT = 'lunarbox-rooms',
   recent = () => {
     try {
-      return (JSON.parse(localStorage.getItem(RECENT)) || []).filter((x) => /^\d{6}$/.test(x.code) && Date.now() - x.at < 14 * 864e5);
+      return (JSON.parse(localStorage.getItem(RECENT)) || []).filter((x) => CODE.test(x.code) && Date.now() - x.at < 14 * 864e5);
     } catch {
       return [];
     }
@@ -70,7 +72,7 @@ const forget = (id, code = NET.code) => localStorage.removeItem(OPKEY + code + '
 const dial = (code) => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/rooms/${code}/ws`);
 function connect() {
   clearTimeout(retry);
-  if (!NET.on || !/^\d{6}$/.test(NET.code)) return;
+  if (!NET.on || !CODE.test(NET.code)) return;
   if (ws) {
     ws.onclose = ws.onmessage = null;
     ws.close();
@@ -155,7 +157,7 @@ function bye(code, w) {
     if (e.data === 'pong') return;
     const m = JSON.parse(e.data);
     if (m.id) forget(m.id, code);
-    if (m.t === 'guest' || m.t === 'gone') return stop(1);
+    if (['guest', 'gone', 'slow'].includes(m.t)) return stop(1);
     if (m.t !== 'room' || told) return;
     // 等待期間他又回到這個房間，就不用通知
     if (byes().includes(code)) say();
@@ -255,6 +257,12 @@ function hear(m) {
       NET.msg = '未能記下：' + m.msg;
       NET.undo = null;
     } else NET.err = m.msg;
+  } else if (m.t === 'slow') {
+    // 這個網絡短時間內試錯房號太多次，見 server/worker.js 的 missed()
+    quit();
+    S.jmode = 'join';
+    NET.err = '試錯房號太多次，請等十分鐘再試。';
+    location.hash = 'join';
   } else if (m.t === 'gone' || m.t === 'full') {
     ws.onclose = null;
     clearInterval(beat);
@@ -542,9 +550,9 @@ const LV0 = {
       faces = avPick(-1, pick);
     [S.names, S.av] = own;
     const back = (g || []).filter((p) => !NET.online.includes(p.id));
-    return `${head(make ? '開新房間' : '加入房間')}<section class="card">${make ? '' : `<label for="jc"><b>房號（6 個數字）</b></label><input id="jc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000" value="${E(S.jc || NET.code)}">`}${
+    return `${head(make ? '開新房間' : '加入房間')}<section class="card">${make ? '' : `<label for="jc"><b>房號（4 個或者 6 個數字）</b></label><input id="jc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="0000" value="${E(S.jc || NET.code)}">`}${
       make
-        ? `<label for="rc"><b>房號（可以自己選）</b></label><input id="rc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="隨機" value="${E(S.rc || '')}"><p class="sm">想要易記的號碼，例如 888888，就填六個數字。不填就由系統隨機選。知道房號的人都可以加入，太易猜的號碼可能有陌生人撞入。</p>`
+        ? `<label for="rc"><b>房號（可以自己選）</b></label><input id="rc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="隨機" value="${E(S.rc || '')}"><p class="sm">想要易記的號碼，例如 8888 或者 888888，就填四個或者六個數字。不填就由系統隨機選。知道房號的人都可以加入，太易猜的號碼可能有陌生人撞入。</p>`
         : ''
     }
 ${NET.err ? `<p class="hint win" role="alert">${E(NET.err)}</p>` : ''}${
@@ -940,8 +948,8 @@ const JA = {
       NET.err = '先輸入你的名字。';
       return;
     }
-    if (S.jmode === 'new' && S.rc && !/^\d{6}$/.test(S.rc)) {
-      NET.err = '房號要六個數字。不想自己選就留空。';
+    if (S.jmode === 'new' && S.rc && !CODE.test(S.rc)) {
+      NET.err = '房號要四個或者六個數字。不想自己選就留空。';
       return;
     }
     NET.busy = 1;
@@ -959,9 +967,12 @@ const JA = {
       body: JSON.stringify(S.rc ? { code: S.rc } : {}),
     })
       .then((r) => {
-        if (r.status !== 409) return r.json();
+        if (![409, 429].includes(r.status)) return r.json();
         NET.busy = 0;
-        NET.err = `房號 ${S.rc} 已經有人用，請換一個。如果是你們自己的房間，請返回首頁按「輸入房號加入」。`;
+        NET.err =
+          r.status === 429
+            ? '開房或者試房號太多次，請等十分鐘再試。'
+            : `房號 ${S.rc} 已經有人用，請換一個。如果是你們自己的房間，請返回首頁按「輸入房號加入」。`;
         netDraw();
       })
       .then((r) => {
@@ -1001,7 +1012,7 @@ async function netStart() {
   }
   NET.boot = 0;
   if (!NET.on) return draw();
-  if (want && /^\d{6}$/.test(want)) {
+  if (want && CODE.test(want)) {
     if (want !== NET.code || !inRoom()) {
       S.jmode = 'join';
       S.jc = want;
