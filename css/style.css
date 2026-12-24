@@ -8174,13 +8174,197 @@ a.b,
 .lsc .num {
   font-size: 22px;
 }
-.isd {
+/* 介紹插圖：自己和別人的骰 */
+.ihs {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 8px;
+}
+.ihd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ihd .itk {
+  width: 60px !important;
+  height: 60px !important;
+}
+.ihd .itk svg {
+  width: 42px !important;
+  height: 42px !important;
+}
+.ihd .you2 {
+  bottom: -12px;
+  font-size: 15px;
+  line-height: 18px;
+}
+.ihd > span:last-child,
+.iwd > span {
+  display: flex;
+  gap: 4px;
+}
+.ihd > span > svg,
+.ihd > span > i,
+.iwd svg {
+  width: 36px;
+  height: 36px;
+}
+.ihd > span > i {
+  display: grid;
+  place-items: center;
+  border: 2px dashed #ffd23f;
+  border-radius: 9px;
+  background: #5c0d10;
+  color: #ffd23f;
+  font-size: 20px;
+  font-style: normal;
+  font-weight: 900;
+}
+/* 叫數：頭像講話，下面是夠數的例子 */
+.isy {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.isb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: #fffaf0;
+  color: #33070f;
+  font-size: 32px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.isb::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: calc(50% - 9px);
+  border: 9px solid transparent;
+  border-left: 0;
+  border-right-color: #fffaf0;
+}
+.isb svg {
+  width: 48px;
+  height: 48px;
+}
+.iwd {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: #ffd23f;
+  font-size: 17px;
+}
+/* 三張牌一定同一行 */
+.i3c {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* 開和劈，兩張一樣大 */
+.ics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  max-width: 320px;
+}
+.icl {
+  display: grid;
+  grid-template-rows: 1fr auto auto auto;
+  justify-items: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 6px;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #33070f;
+  text-align: center;
+}
+.icl em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.icl > b {
+  width: 84px;
+  border-radius: 12px;
+  background: #c9302b;
+  color: #fff;
+  font-size: 34px;
+  line-height: 54px;
+}
+.icl > b.cut {
+  background: #8e1a1c;
+}
+.icl .ix {
   display: flex;
   gap: 6px;
 }
-.isd svg {
-  width: 46px;
-  height: 46px;
+.icl .ix i {
+  color: #c9302b;
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+}
+.icl small {
+  font-size: 16px;
+  font-weight: 700;
+}
+@media (max-width: 350px) {
+  .itb {
+    zoom: 0.68;
+  }
+  .isy {
+    gap: 12px;
+  }
+  .isb {
+    padding: 8px 12px;
+    font-size: 26px;
+  }
+  .isb svg {
+    width: 38px;
+    height: 38px;
+  }
+  .i3c {
+    gap: 5px;
+    margin: 0 -8px;
+    white-space: nowrap;
+  }
+  .i3c .icd {
+    min-width: 0;
+    padding: 8px 5px;
+    font-size: 14px;
+  }
+  .i3c .icd svg {
+    width: 44px;
+    height: 44px;
+  }
+  .i3c .iaw {
+    font-size: 18px;
+  }
+  .ihd {
+    gap: 8px;
+  }
+  .ihd > span > svg,
+  .ihd > span > i {
+    width: 27px;
+    height: 27px;
+  }
+  .ihd .itk {
+    width: 50px !important;
+    height: 50px !important;
+  }
+  .icl em,
+  .icl small {
+    font-size: 15px;
+  }
 }
 @media (max-width: 350px) {
   .lbq {
