@@ -86,13 +86,13 @@ const throwOf = (pw) =>
 // cup：賭枱（魚蝦蟹和賭大小）的開骰，行大運沒有
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
 // pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
-// hold：停定後顯示多久，毫秒。大過一般時（行大運），立體骰子會換成平面的大骰面，只見到結果那一面
+// hold：結果顯示多久，毫秒。立體骰子停定後會轉到正面，變成平面的大骰面（js/dice.js 的 faceOn）
 function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   const e = document.createElement('div'),
     cm = calm(),
     F = throwOf(pw),
     t0 = cup && !cm ? 750 * Math.min(1.7, F.t) : 0,
-    t1 = t0 + (cm ? 0 : 1250 * F.t + (F.lv === 'hard' ? 250 : 150));
+    t1 = t0 + (cm ? 0 : 1250 * F.t + (F.lv === 'hard' ? 350 : 250)); // 停定後頓一頓，看清楚才轉
   e.className = `thr ${cup ? 'tb' : ''} ${F.lv}`;
   e.style.cssText = `--rt:${1.25 * F.t}s;--amp:${F.amp}`;
   Object.assign(e.dataset, { t: F.t, spin: F.spin });
@@ -125,17 +125,21 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
       setTimeout(go, t0);
     } else go();
     setTimeout(() => {
-      if (cup) ts.innerHTML = faces(r, g);
-      tr.innerHTML = sum;
-      if (hold > 1500) {
-        e.classList.add('flat');
-        ts.innerHTML = `<div class="fd">${r.map((n) => `<div class="die">${pip(n)}</div>`).join('')}</div>`;
-      }
-      snd(/class="up"/.test(sum) ? (cup ? 'win' : 'lucky') : /class="dn"/.test(sum) ? 'lose' : 'result');
+      const flat = cup ? faces(r, g) : `<div class="fd">${r.map((n) => `<div class="die">${pip(n)}</div>`).join('')}</div>`,
+        put = () => {
+          if (!cup) e.classList.add('flat');
+          tr.innerHTML = sum;
+        },
+        done = () => snd(/class="up"/.test(sum) ? (cup ? 'win' : 'lucky') : /class="dn"/.test(sum) ? 'lose' : 'result');
+      if (cm) {
+        ts.innerHTML = flat;
+        put();
+        done();
+      } else faceOn(ts, flat, put, done);
       e.onclick = fin;
     }, t1);
     if (cup) e.fin = fin; // 賭枱：中途離開就即刻完結，不用等
-    setTimeout(fin, t1 + (cup ? 4000 : hold)); // 賭枱的結果要看清楚，留耐一點
+    setTimeout(fin, t1 + (cm ? 0 : TURN) + (cup ? 4000 : hold)); // 賭枱的結果要看清楚，留耐一點
   });
 }
 addEventListener('hashchange', () => {

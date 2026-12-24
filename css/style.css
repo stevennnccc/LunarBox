@@ -5032,7 +5032,24 @@ div.itc {
 }
 .thr .fcs {
   --f: clamp(84px, 24vw, 150px);
-  animation: pop2 0.3s both;
+}
+/* 立體骰子轉到正面（js/dice.js 的 faceOn）：轉的時候平面骰面和文字先不顯示，但已經佔好位置 */
+.trn {
+  position: absolute;
+  z-index: 0;
+}
+.thr .ts > :is(.fcs, .fd) {
+  position: relative;
+  z-index: 1;
+  transition: opacity 0.18s;
+}
+.thr.turn .ts > :is(.fcs, .fd),
+.thr.turn .tr {
+  opacity: 0;
+  transition: none;
+}
+.thr.turn .tr * {
+  animation: none;
 }
 .cal {
   display: flex;
@@ -5138,12 +5155,6 @@ div.itc {
   padding: 2px 9px;
   border-radius: 8px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .thr .fcs {
-    animation: none;
-  }
-}
-
 /* 未開枱：格子變淡，一眼看出還未可以下注 */
 .shut [data-a='put'] {
   opacity: 0.5;
