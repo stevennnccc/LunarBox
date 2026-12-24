@@ -459,6 +459,7 @@ const A = {
     if (anim) return 1;
     const B = S.board;
     B.who = B.who === +d.i ? -1 : +d.i;
+    whoAt = `${B.round}/${B.turn}`;
     B.view = -1;
     B.sub = '';
     camHome();

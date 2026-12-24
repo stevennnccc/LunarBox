@@ -95,16 +95,8 @@ const told = (g, r, me, on, b) =>
 const tolddemo = (g, r) =>
   `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><span class="tap">點一下，開始下注</span>`;
 
-// 力度變成動畫的數值：lv 等級、t 時間倍數、amp 彈起高度、spin 轉幾多、v 聲音輕重
-// 三級要一眼分得出，所以級與級之間有明顯的一跳，同級之內再按力度微調
-const throwOf = (pw) =>
-  pw < 0
-    ? { lv: '', t: 1, amp: 1, spin: 1, v: 1 }
-    : pw < 34
-      ? { lv: 'soft', t: 0.75, amp: 0.15 + pw / 200, spin: 0.35, v: 0.4 }
-      : pw < 75
-        ? { lv: 'mid', t: 1.15, amp: 1.2 + (pw - 34) / 100, spin: 1.4, v: 1.1 }
-        : { lv: 'hard', t: 1.8 + (pw - 75) / 125, amp: 1 + (pw - 75) / 125, spin: 3.2, v: 1.7 };
+// 力度分成三級，動作（js/dice.js 的 throwPlan）和聲音（js/sound.js 的 roll）都跟這一級。-1 是普通
+const throwLv = (pw) => (pw < 0 ? '' : pw < 34 ? 'soft' : pw < 75 ? 'mid' : 'hard');
 // cup：賭枱（魚蝦蟹和賭大小）的開骰，行大運沒有
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
 // pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
@@ -112,12 +104,12 @@ const throwOf = (pw) =>
 function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   const e = document.createElement('div'),
     cm = calm(),
-    F = throwOf(pw),
-    t0 = cup && !cm ? 750 * Math.min(1.7, F.t) : 0,
-    t1 = t0 + (cm ? 0 : 1250 * F.t + (F.lv === 'hard' ? 350 : 250)); // 停定後頓一頓，看清楚才轉
-  e.className = `thr ${cup ? 'tb' : ''} ${F.lv}`;
-  e.style.cssText = `--rt:${1.25 * F.t}s;--amp:${F.amp}`;
-  Object.assign(e.dataset, { t: F.t, spin: F.spin });
+    lv = throwLv(pw),
+    P = throwPlan(lv, pw),
+    t0 = cup && !cm ? { soft: 650, hard: 1150 }[lv] || 850 : 0,
+    t1 = t0 + (cm ? 0 : P.T * 1000 + 260); // 停定後頓一頓，看清楚才轉
+  e.className = `thr ${cup ? 'tb' : ''} ${lv}`;
+  e.style.cssText = `--l1:${P.at[0].t}s;--l2:${P.at[1].t}s`; // 頭兩次落地，震動和光圈跟這個時間
   e.setAttribute('role', 'status');
   e.innerHTML = `<div class="tq">${who}</div><div class="ts"></div><div class="tr"></div>`;
   document.querySelector('.thr')?.remove();
@@ -126,7 +118,8 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   const ts = e.querySelector('.ts'),
     tr = e.querySelector('.tr');
   return new Promise((ok) => {
-    let d = 0;
+    let d = 0,
+      rest = () => {};
     const fin = () => {
         if (d) return;
         d = 1;
@@ -136,16 +129,18 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
       },
       go = () => {
         ts.className = 'ts';
-        ts.innerHTML = cubes(r, g, 'in') + (F.lv === 'hard' && !cm ? '<i class="bang"></i><i class="bang b2"></i>' : '');
+        ts.innerHTML = cubes(r, g) + (lv === 'hard' && !cm ? '<i class="bang"></i><i class="bang b2"></i>' : '');
         e.classList.add('fly');
-        if (!cm) snd('roll', r.length, F.t, F.v);
+        if (cm) return;
+        rest = throwDice(ts, P);
+        snd('roll', r.length, lv, P);
         // 有震動功能的手機，大力落地時震一震
-        if (F.lv === 'hard' && !cm && !S.mute) setTimeout(() => navigator.vibrate?.([70, 330, 40]), 1250 * F.t * 0.4);
+        if (lv === 'hard' && !S.mute) setTimeout(() => navigator.vibrate?.([70, 330, 40]), P.at[0].t * 1000);
       };
     if (t0) {
       ts.className = 'ts shake';
       ts.innerHTML = CUP;
-      snd('shake', F.t, F.v);
+      snd('shake', t0 / 750, { soft: 0.4, hard: 1.7 }[lv] || 1);
       setTimeout(go, t0);
     } else go();
     setTimeout(() => {
@@ -159,7 +154,10 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
         ts.innerHTML = flat;
         put();
         done();
-      } else faceOn(ts, flat, put, done);
+      } else {
+        rest();
+        faceOn(ts, flat, put, done);
+      }
       e.onclick = fin;
     }, t1);
     if (cup) e.fin = fin; // 賭枱：中途離開就即刻完結，不用等

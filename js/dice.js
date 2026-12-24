@@ -106,12 +106,12 @@ const dieSvg = (top, g, i) => {
     F = dframe(DYAW[i] ?? 0.44, 0, 0);
   return `<svg class="cb" viewBox="-85 -85 170 170" aria-hidden="true" data-y="${DYAW[i] ?? 0.44}" data-i="${i}"><path class="hu" d="${F.d}"/>${[top, front, r, 7 - r, 7 - front, 7 - top].map((n, k) => `<g class="fc" transform="${F.f[k].m}"${F.f[k].on ? '' : ' display="none"'}><rect x="-43" y="-43" width="86" height="86" rx="7" fill="${F.f[k].c}"/>${(g === 'fish' ? ic(n - 1) : pip(n)).replace('<svg', '<svg x="-37" y="-37" width="74" height="74"')}</g>`).join('')}</svg>`;
 };
-const cubes = (r, g, go) =>
-  `<div class="cubes ${go ? 'go3' : ''}">${r
-    .map((n, i) => {
-      const k = i - (r.length - 1) / 2;
-      return `<div class="dz" role="img" aria-label="${g === 'fish' ? FACE[n] : n + ' 點'}" style="--x:${(go === 'up' ? 0 : -150) - k * 50}px;--y:${go === 'up' ? -30 : 190}px;--d:${i * 0.09}s"><i class="sd"></i><div class="lf">${dieSvg(g === 'fish' ? n + 1 : n, g, i)}</div></div>`;
-    })
+const cubes = (r, g) =>
+  `<div class="cubes">${r
+    .map(
+      (n, i) =>
+        `<div class="dz" role="img" aria-label="${g === 'fish' ? FACE[n] : n + ' 點'}"><i class="sd"></i><div class="lf">${dieSvg(g === 'fish' ? n + 1 : n, g, i)}</div></div>`,
+    )
     .join('')}</div>`;
 // 把一格畫面套用到一粒骰
 const dpaint = (s, F) => {
@@ -136,6 +136,7 @@ function faceOn(ts, flat, put, done) {
     top0 = tq.getBoundingClientRect().top;
   ts.innerHTML = flat;
   put();
+  box.classList.remove('fly'); // 名字由畫面頂回到結果上面
   box.classList.add('turn');
   const at = ts.getBoundingClientRect(),
     dy = top0 - tq.getBoundingClientRect().top,
@@ -199,20 +200,107 @@ function faceOn(ts, flat, put, done) {
     setTimeout(() => L.forEach((d) => d.o.remove()), 220);
   }, TURN + 20);
 }
-// 翻滾：開始移動時逐格轉動，最後停在結果向上
-addEventListener('animationstart', (e) => {
-  if (e.animationName !== 'thx') return;
-  const s = e.target.querySelector('.cb'),
-    i = +s.dataset.i,
-    yaw = +s.dataset.y,
-    t0 = performance.now(),
-    { t: len = 1, spin = 1 } = e.target.closest('.thr')?.dataset || {};
-  const st = (t) => {
-    if (!s.isConnected || s.closest('.trn')) return;
-    const k = Math.min(1, (t - t0) / (1150 * len)),
-      q = (1 - Math.max(0, k)) ** 2.2;
-    dpaint(s, dframe(yaw + q * 3 * spin, -q * (12.5 + i * 2) * spin, q * (7 + i * 2) * spin));
-    if (k < 1) requestAnimationFrame(st);
+// 擲骰的路線：全部由同一套重力算出，跳得愈高，留在空中就愈久
+// 每次跳的時間是上一次的 HOP 倍，落地後橫移也慢下來，最後貼着枱面滾停
+// lv：soft 近處輕輕滾兩下；mid 或普通，拋出來彈幾下；hard 由畫面外拋高，撞到對面的邊再彈回來
+// up 是由低處向上拋（一個完整的弧），否則由手上落下（半個弧）。rise 是最高點佔可用高度幾多
+const HOP = 0.52,
+  THROWS = {
+    soft: { rise: 0.1, hops: 1, roll: 0.62, far: 2.1, turns: 0 },
+    mid: { rise: 0.55, hops: 3, roll: 0.36, far: 3.4, turns: 1.25 },
+    hard: { rise: 1, hops: 4, roll: 0.26, far: 99, turns: 3, up: 1, wall: 1 },
   };
-  st(t0);
-});
+// 只計時間：T 全長（秒），hop 每次騰空的時間，at 每次落地的時間和輕重。點數不在這裡，力度改變不了結果
+function throwPlan(lv, pw = 50) {
+  const L = THROWS[lv] || THROWS.mid,
+    // 同一級之內，按得愈耐就拋得高一點
+    rise = L.rise * (lv === 'hard' ? 0.85 + 0.15 * ((pw - 75) / 25) : lv === 'mid' ? 0.85 + 0.3 * ((pw - 34) / 41) : 1),
+    air = 0.86 * Math.sqrt(rise), // 升到 rise 再落下要多久
+    hop = [L.up ? air : air / 2];
+  for (let k = 1; k <= L.hops; k++) hop.push(air * HOP ** k);
+  let t = 0;
+  const at = hop.map((d, k) => ({ t: (t += d), v: Math.sqrt(rise) * HOP ** k }));
+  return { ...L, rise, hop, at, T: t + L.roll };
+}
+// 播放：每格直接畫出骰子的位置和轉到哪個角度，不縮放圖層，所以邊緣全程清晰
+function throwDice(ts, P) {
+  const D = [...ts.querySelectorAll('.dz')].map((e, i) => ({
+      e,
+      lf: e.querySelector('.lf'),
+      sd: e.querySelector('.sd'),
+      s: e.querySelector('.cb'),
+      i,
+      dir: i % 2 ? -1 : 1,
+    })),
+    box = ts.closest('.thr'),
+    q = D[0].e.getBoundingClientRect(),
+    end = D.at(-1).e.getBoundingClientRect(),
+    w = q.width,
+    span = (end.right - q.left) / 2,
+    high = Math.max(30, q.top - box.querySelector('.tq').getBoundingClientRect().bottom - w * 0.45), // 不會蓋住上面的名字
+    wall = P.wall ? Math.max(w * 0.15, innerWidth / 2 - span - w * 0.35) : 0,
+    U = Math.min(P.far * w, innerWidth / 2 + span * 0.7) + 2 * wall,
+    // 每一段走多遠：騰空時等速，每次落地剩六成，最後慢慢停
+    go = P.hop.map((d, k) => d * 0.6 ** k),
+    last = (P.roll * 0.6 ** P.hop.length) / 2,
+    all = go.reduce((a, x) => a + x, last),
+    spin = P.hop.reduce((a, d, k) => a + d * 0.7 ** k, 0),
+    G = (8 * high) / 0.86 ** 2,
+    t0 = performance.now(),
+    // 光圈在落地的位置散開
+    ring = (k, x) => box.style.setProperty(`--x${k}`, `${x}px`),
+    draw = (t) => {
+      // u 還要走多遠，a 還要翻幾多，h 離枱面多高
+      let u = all,
+        a = spin,
+        at = 0,
+        k = 0;
+      for (; k < P.hop.length && t >= at + P.hop[k]; k++) {
+        at += P.hop[k];
+        u -= go[k];
+        a -= P.hop[k] * 0.7 ** k;
+      }
+      const r = t - at;
+      let h = 0;
+      if (k < P.hop.length) {
+        const d = P.hop[k],
+          x = !k && !P.up ? r + d : r, // 由手上落下：由弧的最高點開始
+          full = !k && !P.up ? 2 * d : d;
+        h = (G / 2) * x * (full - x);
+        u -= r * 0.6 ** k;
+        a -= r * 0.7 ** k;
+      } else {
+        const z = Math.max(0, 1 - r / P.roll);
+        u = last * z * z;
+        a = 0;
+      }
+      u = (u / all) * U;
+      const x = wall ? (u < wall ? u : 2 * wall - u) : -u;
+      if (r === 0 && k && k < 3) ring(k, x);
+      for (const o of D) {
+        const be = (-x / w) * (Math.PI / 2),
+          al = -(a / spin) * P.turns * 2 * Math.PI * o.dir * (1 + o.i * 0.12),
+          yaw = +o.s.dataset.y + (a / spin) * P.turns * 0.9 * o.dir,
+          R = drot(yaw, al, be),
+          low = Math.min(...DC.map((c) => R(c)[3])) / 42; // 斜放時角會凸出，要升高一點才不會插入枱面
+        dpaint(o.s, dframe(yaw, al, be));
+        // 各粒的高度少少不同，看起來才自然
+        const y = h * (1 - o.i * 0.09) + (-low - 1) * (w / 2) * Math.cos(DEL),
+          f = Math.min(1, h / (w * 2));
+        o.e.style.transform = `translateX(${x + (o.i - (D.length - 1) / 2) * w * 0.5 * Math.min(1, u / (w * 4))}px)`;
+        o.lf.style.transform = `translateY(${-y}px)`;
+        o.sd.style.transform = `scale(${1 + f * 0.6})`;
+        o.sd.style.opacity = 1 - f * 0.75;
+        o.e.style.opacity = P.up ? 1 : Math.min(1, t / 0.12);
+      }
+    },
+    step = (now) => {
+      if (!ts.isConnected || !ts.contains(D[0].e) || box.classList.contains('turn')) return;
+      const t = Math.min(P.T, Math.max(0, now - t0) / 1000);
+      draw(t);
+      if (t < P.T) requestAnimationFrame(step);
+    };
+  for (const x of [P.at[1].t, P.at[0].t, 0]) draw(x);
+  requestAnimationFrame(step);
+  return () => draw(P.T); // 轉到正面之前，一定已經停在結果
+}

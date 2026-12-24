@@ -97,6 +97,48 @@ const { chromium } = require('playwright');
   });
   is('角落附近的棋子不重疊', near, []);
 
+  /* ---------- 我的舖 ---------- */
+  await set({ turn: 1, pos: [0, 0, 0, 0], own: { 1: [0, 3, 0], 8: [1, 4, 0] } });
+  await p.click('.myl');
+  is(
+    '「我的舖」：自己的亮起，其他變暗，中間寫總數',
+    await p.evaluate(() => [
+      document.querySelectorAll('.sq.sel').length,
+      document.querySelectorAll('.sq.dim').length === C.length - 1,
+      document.querySelector('.asum').textContent.includes('舖位 1 間') && document.querySelector('.asum').textContent.includes('樓 3 層'),
+      getComputedStyle(document.querySelector('.sq.sel small')).display,
+    ]),
+    [1, true, true, 'block'],
+  );
+  await p.click('.myl');
+  is('再按一次就回復', await p.locator('.asum').count(), 0);
+  await p.click('.myl');
+  await set({ turn: 0 });
+  is('輪到自己擲骰就自動回復', await p.locator('.asum').count(), 0);
+
+  /* ---------- 起樓、花市 ---------- */
+  await p.evaluate(() => {
+    S.board.own[1][1] = 4;
+    built(0, 1);
+    draw();
+    clearTimeout(tm);
+  });
+  is(
+    '起樓：那一格發光，寫明由幾多層到幾多層',
+    [await p.locator('.sq.upg').count(), /3層.*大酒樓/.test(await p.textContent('#bb'))],
+    [1, true],
+  );
+  await set({ ph: 'shop', goods: [0, 1, 2, 3, 4], items: [[], [], [], []], sn: 0, cash: [1000, 1000, 1000, 1000] });
+  await p.click('[data-a=shop][data-i="0"]');
+  is(
+    '買完一件，可以再買一件',
+    await p.evaluate(() => [S.board.ph, document.querySelector('.nowl').textContent.includes('仲可以買 1 件')]),
+    ['shop', true],
+  );
+  await p.click('[data-a=shop][data-i="1"]');
+  is('買夠兩件就完結', await p.evaluate(() => [S.board.ph !== 'shop', S.board.items[0].length]), [true, 2]);
+  await p.evaluate(() => (itOff(), clearTimeout(tm)));
+
   /* ---------- 大事卡 ---------- */
   await set({ ph: 'news', news: 0, pos: [0, 0, 0, 0] });
   const card = await p.evaluate(() => {

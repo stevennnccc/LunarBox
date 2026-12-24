@@ -130,6 +130,11 @@ const HOUSE = (l) => {
   return `<svg viewBox="0 0 60 ${h}" width="60" height="${h}" aria-hidden="true"><path d="M8 14h44v${h - 16}H8Z" fill="#ffe6ad" ${rim}/><path d="M40 14h12v${h - 16}H40Z" fill="#e2b766"/><path d="M3 16 12 3h36l9 13Z" fill="#d7262b" ${rim}/>${[...Array(l - 1)].map((_, k) => `<path d="M14 ${21 + k * 24}h10v12H14Zm15 0h10v12H29Z" fill="#2f6fb5"/><path d="M8 ${38 + k * 24}h44" stroke="#b9822c" stroke-width="3"/>`).join('')}<path d="M6 ${h - 25}h48v8H6Z" fill="#17614a"/><path d="M14 ${h - 25}h8v8h-8Zm16 0h8v8h-8Zm16 0h8v8h-8Z" fill="#fff"/><path d="M14 ${h - 17}h12v15H14Z" fill="#33070f"/><path d="M31 ${h - 14}h15v8H31Z" fill="#2f6fb5"/></svg>`;
 };
 const lvTag = (l) => (l > 3 ? '酒樓' : l + '層');
+// 格子上的小樓：一層矮、三層高，酒樓是金色大樓，不用讀字也分得出
+const FLR = (l) =>
+  l > 3
+    ? '<svg class="flr" viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><path d="M3 11h24v18H3Z" fill="#d7262b"/><path d="M0 12 5 5h20l5 7Z" fill="#b9770e"/><path d="M8 5l3-5h8l3 5Z" fill="#b9770e"/><path d="M6 15h5v4H6Zm13 0h5v4h-5ZM6 22h5v4H6Zm13 0h5v4h-5Z" fill="#fff0b0"/><path d="M12 16h6v13h-6Z" fill="#33070f"/></svg>'
+    : `<svg class="flr" viewBox="0 0 20 ${6 + 8 * l}" width="20" height="${6 + 8 * l}" aria-hidden="true"><path d="M0 7 4 0h12l4 7Z" fill="#d7262b"/>${[...Array(l)].map((_, k) => `<path d="M2 ${7 + k * 8}h16v7H2Z" fill="#17614a"/><path d="M5 ${9 + k * 8}h4v3H5Zm6 0h4v3h-4Z" fill="#fff0b0"/>`).join('')}</svg>`;
 const deed = (c) => {
   const [n, k, v, g, a, b] = C[c],
     o = own(c);
@@ -444,7 +449,11 @@ function nowText(B) {
     return canBuild(0, B.land.c) && buildLeft() > 0
       ? [`你可以喺${at}起樓`, '撳「起樓」收多啲租，或者撳「今次不起」。']
       : [`你到咗${at}`, '睇完撳「知道」，就完結呢個回合。'];
-  if (B.ph === 'shop') return [`你到咗${at}：買唔買道具？`, '撳一件就買，唔想買就撳最底「唔買，繼續」。'];
+  if (B.ph === 'shop')
+    return [
+      `你到咗${at}：買唔買道具？`,
+      B.sn ? '仲可以買 1 件，夠喇就撳最底「買夠喇，繼續」。' : '最多買兩件。撳一件就買，唔想買就撳最底「唔買，繼續」。',
+    ];
   if (B.jail[0]) return ['你喺差館：點樣離開？', '擲到孖寶可以走，或者畀錢即刻走。'];
   return [B.dbl ? '孖寶！你可以再擲一次' : '輪到你：撳「擲骰」', '起樓、道具同交易，想做先做，唔做都得。'];
 }
@@ -466,7 +475,7 @@ function dock(B) {
         ([[n, a, , t], k]) =>
           `<button data-a="shop" data-i="${k}" ${B.cash[0] < shopv(k) ? 'disabled' : ''}>${sv(IC[a])}<span><b>${n} ${shopv(k)} 元${B.cash[0] < shopv(k) ? '（現金唔夠）' : ''}</b><small>${t}</small></span>${itTag(k)}</button>`,
       )
-      .join('')}</div><button data-a="shop" data-i="-1">唔買，繼續</button>`;
+      .join('')}</div><button data-a="shop" data-i="-1">${B.sn ? '買夠喇，繼續' : '唔買，繼續'}</button>`;
   const back = '<button data-a="unsub">返回</button>';
   if (/^(remote|place|beg|taxi|shut|aim|use)/.test(B.sub)) return itSub(B, back);
   if (B.sub === 'man') {
@@ -719,7 +728,9 @@ function bbNow(B) {
   if (left <= 0) return '';
   clearTimeout(bbT);
   bbT = setTimeout(() => noteOff('bb'), left);
-  return `<div class="bb" id="bb" role="status">${HOUSE(own(B.foc)[1] || 1)}<span>${E(B.toast)}</span></div>`;
+  const [i, l] = own(B.foc),
+    now = rent(B.foc) || baseRent(B.foc, l); // 跟格子上寫的一樣，連終局加倍
+  return `<div class="bb ${l > 3 ? 'top' : ''}" id="bb" role="status">${tkn(i)}${HOUSE(l || 1)}<span><b>${i || BD.spec ? E(S.names[i]) : '你'}在${C[B.foc][0]}起樓！</b>${l ? `<span class="fr"><i>${l > 1 ? lvTag(l - 1) : '空舖'}</i>→<i>${l > 3 ? '大酒樓' : lvTag(l)}</i></span><small>租 ${R10((now * baseRent(B.foc, l - 1)) / baseRent(B.foc, l))} → <strong>${now}</strong></small>` : ''}</span></div>`;
 }
 // stay：別人行動時不會自動關上
 function sheet(h, name, stay) {
@@ -765,6 +776,12 @@ const chipsOf = (i) =>
           return `<i style="--g:${GC[C[c][3]] || '#6b6672'}" class="${m ? 'mo' : ''}">${C[c][0]}${m ? '<u>押</u>' : l ? `<u>${lvTag(l)}</u>` : ''}</i>`;
         })
         .join('') + (mine(i).length > chipMax() ? `<em>＋${mine(i).length - chipMax()} 間</em>` : '');
+// 看某個人的資產：地圖中間寫清楚總數，每間舖的層數和租金寫在格子上
+const asset = (B, i, rank) => {
+  const m = mine(i),
+    l = m.reduce((a, c) => a + own(c)[1], 0);
+  return `<div class="asum" role="status">${tkn(i, 'big')}<b>${i || BD.spec ? `${E(S.names[i])}的資產` : '我的資產'}</b><strong>${f(worth(i))}</strong><span><i>第 ${rank.findIndex((x) => x[0] === i) + 1} 名</i><i>現金 ${f(B.cash[i])}</i><i>舖位 ${m.length} 間</i><i>樓 ${l} 層</i></span></div>`;
+};
 function folio(i, B, rank) {
   const m = mine(i).sort((a, b) => (C[a][3] || 'Z').localeCompare(C[b][3] || 'Z')),
     h = m.reduce((a, c) => a + own(c)[1] * C[c][2] * 0.5, 0);
@@ -841,15 +858,31 @@ function crdOnce() {
 // 舖換了主人：那一格亮起，主人的頭像蓋章落在格上。每部手機自己比較，所以買舖、拍賣、交易都有
 let ownWas = null,
   ownAt = {};
+const upAt = {}; // 剛起樓的格，由幾時開始發光
+let whoAt = ''; // 哪一個回合打開資產
 function ownFx() {
   const B = S.board;
   if (!onBoard()) return;
-  const now = {};
-  for (const c in B.own) now[c] = B.own[c][0];
+  const now = {},
+    lv = {};
+  for (const c in B.own) [now[c], lv[c]] = B.own[c];
   // 一次換很多間（開局派舖）就不蓋印
   const neu = Object.keys(now).filter((c) => ownWas?.o[c] !== now[c]);
   if (ownWas?.g === B.gid && B.ph !== 'deal' && neu.length < 7) for (const c of neu) ownAt[c] = performance.now();
-  ownWas = { g: B.gid, o: now };
+  // 起樓：那一格發光，樓由下面升起來
+  const ups = Object.keys(lv).filter((c) => c in (ownWas?.lv || {}) && lv[c] > ownWas.lv[c]);
+  if (ownWas?.g === B.gid && ups.length < 5) for (const c of ups) upAt[c] = performance.now();
+  ownWas = { g: B.gid, o: now, lv };
+  for (const c in upAt) {
+    const t = performance.now() - upAt[c],
+      e = document.querySelector(`.sq[data-i="${c}"]`);
+    if (t > 3000 || !(c in lv)) delete upAt[c];
+    else if (e) {
+      e.classList.add('upg');
+      e.style.setProperty('--at', -Math.round(t) + 'ms');
+      setTimeout(() => e.classList.remove('upg'), 3000 - t);
+    }
+  }
   for (const c in ownAt) {
     const t = performance.now() - ownAt[c],
       e = document.querySelector(`.sq[data-i="${c}"]`);
@@ -865,6 +898,8 @@ function boardView() {
   let B = S.board;
   if (oldAsk()) return oldPage(B);
   if (B && B.who >= 0 && ((!B.turn && ['buy', 'shop', 'land'].includes(B.ph)) || /^(cas|race)/.test(B.ph))) B.who = -1;
+  // 看資產時輪到自己擲骰，就回復整張地圖；在自己的回合打開的，就由自己關
+  if (B?.who >= 0 && !B.turn && B.ph === 'roll' && whoAt !== `${B.round}/${B.turn}`) B.who = -1;
   if (!B || B.v !== 3) B = S.board = newBoard();
   mapSet(B.big);
   mapTurn(B.ph === 'pick' ? 0 : B.big);
@@ -911,7 +946,7 @@ function boardView() {
       if (qs) cls.push('mk');
       return `<button class="sq ${cls.filter(Boolean).join(' ')}" data-a="cell" data-i="${c}" style="${box(c)};--g:${GC[g] || 'transparent'};${o ? `--o:${COL[who]}` : ''}" aria-label="${n}${v ? `，${o ? `${E(S.names[who])}擁有，租金 ${rent(c)}` : `${v} 元`}` : ''}"><span class="in">${
         o
-          ? `<span class="own">${tkn(who)}<span class="tg">${m ? '<u>按揭</u>' : l ? `<u class="${l > 3 ? 'top' : ''}">${lvTag(l)}</u>` : ''}${side ? qs : ''}</span></span>`
+          ? `<span class="own">${tkn(who)}<span class="tg">${m ? '<u>按揭</u>' : l ? `<u class="lvl ${l > 3 ? 'top' : ''}">${qs && side ? '' : FLR(l)}${lvTag(l)}</u>` : ''}${side ? qs : ''}</span></span>`
           : side && qs
             ? `<span class="own">${sv(IC[a])}<span class="tg">${qs}</span></span>`
             : sv(IC[a])
@@ -919,7 +954,7 @@ function boardView() {
     },
   ).join(
     '',
-  )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}<div class="mtop">${((t) => (t && !over ? `<span class="ban">${t}</span>` : '<span class="d fun ttl3">行大運</span>'))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${eggCount(B)}</div>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(potLook())}</b></span></button>`}</div></div>
+  )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}${B.who >= 0 ? asset(B, B.who, rank) : ''}<div class="mtop">${((t) => (t && !over ? `<span class="ban">${t}</span>` : '<span class="d fun ttl3">行大運</span>'))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${eggCount(B)}</div>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(potLook())}</b></span></button>`}</div></div>
 ${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i ? '' : '<b class="you">你</b>'}</i>`).join('')}</div></div>
 <div class="mapbtn"><button class="zm" data-a="zoom"></button><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">找我</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${bbNow(B)}${pop(B)}</div>
 ${
@@ -934,7 +969,7 @@ ${
         .map(([t, i, d]) => `<div>${tkn(i, 'big')}<b>${t}</b><span>${E(S.names[i])}</span><small>${d}</small></div>`)
         .join('')}</div>${finEnd(B)}${eggEnd(B)}<button class="go" data-a="again">再玩一盤</button></section>`
     : B.who >= 0
-      ? `<div class="dock dockb">${folio(B.who, B, rank)}${!B.turn && B.ph === 'roll' ? rollBtn('擲骰') : ''}</div>`
+      ? `<div class="dock dockb fol">${folio(B.who, B, rank)}${!B.turn && B.ph === 'roll' ? rollBtn('擲骰') : ''}</div>`
       : B.view >= 0 && B.ph !== 'buy'
         ? `<div class="dock dockb">${deed(B.view)}<button data-a="cell" data-i="${B.view}">關閉</button></div>`
         : `<div class="dock dockb">${dock(B)}</div>`
