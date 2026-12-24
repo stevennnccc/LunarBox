@@ -194,5 +194,5 @@ const boardTop = () => {
   const [bar, map, dock] = ['.tbar', '#wd', '.dockb'].map((q) => document.querySelector(q));
   if (!rx.tall() || !bar || !map || !dock) return 0;
   const low = viewEnd() - dock.offsetHeight; // 面板黏在表情列上面
-  return map.getBoundingClientRect().bottom + scrollY > low ? Math.max(0, bar.offsetTop - 6) : 0;
+  return map.getBoundingClientRect().bottom + scrollY > low ? Math.max(0, bar.offsetTop - 2) : 0;
 };

@@ -3,7 +3,7 @@
 const toss = (g) => [0, 0, 0].map(() => R(6) + (g === 'dice' ? 1 : 0));
 const app = document.getElementById('app');
 let busy = 0,
-  lastT = '',
+  lastT = null, // 地圖上次的位置和倍率
   seen = '';
 const cur = () => {
   const h = location.hash.slice(1);
@@ -32,17 +32,20 @@ function draw() {
     h +
     (h === 'board' ? ((inRoom() ? BD.on : S.board && S.board.ph !== 'pick') && !oldAsk() ? ' wide' : ' pickp') : '') +
     (BD.on && BD.spec ? ' spec' : '');
+  const slid = app.querySelector('.undo')?.scrollLeft;
   app.innerHTML = rxSlot(page(h));
+  if (slid) app.querySelector('.undo')?.scrollTo(slid, 0);
   rx.sync();
   {
     const w = document.getElementById('wd');
     if (w) {
+      const pan = w.parentElement;
       if (lastT) {
-        w.style.transform = lastT;
+        [pan.style.transform, w.style.transform] = lastT;
         void w.offsetWidth;
       }
       view();
-      lastT = w.style.transform;
+      lastT = [pan.style.transform, w.style.transform];
     }
   }
   keep();
@@ -58,6 +61,8 @@ function draw() {
     notePlace();
     camSee();
     rankFresh();
+    crdOnce();
+    ownFx();
   }
   if (BD.on) bdSync();
   bots();
@@ -315,6 +320,19 @@ const A = {
     if (!x) return;
     G.b[x[0]] -= x[1];
     if (!G.b[x[0]]) delete G.b[x[0]];
+  },
+  // 一格減一個籌碼，減到 0 就等於取消
+  less(d) {
+    const G = S[d.g];
+    G.msg = '';
+    lessBet(G.b, G.st, d.i, S.chip || S.den[0]);
+  },
+  // 只拿走一格的注，其他的不變
+  unbet(d) {
+    const G = S[d.g];
+    G.msg = '';
+    delete G.b[d.i];
+    G.st = G.st.filter((x) => x[0] !== d.i);
   },
   wipe(d) {
     Object.assign(S[d.g], { b: {}, st: [], msg: '' });
@@ -744,6 +762,15 @@ const A = {
   camt(d) {
     (S.board.cas || S.board.race).v = +d.i;
   },
+  cless(d) {
+    const c = S.board.cas || S.board.race;
+    c.my[+d.i] = Math.max(0, c.my[+d.i] - (c.v || 50));
+  },
+  // 只拿走一格的注
+  cdel(d) {
+    const c = S.board.cas || S.board.race;
+    c.my[+d.i] = 0;
+  },
   cclr() {
     const c = S.board.cas || S.board.race;
     c.my = c.my.map(() => 0);
@@ -755,6 +782,8 @@ const A = {
     game();
   },
   ccont() {
+    if (seeWait()) return 1;
+    betPay();
     S.board.cas = S.board.race = null;
     end();
   },
@@ -773,10 +802,20 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {
     const a = b.dataset.a;
-    if (['put', 'chip', 'bid'].includes(a)) snd('chip');
+    if (['put', 'chip', 'bid', 'unbet', 'less', 'cface', 'cless', 'cdel'].includes(a)) snd('chip');
     else if (['give', 'buyin', 'topup'].includes(a)) snd('coin');
     if (!action(a)(b.dataset)) draw();
   }
+});
+// 電腦：在下注的格子按右鍵，減一個籌碼。手機用「－」，長按照舊不理會
+app.addEventListener('contextmenu', (e) => {
+  const b = e.target.closest('[data-a=cface], [data-a=put]');
+  if (!b || e.pointerType !== 'mouse') return;
+  e.preventDefault();
+  if (busy || b.disabled) return;
+  const a = b.dataset.a === 'put' ? 'less' : 'cless';
+  snd('chip');
+  if (!action(a)(b.dataset)) draw();
 });
 let jcT = 0; // 輸入房號後等一等才去找
 app.addEventListener('input', (e) => {

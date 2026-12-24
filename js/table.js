@@ -4,6 +4,28 @@ const pairs = [];
 for (let a = 1; a < 6; a++) for (let b = a + 1; b < 7; b++) pairs.push(`l${a}${b}`);
 const six = [1, 2, 3, 4, 5, 6],
   QS = ['q1234', 'q2345', 'q2356', 'q3456'];
+// 已押的每一格：「－」減一個籌碼，「✕」整格拿走。L 是 [格, 名, 金額]，step 是每次減多少
+const betChips = (L, [less, del], step, g = '') =>
+  L.length
+    ? `<div class="undo" role="group" aria-label="改注">${L.map(([k, n, v]) => {
+        const at = `data-g="${g}" data-i="${k}"`;
+        return `<div><span>${n} <b>${f(v)}</b></span><button data-a="${less}" ${at} aria-label="${n}減 ${f(Math.min(step, v))}">−${f(Math.min(step, v))}</button><button data-a="${del}" ${at} aria-label="取消${n}">✕</button></div>`;
+      }).join('')}</div><small class="rclk">用滑鼠：對住押咗嗰格撳右鍵，都可以減</small>`
+    : '';
+// 由一格的注減去 v。st 是逐次下注的紀錄（「收回」用），由最新的開始扣
+const lessBet = (b, st, k, v) => {
+  if (!b[k]) return;
+  v = Math.min(v, b[k]);
+  b[k] -= v;
+  if (!b[k]) delete b[k];
+  for (let i = st.length - 1; i >= 0 && v; i--) {
+    if (st[i][0] !== k) continue;
+    const x = Math.min(v, st[i][1]);
+    v -= x;
+    if (x === st[i][1]) st.splice(i, 1);
+    else st[i] = [k, st[i][1] - x];
+  }
+};
 const nm = (g, k) => {
   if (g === 'fish') return FACE[k];
   const v = k.slice(1),
@@ -55,8 +77,8 @@ const called = (r, g) => {
 };
 const verdict = (me, on) =>
   on
-    ? `<strong class="${me > 0 ? 'up' : me < 0 ? 'dn' : ''}">${me > 0 ? `你贏了 ${f(me)}` : me < 0 ? `你輸了 ${f(-me)}` : '你打平'}</strong>`
-    : '<strong>你這局沒有下注</strong>';
+    ? `<strong class="${me > 0 ? 'up' : me < 0 ? 'dn' : ''}">${me > 0 ? `你贏了 +${f(me)}` : me < 0 ? `你輸了 −${f(-me)}` : '你打平'}</strong>`
+    : '<strong class="nb">你這局沒有下注</strong>';
 // 自己中了哪幾格
 const hits = (g, b, r) => {
   const L = Object.keys(b || {})
@@ -69,9 +91,9 @@ const hits = (g, b, r) => {
     : '';
 };
 const told = (g, r, me, on, b) =>
-  `<div class="cal">${called(r, g)}</div>${verdict(me, on)}${hits(g, b, r)}<small class="tap">點一下繼續</small>`;
+  `<div class="cal">${called(r, g)}</div>${verdict(me, on)}${hits(g, b, r)}<span class="tap">點一下繼續</span>`;
 const tolddemo = (g, r) =>
-  `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><small class="tap">點一下，開始下注</small>`;
+  `<div class="cal">${called(r, g)}</div><strong class="dmo">試搖，不計輸贏</strong><span class="tap">點一下，開始下注</span>`;
 
 // 力度變成動畫的數值：lv 等級、t 時間倍數、amp 彈起高度、spin 轉幾多、v 聲音輕重
 // 三級要一眼分得出，所以級與級之間有明顯的一跳，同級之內再按力度微調
@@ -100,6 +122,7 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
   e.innerHTML = `<div class="tq">${who}</div><div class="ts"></div><div class="tr"></div>`;
   document.querySelector('.thr')?.remove();
   document.body.append(e);
+  notePlace(); // 骰子出現時，地圖上的通知先等一等
   const ts = e.querySelector('.ts'),
     tr = e.querySelector('.tr');
   return new Promise((ok) => {
@@ -108,6 +131,7 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
         if (d) return;
         d = 1;
         e.remove();
+        notePlace();
         ok();
       },
       go = () => {
@@ -246,7 +270,16 @@ ${!G.done && prev ? `<div class="prv"><small>${prev[0]}</small>${faces(prev[1], 
 ${g === 'dice' && G.hist.length ? `<div class="road" aria-label="最近開出">${G.hist.map(([a, b]) => `<i class="${b ? 'w' : a > 10 ? 'b' : 's'}"><b>${b ? '圍' : a > 10 ? '大' : '小'}</b>${a}</i>`).join('')}</div>` : ''}</section>${body}
 ${room && !G.done && !invite && !shut ? `<div class="wait" role="status">${ps.map((i) => `<span class="${sum(i ? G.o[i] : G.b) ? 'ok' : ''}">${av(i)}${E(S.names[i])}<b>${sum(i ? G.o[i] : G.b) ? '已下注' : isOn(i) ? '未下注' : '離線'}</b></span>`).join('')}</div>` : ''}
 <div class="dock">${G.done || shut ? '' : mineB ? '' : `<div class="chips">${S.den.map((x) => `<button data-a="chip" data-i="${x}" aria-pressed="${S.chip === x}" aria-label="每注 ${x}">${x}</button>`).join('')}<input id="chip" inputmode="numeric" maxlength="5" aria-label="自己填每注金額" placeholder="自填" value="${S.den.includes(S.chip) || !S.chip ? '' : S.chip}"></div>`}
-<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>直接下注</button>${shake('try', g, '試搖一把', invite)}` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button class="thw" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}><i class="pwr"></i><span>再試搖<small>按住蓄力</small></span></button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `${G.done ? `<button class="go sh" data-a="next" data-g="${g}">下一局</button>` : shake('roll', g, bankOn ? '開骰' : '代莊家開骰', room && !ready)}` : ''}</div></div>`
+${
+  G.done || mineB || shut
+    ? ''
+    : betChips(
+        Object.keys(G.b).map((k) => [k, nm(g, k), G.b[k]]),
+        ['less', 'unbet'],
+        S.chip || S.den[0],
+        g,
+      )
+}<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>直接下注</button>${shake('try', g, '試搖一把', invite)}` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button class="thw" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}><i class="pwr"></i><span>再試搖<small>按住蓄力</small></span></button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `${G.done ? `<button class="go sh" data-a="next" data-g="${g}">下一局</button>` : shake('roll', g, bankOn ? '開骰' : '代莊家開骰', room && !ready)}` : ''}</div></div>`
   }
 <section class="card"><h2>各人本金和輸贏</h2>${seats()}<div class="row wrap" style="margin-top:14px"><button class="x" data-a="more">${S.adding ? '收起' : '加本金'}</button><a class="b x go" style="min-height:46px;font-size:16px;width:auto" href="#tally">完場結算</a></div>${S.adding ? `<div style="margin-top:16px">${buyForm('加多少本金？', '加入', 'topup')}</div>` : ''}</section>`;
 }
