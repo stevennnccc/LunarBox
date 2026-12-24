@@ -314,7 +314,7 @@ require('./room-server')(8823, async ({ ROOT, phone, party, go, is }) => {
   const was0 = (await mj(A)).d;
   await B.context().setOffline(true);
   await B.evaluate(() => ws.close());
-  const w2 = (await mj(A)).p.find((x, i) => x !== ids[1] && i !== was0);
+  const w2 = (await mj(A)).p.find((x, i) => x !== ids[1] && i !== was0 && x !== w1); // 剛剛自摸過的人會先提示，不選他
   await give(B, w2, 10);
   is('離線先在手機轉莊', await B.evaluate(() => look().mj.d), (was0 + 1) % 4);
   await B.context().setOffline(false);

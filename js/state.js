@@ -70,6 +70,7 @@ const R = (n) => {
   while (a[0] >= m);
   return a[0] % n;
 };
+const { zh } = MjRules;
 const E = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const f = (n) => Math.abs(n).toLocaleString('en-US'),
   sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + f(n),
