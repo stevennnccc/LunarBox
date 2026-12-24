@@ -78,6 +78,22 @@ ${[
 <circle cx="200" cy="200" r="58" fill="#e0b43c"/><circle cx="200" cy="200" r="51" fill="#c9302b"/>
 <g transform="translate(200 202)"><path d="M-15-17C-40-34-46 2-28 6c8 1 11-8 4-11m9-12M15-17C40-34 46 2 28 6c-8 1-11-8-4-11" fill="none" stroke="#e0b43c" stroke-width="8" stroke-linecap="round"/><path d="M-16-4-32 9q10 6 18-3ZM16-4 32 9Q22 15 14 6Z" fill="#ffc9b8"/><path d="M-16-12C-16-30 16-30 16-12 18 8 10 32 0 32S-18 8-16-12Z" fill="#fff"/><path d="M4-25c14 2 12 12 12 17C17 14 9 32 0 32 12 18 12-8 4-25Z" fill="#f3d5cf"/><circle cx="-10" cy="-19" r="8" fill="#fff"/><circle cx="0" cy="-23" r="9" fill="#fff"/><circle cx="10" cy="-19" r="8" fill="#fff"/><circle cx="-7" cy="0" r="2.800" fill="#33070f"/><circle cx="7" cy="0" r="2.800" fill="#33070f"/><path d="M-5 18h10l-5 5Zm5 5v4" fill="#c4122d" stroke="#c4122d"/></g></svg>`;
 
+// 糖果盒的蓋，和 BOX 一樣大小、同一個位置，打開網站時掀起（js/motion.js）
+const LID = () => {
+  const at = (r, d) =>
+      [200 + r * Math.cos((d * Math.PI) / 180), 200 + r * Math.sin((d * Math.PI) / 180)].map((v) => v.toFixed(1)).join(' '),
+    flower = (d) =>
+      `<g transform="translate(${at(120, d)})">${[...Array(5)].map((_, i) => `<circle cy="-15" r="12.500" fill="#ffc9b8" transform="rotate(${i * 72})"/>`).join('')}<circle r="8" fill="#e0b43c"/></g>`,
+    leaf = (d) => `<path transform="translate(${at(124, d)}) rotate(${d})" d="M0-24Q15 0 0 24-15 0 0-24Z" fill="#e0b43c"/>`;
+  return `<svg viewBox="0 0 400 412"><circle cx="200" cy="212" r="198" fill="#5d0513"/><circle cx="200" cy="200" r="198" fill="#d7362f"/><circle cx="200" cy="200" r="187" fill="none" stroke="#e0b43c" stroke-width="5"/><circle cx="200" cy="200" r="168" fill="#b3122a" stroke="#e0b43c" stroke-width="2.500"/>
+${[45, 135, 225, 315].map(flower).join('')}${[0, 90, 180, 270].map(leaf).join('')}
+<path d="M58 142A153 153 0 0 1 142 58" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="9" stroke-linecap="round"/>
+<circle cx="200" cy="207" r="66" fill="#5d0513"/><circle cx="200" cy="200" r="66" fill="#e0b43c"/><circle cx="200" cy="200" r="57" fill="#c9302b"/><text class="d" x="200" y="229" text-anchor="middle" font-size="80" fill="#ffe08a">福</text></svg>`;
+};
+// 開蓋時彈出來的糖
+const SWEET = (c) =>
+  `<svg viewBox="0 0 40 24"><path d="M11 12 1 4q4 8 0 16ZM29 12 39 4q-4 8 0 16Z" fill="${c}"/><ellipse cx="20" cy="12" rx="11.500" ry="9" fill="${c}"/><path d="M15 5q-4 7 0 14M24 4q-4 8 0 16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.500"/></svg>`;
+
 /* ---------- 畫面 ---------- */
 const muteB = () => `${INTRO[cur()] ? '<button class="ghost mt" data-a="intro">點玩？</button>' : ''}${soundB()}`;
 // 深色模式：跟手機、開、關，按一下換下一個。編輯頁的預覽會自己控制，這裡不改

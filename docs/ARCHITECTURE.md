@@ -181,6 +181,7 @@
 - 換了頁：`#app` 加 `data-go="in"` 或 `"back"`。
 - 同一頁：新出現的東西加 `m-in`、`m-pop` 或 `m-row`，數字變了加 `m-num`，只是跳一下。不要在數字旁邊再彈出東西，會蓋住文字。要讓新的東西會動，在 `parts()` 或 `ZONE` 加一行。
 - 其他檔案想在每次重畫後做事，用 `afterDraw.push(函數)`。
+- 糖果盒開蓋：圖是 `js/icons.js` 的 `LID`，和 `BOX` 同一個 viewBox。`#lid` 在 `#app` 外面，`lid()` 決定播不播，`lidPlace()` 每格對準圓盤。用 `sessionStorage` 記住已播。改全長時，`OPEN` 和 `lid-off` 要一樣。設定了 `lunarbox-nointro` 就不播，所以其他測試不會見到。
 - 行大運棋盤、骰子和彩蛋有自己的動畫，不在這裡。
 
 ## 加到主畫面和更新
