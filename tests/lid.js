@@ -75,6 +75,46 @@ const errs = [],
     await p.context().close();
   }
 
+  // 三款開法：每款都播完、格子都出現；同一部手機連續兩次不同款
+  {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 } }),
+      ways = [];
+    for (let i = 0; i < 8; i++) {
+      const p = await c.newPage(); // 新分頁沒有 sessionStorage，等於再打開網站
+      p.on('pageerror', (x) => errs.push(x.message));
+      await p.addInitScript(() =>
+        localStorage.setItem(
+          'lunarbox-proto-1',
+          JSON.stringify({ names: ['我', '阿明'], av: [0, 1], tx: [], buy: [], chips: [], seen: { home: 1 } }),
+        ),
+      );
+      await p.goto(ROOT + '/index.html');
+      await p.waitForSelector('.lidgo #lid');
+      ways.push(
+        await p.evaluate(() => [document.getElementById('lid').className, getComputedStyle(document.querySelector('.lcv')).animationName]),
+      );
+      await gone(p);
+      is(
+        '第 ' + (i + 1) + ' 次開蓋：格子都看得見',
+        await p.$$eval('.box a', (L) => L.every((e) => getComputedStyle(e).opacity === '1')),
+        true,
+      );
+      await p.close();
+    }
+    const name = { way0: 'lid-off', way1: 'lid-spin', way2: 'lid-flip' };
+    is(
+      '開法和動畫對得上',
+      ways.every(([w, a]) => name[w] === a),
+      true,
+    );
+    is(
+      '連續兩次開蓋不同款',
+      ways.every(([w], i) => w !== ways[i - 1]?.[0]),
+      true,
+    );
+    await c.close();
+  }
+
   let p = await open('/index.html');
   await p.waitForSelector('.lidgo #lid');
   await p.evaluate(() => document.querySelector('.lcv').click());

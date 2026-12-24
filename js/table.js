@@ -101,15 +101,18 @@ const throwLv = (pw) => (pw < 0 ? '' : pw < 34 ? 'soft' : pw < 75 ? 'mid' : 'har
 // 擲骰大畫面：固定在視窗中央，停定後顯示結果；關閉動畫的裝置直接顯示結果
 // pw：擲骰力度 0 至 100，-1 是普通。愈大力，滾得愈遠、愈久、愈大聲
 // hold：結果顯示多久，毫秒。立體骰子停定後會轉到正面，變成平面的大骰面（js/dice.js 的 faceOn）
-function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
+// k：第幾次，全房間一樣，用來揀動作的款式（js/dice.js 的 castOf）
+function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500, k) {
   const e = document.createElement('div'),
     cm = calm(),
     lv = throwLv(pw),
     P = throwPlan(lv, pw),
+    way = castOf('dice', k),
     t0 = cup && !cm ? { soft: 650, hard: 1150 }[lv] || 850 : 0,
     t1 = t0 + (cm ? 0 : P.T * 1000 + 260); // 停定後頓一頓，看清楚才轉
-  e.className = `thr ${cup ? 'tb' : ''} ${lv}`;
+  e.className = `thr ${cup ? 'tb' : ''} ${lv} cup${castOf('cup', k)}`;
   e.style.cssText = `--l1:${P.at[0].t}s;--l2:${P.at[1].t}s`; // 頭兩次落地，震動和光圈跟這個時間
+  e.dataset.way = way;
   e.setAttribute('role', 'status');
   e.innerHTML = `<div class="tq">${who}</div><div class="ts"></div><div class="tr"></div>`;
   document.querySelector('.thr')?.remove();
@@ -132,7 +135,7 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500) {
         ts.innerHTML = cubes(r, g) + (lv === 'hard' && !cm ? '<i class="bang"></i><i class="bang b2"></i>' : '');
         if (cm) return;
         e.classList.add('fly');
-        rest = throwDice(ts, P);
+        rest = throwDice(ts, P, way);
         snd('roll', r.length, lv, P);
         // 有震動功能的手機，大力落地時震一震
         if (lv === 'hard' && !S.mute) setTimeout(() => navigator.vibrate?.([70, 330, 40]), P.at[0].t * 1000);

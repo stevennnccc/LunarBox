@@ -97,8 +97,9 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
 
   // 打開網站、第一眼就是首頁時，掀起糖果盒的蓋。只播一次：返回首頁和重新整理都不再播
   // 蓋放在 #app 外面，重畫不會換走它。第一次來的人會先見到介紹，關了介紹才開蓋
-  const OPEN = 1350, // 開蓋全長，毫秒。和 css/motion.css 的 lid-off 一致
+  const OPEN = 1350, // 開蓋全長，毫秒。和 css/motion.css 的 lid-off、lid-spin、lid-flip 一致
     LIDDED = 'lunarbox-lid',
+    LIDWAY = 'lunarbox-lidway', // 上一次用哪一款開法
     root = document.documentElement;
   let shut = !calm() && !NOI && parent === window && !new URLSearchParams(location.search).has('r'),
     cover = null,
@@ -120,6 +121,16 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
     if (h !== 'home') return;
     cover = document.createElement('div');
     cover.id = 'lid';
+    // 三款開法，和上一次不同
+    let was = -1;
+    try {
+      was = +(localStorage.getItem(LIDWAY) ?? -1);
+    } catch {}
+    const way = [0, 1, 2].filter((x) => x !== was)[Math.floor(Math.random() * (was < 0 ? 3 : 2))];
+    try {
+      localStorage.setItem(LIDWAY, way);
+    } catch {}
+    cover.className = 'way' + way;
     cover.setAttribute('aria-hidden', 'true');
     cover.innerHTML = `<div><i class="lsh"></i>${
       weak

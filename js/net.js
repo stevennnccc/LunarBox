@@ -440,6 +440,8 @@ function tableView({ people, tb }, ix) {
   }
   return v;
 }
+// 這張枱第幾次搖骰：試搖和開骰一起數，每次剛好加一
+const castNo = (g, demo = 0) => NET.room.tb[g][demo ? 'demo' : 'last'].n + (NET.room.tb[g].demo?.i || 0) - demo;
 // 有新結果：在每部手機播擲骰，播完才顯示輸贏
 function rolled(g) {
   busy = 1;
@@ -452,7 +454,7 @@ function rolled(g) {
   TB.seen[g] = n - 1;
   TB.st[g] = [];
   TB.msg[g] = '';
-  showRoll(r, g, shook(name, pw, '開骰'), told(g, r, me, NET.me in w, b[NET.me]), 1, pw).then(() => {
+  showRoll(r, g, shook(name, pw, '開骰'), told(g, r, me, NET.me in w, b[NET.me]), 1, pw, undefined, castNo(g)).then(() => {
     busy = 0;
     flush();
     draw();
@@ -464,7 +466,7 @@ function tried(g) {
   busy = 1;
   document.getElementById('intro')?.close();
   app.querySelectorAll('button').forEach((b) => (b.disabled = true));
-  showRoll(r, g, shook(RoomRules.person(NET.room, by)?.name || '', pw, '試搖'), tolddemo(g, r), 1, pw).then(() => {
+  showRoll(r, g, shook(RoomRules.person(NET.room, by)?.name || '', pw, '試搖'), tolddemo(g, r), 1, pw, undefined, castNo(g, 1)).then(() => {
     busy = 0;
     flush();
     draw();
