@@ -1799,8 +1799,7 @@ select {
   bottom: -20%;
   height: 26%;
   border-radius: 50%;
-  background: #0007;
-  filter: blur(5px);
+  background: radial-gradient(closest-side, #0009, #0006 45%, #0000);
 }
 .stage {
   position: relative;
@@ -4041,7 +4040,6 @@ td:last-child {
   height: 14px;
   border-radius: 50%;
   background: #c9302b;
-  animation: nowp 1.6s ease-out infinite;
 }
 .nowg > span {
   flex: 1;
@@ -4068,20 +4066,6 @@ td:last-child {
 }
 .nowg.quiet > i {
   background: #7a4a50;
-  animation: none;
-}
-@keyframes nowp {
-  from {
-    box-shadow: 0 0 0 0 #c9302b99;
-  }
-  to {
-    box-shadow: 0 0 0 12px #c9302b00;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nowg > i {
-    animation: none;
-  }
 }
 
 /* ---------- 行大運：地圖、棋子、訊息列 ---------- */
@@ -5548,9 +5532,6 @@ div.itc {
 #idle button {
   display: block;
   height: 100%;
-}
-#idle button:not([data-a='guide']) {
-  background: #ffd23f;
 }
 .tbar .ck {
   position: relative;
@@ -9179,36 +9160,6 @@ a.b,
 .dockb .fcs {
   justify-content: center;
 }
-.chit {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 8px;
-  margin: 12px 0;
-}
-.chit > span {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  padding: 8px 6px;
-  border: 3px dashed #8a8288;
-  border-radius: 12px;
-  color: #3f3a40;
-  background: #e6e1de;
-  text-align: center;
-}
-.chit > .on {
-  border: 3px solid #c9302b;
-  color: #43050f;
-  background: #ffd23f;
-}
-.chit svg {
-  width: 40px;
-  height: 40px;
-}
-.chit small {
-  color: inherit;
-  font-weight: 700;
-}
 @media (min-height: 481px) and (max-height: 660px) and (min-width: 700px) {
   .thr.tb .tr,
   .thr.tb:has(.ts > .fcs),
@@ -9851,5 +9802,196 @@ a.b,
   }
   .pickp .hero .scene {
     top: -478px;
+  }
+}
+
+/* ---------- 少一點花巧 ----------
+   同一時間只有最重要的一樣最光：輪到自己時的倒數和「擲骰」。其他的收細聲，重複的拿走 */
+.tbar button,
+.tbar .ck,
+.tbar .ck.stop {
+  border: 1px solid #ffffff30;
+  background: var(--deep);
+  color: #fff;
+}
+.tbar .ck i {
+  background: #e0b43c;
+}
+.tbar .ck.me,
+#idle button:not([data-a='guide'], .rkb) {
+  border-color: #ffd23f;
+  background: #ffd23f;
+  color: #33070f;
+}
+.tbar .ck.me i {
+  background: #17614a;
+}
+.tbar .ck.low {
+  border-color: #fff;
+  background: #c1121f;
+}
+#idle:empty,
+.evw:empty {
+  display: none;
+}
+/* 生肖：圖和字都在，但不再是每張卡最搶眼的一塊 */
+.zc {
+  background: #ffffff1f;
+  color: inherit;
+}
+/* 終局：一行字就夠，不用粗金框 */
+.fbar {
+  margin-inline: 0;
+  border: 0;
+  background: var(--deep);
+}
+.fbar span {
+  background: #ffffff1f;
+  color: #fff;
+}
+.cam.fin {
+  box-shadow: none;
+}
+/* 「擲骰」亮三下就停，之後靜靜地亮着 */
+.dockb .go[data-a='broll'] {
+  animation-duration: 0.7s;
+  animation-iteration-count: 6;
+}
+/* 娛樂場和馬場的結果：先寫你贏輸多少 */
+.mywin {
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #0003;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+.dockb .mywin b {
+  display: inline;
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.mywin.win {
+  background: #ffd23f;
+  color: #43050f;
+}
+.bres .hit {
+  color: var(--hit);
+  font-weight: 900;
+}
+.late.l2s {
+  animation-delay: 0.6s;
+}
+/* 馬場：馬名和跑道同一行，四隻馬、結果和按鈕一個畫面看齊 */
+.trk button {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 10px;
+  min-height: 52px;
+  padding-block: 4px;
+}
+.trk span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+}
+.trk span b {
+  flex: 0 0 100%;
+}
+.trk span i {
+  margin: 0;
+}
+.trk ~ .late > .bres {
+  order: 1;
+  margin-top: 4px;
+}
+@media (min-width: 1000px) {
+  /* 電腦：要按的掣緊貼在「輪到你」下面，畫面矮也不用捲動 */
+  .dockb:has(> .acts) > .nowl {
+    order: -2;
+  }
+  .dockb > .acts {
+    order: -1;
+  }
+  .dockb > .acts > .go {
+    order: -1;
+  }
+  /* 落注時未開跑，四隻馬排兩行 */
+  .dockb .trk:not(:has(.run)) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dockb .late > .bres {
+    order: 1;
+    margin-top: 4px;
+  }
+}
+
+/* 連線正常時只是一行小字，有問題才亮起 */
+.net.on {
+  padding: 6px 14px;
+  background: #0003;
+  color: #fff;
+}
+/* 開骰後：開中的格最亮；自己押了但沒中的，保留紅框，不再和開中的格同色 */
+.bets:has(.hit) button.my:not(.hit),
+.felt:has(.hit) button.my:not(.hit) {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+}
+.bets:has(.hit) button.my:not(.hit) .mine,
+.felt:has(.hit) button.my:not(.hit) .mine {
+  background: #6b6672;
+}
+.felt:has(.hit) button.my:not(.hit) {
+  background: #fffaf0;
+  color: #33070f;
+}
+/* 試搖和上局的結果只供參考，不用今局結果的亮色 */
+.prv .cal > * {
+  background: #ffffff1f;
+  color: #fff;
+}
+.bets:has(.hit) button.my:not(.hit),
+.felt:has(.hit) button.my:not(.hit) {
+  border-color: #6b6672;
+}
+/* 首頁正在玩的遊戲：一行一個，轉盤才是主角 */
+#now:not(:empty) {
+  gap: 6px;
+}
+.nowg,
+.nowg.quiet {
+  padding: 7px 8px 7px 14px;
+  border: 1px solid #ffffff30;
+  background: var(--deep);
+  color: #fff;
+}
+.nowg > i {
+  width: 10px;
+  height: 10px;
+  background: #5fd39a;
+}
+.nowg b {
+  font-size: 17px;
+}
+.nowg small {
+  font-size: 14px;
+}
+.nowg > em {
+  padding: 7px 12px;
+  background: #ffd23f;
+  color: #33070f;
+}
+.nowg.quiet > em {
+  background: #ffffff1f;
+  color: #fff;
+}
+/* 手機：玩家卡收窄一點，整張棋盤和「擲骰」一個畫面看齊 */
+@media (max-width: 999px) {
+  .pg-board .ply > button {
+    padding-block: 2px 3px;
   }
 }

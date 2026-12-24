@@ -82,7 +82,8 @@ const potNew = () => (S.board.potL || []).filter((e) => e.n > potSeen).reverse()
 // 地圖上的獎池看不見時（近看，或者有卡片），改用頂部那一個
 function potSpot() {
   const m = document.querySelector('.potm');
-  return m && zoom && zf[1] < 1.01 && !document.querySelector('.cbox > .crd') ? m : document.getElementById('idle');
+  const i = document.getElementById('idle');
+  return m && ((zoom && zf[1] < 1.01 && !document.querySelector('.cbox > .crd')) || !i?.offsetWidth) ? m : i;
 }
 // 畫面上應該寫的獎池金額：動畫還未播到的進出不計，不會早過骰子和棋子洩露結果
 let potVal = null; // 動畫播放中寫着的數
