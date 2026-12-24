@@ -18,8 +18,8 @@ const mjCard = () => {
 };
 // 連莊和連胡
 const mjLuck = (M) => [
-  ...(MjRules.optOf(M, 'stay') && M.k ? [`${E(S.names[M.p[M.d]])}連莊 ${M.k} 次`] : []),
-  ...(MjRules.optOf(M, 'hu') ? M.win || [] : []).filter((x) => x[1] > 1).map(([x, n]) => `${E(S.names[x])}連胡 ${n} 次`),
+  ...(MjRules.optOf(M, 'stay') && M.k ? [zh`${E(S.names[M.p[M.d]])}連莊 ${M.k} 次`] : []),
+  ...(MjRules.optOf(M, 'hu') ? M.win || [] : []).filter((x) => x[1] > 1).map(([x, n]) => zh`${E(S.names[x])}連胡 ${n} 次`),
 ];
 const mjBills = (M) => (M.cur?.h === M.h ? MjRules.live(M.cur, S.tx) : []);
 // 上一局怎樣完
@@ -27,7 +27,7 @@ const mjLast = (M) => {
   const L = mjBills(M);
   if (!M.last?.ws) return '';
   if (!M.last.ws.length) return '流局';
-  return `${M.last.ws.map((x) => E(S.names[x] || '')).join('、')}${L.some((x) => x.z) || new Set(L.flatMap((x) => x.f)).size > 2 ? '自摸' : '贏'}`;
+  return zh`${M.last.ws.map((x) => E(S.names[x] || '')).join('、')}${L.some((x) => x.z) || new Set(L.flatMap((x) => x.f)).size > 2 ? '自摸' : '贏'}`;
 };
 // 這一場打了多久
 const mjCount = (M) => `第 ${(M.q || 0) + 1} 圈・共打了 ${M.n || 0} 局`;
@@ -49,9 +49,9 @@ function mjStrip(M) {
     luck = mjLuck(M),
     last = mjLast(M);
   return mjSec(
-    `<div class="row mjl"><button class="x" data-a="mjat" data-i="open" aria-label="座位和風位，按一下展開">${M.opt.round ? `<b>${WIND[M.r]}圈</b>` : ''}${M.opt.seat && me >= 0 ? `<b>你${WIND[MjRules.windOf(M, me)]}位</b>` : ''}<span>${E(S.names[M.p[M.d]])}做莊</span><i aria-hidden="true">▾</i></button>${MjRules.optOf(M, 'auto') ? '<button data-a="mjend" data-i="-1">流局</button>' : '<button data-a="mjat" data-i="open">打完</button>'}</div>${
+    `<div class="row mjl"><button class="x" data-a="mjat" data-i="open" aria-label="座位和風位，按一下展開">${M.opt.round ? `<b>${WIND[M.r]}圈</b>` : ''}${M.opt.seat && me >= 0 ? `<b>你${WIND[MjRules.windOf(M, me)]}位</b>` : ''}<span>${zh`${E(S.names[M.p[M.d]])}做莊`}</span><i aria-hidden="true">▾</i></button>${MjRules.optOf(M, 'auto') ? '<button data-a="mjend" data-i="-1">流局</button>' : '<button data-a="mjat" data-i="open">打完</button>'}</div>${
       S.to < 0
-        ? `<p class="mjm" role="status"><span>${mjCount(M)}</span>${last ? `<span>上一局${last}</span>` : ''}${luck.map((x) => `<b>${x}</b>`).join('')}</p>`
+        ? `<p class="mjm" role="status"><span>${mjCount(M)}</span>${last ? zh`<span>上一局${last}</span>` : ''}${luck.map((x) => `<b>${x}</b>`).join('')}</p>`
         : ''
     }${S.to < 0 ? mjJoin(M) : ''}`,
   );
@@ -76,12 +76,12 @@ function mjTable(M) {
       const i = (ref + k) % 4,
         x = M.p[i];
       if (x === null)
-        return `<button class="sl${k} emp" data-a="mjsit" data-i="${i}"><b>空位</b><small>${none ? '點這裡坐低' : k ? `${me >= 0 ? '你' : E(S.names[M.p[ref]])}的${SIDE[k]}` : ''}</small></button>`;
+        return `<button class="sl${k} emp" data-a="mjsit" data-i="${i}"><b>空位</b><small>${none ? '點這裡坐低' : k ? zh`${me >= 0 ? '你' : E(S.names[M.p[ref]])}的${SIDE[k]}` : ''}</small></button>`;
       return `<button class="sl${k}" data-a="mjsit" data-i="${i}" aria-pressed="${x === sel}">${av(x)}<b>${E(S.names[x])}</b><small>${me >= 0 ? SEAT[k] : ''}${M.on ? `　${WIND[MjRules.windOf(M, i)]}${i === M.d ? ' 莊' : ''}` : ''}</small></button>`;
     },
     tip =
       sel >= 0
-        ? `點${sel ? E(S.names[sel]) : '你'}要坐的位。${M.p.includes(sel) ? '有人的位就會對調。' : '有人的位就會代替他。'}`
+        ? zh`點${sel ? E(S.names[sel]) : '你'}要坐的位。${M.p.includes(sel) ? '有人的位就會對調。' : '有人的位就會代替他。'}`
         : me < 0 && open
           ? '你坐哪裡？點一個空位。'
           : open
@@ -129,7 +129,7 @@ ${auto ? '' : '<h3>打完一局，點贏的人</h3>'}<div class="mjs">${[0, 1, 2
     })
     .join('')}</div>
 ${auto ? '<p class="mjt">打完照常記帳，誰收錢就算誰贏。</p>' : ''}<button data-a="mjend" data-i="-1" class="mjf">流局<small>（${O.keep ? '莊家繼續做' : '下一位做莊'}）</small></button>
-${last ? `<p class="mjt">上一局${last}，現在${E(S.names[M.p[M.d]])}做莊。${bills ? '計錯可以按「上一步」，不會刪帳。' : ''}</p>` : ''}${mjJoin(M)}
+${last ? zh`<p class="mjt">上一局${last}，現在${E(S.names[M.p[M.d]])}做莊。${bills ? '計錯可以按「上一步」，不會刪帳。' : ''}</p>` : ''}${mjJoin(M)}
 <div class="g3 mjo"><button data-a="mjundo" ${M.was.length ? '' : 'disabled'}>上一步</button><button data-a="mjat" data-i="seat">換位</button><button data-a="mjat" data-i="fix">更改</button></div><button class="go mjf" data-a="mjat" data-i="">收起</button>`);
 }
 // 每種打法要記的東西不同，所以逐項開關。改了全枱一樣
@@ -249,7 +249,7 @@ function mjShow(D, names, avs, me) {
     )
     .join(
       '',
-    )}</div><div class="mje" style="--d:${end}ms"><strong>${E(names[east])}做莊</strong>${mine < 0 ? '' : `<span>你是${WIND[D.w[mine]]}位</span>`}${D.how === 'seat' ? '<span>由東開始，逆時針坐：東、南、西、北</span>' : ''}<small>點一下繼續</small></div>`;
+    )}</div><div class="mje" style="--d:${end}ms"><strong>${zh`${E(names[east])}做莊`}</strong>${mine < 0 ? '' : `<span>你是${WIND[D.w[mine]]}位</span>`}${D.how === 'seat' ? '<span>由東開始，逆時針坐：東、南、西、北</span>' : ''}<small>點一下繼續</small></div>`;
   document.body.append(e);
   const T = [];
   if (!cm) for (let i = 0; i < 4; i++) T.push(setTimeout(() => e.isConnected && snd('chip'), 500 + i * gap));

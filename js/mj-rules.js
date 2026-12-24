@@ -172,5 +172,14 @@
     return { err: '不認識這個動作' };
   };
   const used = (mj, id) => !!mj && [mj, ...mj.was].some((x) => x.p.includes(id));
-  globalThis.MjRules = { step, paid, sync, clear, unclear, live, twin, again, optOf, windOf, used, fresh };
+  // 名字是英文或數字時，和旁邊的中文隔一個空位：zh`${名字}做莊`
+  const HAN = /[\u3400-\u9fff]/,
+    WORD = /[\w\u00c0-\u024f]/;
+  const zh = (s, ...v) =>
+    [s[0], ...v.flatMap((x, i) => [String(x), s[i + 1]])].reduce((a, b) => {
+      const x = a.slice(-1),
+        y = b.slice(0, 1);
+      return a + ((HAN.test(x) && WORD.test(y)) || (WORD.test(x) && HAN.test(y)) ? ' ' : '') + b;
+    }, '');
+  globalThis.MjRules = { zh, step, paid, sync, clear, unclear, live, twin, again, optOf, windOf, used, fresh };
 })();
