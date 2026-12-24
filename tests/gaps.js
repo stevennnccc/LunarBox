@@ -1,0 +1,122 @@
+// 文字有沒有被蓋住、擠在一起或者換了樣子。每一項都是真的出過問題的地方
+const { chromium } = require('playwright'),
+  fs = require('fs'),
+  path = require('path');
+(async () => {
+  const b = await chromium.launch(),
+    errs = [],
+    is = (n, ok, x = '') => {
+      console.log((ok ? 'ok   ' : 'FAIL ') + n, ok ? '' : x);
+      if (!ok) errs.push(n);
+    };
+  const css = fs.readFileSync(path.join(__dirname, '../css/style.css'), 'utf8');
+
+  // iPhone 的 Safari 只會為夠厚的實色元素把狀態列填色，10px 或以下會被忽略。Chromium 模擬不到，所以檢查寫法
+  const thick = +css.match(/@supports \(-webkit-touch-callout: none\)[^@]*--sbar: max\((\d+)px/)?.[1];
+  is('iPhone 頂部的底色夠厚', thick >= 12, thick);
+  is('頂部的底色不可以忽略點按', !/#sbar \{[^}]*pointer-events: none/.test(css));
+
+  await Promise.all(
+    [320, 360, 402].map(async (width) => {
+      const p = await b.newPage({ viewport: { width, height: 714 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }),
+        go = async (h, sel) => {
+          await p.evaluate((h) => (location.hash = h), h);
+          await p.waitForSelector(sel);
+        },
+        gap = (q, r) =>
+          p.evaluate(
+            ([q, r]) => document.querySelector(r).getBoundingClientRect().top - document.querySelector(q).getBoundingClientRect().bottom,
+            [q, r],
+          );
+      p.on('pageerror', (e) => errs.push(e.message));
+      await p.goto(process.env.ROOT + '/index.html');
+
+      // 介紹：上面一行按鈕不可以被貼底那一行的底色蓋住（底色向外多 16px）
+      await p.waitForSelector('#intro .ivo');
+      // 矮的手機要滑，滑到最底再量
+      await p.evaluate(() => intro.scrollTo(0, 9999));
+      const g = await gap('#intro .ivo', '#intro > .row:last-child');
+      is(`${width} 介紹的兩行按鈕有隔開`, g >= 16, g);
+      await p.evaluate(() => {
+        localStorage.setItem('lunarbox-nointro', '1');
+        intro.close();
+      });
+
+      // 頁名和右邊的按鈕
+      for (const h of ['board', 'mahjong', 'fish', 'dice']) {
+        await go(h, 'header h1');
+        const bad = await p.evaluate(() => {
+          const h = document.querySelector('header h1'),
+            r = document.createRange();
+          r.selectNodeContents(h);
+          const t = r.getBoundingClientRect();
+          return [...h.parentElement.children]
+            .filter((e) => e !== h && e.offsetWidth)
+            .map((e) => e.getBoundingClientRect())
+            .find((e) => e.left < t.right + 3 && e.right > t.left - 3 && e.top < t.bottom && e.bottom > t.top);
+        });
+        is(`${width} ${h} 頁名沒有疊住按鈕`, !bad, JSON.stringify(bad));
+      }
+
+      // 行大運：等人的字不可以變成麻將牌的樣子；「輪到你」要一行；起樓數目不蓋住字
+      await go('board', '[data-a=bstart]');
+      await p.click('[data-a=bstart]');
+      const s = await p.evaluate(() => {
+        app.insertAdjacentHTML('beforeend', '<div class="crd" id="zz"><small class="wt">等阿明按「開始擲骰」</small></div>');
+        const e = document.querySelector('#zz .wt'),
+          r = e.getBoundingClientRect(),
+          k = { h: r.height, w: r.width, over: e.scrollWidth - e.clientWidth, f: getComputedStyle(e).fontSize };
+        zz.remove();
+        return k;
+      });
+      is(`${width} 等人的字是一行`, s.h < 50 && s.w > 100 && s.over <= 0, JSON.stringify(s));
+      const t = await p.evaluate(() => {
+        Object.assign(S.board, { ph: 'roll', turn: 0 });
+        draw();
+        const L = [];
+        for (const k of ['turn', 'bet']) {
+          myT = k;
+          turnShow();
+          const e = document.querySelector('#myturn b'),
+            r = document.createRange();
+          r.selectNodeContents(e);
+          L.push(new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size, myturn.scrollWidth - myturn.clientWidth);
+          myturn.remove();
+        }
+        return L;
+      });
+      is(`${width} 輪到你、大家落注是一行，沒有超出`, t.join() === '1,0,1,0', t.join());
+
+      // 卡片很長，伸到地圖下面時，通知要放在卡片下面，不蓋住卡片的按鈕
+      const c = await p.evaluate(() => {
+        const box = document.querySelector('.cbox'),
+          h = document.querySelector('.ubar .toast').getBoundingClientRect().top - box.getBoundingClientRect().top + 14;
+        box.insertAdjacentHTML('beforeend', `<div class="crd" id="zz" style="top:0;height:${h}px;max-height:none;transform:none"></div>`);
+        document.querySelector('.dockb').remove();
+        myT = 'turn';
+        turnShow();
+        const d = myturn.getBoundingClientRect().top - zz.getBoundingClientRect().bottom;
+        myturn.remove();
+        zz.remove();
+        return d;
+      });
+      is(`${width} 通知不蓋住長卡片`, c >= 4, c);
+
+      // 房號和銀碼要用一般黑體，花字的 7 像 1
+      const font = await p.evaluate(() => {
+        app.insertAdjacentHTML(
+          'beforeend',
+          '<div id="zz"><b class="d code">717</b><div class="pay"><b class="d">717</b></div><div class="crd"><b class="d">永利</b></div></div>',
+        );
+        const L = [...document.querySelectorAll('#zz .d')].map((e) => getComputedStyle(e).fontFamily);
+        zz.remove();
+        return L;
+      });
+      is(`${width} 房號、銀碼、卡片標題不用花字`, !font.some((f) => f.includes('Lubrifont')), font);
+      await p.close();
+    }),
+  );
+  await b.close();
+  console.log('errs', errs);
+  if (errs.length) process.exit(1);
+})();

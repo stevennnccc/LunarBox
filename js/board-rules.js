@@ -1100,7 +1100,8 @@ function newRound() {
                 ? B.items[j].length > had[j]
                   ? `得到${IT[B.items[j][had[j]]][0]}`
                   : '道具已滿 3 件'
-                : fd[j],
+                : // 有人受影響時，其他人也要寫明，不要留空
+                  fd[j] || (fd.some(Boolean) ? '沒有影響' : ''),
     ),
   });
 }

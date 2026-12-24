@@ -1,4 +1,6 @@
 :root {
+  /* 頂部狀態列底下那條底色的高度，貼頂的東西要讓開它 */
+  --sbar: env(safe-area-inset-top, 0px);
   color-scheme: light dark;
   --red: #b0211f;
   --deep: #7d1315;
@@ -72,13 +74,15 @@ main {
   left: 0;
   right: 0;
   z-index: 40;
-  height: env(safe-area-inset-top, 0px);
+  height: var(--sbar);
   background: var(--red);
 }
-/* iPhone 的 Safari 沒有給狀態列高度，但頂部有固定元素時，狀態列會變成實色，所以留 4px */
+/* iPhone 的 Safari（iOS 26）沒有給狀態列高度。頂部有一條實色、闊、固定的元素時，狀態列才會變成實色；
+   太薄（10px 或以下）會被忽略，捲動時頁面就會透到時間和電量後面，中間還有一條線。
+   12px 等於頁頂的留白，所以未捲動時看不出來。不要改薄，也不要加 pointer-events: none */
 @supports (-webkit-touch-callout: none) {
-  #sbar {
-    height: max(4px, env(safe-area-inset-top, 0px));
+  :root {
+    --sbar: max(12px, env(safe-area-inset-top, 0px));
   }
 }
 /* 長按不要選字、拉起圖片或彈出連結預覽。輸入欄、房號和 QR code 例外：QR code 要可以長按識別和儲存 */
@@ -104,8 +108,14 @@ select,
   -webkit-user-drag: auto;
   -webkit-touch-callout: default;
 }
-h1,
+/* 花字只用在招牌、遊戲名、福字和骰寶的大小單雙。房號、銀碼、舖名、標題都用一般黑體：花字的「口」像「冂」，7 像 1 */
 .d {
+  font-weight: 900;
+  line-height: 1.2;
+  margin: 0;
+}
+h1,
+.d.fun {
   font-family: 'WDXL Lubrifont TC', 'Noto Sans TC', sans-serif;
   font-weight: 400;
   line-height: 1.1;
@@ -115,7 +125,7 @@ h1 {
   font-size: 44px;
   color: #fff;
 }
-/* 頁名和標題用一般黑體，較易讀（花字的「入」像「冂」）；花字只用在招牌、遊戲名和大數字 */
+/* 頁名和標題用一般黑體，較易讀 */
 h2 {
   font-size: 22px;
   font-weight: 700;
@@ -345,8 +355,8 @@ label + input {
   outline: none;
 }
 .code {
-  font-size: 44px;
-  letter-spacing: 4px;
+  font-size: 38px;
+  letter-spacing: 3px;
 }
 .who {
   display: grid;
@@ -464,7 +474,7 @@ select {
   font-size: 21px;
 }
 .pay b.d {
-  font-size: 36px;
+  font-size: 30px;
   display: block;
 }
 .pay svg {
@@ -549,7 +559,7 @@ select {
 .bets button:disabled {
   opacity: 1;
 }
-.bets:has(.hit) button:not(.hit) {
+.bets:has(.hit) button:not(.hit, .my) {
   opacity: 0.8;
 }
 .bets button.hit {
@@ -1152,7 +1162,8 @@ select {
   height: 72px;
 }
 .crd b.d {
-  font-size: 28px;
+  font-size: 26px;
+  text-wrap: balance;
 }
 .crd p {
   margin: 0;
@@ -1335,7 +1346,7 @@ select {
     0 12px 30px #000a;
 }
 .crd.news b.d {
-  font-size: 38px;
+  font-size: 32px;
   border-block: 3px double #33070f;
   width: 100%;
   padding: 6px 0;
@@ -1958,12 +1969,10 @@ select {
   color: #fff;
   border-radius: 9px;
   padding: 1px 10px;
+  margin-top: 6px;
   font-size: 14px;
 }
-/* 視窗的底色跟淺色／深色走，所以線和舊價錢也要跟 */
-#evd .evr li {
-  border-color: var(--line);
-}
+/* 視窗的底色跟淺色／深色走，所以舊價錢也要跟 */
 #evd .evr s {
   color: var(--soft);
 }
@@ -1984,7 +1993,7 @@ select {
   align-items: center;
   gap: 10px;
   padding: 6px 0;
-  border-bottom: 1px solid #eac9c2;
+  border-bottom: 1px solid var(--line);
   font-size: 16px;
 }
 .evr li > button {
@@ -2005,6 +2014,10 @@ select {
 .evr s {
   color: #8a6a6c;
   font-weight: 400;
+}
+/* 長視窗入面的標題要和上一段隔開 */
+.evr + h3 {
+  margin-top: 18px;
 }
 .evr small {
   display: block;
@@ -3396,7 +3409,7 @@ td:last-child {
   color: #33070f;
   border-radius: 6px;
   padding: 1px 8px;
-  margin-top: 3px;
+  margin: 3px 0 0 8px;
 }
 
 /* 頁底的按鈕列：間隔、字級和高度一致 */
@@ -3609,7 +3622,7 @@ td:last-child {
   text-align: left;
 }
 .fday b {
-  color: #ffe08a;
+  color: #fff0b8;
   font-size: 18px;
 }
 .crd .fday {
@@ -3682,6 +3695,9 @@ td:last-child {
   grid-template-columns: 34px 1fr 1fr;
 }
 .crd.deal .dl > div > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   grid-column: 2 / -1;
 }
 .crd.deal .dl > div > small {
@@ -3800,7 +3816,7 @@ td:last-child {
 }
 .pcs {
   display: inline-block;
-  margin-left: 5px;
+  margin: 1px 0 1px 6px;
   padding: 1px 6px;
   border-radius: 6px;
   background: #5a4a42;
@@ -3844,6 +3860,7 @@ td:last-child {
   font-size: 15px;
 }
 .net.tst {
+  row-gap: 10px;
   border: 3px dashed #c9302b;
 }
 /* 行大運真人連線 */
@@ -3885,7 +3902,7 @@ td:last-child {
 }
 .idle {
   position: sticky;
-  top: calc(6px + env(safe-area-inset-top, 0px));
+  top: calc(6px + var(--sbar));
   z-index: 8;
 }
 .seat button[aria-pressed='false'] {
@@ -4186,7 +4203,7 @@ td:last-child {
   position: fixed;
   z-index: 60;
   left: 50%;
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  top: calc(10px + var(--sbar));
   width: min(520px, 100vw - 16px);
   transform: translateX(-50%);
   display: flex;
@@ -4390,6 +4407,7 @@ div.itc {
   font-weight: 500;
 }
 .itc u,
+.gl u,
 .shop u {
   flex: none;
   margin-left: auto;
@@ -4403,12 +4421,14 @@ div.itc {
   white-space: nowrap;
 }
 .itc u.au,
+.gl u.au,
 .shop u.au {
   padding: 3px 9px;
   background: #ece3d2;
   color: #5b4636;
   font-size: 13px;
 }
+.gl u,
 .shop u:not(.au) {
   padding: 3px 9px;
   font-size: 13px;
@@ -4488,7 +4508,7 @@ div.itc {
   position: fixed;
   z-index: 61;
   left: 50%;
-  top: calc(10px + env(safe-area-inset-top, 0px));
+  top: calc(10px + var(--sbar));
   width: min(520px, 100vw - 16px);
   transform: translateX(-50%);
   display: grid;
@@ -4606,15 +4626,16 @@ div.itc {
 }
 .acts em {
   position: absolute;
-  right: -4px;
-  top: -8px;
-  min-width: 24px;
-  border-radius: 12px;
+  right: -5px;
+  top: -11px;
+  min-width: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
   background: #17614a;
   color: #fff;
-  font-size: 15px;
+  font-size: 14px;
   font-style: normal;
-  line-height: 24px;
+  line-height: 20px;
 }
 #evd.rks .card {
   margin: 10px 0 0;
@@ -5224,10 +5245,6 @@ div.itc {
   display: none;
 }
 
-/* 開骰後：自己沒有中的注變淡，中的保留紅框 */
-.felt:has(.hit) button.my:not(.hit) {
-  opacity: 0.6;
-}
 @media (min-width: 1000px) {
   .felt .mine,
   .bets .mine {
@@ -5336,7 +5353,7 @@ div.itc {
 /* ---------- 行大運：頂部的倒數、獎池和規則 ---------- */
 .tbar {
   position: sticky;
-  top: calc(6px + env(safe-area-inset-top, 0px));
+  top: calc(6px + var(--sbar));
   z-index: 8;
   display: grid;
   grid-template-columns: 1fr auto auto;
@@ -5800,7 +5817,9 @@ div.itc {
   cursor: pointer;
 }
 #myturn {
-  font-size: 32px;
+  gap: 8px;
+  font-size: 28px;
+  white-space: nowrap;
   border-color: #c9302b;
 }
 #potwin {
@@ -6038,7 +6057,7 @@ div.itc {
   }
   /* 頂部倒數那一行不蓋住最上面的格子 */
   .cbox {
-    scroll-margin-top: calc(62px + env(safe-area-inset-top, 0px));
+    scroll-margin-top: calc(62px + var(--sbar));
   }
 }
 
@@ -6488,6 +6507,10 @@ a.solo {
 .lkl li.one + li {
   border-top: 0;
 }
+.lkl li.one + li.one {
+  margin-top: 8px;
+  border-top: 2px solid var(--gold);
+}
 .lkl .x {
   flex: 1;
 }
@@ -6770,10 +6793,11 @@ a.solo {
 .shl .th {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 .shl .th b {
   min-width: 26px;
+  margin-left: 4px;
   font-size: 22px;
   text-align: right;
 }
@@ -7194,7 +7218,7 @@ a.solo {
   padding: 6px;
 }
 /* 風牌：淺色深色模式都是象牙色牌面 */
-.wt {
+.wtl {
   flex: none;
   display: grid;
   place-items: center;
@@ -7384,13 +7408,13 @@ a.solo {
   position: relative;
   display: grid;
 }
-.wt.big {
+.wtl.big {
   width: min(19vw, 104px);
   height: min(25vw, 138px);
   font-size: min(13vw, 72px);
   border-radius: 14px;
 }
-.mjr .dlr .wt {
+.mjr .dlr .wtl {
   outline: 5px solid var(--gold);
 }
 /* 牌背：平時不見，翻牌動畫才用 */
@@ -7524,6 +7548,7 @@ dialog:not(.guide) > button:last-child:focus-visible {
   position: sticky;
   bottom: 0;
   z-index: 3;
+  margin-top: 16px;
   background: #fffaf0;
   box-shadow: 0 0 0 16px #fffaf0;
 }
@@ -7539,9 +7564,93 @@ dialog.rks > button:first-child {
 /* 規則和使用須知很長，返回一直在頂部 */
 main:has(> #notice) > header {
   position: sticky;
-  top: env(safe-area-inset-top, 0px);
+  top: var(--sbar);
   z-index: 5;
   margin: -12px -16px 14px;
   padding: 12px 16px 10px;
   background: var(--red);
+}
+
+.pcs.bk {
+  margin: 1px 5px 1px 0;
+  background: #8e1a1c;
+}
+.gl u {
+  display: inline-block;
+  margin: 0 0 2px 6px;
+}
+.card > .row + .hint,
+#wipe ul + p {
+  margin-top: 14px;
+}
+#newv {
+  margin-bottom: 14px;
+}
+@media (min-width: 1000px) {
+  .dockb .acts {
+    row-gap: 16px;
+  }
+}
+.code {
+  display: block;
+  margin: 2px 0 6px;
+}
+/* 賠率不要拆開兩行 */
+td:last-child {
+  white-space: nowrap;
+}
+/* 卡片和視窗裏的文字連結：瀏覽器預設的藍色和紫色，在深色和紅底都看不清楚 */
+:is(.card, dialog, .foot, .sm) a:not(.b) {
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+/* 按鈕的字太長要轉行時，兩行差不多長，不會剩一個字 */
+button,
+a.b,
+.toast {
+  text-wrap: balance;
+}
+/* 最窄的手機：標題和右邊的按鈕不要疊住 */
+@media (max-width: 359px) {
+  #intro h2 {
+    font-size: 24px;
+  }
+  #intro .ivo button {
+    padding-inline: 8px;
+    font-size: 16px;
+  }
+  .pg-board .ply .cs small {
+    font-size: 12px;
+  }
+  header {
+    gap: 8px 6px;
+  }
+  header h1 {
+    font-size: 20px;
+  }
+  header :is(a, button) {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 380px) {
+  /* 四個人的總輸贏排成兩行兩個，不會剩一個 */
+  .card > .tot:has(> :nth-child(4):last-child) {
+    grid-template-columns: 1fr 1fr;
+  }
+  #myturn {
+    gap: 6px;
+    padding-inline: 6px;
+    font-size: 22px;
+  }
+  #myturn .tkn {
+    width: 28px;
+    height: 28px;
+  }
+}
+@media (max-width: 340px) {
+  #myturn {
+    font-size: 18px;
+  }
 }
