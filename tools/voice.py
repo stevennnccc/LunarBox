@@ -12,7 +12,7 @@
    python tools/voice.py pick takes [home1 board2 ...]
    用語音辨識聽寫，再比較粵拼，留下最準的一次，縮短停頓，寫入 audio/。
 
-大話骰叫數（audio/calls/）：名稱用 c12_3（十二個三）、z、open、cut，共 237 句，每句整句錄。record 時設 BATCH=8 會快很多，pick 換成
+大話骰叫數（audio/calls/）：名稱用 c12_3（十二個三）、z、fly、open、cut，共 238 句，每句整句錄。record 時設 BATCH=8 會快很多，pick 換成
    python tools/voice.py calls takes
 
 語音辨識會把同音字寫錯，分數低過 0.95 的要自己聽一次。
@@ -54,7 +54,7 @@ def number(n):
 
 def calls():
     lines = {f'c{n}_{f}': f'{number(n)}個{DIGITS[f]}。' for n in range(2, 41) for f in range(1, 7)}
-    return {**lines, 'z': '五個六，齋！', 'open': '唔信，開！', 'cut': '唔信，劈！'}
+    return {**lines, 'z': '五個六，齋！', 'fly': '五個六，飛！', 'open': '唔信，開！', 'cut': '唔信，劈！'}
 
 
 def script():
@@ -184,7 +184,7 @@ def save_wav(pcm, target):
 
 
 def join_calls(takes):
-    """每句用語音辨識核對，揀最準的一次。同一個數目的六句排成 audio/calls/數目.mp3，每 SLOT 秒一格；0.mp3 是齋、開、劈。"""
+    """每句用語音辨識核對，揀最準的一次。同一個數目的六句排成 audio/calls/數目.mp3，每 SLOT 秒一格；0.mp3 是齋、開、劈、飛。"""
     from canto_tts import quality
 
     asr = quality._get_whisper_model()
@@ -200,7 +200,7 @@ def join_calls(takes):
                 break  # 已經有一段全對
             pcm = trim(loud(wav))
             words, heard = [], known.get(wav.name)
-            if heard is None or name in ('z', 'open'):
+            if heard is None or name in ('z', 'fly', 'open'):
                 # 太短的錄音辨識會漏字或者亂寫，所以前面接一句已知讀得準的
                 joined = takes / f'pad-{wav.name}'
                 save_wav(lead + pcm + gap, joined)
@@ -212,8 +212,8 @@ def join_calls(takes):
                 known[wav.name] = heard
                 memo.write_text(json.dumps(known, ensure_ascii=False))
             points = score(text, heard) if heard else 0
-            # 「齋」和「開」是整句的最後一個字，在附近最細聲的位置切出來。「劈」的起音太短，切開會聽不清，所以整句用
-            if words and name in ('z', 'open'):
+            # 「齋」「飛」「開」是整句的最後一個字，在附近最細聲的位置切出來。「劈」的起音太短，切開會聽不清，所以整句用
+            if words and name in ('z', 'fly', 'open'):
                 mid, end = (round((t - start) * 100) for t in (words[-1].start, words[-1].end))
                 at = min(range(max(1, mid - 12), max(2, mid + 4)), key=lambda i: level(pcm, i))
                 pcm = trim(pcm[at * step : (end + 25) * step])
@@ -228,7 +228,7 @@ def join_calls(takes):
     folder.mkdir(exist_ok=True)
     for n in [0, *range(2, 41)]:
         out = array.array('h')
-        for key in [f'c{n}_{f}' for f in range(1, 7)] if n else ['z', 'open', 'cut']:
+        for key in [f'c{n}_{f}' for f in range(1, 7)] if n else ['z', 'open', 'cut', 'fly']:
             x = best[key][1] if key in best else array.array('h')
             out += x + array.array('h', bytes(2 * (round(SLOT * RATE) - len(x))))
         raw = ['-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-']

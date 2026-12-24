@@ -136,7 +136,7 @@ const mode = process.argv[2];
     await go('fish');
     await shot('fish');
     await go('tally');
-    await p.check('#mix').catch(() => console.log('nomix'));
+    await p.check('#mix-g').catch(() => console.log('nomix'));
     await shot('tally');
     await go('home');
     await shot('home');

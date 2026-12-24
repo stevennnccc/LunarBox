@@ -637,8 +637,12 @@
     animation-name: li-tip;
     transform-origin: 0 90%;
   }
-  .lmid .lcl {
+  .lmid .lcl,
+  .lfi {
     animation: m-pop 0.25s var(--s) both;
+  }
+  .now .lring circle {
+    animation: li-ring var(--l) var(--g) linear both;
   }
   .lcd i {
     transform-origin: left;
@@ -708,5 +712,10 @@
 @keyframes li-left {
   to {
     transform: scaleX(0);
+  }
+}
+@keyframes li-ring {
+  to {
+    stroke-dashoffset: 100;
   }
 }
