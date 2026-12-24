@@ -58,10 +58,12 @@ const { chromium } = require('playwright');
       await set({ own, pos: [8, 3, 12, 24], ph: 'roll', turn: 0, eggs: [], egg: null });
       await p.waitForTimeout(300);
       await shot('a1');
+      await p.hover('.cam');
       await p.click('.zm');
       await p.waitForTimeout(500);
       await shot('near');
       if (t !== 'm') {
+        await p.hover('.cam');
         await p.click('.fm');
         await p.waitForTimeout(500);
         await shot('find');

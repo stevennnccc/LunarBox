@@ -1072,15 +1072,6 @@ select {
   border-radius: 20px;
   padding: 4px 12px;
 }
-.zm {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  min-height: 44px;
-  padding: 4px 14px;
-  background: #fffaf0;
-  color: #33070f;
-}
 #bd {
   position: absolute;
   right: 12px;
@@ -2061,24 +2052,6 @@ select {
 .evr li > button {
   justify-content: flex-start;
 }
-.zb {
-  position: absolute;
-  right: 12px;
-  top: 64px;
-  z-index: 2;
-  display: grid;
-  gap: 6px;
-}
-.zb button {
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  font-size: 22px;
-  font-weight: 900;
-  background: #fffaf0;
-  color: #33070f;
-  box-shadow: 0 2px 8px #0006;
-}
 /* 電腦版面 */
 @media (min-width: 1000px) {
   main {
@@ -2238,17 +2211,8 @@ select {
   .wide .crd {
     zoom: 1.35;
   }
-  .wide .rnd,
-  .wide .zm {
+  .wide .rnd {
     font-size: 20px;
-  }
-  .zb {
-    top: 72px;
-  }
-  .zb button {
-    width: 54px;
-    min-height: 54px;
-    font-size: 26px;
   }
   .wide .toast,
   .wide .toast.hot {
@@ -2296,23 +2260,9 @@ select {
     height: 36px;
   }
 }
-@media (max-width: 999px) {
-  .zb {
-    display: none;
-  }
-  .ov ~ .zm {
-    right: 58px;
-    top: 58px;
-  }
-}
 @media (min-width: 1000px) {
   .pg-fish .bets button {
     justify-content: center;
-  }
-}
-@media (max-width: 999px) {
-  .whom .zm {
-    display: none;
   }
 }
 .ply {
@@ -2362,18 +2312,6 @@ select {
 }
 .cs .mo u {
   background: #5a5560;
-}
-@media (min-width: 600px) and (max-width: 999px) {
-  .zb {
-    display: grid;
-  }
-  .ov ~ .zm {
-    right: 12px;
-    top: 12px;
-  }
-  .whom .zm {
-    display: flex;
-  }
 }
 @media (min-width: 1000px) {
   .wide .cs i {
@@ -2848,26 +2786,6 @@ select {
 }
 .wide .ply .cs .at {
   font-size: inherit;
-}
-.zb .fm {
-  font-size: 15px;
-}
-@media (max-width: 999px) {
-  .ov ~ .zm {
-    left: 50%;
-    right: auto;
-    top: 73%;
-    transform: translate(-50%, -50%);
-  }
-}
-@media (max-width: 599px) {
-  .world:not(.ov) ~ .zb {
-    display: grid;
-  }
-  .zb [data-a='zin'],
-  .zb [data-a='zout'] {
-    display: none;
-  }
 }
 header {
   flex-wrap: wrap;
@@ -3463,24 +3381,6 @@ td:last-child {
   border-radius: 6px;
   padding: 1px 8px;
   margin-top: 3px;
-}
-
-/* 電腦看全圖時，按鈕放在中間的波浪上，不擋住任何格子 */
-@media (min-width: 1000px) {
-  .ov ~ .zm {
-    left: calc(50% - 128px);
-    right: auto;
-    top: auto;
-    bottom: 26.5%;
-    min-height: 54px;
-  }
-  .ov ~ .zb {
-    left: calc(50% - 50px);
-    right: auto;
-    top: auto;
-    bottom: 26.5%;
-    grid-auto-flow: column;
-  }
 }
 
 /* 頁底的按鈕列：間隔、字級和高度一致 */
@@ -4963,26 +4863,12 @@ div.itc {
 .egn {
   top: 296px;
 }
+/* 停業、終局的橫額：在彩蛋和獎池中間，靠上，下面留給按鈕 */
 .ban {
-  top: 526px;
+  top: 388px;
 }
 .ov .ban {
   font-size: 34px;
-}
-@media (max-width: 999px) {
-  .ov ~ .zm {
-    top: 73%;
-    min-height: 40px;
-    padding: 2px 12px;
-  }
-}
-@media (min-width: 1000px) {
-  .ov ~ .zm,
-  .ov ~ .zb {
-    bottom: auto;
-    top: 66%;
-    transform: translateY(-50%);
-  }
 }
 
 /* ---------- 行大運：小字在淺色和深色都清楚 ---------- */
@@ -5364,25 +5250,6 @@ div.itc {
   .cbox > .cam:not(.whom) {
     height: calc((100vw - 4px) * (var(--mh) + 24) / 1044);
     max-height: 1000px;
-  }
-  .tall.ov ~ .zm {
-    top: 67.4%;
-  }
-}
-@media (min-width: 1000px) {
-  /* 地圖兩旁有空位，按鈕放在右上角，和近看時同一位置 */
-  .tall.ov ~ .zm {
-    left: auto;
-    right: 12px;
-    top: 12px;
-    transform: none;
-  }
-  .tall.ov ~ .zb {
-    left: auto;
-    right: 12px;
-    top: 72px;
-    grid-auto-flow: row;
-    transform: none;
   }
 }
 .mps {
@@ -6028,9 +5895,6 @@ div.itc {
   }
 }
 @media (min-width: 1000px) {
-  .ov:not(.tall) ~ :is(.zm, .zb) {
-    top: 52%;
-  }
   .potm {
     left: 50%;
     transform: translateX(-50%);
@@ -7114,4 +6978,70 @@ a.solo {
 /* 差館的兩個按鈕：其中一個的字轉行時，另一個跟着一樣高 */
 .acts .row > button {
   align-self: stretch;
+}
+
+/* ---------- 地圖上的按鈕 ----------
+   位置由 js/board-cam.js 的 toolPlace() 計算：不蓋住格子、橫額、彩蛋和獎池。
+   手機、平板只有一個「放大」，放大之後變成「全圖」和「找我」；雙指也可以縮放。
+   用滑鼠的電腦有四個，滑鼠在地圖上移動或者用鍵盤選到才出現 */
+.zt {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+.zt button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 900;
+  white-space: nowrap;
+  background: #fffaf0;
+  color: #33070f;
+  box-shadow: 0 2px 8px #0006;
+}
+.zt svg {
+  width: 24px;
+  height: 24px;
+}
+.zt.col {
+  flex-direction: column;
+}
+.zt :is([data-a='zin'], [data-a='zout']) {
+  display: none;
+  font-size: 24px;
+  padding: 0;
+}
+.cam:not(.free) .fm {
+  display: none;
+}
+@media (max-width: 999px) {
+  .whom .zt {
+    display: none;
+  }
+}
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .zt {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .zt :is([data-a='zin'], [data-a='zout']),
+  .cam:not(.free) .fm {
+    display: flex;
+  }
+  .zton .zt,
+  .zt:has(:focus-visible) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zt {
+    transition: none;
+  }
 }

@@ -88,13 +88,13 @@ const { chromium } = require('playwright');
                     pot = document.querySelector('.potm').getBoundingClientRect();
                   // 地圖上的獎池也不可以蓋住東西
                   if (!mode)
-                    for (const o of document.querySelectorAll('.sq, .pw .tkn, .cam > .zm, .cam > .zb button'))
+                    for (const o of document.querySelectorAll('.sq, .pw .tkn, .zt button'))
                       if (hit(pot, o.getBoundingClientRect()))
                         L.push(`${C[at][0]} 獎池蓋住 ${o.textContent.trim().slice(0, 8) || o.id || o.className}`);
                   for (const [e, a] of N) {
                     if (a.top < 0 || a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) L.push(`${n} ${C[at][0]} ${e.id} 出界`);
                     for (const o of document.querySelectorAll(
-                      '.sq, .pw .tkn, .cam > .zm, .cam > .zb button, .tbar button, .ply > button, .dockb, .crd, #bd',
+                      '.sq, .pw .tkn, .zt button, .tbar button, .ply > button, .dockb, .crd, #bd',
                     )) {
                       const r = o.getBoundingClientRect();
                       if (card && o.closest('.cam')) continue; // 卡片本身已經蓋住地圖
@@ -123,6 +123,96 @@ const { chromium } = require('playwright');
               `${bad.length} 項：${bad.slice(0, 6).join('；')}`,
             );
             await p.screenshot({ path: `notes_${width}_${big}_${near}.png` });
+          }
+        }
+        // 地圖按鈕：看全圖時不可以蓋住格子、棋子、標題、彩蛋、橫額和獎池，那幾樣自己也不可以重疊
+        for (const big of [0, 1, 2]) {
+          const bad = await p.evaluate((big) => {
+            S.board = Object.assign(newBoard(), { big });
+            mapSet(big);
+            Object.assign(S.board, {
+              ph: 'roll',
+              round: 4,
+              news: 3,
+              zoo: [1, 2, 3, 4],
+              pot: 12500,
+              toast: '',
+              eggs: Array.from({ length: 10 }, (_, k) => ({ c: k + 1, w: '試', by: 1, f: 1 })),
+            });
+            zoom = pref = 1;
+            camReset();
+            const L = [];
+            for (const fx of ['closed', ...Object.keys(BAN), '']) {
+              S.board.fx = fx;
+              S.board.round = fx ? 4 : S.board.max; // 沒有事件時，橫額寫終局的租金
+              draw();
+              clearTimeout(tm);
+              turnOff();
+              document.getElementById('wd').style.transition = 'none';
+              view();
+              const cam = document.getElementById('cam').getBoundingClientRect(),
+                get = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height),
+                mid = get('.zt, .egn, .ban, .potm'),
+                hit = (a, r) =>
+                  Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
+              if (mid.length !== 4) L.push(`${fx} 只有 ${mid.map(([e]) => e.className)}`);
+              for (const [e, a] of mid) {
+                if (a.left < cam.left || a.right > cam.right || a.top < cam.top || a.bottom > cam.bottom)
+                  L.push(`${fx} ${e.className} 出界`);
+                for (const [o, r] of [...mid, ...get('.sq, .pw .tkn, .ubar .toast, #bd')])
+                  if (o !== e && hit(a, r)) L.push(`${fx} ${e.className} 蓋住 ${o.textContent.trim().slice(0, 8) || o.className}`);
+              }
+            }
+            return [...new Set(L)];
+          }, big);
+          is(
+            `${name}${['', '大地圖', '特大地圖'][big]}：地圖按鈕、橫額、彩蛋和獎池互不重疊，也不蓋住格子`,
+            !bad.length,
+            `${bad.length} 項：${bad.slice(0, 6).join('；')}`,
+          );
+        }
+        // 手機只有一個按鈕，按一下就放大；電腦的四個平時隱藏，滑鼠或鍵盤可以叫出來
+        {
+          const seen = () =>
+              p.evaluate(() => {
+                const z = document.querySelector('.zt');
+                return (
+                  +getComputedStyle(z).opacity &&
+                  [...z.children]
+                    .filter((e) => e.offsetWidth)
+                    .map((e) => e.textContent)
+                    .join()
+                );
+              }),
+            at = (q, v) => is(`${name}：${q}`, v[0] === v[1], v.join(' / '));
+          await p.evaluate(() => scrollTo(0, 0));
+          if (width < 999) {
+            at('看全圖只有「放大」', [await seen(), '放大']);
+            await p.click('.zm');
+            at('放大後有「全圖」和「找我」', [await seen(), '全圖,找我']);
+            await p.click('.zm');
+            at('按「全圖」就回去', [await seen(), '放大']);
+          } else {
+            const box = await p.locator('.cam').boundingBox(),
+              x = box.x + box.width / 2,
+              y = box.y + box.height / 2;
+            await p.mouse.move(x, y);
+            at('滑鼠在地圖上有四個按鈕', [await seen(), '近看,＋,－,找我']);
+            await p.waitForTimeout(2800);
+            at('停一會就隱藏', [await seen(), 0]);
+            await p.mouse.move(x + 9, y);
+            await p.evaluate(() => (toolKeep = 0));
+            await p.mouse.move(2, 2);
+            await p.waitForTimeout(500);
+            at('離開地圖就隱藏', [await seen(), 0]);
+            await p.evaluate(() => document.querySelector('.potm').focus());
+            await p.keyboard.press('Tab');
+            for (let k = 0; k < 90 && !(await p.evaluate(() => !!document.activeElement.closest('.zt'))); k++)
+              await p.keyboard.press('Tab');
+            at('用 Tab 鍵選到就出現', [await seen(), '近看,＋,－,找我']);
+            await p.keyboard.press('Enter');
+            at('Enter 可以放大', [await p.evaluate(() => zoom), 0]);
+            await p.evaluate(() => document.activeElement.blur());
           }
         }
         // 電腦版右邊欄：有多少項都好，排名要緊接在操作區下面

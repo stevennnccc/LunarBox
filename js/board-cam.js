@@ -45,10 +45,91 @@ function view() {
   w.style.transition = live ? 'none' : '';
   w.style.willChange = live ? 'transform' : '';
   w.style.transform = `translate(${r(W / 2 - X * vs) - W / 2}px,${r(H / 2 + dy - Y * vs) - H / 2}px) scale(${vs})`;
-  const z = document.querySelector('.zm');
-  if (z) z.textContent = zoom ? '近看' : '全圖';
+  const z = document.querySelector('.zm'),
+    t = free ? '全圖' : mouse.matches && bigScreen() ? '近看' : '放大';
+  if (z && z.dataset.t !== t) {
+    z.dataset.t = t;
+    z.innerHTML = t === '放大' ? LENS + t : t;
+  }
+  toolPlace(free);
   notePlace();
 }
+const mouse = matchMedia('(hover: hover) and (pointer: fine)'),
+  LENS =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5 21 21M10 7v6M7 10h6"/></svg>';
+// 地圖按鈕放哪裏。放大了就在右上角。看全圖時不可以蓋住東西：
+// 先找地圖外面的空位（右邊、上面），沒有就在地圖中間避開標題、彩蛋、橫額和獎池
+function toolPlace(free) {
+  const z = document.querySelector('.zt'),
+    w = document.getElementById('wd');
+  if (!z) return;
+  if (live) {
+    z.style.cssText = toolAt;
+    return;
+  }
+  if (S.board.gid !== toolGid) {
+    // 開局先給人見到有這些按鈕，之後才淡出
+    toolGid = S.board.gid;
+    toolKeep = Date.now() + 6000;
+    toolShow(6000);
+  }
+  toolAt = '';
+  z.classList.remove('col');
+  z.style.cssText = '';
+  if (!z.offsetWidth) return;
+  const { W, H, bar, dy } = camBox(w.parentElement),
+    left = W / 2 - (mapW() / 2) * vs,
+    top = H / 2 + dy - (mapH() / 2) * vs,
+    row = [z.offsetWidth, z.offsetHeight],
+    col = Math.max(...[...z.children].map((b) => b.offsetWidth));
+  if (free || left >= col + 20) return z.classList.toggle('col', bigScreen());
+  if (top >= row[1] + 16) return;
+  // 地圖正在縮放時量度也要對，所以由現在的大小換算成地圖座標
+  const o = w.getBoundingClientRect(),
+    k = o.width / mapW(),
+    no = [...w.querySelectorAll('.ttl3, .potm, .egn, .ban')]
+      .map((e) => e.getBoundingClientRect())
+      .filter((q) => q.height)
+      .map((q) => [q.left - o.left, q.top - o.top, q.right - o.left, q.bottom - o.top].map((v) => (v / k) * vs)),
+    // 離獎池那一行最近的位置最好，棋子站的一圈（格子內側約 100 單位）也要避開
+    in0 = 238 * vs,
+    [x1, y1] = [mapW() * vs - in0 - row[0], mapH() * vs - in0 - row[1]],
+    pot = w.querySelector('.potm') && no[1],
+    want = pot ? (pot[1] + pot[3] - row[1]) / 2 : y1;
+  let best;
+  for (let a = 0; a <= 10; a++)
+    for (let b = 0; b <= 40; b++) {
+      const x = in0 + ((x1 - in0) * a) / 10,
+        y = in0 + ((y1 - in0) * b) / 40,
+        room = Math.min(12, ...no.map((q) => Math.max(q[0] - x - row[0], x - q[2], q[1] - y - row[1], y - q[3]))),
+        cost = Math.abs(y - want) + Math.abs(x + row[0] / 2 - (mapW() / 2) * vs) / 2 + (12 - room) * (room < 4 ? 1e3 : 20);
+      if (!best || cost < best[0]) best = [cost, x, y];
+    }
+  z.style.cssText = toolAt = `right:auto;left:${Math.round(left + best[1])}px;top:${Math.round(top + best[2])}px`;
+}
+// 電腦：滑鼠在地圖上移動，按鈕就出現；停一會或者離開就淡出
+let toolT = 0,
+  toolOut = 0, // 已經離開地圖，正在等淡出
+  toolKeep = 0,
+  toolAt = '',
+  toolGid = '';
+function toolShow(ms = 2500) {
+  app.classList.add('zton');
+  toolOut = 0;
+  clearTimeout(toolT);
+  toolT = setTimeout(() => {
+    if (document.querySelector('.zt:hover')) toolShow();
+    else app.classList.remove('zton');
+  }, ms);
+}
+document.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  if (e.target.closest?.('.cam')) toolShow();
+  else if (app.classList.contains('zton') && !toolOut && Date.now() > toolKeep) {
+    toolShow(300);
+    toolOut = 1;
+  }
+});
 // 放大縮小，以 at（滑鼠或兩指中間）為中心，那一點不會移位
 function zoomBy(m, at) {
   const e = document.getElementById('cam');
@@ -118,7 +199,7 @@ function camNow() {
       drag = 0;
       pts.clear();
     }
-    if (!e.target.closest?.('.cam') || e.target.closest('.zm,.zb')) return;
+    if (!e.target.closest?.('.cam') || e.target.closest('.zt')) return;
     if (e.pointerType === 'mouse' && e.button) return;
     stop();
     pts.set(e.pointerId, [e.clientX, e.clientY]);
