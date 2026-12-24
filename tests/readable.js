@@ -175,7 +175,7 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
     await q.goto(ROOT + '/');
     await q.click('[data-a=jold]');
     await look(q, '輸入房號');
-    await q.fill('#jc', '000000');
+    await q.fill('#jc', '0000');
     await q.waitForTimeout(700);
     await look(q, '房號錯');
   };

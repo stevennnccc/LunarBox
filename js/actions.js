@@ -778,6 +778,7 @@ app.addEventListener('click', (e) => {
     if (!action(a)(b.dataset)) draw();
   }
 });
+let jcT = 0; // 輸入房號後等一等才去找
 app.addEventListener('input', (e) => {
   const t = e.target,
     d = t.dataset;
@@ -823,10 +824,15 @@ app.addEventListener('input', (e) => {
     t.value = t.value.replace(/\D/g, '');
     S.jc = t.value;
     NET.err = '';
-    if (t.value.length === 6 && t.value !== NET.code) {
-      goRoom(t.value);
-      netDraw();
-    }
+    // 四個數字就去找。房號也可以有六個，所以等一等，看他會不會繼續打
+    clearTimeout(jcT);
+    const v = t.value,
+      find = () => {
+        if (S.jc !== v || cur() !== 'join' || S.jmode === 'new') return;
+        goRoom(v);
+        netDraw();
+      };
+    if (CODE.test(v) && v !== NET.code) jcT = setTimeout(find, v.length === 4 ? 600 : 0);
   } else if (d.n && inRoom()) return;
   else if (d.n) S.names[d.n] = t.value.trim() || '第' + (+d.n + 1) + '位';
   else if (t.id === 'jn') S.me = t.value;
