@@ -168,33 +168,47 @@ def trim(pcm):
     return pcm[max(0, loud[0] - 2) * step : (loud[-1] + 5) * step] if loud else pcm[:0]
 
 
+def loud(wav):
+    raw = ['-af', 'highpass=f=70,loudnorm=I=-17:TP=-2:LRA=7', '-ar', str(RATE), '-ac', '1', '-f', 's16le', '-']
+    return array.array('h', subprocess.run(['ffmpeg', '-v', 'error', '-i', str(wav), *raw], check=True, capture_output=True).stdout)
+
+
+def save_wav(pcm, target):
+    raw = ['-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-']
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *raw, str(target)], input=pcm.tobytes(), check=True)
+
+
 def join_calls(takes):
     """每段用語音辨識核對，再按最後一個字的時間切成數目和點數，在附近最細聲的位置下刀。"""
     from canto_tts import quality
 
     asr = quality._get_whisper_model()
     lines, parts, step = calls(), {}, RATE // 100
+    gap = array.array('h', bytes(2 * (RATE // 2)))
+    lead = trim(loud(takes / 'z_1.wav')) + gap
     for name, text in lines.items():
         for wav in sorted(takes.glob(f'{name}_*.wav')):
-            # 開頭加 0.6 秒靜音，否則辨識會漏掉第一個字
-            raw = ['-af', 'highpass=f=70,loudnorm=I=-17:TP=-2:LRA=7,adelay=600,apad=pad_dur=0.5', '-ar', str(RATE), '-ac', '1']
-            padded = takes / f'pad-{wav.name}'
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(wav), *raw, str(padded)], check=True)
-            pcm = array.array('h', subprocess.run(['ffmpeg', '-v', 'error', '-i', str(padded), '-f', 's16le', '-'], check=True, capture_output=True).stdout)
-            segments, _ = asr.transcribe(str(padded), language='zh', word_timestamps=True)
-            words = [w for s in segments for w in s.words if re.search(r'\w', w.word)]
-            padded.unlink()
+            if parts.get(name, (0,))[0] == 1:
+                break  # 已經有一段全對
+            pcm = trim(loud(wav))
+            # 太短的錄音辨識會漏字或者亂寫，所以前面接一句已知讀得準的
+            joined = takes / f'pad-{wav.name}'
+            save_wav(lead + pcm + gap, joined)
+            segments, _ = asr.transcribe(str(joined), language='zh', word_timestamps=True, max_new_tokens=60)
+            start = len(lead) / RATE
+            words = [w for s in segments for w in s.words if re.search(r'\w', w.word) and w.end > start + 0.05]
+            joined.unlink()
             points = score(text, ''.join(w.word for w in words)) if words else 0
-            note = ' '.join(f'{w.word}{w.start - 0.6:.2f}' for w in words)
+            note = ' '.join(f'{w.word}{w.start - start:.2f}' for w in words)
             found = {}
-            if name in ('open', 'cut'):
-                found[name] = trim(pcm)
+            if name == 'cut':
+                found[name] = pcm  # 「劈」的起音太短，切開會聽不清，所以整句用
             elif words and len(words[-1].word.strip('，。！？ ')) == 1:
-                mid = round(words[-1].start * 100)
-                at = min(range(mid - 10, mid + 8), key=lambda i: level(pcm, i))
-                end = round(words[-1].end * 100) + 25
+                mid = round((words[-1].start - start) * 100)
+                at = min(range(max(1, mid - 12), max(2, mid + 4)), key=lambda i: level(pcm, i))
+                end = round((words[-1].end - start) * 100) + 25
                 front, back = trim(pcm[: at * step]), trim(pcm[at * step : end * step])
-                found = {'z': back} if name == 'z' else {name: front, f'f{int(name[1:]) % 6 + 1}': back}
+                found = {name: back} if name in ('z', 'open') else {name: front, f'f{int(name[1:]) % 6 + 1}': back}
             print(round(points, 2), wav.name, text, '|', note, '|', {k: round(len(x) / RATE, 2) for k, x in found.items()}, flush=True)
             for key, x in found.items():
                 if 0.12 * RATE < len(x) < SLOT * RATE and points > parts.get(key, (0,))[0]:

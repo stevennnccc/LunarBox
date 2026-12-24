@@ -11,7 +11,7 @@
   --line: #f0c9c6;
   --gold: #e0b43c;
   --win: #b3122a;
-  --lose: #17614a;
+  --lose: #5b4a50;
 }
 /* 不用 light-dark()：舊一點的手機和 WeChat 內置瀏覽器未必支援 */
 @media (prefers-color-scheme: dark) {
@@ -24,7 +24,7 @@
     --pink: #42141c;
     --line: #56212a;
     --win: #ff9d92;
-    --lose: #7fd6b4;
+    --lose: #c9bcc0;
   }
 }
 :root[data-theme='light'] {
@@ -40,7 +40,7 @@
   --pink: #42141c;
   --line: #56212a;
   --win: #ff9d92;
-  --lose: #7fd6b4;
+  --lose: #c9bcc0;
 }
 * {
   box-sizing: border-box;
@@ -384,7 +384,7 @@ label + input {
   color: #b3122a;
 }
 .who [aria-pressed='true'] .lose {
-  color: #17614a;
+  color: #5b4a50;
 }
 select {
   font: inherit;
@@ -1140,7 +1140,7 @@ select {
 }
 .crd {
   position: absolute;
-  inset: 12px 0;
+  inset: 12px 0 calc(12px + var(--cb, 0px)); /* --cb：地圖下面的訊息列（js/board-cam.js），卡片要對準地圖中間 */
   margin: auto;
   width: min(300px, 86%);
   z-index: 4;
@@ -1185,9 +1185,11 @@ select {
 .crd.g small {
   color: #ffe08a;
 }
+/* 有文字的東西出現時只移動和淡入，不縮放：縮放途中字會糊 */
 @keyframes pop {
   from {
-    transform: scale(0.8);
+    transform: translateY(16px);
+    opacity: 0;
   }
 }
 .deed {
@@ -2178,7 +2180,8 @@ select {
   main.wide {
     max-width: 1900px;
     padding: 12px 16px;
-    grid-template-columns: minmax(0, 1fr) 430px;
+    /* 地圖要的闊度跟高度走（--ar 是地圖闊高比），餘下的都給右邊 */
+    grid-template-columns: minmax(0, 1fr) clamp(440px, 100vw - 60px - (100vh - 100px) * var(--ar, 1), 640px);
     /* 右邊有幾多項會變（例如收爐倒數），行數要留夠，餘下的高度全部放在最底 */
     grid-template-rows: repeat(16, max-content) 1fr;
   }
@@ -2239,6 +2242,7 @@ select {
   }
   .wide .crd {
     zoom: 1.35;
+    inset: 9px 0 calc(9px + var(--cb, 0px) / 1.35);
   }
   .wide .rnd {
     font-size: 20px;
@@ -2301,7 +2305,7 @@ select {
   align-content: start;
 }
 .cs {
-  gap: 4px;
+  gap: 6px;
 }
 .cs small {
   flex-basis: 100%;
@@ -2362,9 +2366,6 @@ select {
   line-height: 21px;
 }
 @media (max-width: 599px) {
-  .cs i:nth-of-type(n + 5) {
-    display: none;
-  }
   .cs em {
     display: block;
   }
@@ -4026,12 +4027,41 @@ td:last-child {
   text-align: left;
 }
 .dealx > div {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 8px;
+  padding: 10px 12px;
   border-radius: 10px;
-  border: 2px solid var(--line);
+  border: 2px solid #b98a5e;
+  background: #fffdf7;
+  color: #33070f;
+}
+.dealx .who2 {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dealx ul {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dealx li {
+  padding-left: 10px;
+  border-left: 6px solid var(--g);
+  border-radius: 2px;
+  line-height: 1.3;
+}
+.dealx li b {
+  display: block;
+  font-size: 17px;
+}
+.dealx li span {
+  font-size: 14px;
+}
+.dealx .cs2 {
+  --g: #d4ab35;
 }
 .spec .crd button,
 .spec .dockb button.go,
@@ -5023,13 +5053,6 @@ div.itc {
   transform: translateX(26px);
 }
 
-.egn {
-  top: 296px;
-}
-/* 停業、終局的橫額：在彩蛋和獎池中間，靠上，下面留給按鈕 */
-.ban {
-  top: 388px;
-}
 .ov .ban {
   font-size: 34px;
 }
@@ -5444,16 +5467,6 @@ div.itc {
   width: calc(var(--mw, 1020px) - 264px);
   height: calc(var(--mh) - 264px);
 }
-.tall :is(.ttl3, .p1, .p2, .egn, .ban) {
-  margin-top: 155px;
-}
-.tall.max :is(.ttl3, .p1, .p2, .egn, .ban) {
-  margin-top: 420px;
-}
-.long .ttl3 {
-  left: 0;
-  right: 0;
-}
 @media (max-width: 999px) {
   .cbox > .cam:not(.whom) {
     height: calc((100vw - 4px) * (var(--mh) + 24) / 1044);
@@ -5806,7 +5819,7 @@ div.itc {
 #potwin,
 #myturn {
   position: fixed;
-  z-index: 60;
+  z-index: 45; /* 在擲骰的大畫面（50）下面 */
   top: 0;
   transform: translateX(-50%);
   box-sizing: border-box;
@@ -6020,11 +6033,11 @@ div.itc {
     font-size: 72px;
   }
 }
-/* 地圖上的獎池：左下的空位，靠近新勝利那一角 */
+/* 地圖上的獎池：通知的位置下面。手機放左邊，右邊留給「放大」按鈕 */
 .potm {
   position: absolute;
   left: 112px;
-  bottom: 112px;
+  top: calc(50% + 108px);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -6112,9 +6125,6 @@ div.itc {
   .potm {
     left: 50%;
     transform: translateX(-50%);
-  }
-  .long .potm {
-    left: 16%;
   }
 }
 
@@ -6232,9 +6242,17 @@ div.itc {
   --band: 28px;
   background: #fffdf7;
 }
+/* 有主人：整格是主人的顏色，白字，大頭像。街區色條縮窄，用白線隔開，兩種顏色不會混淆 */
 .sq.ow {
-  background: #f1ebe0;
-  background: color-mix(in srgb, var(--o) 20%, #fffdf7);
+  background: var(--o);
+  box-shadow: inset 0 0 0 1.5px #fffdf7;
+  color: #fff;
+}
+.sq.ow.lot {
+  --band: 18px;
+}
+.sq.ow.mo {
+  background: repeating-linear-gradient(135deg, var(--o) 0 12px, #55494c 12px 24px);
 }
 .sq .in {
   position: absolute;
@@ -6249,7 +6267,23 @@ div.itc {
 .sq::before {
   content: '';
   position: absolute;
+  box-sizing: border-box;
   background: var(--g);
+}
+.sq.ow.lot::before {
+  border: 0 solid #fffdf7;
+}
+.ow.e-t::before {
+  border-top-width: 4px;
+}
+.ow.e-b::before {
+  border-bottom-width: 4px;
+}
+.ow.e-l::before {
+  border-left-width: 4px;
+}
+.ow.e-r::before {
+  border-right-width: 4px;
 }
 .e-t .in {
   bottom: var(--band);
@@ -6297,6 +6331,7 @@ div.itc {
   white-space: nowrap;
 }
 .sq small.chg {
+  color: #33070f;
   padding: 0 5px;
   border-radius: 6px;
   background: #ffd23f;
@@ -6322,20 +6357,19 @@ div.itc {
 .own u {
   padding: 1px 3px;
   border-radius: 6px;
-  background: #2b0a10;
-  color: #ffd23f;
+  background: #fffdf7;
+  color: #2b0a10;
   font-size: 18px;
   line-height: 1.2;
   text-decoration: none;
   white-space: nowrap;
 }
 .own .top {
-  background: #c9302b;
-  color: #fff;
+  background: #ffd23f;
+  color: #8e1a1c;
 }
-.sq.mo .in > b,
-.sq.mo .tkn {
-  opacity: 0.6;
+.sq.ow .own .tkn {
+  border-color: #fff !important;
 }
 :is(.e-l, .e-r) svg {
   width: 32px;
@@ -6442,47 +6476,35 @@ div.itc {
   padding: 1px 2px;
   font-size: 17px;
 }
-/* 色條上的「可起」「停低」「×3」 */
+/* 「可起」「停低」「租×3」：左右兩邊在頭像旁邊，上下兩邊在地名下面，色條和地名都看得到 */
+.tg,
+.qs {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+.tg {
+  flex-direction: column;
+  align-items: center;
+}
 .sq q {
-  position: absolute;
-  z-index: 3;
-  display: grid;
-  place-items: center;
+  padding: 1px 5px;
+  border-radius: 6px;
   background: #ffd23f;
+  box-shadow: 0 0 0 1.5px #33070f;
   color: #33070f;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 900;
-  line-height: 1;
+  line-height: 1.1;
   white-space: nowrap;
   quotes: none;
 }
-:is(.e-t, .e-b, .e-z) q {
-  left: 6px;
-  right: 6px;
-  height: 28px;
+.qs {
+  margin-top: 3px;
 }
-.e-t q {
-  bottom: 0;
-}
-.e-b q {
-  top: 0;
-}
-.e-z q {
-  bottom: 0;
-}
-:is(.e-l, .e-r) q {
-  top: 6px;
-  bottom: 6px;
-  width: 28px;
-  white-space: normal;
-  word-break: break-all;
-  text-align: center;
-}
-.e-l q {
-  right: 0;
-}
-.e-r q {
-  left: 0;
+.mk :is(.tg, .qs) > :nth-last-child(n + 2),
+.mk :is(.tg, .qs) > :nth-child(n + 2) {
+  font-size: 17px;
 }
 .sq.dim {
   opacity: 0.35;
@@ -6532,13 +6554,32 @@ div.itc {
 .mid3 .scene {
   opacity: 0.17;
 }
-.ttl3 {
+/* 地圖正中留空給通知。上面是標題（有大事時換成大事）和彩蛋，下面是獎池，三樣各有位置 */
+.mtop {
   position: absolute;
-  top: 120px;
   left: 0;
   right: 0;
+  bottom: calc(50% + 108px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.mtop :is(.ban, .egn) {
+  position: static;
+  transform: none;
+}
+.hush :is(.mtop, .potm) {
+  visibility: hidden;
+}
+.pan {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.3s ease-out;
+}
+.ttl3 {
   color: #fff;
-  font-size: 80px;
+  font-size: 66px;
   line-height: 1;
   text-align: center;
   opacity: 0.35;
@@ -6911,14 +6952,27 @@ a.solo {
 .nwl li b {
   flex: 1;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .nwl li span:last-child {
   font-weight: 700;
   text-align: right;
 }
+/* 每行兩個人：名字一行，得到什麼在下一行，兩樣不會擠在一起 */
 .nwl.two li {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 6px 8px;
+}
+.nwl.two li > .tkn {
+  grid-row: 1 / 3;
+}
+.nwl.two li > span:last-child {
+  text-align: left;
+  line-height: 1.25;
 }
 .shl .x {
   display: flex;
@@ -8797,5 +8851,347 @@ a.b,
   .lnow .lcl em {
     font-size: 18px;
     padding: 0 5px;
+  }
+}
+
+/* ---------- 改注：每一格可以減，也可以整格取消 ---------- */
+.undo {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 6px;
+}
+.undo > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 3px 3px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+.undo span {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.undo b {
+  white-space: nowrap;
+}
+.undo button {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 16px;
+  font-weight: 700;
+}
+/* 賭枱可以押幾十格，按鈕欄又固定在底部：排成一行，向左掃看其餘的 */
+.dock:not(.dockb) .undo {
+  display: flex;
+  margin: 0 -4px 8px;
+  padding: 0 4px 4px;
+  overflow-x: auto;
+}
+.dock:not(.dockb) .undo > div {
+  flex: none;
+}
+
+/* 舖換了主人：主人的頭像蓋章落在格上，那一格亮起 */
+.sq.stmp {
+  box-shadow: inset 0 0 0 7px #ffd23f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sq.stmp {
+    animation: stmpg 0.4s var(--at, 0ms) 6 alternate;
+  }
+  .sq.stmp .own .tkn {
+    animation: stmpk 0.55s var(--at, 0ms) cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
+}
+@keyframes stmpg {
+  from {
+    box-shadow: inset 0 0 0 2px #ffd23f;
+  }
+  to {
+    box-shadow: inset 0 0 0 8px #ffd23f;
+  }
+}
+@keyframes stmpk {
+  0% {
+    transform: scale(4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(1.12);
+  }
+}
+
+/* 電腦的玩家卡：名字、總資產、現金和位置、舖位各佔一行，中間留空 */
+@media (min-width: 1000px) {
+  .wide .ply {
+    gap: 10px;
+  }
+  .wide .ply > button {
+    padding: 12px 14px 14px;
+    gap: 4px 10px;
+    line-height: 1.25;
+  }
+  .wide .ply .cs {
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .wide .cs i {
+    gap: 5px;
+    padding: 2px 8px 2px 7px;
+  }
+  .cs em {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 4px;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .wide .ply .ata {
+    display: inline-block;
+  }
+}
+
+/* 按鈕欄第一行：現在要做什麼 */
+.nowl b {
+  display: block;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.nowl small {
+  display: block;
+  color: var(--ink);
+  line-height: 1.35;
+}
+@media (max-width: 999px) {
+  /* 手機的按鈕欄蓋着地圖下面，擲骰時只留大字 */
+  .nowl:has(~ .acts) {
+    margin-bottom: -4px;
+  }
+  .nowl:has(~ .acts) b {
+    font-size: 18px;
+  }
+  .nowl:has(~ .acts) small {
+    display: none;
+  }
+}
+@media (min-width: 1000px) {
+  .nowl b {
+    font-size: 24px;
+  }
+  .nowl small {
+    font-size: 16px;
+  }
+}
+
+/* 電腦右邊：玩家卡之後就是按鈕欄，不用捲動也見到要按什麼；大事和其餘的在下面 */
+@media (min-width: 1000px) {
+  .wide > .dock {
+    order: 1;
+  }
+  .wide > .dock ~ *,
+  .wide > .evw > *,
+  .wide > :is(.evw, .fbar) {
+    order: 2;
+  }
+}
+@media (min-width: 1000px) {
+  .wide .ply.many {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+  .lots {
+    padding: 0 !important;
+  }
+}
+/* 左右兩邊的格子只有 84 高，有兩個牌時字細一點，三行都留在格內 */
+.ov :is(.e-l, .e-r).mk .in > b {
+  font-size: 25px;
+}
+.world:not(.ov) :is(.e-l, .e-r).mk :is(.in > b, small, .tg > *) {
+  font-size: 17px;
+  line-height: 1;
+}
+
+/* 輸贏：贏是金框紅底，輸是灰暗底，打和是藍底；字本身亦寫明贏、輸和正負號，不只靠顏色 */
+.tb .tr strong.up,
+.rslt strong.up {
+  background: #c9302b;
+  color: #fff3c4;
+  box-shadow: 0 0 0 4px #ffd23f;
+}
+.tb .tr strong.dn,
+.rslt strong.dn {
+  background: #3f3a40;
+  color: #e8e1e4;
+  box-shadow: 0 0 0 3px #8a8288;
+}
+.tb .tr strong:not(.up, .dn, .nb, .dmo),
+.rslt strong:not(.up, .dn, .nb) {
+  background: #1c4fa0;
+}
+/* 開出的三格之間、三格同輸贏之間、輸贏同「點一下繼續」之間，一樣遠 */
+.thr.tb .cal {
+  gap: clamp(14px, 3vh, 24px);
+}
+.thr.tb .tr,
+.thr.tb:has(.ts > .fcs),
+.thr.tb:has(.ts > .fcs) .tr {
+  gap: clamp(16px, 3.4vh, 30px);
+}
+.rslt .cal {
+  gap: 12px;
+}
+.tap {
+  padding: 10px 28px;
+  border: 3px solid #fff;
+  border-radius: 14px;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  opacity: 1;
+}
+@media (max-height: 480px) {
+  .tap {
+    padding: 4px 20px;
+    font-size: 17px;
+  }
+  .thr.tb .tr,
+  .thr.tb:has(.ts > .fcs),
+  .thr.tb:has(.ts > .fcs) .tr {
+    gap: 9px;
+  }
+}
+/* 大事卡的結果：每人一行，由左至右是頭像、名字、結果；中獎的一行突出 */
+.nwl:not(.two) li {
+  gap: 10px;
+  padding: 7px 12px;
+}
+.nwl:not(.two) li b {
+  flex: 1 0 auto;
+  max-width: 50%;
+}
+.nwl:not(.two) li > span:last-child {
+  flex: 0 1 auto;
+}
+.nwl li.hit {
+  background: #ffd23f;
+  box-shadow: inset 0 0 0 3px #c9302b;
+}
+.crd p {
+  text-wrap: balance;
+}
+/* 右鍵減注的提示，只在用滑鼠的電腦出現 */
+.rclk {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rclk {
+    display: block;
+  }
+}
+/* 看視窗時輪到自己 */
+.callb {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin-bottom: 10px;
+  box-shadow: 0 0 0 4px #c9302b;
+}
+/* 娛樂場開骰結果：開中的格亮起 */
+.dockb .fcs {
+  justify-content: center;
+}
+.chit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.chit > span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 3px dashed #8a8288;
+  border-radius: 12px;
+  color: #3f3a40;
+  background: #e6e1de;
+  text-align: center;
+}
+.chit > .on {
+  border: 3px solid #c9302b;
+  color: #43050f;
+  background: #ffd23f;
+}
+.chit svg {
+  width: 40px;
+  height: 40px;
+}
+.chit small {
+  color: inherit;
+  font-weight: 700;
+}
+@media (min-height: 481px) and (max-height: 660px) and (min-width: 700px) {
+  .thr.tb .tr,
+  .thr.tb:has(.ts > .fcs),
+  .thr.tb:has(.ts > .fcs) .tr {
+    gap: 15px;
+  }
+}
+/* 通知放在窄行時，分行顯示，不會走出框外 */
+#itfx.strip .iw {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#itfx.strip .iw > span,
+#itfx.strip .ih b {
+  min-width: 0;
+}
+@media (max-width: 999px) {
+  .nowl:has(~ .acts) {
+    margin-block: -5px -7px;
+  }
+  .nowl:has(~ .acts) b {
+    font-size: 17px;
+    line-height: 1.15;
+  }
+}
+@media (max-width: 599px) {
+  .nowl:has(~ .acts) b {
+    font-size: 16px;
+  }
+  .nowl ~ .acts :is(button, .go) {
+    min-height: 49px;
+    height: 49px;
+    padding-block: 2px;
+    line-height: 1.2;
+  }
+  .dockb:has(.nowl ~ .acts) {
+    padding-bottom: 3px;
+  }
+}
+/* 減少動態效果：鏡頭即時到位 */
+@media (prefers-reduced-motion: reduce) {
+  .pan {
+    transition: none;
+  }
+}
+/* 彩蛋卡較高：手機上用埋訊息列的位置，不會伸出棋盤上面 */
+@media (max-width: 999px) {
+  .crd.eggc {
+    inset-block: 12px;
   }
 }

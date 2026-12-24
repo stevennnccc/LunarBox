@@ -387,6 +387,7 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
   view();
   // 擲骰之前用的道具，先給大家看清楚
   await itNow((e) => ['use', 'ward'].includes(e.y) && e.k > 1, 1300);
+  if (itL.length) itOff(); // 看完才擲骰，通知不留在骰子上面
   if (S.board !== B) return done();
   if (q())
     await showRoll(
@@ -949,12 +950,22 @@ function game(v) {
   c.r = v || (cas ? [R(6), R(6), R(6)] : shuf([0, 1, 2, 3]));
   c.bt = S.names.map((_, i) => (c.bt?.[i] && betSum(c.bt[i]) <= B.cash[i] ? c.bt[i] : 0));
   c.w = c.bt.map((b) => (b ? betWin(cas, b, c.r) : 0));
+  c.due = 1;
+  B.ph += '2';
+  see(); // 個個都見到結果，才可以派彩
+}
+// 派彩：結果公布完、按了繼續才動錢。之前現金、獎池、排名和「剛才發生」都不變，不會提早洩露結果
+function betPay() {
+  const B = S.board,
+    c = B.cas || B.race,
+    cas = !!B.cas;
+  if (!c?.r || !c.due) return;
+  c.due = 0;
+  say(cas ? `娛樂場開：${c.r.map((x) => FACE[x]).join('、')}` : `馬場：${HORSE[c.r[0]][0]}跑第一`);
   c.w.forEach((v, i) => {
     if (v > 0) B.cash[i] += v;
     else if (v) pay(i, -v, -1, cas ? '娛樂場' : '馬場');
   });
-  say(cas ? `娛樂場開：${c.r.map((x) => FACE[x]).join('、')}` : `馬場：${HORSE[c.r[0]][0]}跑第一`);
-  B.ph += '2';
 }
 function end() {
   const B = S.board;

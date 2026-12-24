@@ -112,6 +112,7 @@ const PLAY = `
           if (B.cash[j] >= 400) (G.bt[j] = Array(B.cas ? 6 : 4).fill(0))[R(B.cas ? 6 : 4)] = 100;
         });
         game();
+        betPay();
         B.cas = B.race = null;
         end();
       } else if (B.ph === 'auc') {

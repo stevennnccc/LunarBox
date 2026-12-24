@@ -303,7 +303,7 @@
 @keyframes m-sheet {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(0.96);
+    transform: translateY(28px);
   }
 }
 @keyframes m-fade {
@@ -334,13 +334,13 @@
 }
 @keyframes itfx {
   from {
-    transform: translateX(-50%) scale(0.6);
+    transform: translate(-50%, 18px);
     opacity: 0;
   }
 }
 @keyframes cashin {
   from {
-    transform: translateX(-50%) scale(0.6);
+    transform: translate(-50%, 18px);
     opacity: 0;
   }
 }

@@ -31,20 +31,27 @@ function view() {
   const w = document.getElementById('wd');
   if (!w || !S.board) return;
   const B = S.board,
-    { W, H, bar, dy } = camBox(w.parentElement),
+    { W, H, bar, dy } = camBox(w.parentElement.parentElement),
     k = Math.max(1, Math.min(1.7, Math.min(W, H) / 520));
   vs = zoom ? Math.min(W / (mapW() + 24), (H - bar) / (mapH() + 24)) * zf[1] : k * zf[0];
   const c = cam0 || (zoom ? [mapW() / 2, mapH() / 2] : walkAt || ctr(B.view >= 0 ? B.view : B.foc >= 0 ? B.foc : B.pos[B.turn])),
     X = camLim(c[0], W, mapW()),
     Y = camLim(c[1], H - bar, mapH());
   if (cam0) cam0 = [X, Y];
-  const r = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio,
+  const pan = w.parentElement,
+    cam = pan.parentElement,
+    r = (v) => Math.round(v * devicePixelRatio) / devicePixelRatio,
     free = !zoom || zf[1] > 1.01; // 放大了才可以拖；看全圖時，手指上下掃是捲動頁面
   w.classList.toggle('ov', !!zoom);
-  w.parentElement.classList.toggle('free', free);
-  w.style.transition = live ? 'none' : '';
-  w.style.willChange = live ? 'transform' : '';
-  w.style.transform = `translate(${r(W / 2 - X * vs) - W / 2}px,${r(H / 2 + dy - Y * vs) - H / 2}px) scale(${vs})`;
+  cam.classList.toggle('free', free);
+  // 外層只移動，內層只放大。移動時瀏覽器搬的是已經用現在倍率畫好的圖，所以行走和拖動途中字都清楚
+  pan.style.transition = w.style.transition = live ? 'none' : '';
+  pan.style.willChange = live ? 'transform' : '';
+  pan.style.transform = `translate(${r(W / 2 - X * vs) - W / 2}px,${r(H / 2 + dy - Y * vs) - H / 2}px)`;
+  w.style.transform = `scale(${vs})`;
+  // 卡片對準地圖中間的空位：訊息列佔了下面一截，要扣起
+  const cb = cam.parentElement;
+  cb.style.setProperty('--cb', `${Math.max(0, cb.clientHeight - cam.offsetTop - cam.offsetHeight) + (dy < 0 ? bar : 0)}px`);
   const z = document.querySelector('.zm'),
     t = free ? '全圖' : mouse.matches && bigScreen() ? '近看' : '放大';
   if (z && z.dataset.t !== t) {
@@ -77,7 +84,7 @@ function toolPlace(free) {
   z.classList.remove('col');
   z.style.cssText = '';
   if (!z.offsetWidth) return;
-  const { W, H, bar, dy } = camBox(w.parentElement),
+  const { W, H, bar, dy } = camBox(w.parentElement.parentElement),
     left = W / 2 - (mapW() / 2) * vs,
     top = H / 2 + dy - (mapH() / 2) * vs,
     row = [z.offsetWidth, z.offsetHeight],
@@ -94,7 +101,8 @@ function toolPlace(free) {
     // 離獎池那一行最近的位置最好，棋子站的一圈（格子內側約 100 單位）也要避開
     in0 = 238 * vs,
     [x1, y1] = [mapW() * vs - in0 - row[0], mapH() * vs - in0 - row[1]],
-    pot = w.querySelector('.potm') && no[1],
+    q0 = w.querySelector('.potm')?.getBoundingClientRect(),
+    pot = q0?.height && [0, ((q0.top - o.top) / k) * vs, 0, ((q0.bottom - o.top) / k) * vs],
     want = pot ? (pot[1] + pot[3] - row[1]) / 2 : y1;
   let best;
   for (let a = 0; a <= 10; a++)
@@ -152,7 +160,7 @@ function zoomBy(m, at) {
 function camNow() {
   if (cam0) return cam0.slice();
   const e = document.getElementById('cam'),
-    m = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(document.getElementById('wd').style.transform);
+    m = /translate\((-?[\d.]+)px, ?(-?[\d.]+)px\)/.exec(document.getElementById('wd').parentElement.style.transform);
   return m ? [-m[1] / vs, (camBox(e).dy - m[2]) / vs] : [mapW() / 2, mapH() / 2];
 }
 

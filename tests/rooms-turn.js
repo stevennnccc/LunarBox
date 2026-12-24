@@ -35,7 +35,7 @@ require('./room-server')(8831, async ({ party, go, is }) => {
   is('輪到自己：畫面寫「輪到你」', (await T.waitForSelector('#myturn')).textContent && (await T.textContent('#myturn')).includes('輪到你'));
   is('有提示音', await T.evaluate(() => window.heard.includes(1175)));
   is('其他人沒有這個提示', await O.locator('#myturn').count(), 0);
-  is('其他人見到輪到誰', /準備擲骰|行動中/.test(await O.textContent('.dockb')));
+  is('其他人見到輪到誰', /等.+擲骰/.test(await O.textContent('.dockb')));
   await T.waitForFunction(() => !document.getElementById('myturn'));
   is('同一個回合重畫不會再提', await T.evaluate(() => (draw(), !document.getElementById('myturn'))));
 
