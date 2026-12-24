@@ -286,16 +286,21 @@ label + input {
   font-size: 16px;
 }
 .ps {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 6px 0 14px;
 }
 .ps > div {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ps .av {
+  flex: none;
 }
 .brand {
   display: flex;
@@ -7216,7 +7221,7 @@ a.solo {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
-.mjs > button {
+.mjs > * {
   display: grid;
   justify-items: center;
   align-content: start;
@@ -7230,10 +7235,10 @@ a.solo {
 .mjs span {
   overflow-wrap: anywhere;
 }
-.mjs > button > span:not(.av) {
+.mjs > * > span:not(.av) {
   font-size: 15px;
 }
-.mjs > button > b {
+.mjs > * > b {
   margin-top: auto;
 }
 .mjs .dlr {
@@ -7404,4 +7409,154 @@ a.solo {
 }
 .mje small {
   color: #ffdcd8;
+}
+
+/* 平時只有一小行，讓出位置給記帳 */
+.mjw:has(> .mjl),
+.mjw:has(> .row:only-child) {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.mjl {
+  gap: 8px;
+}
+.mjw .mjl > .x {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 12px;
+  padding: 6px 34px 6px 10px;
+  position: relative;
+  line-height: 1.35;
+  text-align: left;
+}
+.mjl i {
+  position: absolute;
+  right: 10px;
+  font-style: normal;
+}
+.mjl span {
+  font-weight: 500;
+}
+.mjw .mjm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+.mjm b {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #b0211f;
+  color: #fff;
+}
+/* 記帳：一打開不用滑就可以點人，選了人也見到「記下」 */
+.pf {
+  margin-bottom: 8px;
+}
+.pf h2 {
+  margin: 0;
+}
+.led .who {
+  margin-bottom: 10px;
+}
+.led .who button {
+  padding: 8px 4px;
+  line-height: 1.35;
+}
+.led .who .av {
+  width: 48px;
+  height: 48px;
+}
+.led .who .av svg {
+  width: 33px;
+  height: 33px;
+}
+.zmo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.zmo button {
+  flex-direction: column;
+  gap: 0;
+  padding: 5px 4px;
+  line-height: 1.3;
+  border: 3px solid transparent;
+}
+.zmo button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #ffe9a8;
+  color: #43050f;
+}
+.zmo small {
+  color: inherit;
+  font-weight: 500;
+}
+.amr {
+  margin: 8px 0;
+}
+.amr .amt {
+  margin: 0;
+  flex: 1;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.led .quick {
+  margin: 0 0 8px;
+}
+.vsr {
+  margin-top: 8px;
+}
+.vsr input {
+  width: 130px;
+  text-align: center;
+  font-weight: 700;
+}
+.vsr:last-of-type {
+  margin-bottom: 8px;
+}
+/* 人多時一行四個，不用滑也見到全部人 */
+.led .w4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+/* 長的視窗：最下面的關閉按鈕一直貼在底部，不用滑到最底。行大運點玩的關閉在頂部，已經不會走 */
+dialog:not(.guide) > button:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin-top: 16px !important;
+  box-shadow:
+    inset 0 -3px 0 #0002,
+    0 0 0 16px var(--paper);
+}
+dialog:not(.guide) > button:last-child:focus-visible {
+  outline-offset: -5px;
+}
+#intro > .row:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: #fffaf0;
+  box-shadow: 0 0 0 16px #fffaf0;
+}
+dialog.rks > button:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin-bottom: 16px;
+  box-shadow:
+    inset 0 -3px 0 #a67c17,
+    0 0 0 16px var(--paper);
+}
+/* 規則和使用須知很長，返回一直在頂部 */
+main:has(> #notice) > header {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  margin: -12px -16px 14px;
+  padding: 12px 16px 10px;
+  background: var(--red);
 }

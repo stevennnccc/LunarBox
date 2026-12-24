@@ -8,15 +8,54 @@ const wtile = (w, c = '') => `<b class="wt ${c}">${WIND[w]}</b>`;
 const mjSec = (h) => `<section class="card mjw">${MJ.err ? `<p class="hint win" role="alert">${E(MJ.err)}</p>` : ''}${h}</section>`;
 // 畫面用 0 號是自己的編號；房間用人員編號。單人試玩兩者一樣
 const mjIds = () => S.mjid || S.names.map((_, i) => i);
+// 這一頁主要用來記帳，所以平時只有一小行，按了才展開（MJ.at 是 open、seat 或 fix）
 const mjCard = () => {
   const M = S.mj || MjRules.fresh();
   if (MJ.at === 'fix' && M.on) return mjFix(M);
-  if (MJ.at === 'seat' || (!M.on && M.p.some((x) => x !== null))) return mjTable(M);
-  if (M.on) return mjPlay(M);
-  return mjSec(
-    '<div class="row"><div class="x"><h2>座位和抽莊</h2><p class="sm">每人選自己坐哪個位，再抽誰做莊。之後會記住場風、風位、連莊和連胡。</p></div><button data-a="mjat" data-i="seat">開始</button></div>',
-  );
+  if (MJ.at === 'seat' || (MJ.at && !M.on)) return mjTable(M);
+  if (MJ.at === 'open') return mjPlay(M);
+  return mjStrip(M);
 };
+// 連莊和連胡
+const mjLuck = (M) => [
+  ...(MjRules.optOf(M, 'stay') && M.k ? [`${E(S.names[M.p[M.d]])}連莊 ${M.k} 次`] : []),
+  ...(MjRules.optOf(M, 'hu') ? M.win || [] : []).filter((x) => x[1] > 1).map(([x, n]) => `${E(S.names[x])}連胡 ${n} 次`),
+];
+const mjBills = (M) => (M.cur?.h === M.h ? MjRules.live(M.cur, S.tx) : []);
+// 上一局怎樣完
+const mjLast = (M) => {
+  const L = mjBills(M);
+  if (!M.last?.ws) return '';
+  if (!M.last.ws.length) return '流局';
+  return `${M.last.ws.map((x) => E(S.names[x] || '')).join('、')}${L.some((x) => x.z) || new Set(L.flatMap((x) => x.f)).size > 2 ? '自摸' : '贏'}`;
+};
+// 這一場打了多久
+const mjCount = (M) => `第 ${(M.q || 0) + 1} 圈・共打了 ${M.n || 0} 局`;
+// 分開記的自摸和一炮多響：可以合併，合併錯了也可以分開
+const mjJoin = (M) =>
+  MjRules.twin(M, S.tx)
+    ? '<button data-a="mjjoin" class="mjf">跟上一局是同一局</button>'
+    : mjBills(M).length > 1
+      ? '<button data-a="mjsplit" class="mjf">最後一筆是另一局</button>'
+      : '';
+function mjStrip(M) {
+  if (!M.on) {
+    const n = M.p.filter((x) => x !== null).length;
+    return mjSec(
+      `<div class="row"><b class="x">${n ? `${n} 人已選座位` : '座位、抽莊和風位'}</b><button data-a="mjat" data-i="seat">${n && !M.p.includes(0) ? '選座位' : n === 4 ? '抽莊' : n ? '看座位' : '開始'}</button></div>`,
+    );
+  }
+  const me = M.p.indexOf(0),
+    luck = mjLuck(M),
+    last = mjLast(M);
+  return mjSec(
+    `<div class="row mjl"><button class="x" data-a="mjat" data-i="open" aria-label="座位和風位，按一下展開">${M.opt.round ? `<b>${WIND[M.r]}圈</b>` : ''}${M.opt.seat && me >= 0 ? `<b>你${WIND[MjRules.windOf(M, me)]}位</b>` : ''}<span>${E(S.names[M.p[M.d]])}做莊</span><i aria-hidden="true">▾</i></button>${MjRules.optOf(M, 'auto') ? '<button data-a="mjend" data-i="-1">流局</button>' : '<button data-a="mjat" data-i="open">打完</button>'}</div>${
+      S.to < 0
+        ? `<p class="mjm" role="status"><span>${mjCount(M)}</span>${last ? `<span>上一局${last}</span>` : ''}${luck.map((x) => `<b>${x}</b>`).join('')}</p>`
+        : ''
+    }${S.to < 0 ? mjJoin(M) : ''}`,
+  );
+}
 // 座位圖：自己在下面，右手邊是下家，跟真的枱一樣。未坐低的人，就用第一個坐低的人做標準
 function mjTable(M) {
   const ids = mjIds(),
@@ -59,7 +98,7 @@ ${
     : `<div class="mjg"><button class="go" data-a="mjdraw" data-i="bank" ${open || off ? 'disabled' : ''}>${off ? '連線後才可以抽' : '抽誰做莊'}</button>
 <button data-a="mjdraw" data-i="seat" class="mjf" ${open || off ? 'disabled' : ''}>抽風位，連座位一起抽</button></div>
 ${open ? '' : `<h3>不用抽，由誰做莊？</h3><div class="g4">${M.p.map((x, i) => `<button data-a="mjdraw" data-i="pick" data-w="${i}">${E(S.names[x])}</button>`).join('')}</div>`}
-${M.on ? '<p class="mjt">重新抽會由東圈第 1 局開始，連莊和連胡由零計。</p>' : ''}${M.on || none ? `<button data-a="mjat" data-i="" class="mjf">${M.on ? '取消' : '收起'}</button>` : ''}`
+${M.on ? '<p class="mjt">重新抽會由東圈第 1 局開始，連莊和連胡由零計。</p>' : ''}<button data-a="mjat" data-i="" class="mjf">${M.on ? '取消' : '收起'}</button>`
 }`);
 }
 function mjPlay(M) {
@@ -67,34 +106,35 @@ function mjPlay(M) {
     from = me < 0 ? M.d : me,
     O = M.opt,
     mine = me < 0 ? -1 : MjRules.windOf(M, me),
-    hand = ((M.d - M.s + 4) % 4) + 1,
     done = M.lap > 0 && M.r === 0 && M.d === M.s && !M.k,
-    luck = [
-      O.stay && M.k ? `${E(S.names[M.p[M.d]])}連莊 ${M.k} 次` : '',
-      O.hu && M.hu?.[1] > 1 ? `${E(S.names[M.hu[0]])}連胡 ${M.hu[1]} 次` : '',
-    ].filter(Boolean),
+    luck = mjLuck(M),
+    bills = mjBills(M).length,
+    last = mjLast(M),
+    auto = MjRules.optOf(M, 'auto'),
     tai = [O.round ? M.r : -1, O.seat ? mine : -1].filter((x) => x >= 0),
-    tiles = `${O.round ? `<div>${wtile(M.r)}<span><small>場風</small><b>${WIND[M.r]}圈</b><small>第 ${hand} 局</small></span></div>` : ''}${O.seat && mine >= 0 ? `<div>${wtile(mine)}<span><small>你的風位</small><b>${WIND[mine]}位</b><small>${mine ? '閒家' : '你做莊'}</small></span></div>` : ''}`;
+    tiles = `${O.round ? `<div>${wtile(M.r)}<span><small>場風</small><b>${WIND[M.r]}圈</b><small>第 ${(M.q || 0) + 1} 圈</small></span></div>` : ''}${O.seat && mine >= 0 ? `<div>${wtile(mine)}<span><small>你的風位</small><b>${WIND[mine]}位</b><small>${mine ? '閒家' : '你做莊'}</small></span></div>` : ''}`;
   return mjSec(`${tiles ? `<div class="mjn">${tiles}</div>` : ''}${
     mine >= 0 && tai.length
       ? `<p class="mjt">對你有番的風：${tai.length > 1 && tai[0] === tai[1] ? `${WIND[mine]}（場風和風位都是，計兩次）` : [O.round ? `${WIND[M.r]}（場風）` : '', O.seat ? `${WIND[mine]}（風位）` : ''].filter(Boolean).join('、')}</p>`
       : ''
-  }${luck.length ? `<div class="mjk" role="status">${luck.map((x) => `<b>${x}</b>`).join('')}</div>` : ''}${done ? '<p class="mjt" role="status"><b>打完四圈了。可以繼續打，或者換位、重新抽莊。</b></p>' : ''}
-<h3>打完一局，點贏的人</h3><div class="mjs">${[0, 1, 2, 3]
+  }<p class="mjt">這一場：${mjCount(M)}</p>${luck.length ? `<div class="mjk" role="status">${luck.map((x) => `<b>${x}</b>`).join('')}</div>` : ''}${done ? '<p class="mjt" role="status"><b>打完四圈了。可以繼續打，或者換位、重新抽莊。</b></p>' : ''}
+${auto ? '' : '<h3>打完一局，點贏的人</h3>'}<div class="mjs">${[0, 1, 2, 3]
     .map((k) => {
       const i = (from + k) % 4,
         x = M.p[i],
         w = MjRules.windOf(M, i),
         n = O.seat ? WIND[w] : '';
-      return `<button data-a="mjend" data-i="${i}" class="${w ? '' : 'dlr'}">${me < 0 ? '' : `<small>${SEAT[k]}</small>`}${av(x)}<span>${E(S.names[x])}</span><b>${w ? n || '閒' : `${n} 莊`}</b><i>贏</i></button>`;
+      const tag = auto ? 'div' : 'button';
+      return `<${tag} ${auto ? '' : `data-a="mjend" data-i="${i}"`} class="${w ? '' : 'dlr'}">${me < 0 ? '' : `<small>${SEAT[k]}</small>`}${av(x)}<span>${E(S.names[x])}</span><b>${w ? n || '閒' : `${n} 莊`}</b>${auto ? '' : '<i>贏</i>'}</${tag}>`;
     })
     .join('')}</div>
-<button data-a="mjend" data-i="-1" class="mjf">流局<small>（${O.keep ? '莊家繼續做' : '下一位做莊'}）</small></button>
-${M.last ? `<p class="mjt">上一局：${M.last.w === null ? '流局' : `${E(S.names[M.last.w] || '')}贏`}，現在${E(S.names[M.p[M.d]])}做莊</p>` : ''}
-<div class="g3 mjo"><button data-a="mjundo" ${M.was.length ? '' : 'disabled'}>上一步</button><button data-a="mjat" data-i="seat">換位</button><button data-a="mjat" data-i="fix">更改</button></div>`);
+${auto ? '<p class="mjt">打完照常記帳，誰收錢就算誰贏。</p>' : ''}<button data-a="mjend" data-i="-1" class="mjf">流局<small>（${O.keep ? '莊家繼續做' : '下一位做莊'}）</small></button>
+${last ? `<p class="mjt">上一局${last}，現在${E(S.names[M.p[M.d]])}做莊。${bills ? '計錯可以按「上一步」，不會刪帳。' : ''}</p>` : ''}${mjJoin(M)}
+<div class="g3 mjo"><button data-a="mjundo" ${M.was.length ? '' : 'disabled'}>上一步</button><button data-a="mjat" data-i="seat">換位</button><button data-a="mjat" data-i="fix">更改</button></div><button class="go mjf" data-a="mjat" data-i="">收起</button>`);
 }
 // 每種打法要記的東西不同，所以逐項開關。改了全枱一樣
 const MJO = [
+  ['auto', '由記帳判斷誰贏', '誰收到錢就算誰贏，不用自己點'],
   ['round', '場風', '東圈、南圈、西圈、北圈'],
   ['seat', '風位', '自己是東、南、西還是北'],
   ['stay', '連莊提醒', '莊家連續做了幾次'],
@@ -102,11 +142,12 @@ const MJO = [
 ];
 const mjFix = (M) => {
   const sw = (k, a, b) =>
-    `<button class="mjq" role="switch" aria-checked="${!!M.opt[k]}" data-a="mjopt" data-i="${k}"><span><b>${a}</b><small>${b}</small></span><i>${M.opt[k] ? '開' : '關'}</i></button>`;
+    `<button class="mjq" role="switch" aria-checked="${!!MjRules.optOf(M, k)}" data-a="mjopt" data-i="${k}"><span><b>${a}</b><small>${b}</small></span><i>${MjRules.optOf(M, k) ? '開' : '關'}</i></button>`;
   return mjSec(`<h2>更改</h2><p class="sm">全枱的手機會一起改。</p>
 <h3>誰做莊</h3><div class="g4">${M.p.map((x, i) => `<button data-a="mjto" data-w="d" data-i="${i}" aria-pressed="${M.d === i}">${E(S.names[x])}</button>`).join('')}</div>
 <h3>場風</h3><div class="g4">${WIND.map((w, i) => `<button data-a="mjto" data-w="r" data-i="${i}" aria-pressed="${M.r === i}">${w}</button>`).join('')}</div>
 <h3>連莊次數</h3><div class="g3 mjy"><button data-a="mjto" data-w="c" data-i="${M.k - 1}" aria-label="減一次" ${M.k ? '' : 'disabled'}>−</button><b>${M.k} 次</b><button data-a="mjto" data-w="c" data-i="${M.k + 1}" aria-label="加一次">＋</button></div>
+${MjRules.optOf(M, 'auto') ? `<h3>有一局沒有記帳？點贏的人</h3><div class="g4">${M.p.map((x, i) => `<button data-a="mjend" data-i="${i}">${E(S.names[x])}</button>`).join('')}</div>` : ''}
 <h3>要記住什麼</h3>${MJO.map((o) => sw(...o)).join('')}
 <h3>流局之後</h3><div class="g2">${[
     [1, '莊家繼續做'],
@@ -125,7 +166,7 @@ function mjSend(o) {
   if (inRoom()) return send(op);
   op.id = newId();
   const was = S.mj?.draw?.id,
-    go = (op) => (S.mj = MjRules.step(S.mj, op, (i) => i in S.names, R).mj || S.mj);
+    go = (op) => (S.mj = MjRules.step(S.mj, op, (i) => i in S.names, R, Date.now(), S.tx).mj || S.mj);
   go(op);
   // 試玩：自己坐低之後，電腦坐滿其餘的空位
   if (op.a === 'sit')
@@ -137,7 +178,6 @@ function mjSend(o) {
 }
 const MJA = {
   mjat(d) {
-    // 未有人坐低就即刻可以選位；已經有人坐低，「收起」只是取消選擇
     Object.assign(MJ, { at: d.i, sel: null, own: 0 });
   },
   mjown() {
@@ -169,6 +209,12 @@ const MJA = {
   mjend(d) {
     mjSend({ a: 'end', w: +d.i });
   },
+  mjjoin() {
+    mjSend({ a: 'join' });
+  },
+  mjsplit() {
+    mjSend({ a: 'split' });
+  },
   mjundo() {
     mjSend({ a: 'undo' });
   },
@@ -177,7 +223,7 @@ const MJA = {
     mjSend({ a: 'fix', r, d: b, [d.w]: +d.i });
   },
   mjopt(d) {
-    mjSend({ a: 'opt', o: d.i, v: mjNow().opt[d.i] ? 0 : 1 });
+    mjSend({ a: 'opt', o: d.i, v: MjRules.optOf(mjNow(), d.i) ? 0 : 1 });
   },
   mjkeep(d) {
     mjSend({ a: 'opt', o: 'keep', v: +d.i });
@@ -226,6 +272,9 @@ const mjHear = (old, M) => {
       who.map((p) => p?.av || 0),
       NET.me,
     );
-  } else if (old && ((M.opt.stay && M.k > old.k) || (M.opt.hu && M.hu?.[1] > 1 && M.h > old.h && M.hu[1] > (old.hu?.[1] || 0))))
+  } else if (
+    old &&
+    ((M.opt.stay && M.k > old.k) || (M.opt.hu && (M.win || []).some(([x, n]) => n > 1 && n > (old.win?.find((y) => y[0] === x)?.[1] || 0))))
+  )
     snd('result');
 };

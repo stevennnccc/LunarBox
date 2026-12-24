@@ -1,4 +1,39 @@
 // 首頁、加入、麻將、規則等畫面
+// 自摸時誰要付錢：已經抽了莊就只計同枱的人，旁觀的不用付
+const allPay = () => {
+  const P = S.mj?.on && S.mj.p.includes(S.to) ? S.mj.p : S.names.map((_, i) => i);
+  return P.filter((i) => i !== S.to && !S.out?.[i]).sort((a, b) => a - b);
+};
+const payOk = () => (S.zm && S.vs ? Object.values(S.vs).every((v) => +v) : !!+S.amt);
+const payReset = () => Object.assign(S, { to: -1, amt: '', zm: 0, vs: null, dup: 0 });
+// 記帳前最後檢查。回傳怎樣記；剛才已經記了同一個人自摸，就先提示一次
+const payPlan = () => {
+  if (S.to < 0 || !payOk()) return;
+  const t = S.mjid ? S.mjid[S.to] : S.to,
+    all = inRoom() ? NET.room.tx : S.tx;
+  if (!S.dup && MjRules.again(all, t, Date.now())) {
+    S.dup = 1;
+    return;
+  }
+  const L = S.zm ? allPay() : [S.from],
+    vs = S.zm && S.vs ? L.map((i) => +S.vs[i]) : undefined;
+  return (go) => go(L, vs);
+};
+// 選了收錢的人之後的一格
+const payForm = (n) => {
+  const T = S.to,
+    L = allPay(),
+    zimo = n > 2;
+  return `${zimo ? `<div class="g2 zmo"><button data-a="zm" data-i="0" aria-pressed="${!S.zm}"><b>出銃</b><small>${E(S.names[S.from])}一個人給</small></button><button data-a="zm" data-i="1" aria-pressed="${!!S.zm}"><b>自摸</b><small>${L.length} 個人都給，記一次</small></button></div>` : ''}${
+    S.zm && S.vs
+      ? L.map(
+          (i) =>
+            `<div class="row vsr"><label class="x" for="vs${i}">${E(S.names[i])}給${S.mj?.on && S.mj.p[S.mj.d] === i ? '（莊）' : ''}</label><input id="vs${i}" data-vs="${i}" inputmode="numeric" maxlength="7" placeholder="0" value="${S.vs[i]}"></div>`,
+        ).join('')
+      : `<div class="amr row"><label for="amt"><b>${S.zm ? '每人給' : `給${E(S.names[T])}`}</b></label><input id="amt" class="amt x" inputmode="numeric" enterkeyhint="done" maxlength="7" placeholder="0" value="${S.amt}"></div><div class="quick">${[50, 100, 200, 500].map((c) => `<button data-a="amt" data-i="${c}">${c}</button>`).join('')}</div>`
+  }
+${S.dup ? `<p class="hint win" role="alert">剛才已經記了${E(S.names[T])}自摸，三家都已計算。同一局就不用再記。</p>` : ''}<button class="go" id="give" data-a="give" ${payOk() ? '' : 'disabled'}>${S.dup ? '是新的一局，照記' : '記下'}</button>${S.zm ? `<button data-a="vary" class="mjf">${S.vs ? '每人一樣' : '各人金額不同'}</button>` : ''}`;
+};
 const V = {
   home: () => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${BOX()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${S.code}</b></div><div class="qr">上線後這裡是加入用的 QR code</div></div>
@@ -20,24 +55,18 @@ const V = {
     const t = tots(),
       F = S.from,
       T = S.to,
-      v = +S.amt,
       n = S.names.filter((_, i) => !S.out?.[i]).length;
-    return `${head('麻將記帳')}${mjCard()}
-<section class="card"><div class="row" style="margin-bottom:14px"><label class="x" for="from"><b>付錢的人</b></label><select id="from">${S.names.map((n, i) => (S.out?.[i] ? '' : `<option value="${i}" ${i === F ? 'selected' : ''}>${E(n)}</option>`)).join('')}</select></div>
-<h2>點一下要給錢的人</h2><div class="who">${S.names.map((n, i) => (i === F || S.out?.[i] ? '' : `<button data-a="to" data-i="${i}" aria-pressed="${i === T}">${av(i)}${E(n)}<span class="num ${cl(t[i])}">${sg(t[i])}</span></button>`)).join('')}</div>
-${
-  T < 0
-    ? ''
-    : `<label for="amt"><b>給${E(S.names[T])}多少？</b></label><input id="amt" class="amt" inputmode="numeric" enterkeyhint="done" maxlength="7" placeholder="0" value="${S.amt}"><div class="quick">${[50, 100, 200, 500].map((c) => `<button data-a="amt" data-i="${c}">${c}</button>`).join('')}</div>
-<button class="go" id="give" data-a="give" ${v ? '' : 'disabled'}>記下</button>${n > 2 ? `<button id="all" data-a="all" style="width:100%;margin-top:8px" ${v ? '' : 'disabled'}>自摸：每人都給${E(S.names[T])}</button>` : ''}`
-}
+    return `${head('麻雀開枱')}${mjCard()}
+<section class="card led"><div class="row pf"><h2 class="x">點收錢的人</h2><label for="from">付錢</label><select id="from" aria-label="付錢的人">${S.names.map((n, i) => (S.out?.[i] ? '' : `<option value="${i}" ${i === F ? 'selected' : ''}>${E(n)}</option>`)).join('')}</select></div>
+<div class="who ${n > 4 ? 'w4' : ''}">${S.names.map((n, i) => (i === F || S.out?.[i] ? '' : `<button data-a="to" data-i="${i}" aria-pressed="${i === T}">${av(i)}${E(n)}<span class="num ${cl(t[i])}">${sg(t[i])}</span></button>`)).join('')}</div>
+${T < 0 ? '' : payForm(n)}
 <div class="row" role="status" ${S.msg ? 'style="margin-top:12px"' : ''}>${S.msg ? `<span class="x">${E(S.msg)}</span>${S.gone ? '<button data-a="undo">復原</button>' : ''}` : ''}</div></section>
 <p><a class="b go" href="#settle">結算：最後誰轉給誰</a></p>
 <section class="card log"><h2>紀錄</h2>${
       S.tx
         .map(
           (x, i) =>
-            `<div class="rd row"><div class="x">${E(x.f.length > 1 && x.f.length === n - 1 ? '每人' : who(x))}給${E(S.names[x.t])} <b class="num nw">${x.f.length > 1 ? '各 ' : ''}${f(x.v)}</b>${x.pend ? '<em class="pend">等待送出</em>' : x.at ? `<time class="when">${stamp(x.at)}${x.by !== undefined && !x.f.includes(x.by) ? `，${E(S.names[x.by])}記` : ''}</time>` : ''}</div><button data-a="drop" data-i="${i}" aria-label="刪除：${E(who(x))}給${E(S.names[x.t])} ${f(x.v)}">刪</button></div>`,
+            `<div class="rd row"><div class="x">${x.z ? `${E(S.names[x.t])}自摸，${x.vs ? x.f.map((i, k) => `${E(S.names[i])}給 <b class="num nw">${f(x.vs[k])}</b>`).join('、') : `每人給 <b class="num nw">${f(x.v)}</b>`}` : `${E(x.f.length > 1 && x.f.length === n - 1 ? '每人' : who(x))}給${E(S.names[x.t])} <b class="num nw">${x.f.length > 1 ? '各 ' : ''}${f(x.v)}</b>`}${x.pend ? '<em class="pend">等待送出</em>' : x.at ? `<time class="when">${stamp(x.at)}${x.by !== undefined && !x.f.includes(x.by) ? `，${E(S.names[x.by])}記` : ''}</time>` : ''}</div><button data-a="drop" data-i="${i}" aria-label="刪除：${E(who(x))}給${E(S.names[x.t])} ${f(x.v)}">刪</button></div>`,
         )
         .reverse()
         .join('') || '<p>還沒有紀錄。</p>'
@@ -51,7 +80,7 @@ ${
   board: boardView,
   rules: () => `${head('規則與賠率')}
 <section class="card"><h2>魚蝦蟹和賭大小：本金與做莊</h2><ul><li>每人入座時按自己的預算填本金，不用一樣，中途可以加。兩個遊戲共用。</li><li>在「枱面設定」選誰做莊，中途也可以換。閒家輸的歸莊家，閒家贏的由莊家賠。</li><li>籌碼面額可以自訂，也可以設定每人每局的下注上限。</li><li>莊家賠不起的注不能下，所以不會有人欠下還不到的數。</li><li>完場按「完場結算」，會列出誰轉多少給誰，也可以連同麻將一起算。</li><li>網頁只記數，不會收錢或轉帳。</li></ul></section>
-<section class="card"><h2>麻將記帳</h2><ul><li>座位：每人在自己手機點自己坐的位，中途可以換位。坐齊四個人就可以抽誰做莊，由系統隨機抽，正在看這頁的手機會同時看到。</li><li>每局完點贏的人，或者點「流局」。莊家贏就連莊，閒家贏就過莊；場風、風位、連莊和連胡會自動更新。點錯可以按「上一步」。</li><li>打法不同，要記的東西也不同：在「更改」可以逐項開關，也可以選流局之後誰做莊。</li><li>誰要付錢，就點收錢的人，輸入金額。不計番數。</li><li>自摸時可以一次記下每人都給贏家同一金額。</li><li>記錯可以馬上復原，也可以在紀錄裡刪除。</li></ul></section>
+<section class="card"><h2>麻雀開枱</h2><ul><li>座位：每人在自己手機點自己坐的位，中途可以換位。坐齊四個人就可以抽誰做莊，由系統隨機抽，正在看這頁的手機會同時看到。</li><li>打完照常記帳，誰收到錢就算誰贏，莊家、場風、風位、連莊和連胡會自動更新。沒有人贏就按「流局」。</li><li>給錢時選「出銃」或「自摸」。自摸由一個人記一次就夠，三家一起計，各人金額不同也可以分開填。每記一次就算一局。</li><li>一炮多響就逐個記，再按「跟上一局是同一局」。</li><li>計錯可以按「上一步」，只改莊家和風位，不會刪帳。刪了剛剛那筆帳，那一局也會取消。</li><li>打法不同，要記的東西也不同：在「更改」可以逐項開關，也可以選流局之後誰做莊。</li><li>誰要付錢，就點收錢的人，輸入金額。不計番數。</li><li>記錯可以馬上復原，也可以在紀錄裡刪除。</li></ul></section>
 <section class="card"><h2>魚蝦蟹</h2><p>擲三粒骰，押中的圖案出現幾粒就賠幾倍。</p><table><tr><td>出現 1 粒<td>1 賠 1<tr><td>出現 2 粒<td>1 賠 2<tr><td>出現 3 粒<td>1 賠 3<tr><td>沒有出現<td>輸掉下注</table></section>
 <section class="card"><h2>賭大小（骰寶）</h2><p>玩法和賠率跟從澳門政府公佈的骰寶規章（第 57/2004 號批示）。</p><table><tr><td>大、小、單、雙（圍骰通殺）<td>1 賠 ${ODDS.大小單雙}<tr><td>三軍：指定點數出 1、2、3 粒<td>1 賠 1、2、3<tr><td>長牌：指定兩個點數都出現<td>1 賠 ${ODDS.長牌}<tr><td>四選三<td>1 賠 ${ODDS.四選三}<tr><td>對子（短牌）<td>1 賠 ${ODDS.對子}<tr><td>全圍：任何三粒相同<td>1 賠 ${ODDS.全圍}<tr><td>自選三粒不同點數<td>1 賠 ${ODDS.三粒不同}<tr><td>自選對子加一粒<td>1 賠 ${ODDS.對子加一粒}<tr><td>指定圍骰<td>1 賠 ${ODDS.指定圍骰}${[
     [9, 12],

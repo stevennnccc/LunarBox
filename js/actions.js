@@ -83,37 +83,49 @@ const reset = () => {
   S.msg = '';
   S.pick = 0;
 };
-function log(p) {
+function log(p, vs) {
   const v = +S.amt;
-  if (!v || S.to < 0) return;
+  if ((!v && !vs) || S.to < 0) return;
   S.gone = S.tx.slice();
-  S.tx.push({ f: p, t: S.to, v, at: Date.now() });
-  S.msg = `已記下：${p.length > 1 ? '每人' : S.names[p[0]]}給${S.names[S.to]} ${f(v)}`;
-  S.to = -1;
-  S.amt = '';
+  const x = { id: newId(), f: p, t: S.to, v: vs ? vs[0] : v, at: Date.now(), ...(S.zm ? { z: 1 } : {}), ...(vs ? { vs } : {}) };
+  S.tx.push(x);
+  if (S.mj) S.mj = MjRules.paid(S.mj, x, x.at, S.tx);
+  S.msg = `已記下：${S.zm ? `${S.names[S.to]}自摸，${vs ? `共收 ${f(sum(vs))}` : `每人給 ${f(v)}`}` : `${S.names[p[0]]}給${S.names[S.to]} ${f(v)}`}`;
+  payReset();
 }
 const A = {
   to(d) {
-    S.to = S.to === +d.i ? -1 : +d.i;
-    S.msg = '';
+    const k = S.to === +d.i ? -1 : +d.i;
+    payReset();
+    S.to = k;
+    S.msg = NET.msg = '';
   },
   amt(d) {
     S.amt = d.i;
   },
   give() {
-    log([S.from]);
+    payPlan()?.(log);
   },
-  all() {
-    log(S.names.map((_, i) => i).filter((i) => i !== S.to));
+  zm(d) {
+    S.zm = +d.i;
+    S.vs = null;
+    S.dup = 0;
+  },
+  // 各人金額不同：先全部填上同一個數，再逐個改
+  vary() {
+    S.vs = S.vs ? null : Object.fromEntries(allPay().map((i) => [i, S.amt]));
   },
   drop(d) {
     S.gone = S.tx.slice();
     const x = S.tx.splice(d.i, 1)[0];
-    S.msg = `已刪除：${who(x)}給${S.names[x.t]} ${f(x.v)}`;
+    if (S.mj) S.mj = MjRules.sync(S.mj, S.tx);
+    S.msg = `已刪除：${x.z ? `${S.names[x.t]}自摸` : `${who(x)}給${S.names[x.t]} ${f(x.v)}`}`;
     S.to = -1;
     scrollTo(0, 0);
   },
   undo() {
+    // 剛清空的，局數也一齊復原
+    if (S.mj) S.mj = MjRules.sync(S.tx.length ? S.mj : MjRules.unclear(S.mj, 1), S.gone);
     S.tx = S.gone;
     S.gone = null;
     S.msg = '已復原';
@@ -132,6 +144,7 @@ const A = {
     S.sure = 0;
     S.gone = S.tx;
     S.tx = [];
+    if (S.mj) S.mj = MjRules.clear(S.mj, 1);
     S.to = -1;
     S.msg = '已清空紀錄';
     scrollTo(0, 0);
@@ -140,7 +153,11 @@ const A = {
     const a = d.i === 'm',
       g = net(),
       t = (a ? tots() : g).map((v, i) => v + (S.mix ? (a ? g : tots())[i] : 0)),
-      txt = ['LunarBox 結算', ...settle(t).map(([a, b, v]) => `${S.names[a]} 轉給 ${S.names[b]}：${f(v)}`)].join('\n'),
+      txt = [
+        'LunarBox 結算',
+        ...(a && S.mj?.n ? [`麻雀打完 ${S.mj.q || 0} 圈，共 ${S.mj.n} 局`] : []),
+        ...settle(t).map(([a, b, v]) => `${S.names[a]} 轉給 ${S.names[b]}：${f(v)}`),
+      ].join('\n'),
       m = document.getElementById('cm'),
       no = () => {
         m.style.whiteSpace = 'pre-line';
@@ -755,7 +772,7 @@ app.addEventListener('click', (e) => {
   if (b && !busy && !b.disabled) {
     const a = b.dataset.a;
     if (['put', 'chip', 'bid'].includes(a)) snd('chip');
-    else if (['give', 'all', 'buyin', 'topup'].includes(a)) snd('coin');
+    else if (['give', 'buyin', 'topup'].includes(a)) snd('coin');
     if (!action(a)(b.dataset)) draw();
   }
 });
@@ -765,10 +782,11 @@ app.addEventListener('input', (e) => {
   if (t.id === 'amt') {
     t.value = t.value.replace(/\D/g, '');
     S.amt = t.value;
-    for (const i of ['give', 'all']) {
-      const b = document.getElementById(i);
-      if (b) b.disabled = !+S.amt;
-    }
+    document.getElementById('give').disabled = !payOk();
+  } else if (d.vs !== undefined) {
+    t.value = t.value.replace(/\D/g, '');
+    S.vs[d.vs] = t.value;
+    document.getElementById('give').disabled = !payOk();
   } else if (t.id === 'maxv') {
     t.value = t.value.replace(/\D/g, '');
     maxType(inRoom() ? BD : S.board, t.value);
@@ -838,7 +856,7 @@ app.addEventListener('change', (e) => {
 });
 app.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'maxv') e.target.blur();
-  if (e.key === 'Enter' && e.target.id === 'amt' && +S.amt) {
+  if (e.key === 'Enter' && e.target.id === 'amt' && payOk()) {
     action('give')({});
     draw();
   }

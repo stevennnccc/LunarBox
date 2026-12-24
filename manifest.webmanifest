@@ -2,7 +2,7 @@
   "id": "/",
   "name": "LunarBox 新年糖果盒",
   "short_name": "LunarBox",
-  "description": "新年和親友一起玩：麻將記帳、魚蝦蟹、賭大小、行大運。",
+  "description": "新年和親友一起玩：麻雀開枱、魚蝦蟹、賭大小、行大運。",
   "lang": "zh-Hant",
   "start_url": "/",
   "scope": "/",
@@ -15,7 +15,7 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "麻將記帳", "url": "/#mahjong" },
+    { "name": "麻雀開枱", "url": "/#mahjong" },
     { "name": "行大運", "url": "/#board" }
   ]
 }

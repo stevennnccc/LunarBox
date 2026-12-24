@@ -268,6 +268,14 @@ const site = () =>
       is('由最頂開始看', await p.evaluate(() => evd.scrollTop), 0);
       is('最新的在最上面', await p.locator('#evd .upd > li > b').first().textContent(), await p.evaluate(() => UPDATES[0].t));
       await p.waitForTimeout(400);
+      is(
+        '不用滑就見到關閉',
+        await p.evaluate(() => {
+          const r = evd.querySelector('.go').getBoundingClientRect();
+          return evd.scrollHeight > evd.clientHeight && r.top > 0 && r.bottom <= evd.getBoundingClientRect().bottom;
+        }),
+        true,
+      );
       await p.screenshot({ path: 'pwa_updates.png' });
       await p.click('#evd .go');
       const back = async (hash = '') => {
@@ -334,9 +342,9 @@ const site = () =>
       is('離開首頁就拿走花瓣', await p.locator('#fall').count(), 0);
       await p.waitForTimeout(900);
       await p.click('[data-a=to] >> nth=0');
-      is('金額欄浮入', await p.locator('#amt.m-in').count(), 1);
+      is('金額欄浮入', await p.locator('.amr.m-in').count(), 1);
       await p.click('[data-a=amt][data-i="100"]');
-      is('已經在畫面上的不會再動', await p.locator('#amt.m-in').count(), 0);
+      is('已經在畫面上的不會再動', await p.locator('.amr.m-in').count(), 0);
       await p.click('#give');
       is('只有新紀錄會動', await p.locator('.rd.m-row').count(), 1);
       is(
