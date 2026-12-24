@@ -161,6 +161,7 @@ const A = {
     S.names.splice(k, 1);
     S.av.splice(k, 1);
     S.fp = -1;
+    S.lk = null; // 座位號變了，試玩分數由零開始
     S.chips.splice(k, 1);
     S.buy.splice(k, 1);
     if (S.bank === k)
@@ -250,6 +251,7 @@ const A = {
       return;
     }
     S.sure = 0;
+    if (S.lk) LuckRules.closed({ lk: S.lk, tb: { buy: S.buy } });
     S.buy = S.buy.map((x, i) => (i ? x : null));
     S.chips = S.buy.map((x) => x || 0);
     clearBets();
@@ -349,6 +351,8 @@ const A = {
     w[S.bank] -= w.reduce((a, b) => a + b, 0);
     const me = w[0],
       on = sum(G.b) || S.bank === 0;
+    // 今晚財神：有下注的人和莊家才算參加
+    LuckRules.rolled(S, g, Object.fromEntries(Object.entries(w).filter(([i]) => sum(all[i]) || +i === S.bank)));
     // 先記下結果再播動畫，動畫途中重新整理也不會變成沒有開過
     G.r = r;
     G.w = w;
