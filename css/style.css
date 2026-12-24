@@ -1920,8 +1920,8 @@ select {
   overflow-y: auto;
   border: 4px solid #e0b43c;
   border-radius: 20px;
-  background: #fffaf0;
-  color: #33070f;
+  background: var(--paper);
+  color: var(--ink);
   padding: 16px;
   font: inherit;
 }
@@ -1945,7 +1945,7 @@ select {
   margin: 10px 0;
 }
 #evd small {
-  color: #6d4046;
+  color: var(--soft);
 }
 .lst {
   display: inline-block;
@@ -1955,8 +1955,16 @@ select {
   padding: 1px 10px;
   font-size: 14px;
 }
+/* 視窗的底色跟淺色／深色走，所以線和舊價錢也要跟 */
+#evd .evr li {
+  border-color: var(--line);
+}
+#evd .evr s {
+  color: var(--soft);
+}
 #evd .me {
   background: #ffe08a;
+  color: #33070f;
   border-radius: 12px;
   padding: 9px 12px;
   font-weight: 700;
@@ -3429,7 +3437,8 @@ td:last-child {
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #ffe9d6;
+  background: var(--pink);
+  color: var(--ink);
   font-size: 17px;
   line-height: 1.45;
 }
@@ -3498,6 +3507,18 @@ td:last-child {
 }
 #ver small:empty {
   display: none;
+}
+#edl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  min-height: 44px;
+  margin: 6px auto 0;
+  padding: 0 16px;
+  color: #ffe9e4;
+  font-size: 14px;
+  text-underline-offset: 3px;
 }
 .upd {
   list-style: none;
@@ -4590,6 +4611,8 @@ div.itc {
 #evd.rks .card {
   margin: 10px 0 0;
   padding: 0;
+  background: none;
+  border-radius: 0;
   box-shadow: none;
 }
 .thw {
@@ -4608,7 +4631,7 @@ div.itc {
   .pg-board .ply {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 5px;
-    margin-bottom: 6px;
+    margin-bottom: 4px;
   }
   .pg-board .ply.few {
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
@@ -4642,10 +4665,11 @@ div.itc {
     width: 23px;
     height: 37px;
     gap: 1px;
+    font-size: 13px;
   }
   .pg-board .ply .zc svg {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
   }
   .pg-board .ply .zn,
   .pg-board .ply .wl {
@@ -4728,9 +4752,12 @@ div.itc {
     width: 24px;
     height: 24px;
   }
+  /* 和下面寫消息的一行同闊，蓋住它的時候兩邊不會露出來 */
   .pg-board .dockb {
     gap: 8px;
+    margin-inline: -8px;
     padding: 8px;
+    border-radius: 20px 20px 0 0;
     max-height: calc(100svh - 90px);
     overflow-y: auto;
   }
@@ -5344,8 +5371,8 @@ div.itc {
 }
 .ck span {
   min-width: 0;
-  padding-bottom: 4px;
-  line-height: 1.15;
+  padding-bottom: 5px;
+  line-height: 1.1;
 }
 .ck small,
 .ck b {
@@ -5365,7 +5392,7 @@ div.itc {
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 6px;
+  height: 5px;
   background: #17614a;
 }
 .tbar .ck.low {
@@ -5428,8 +5455,8 @@ div.itc {
   justify-content: space-between;
   margin: 0 -16px 6px;
   padding: 10px 16px;
-  background: #fffaf0;
-  border-bottom: 2px solid #eac9c2;
+  background: var(--paper);
+  border-bottom: 2px solid var(--line);
 }
 #evd.guide .gh h2 {
   font-size: 26px;
@@ -5437,7 +5464,7 @@ div.itc {
 #evd .gd1,
 .gd1 {
   margin: 0;
-  border-bottom: 2px solid #eac9c2;
+  border-bottom: 2px solid var(--line);
 }
 #evd .gd1 summary,
 .gd1 summary {
@@ -5575,12 +5602,16 @@ div.itc {
     margin-bottom: 4px;
   }
   .wide .tbar button {
-    min-height: 40px;
+    min-height: 44px;
     padding: 0 10px;
     border-radius: 12px;
   }
+  /* 兩行字加進度條共 36px，框內有 40px，上下都留白 */
   .wide .ck span {
-    padding-bottom: 5px;
+    padding-bottom: 4px;
+  }
+  .wide .ck i {
+    height: 4px;
   }
   .wide .evw button {
     min-height: 40px;
@@ -5594,7 +5625,7 @@ div.itc {
     line-height: 1.1;
   }
   .wide > header {
-    margin-bottom: 3px;
+    margin: -3px 0 3px;
   }
 }
 
