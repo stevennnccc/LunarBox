@@ -13,6 +13,7 @@ const root = path.join(__dirname, '..'),
     'data/final.js',
     'data/eggs.js',
     'data/notice.js',
+    'data/words.js',
     'css/style.css',
     'README.md',
   ],
@@ -354,6 +355,7 @@ function hub() {
       ['more', '[data-a=shop][data-i="1"]', 'IT.1.0'],
       ['odds', '[data-a=put][data-i="s15"]', 'SUM.6'],
       ['egg', '.egw', 'EGG0.0.w'],
+      ['words', '.sy2 .spy', 'WORDS.0.1'],
       ['notice', '#notice li:nth-child(3)', 'NOTICE.2'],
     ]) {
       await p.click(`[data-tab=${tab}]`);
@@ -421,6 +423,34 @@ function hub() {
       d.filter((x, i) => x !== o[i]).join('\n'),
     );
     ok('commit 訊息寫明節日', H.now().msg === 'content: update cards, festival', H.now().msg);
+    await p.context().close();
+  }
+
+  // 誰是臥底的詞語：修改、不可以一樣、增加和刪除
+  {
+    const H = hub(),
+      was = disk()['data/words.js'],
+      p = await open(H),
+      g = game(p);
+    await p.click('[data-tab=words]');
+    await p.fill('[data-p="WORDS.1.1"]', '測試包');
+    ok('預覽顯示詞語', (await g.locator('.sy2').textContent()).includes('測試包'));
+    await p.screenshot({ path: 'e_words.png' });
+    await p.fill('[data-p="WORDS.1.1"]', await p.inputValue('[data-p="WORDS.1.0"]'));
+    ok('兩個詞不可以一樣', (await g.evaluate(() => WORDS[1][1])) === '測試包');
+    await p.fill('[data-p="WORDS.1.1"]', '測試包');
+    const n = await g.evaluate(() => WORDS.length);
+    await p.click('[data-do=add][data-i=WORDS]');
+    await p.fill(`[data-p="WORDS.${n}.0"]`, '新一');
+    await p.fill(`[data-p="WORDS.${n}.1"]`, '新二');
+    await p.click('[data-do=del][data-i="WORDS.0"]');
+    await p.click('#review');
+    ok('清單寫明是詞語', (await names(p)).join().includes('誰是臥底的詞語'), (await names(p)).join());
+    await p.click('#send');
+    await box(p, '已 Commit');
+    const f = H.now().files['data/words.js'];
+    ok('詞語檔可以再讀', f.includes("['新一', '新二']") && f.includes('測試包') && f.split('\n')[0] === was.split('\n')[0]);
+    ok('commit 訊息寫明詞語', H.now().msg === 'content: update undercover words', H.now().msg);
     await p.context().close();
   }
 

@@ -23,8 +23,11 @@ const dieG = (x, y, s, n) =>
 function tile(x, y, r, t, c) {
   return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-13" y="-16" width="30" height="40" rx="5" fill="#17614a"/><rect x="-16" y="-20" width="30" height="40" rx="5" fill="#fff"/>${t ? `<text x="-1" y="9" text-anchor="middle" font-size="24" font-weight="900" fill="${c}">${t}</text>` : `<path d="M-11-15H9V15H-11Z" fill="none" stroke="${c}" stroke-width="2.500"/><path d="M-7.500-11.500h13v23h-13Z" fill="none" stroke="${c}" stroke-width="1"/>`}</g>`;
 }
+// 誰是臥底：戴帽和眼罩的人，32 × 32
+const SPYPIC =
+  '<path d="M4 32q0-9 12-9t12 9Z" fill="#4a3b78"/><path d="M12 23h8l-4 6Z" fill="#fff"/><circle cx="16" cy="16" r="8.500" fill="#ffd9b8"/><path d="M7 14q9-3 18 0l-1 5q-4 2-6-1h-4q-2 3-6 1Z" fill="#33263f"/><circle cx="12" cy="16" r="1.500" fill="#fff"/><circle cx="20" cy="16" r="1.500" fill="#fff"/><path d="M13 21.500q3 1.800 6 0" stroke="#8a3b2c" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M8 10 10 2q6 2 12 0l2 8Z" fill="#4a3b78"/><path d="M8.500 7.500h15l.5 3H8Z" fill="#e0b43c"/><path d="M2 11q14-4 28 0-14 4-28 0Z" fill="#5d4b94"/>';
 // 糖果盒的格：n 格平分一圈，第 0 格在正上方，順時針數。中間留 14 的邊
-const CELLS = 5,
+const CELLS = 6,
   cellAt = (q) => ((q * 360) / CELLS - 90) * (Math.PI / 180);
 function sec(q) {
   const half = Math.PI / CELLS,
@@ -64,6 +67,7 @@ ${[
       dieG(42, 4, 14, 1).replace('rotate(14)', 'rotate(14) scale(.7)') +
       `<g transform="translate(-41 -36) scale(.34)">${CUP.replace(/<\/?svg[^>]*>/g, '')}</g>`,
   ],
+  ['spy', '誰是臥底', '#cfe6f5', `<g transform="translate(-33 -50) scale(2.050)">${SPYPIC}</g>`],
   [
     'dice',
     '賭大小',
@@ -74,7 +78,7 @@ ${[
   .map(([h, n, c, a], q) => {
     const x = (200 + 118 * Math.cos(cellAt(q))).toFixed(1),
       y = 200 + 118 * Math.sin(cellAt(q));
-    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${x} ${(y - 12).toFixed(1)}) scale(.86)">${a}</g><text x="${x}" y="${(y + 36).toFixed(1)}" text-anchor="middle" class="d" font-size="21" fill="#43050f">${n}</text></a>`;
+    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${x} ${(y - 12).toFixed(1)}) scale(.8)">${a}</g><text x="${x}" y="${(y + 36).toFixed(1)}" text-anchor="middle" class="d" font-size="${n.length > 3 ? 19 : 21}" fill="#43050f">${n}</text></a>`;
   })
   .join('')}
 <circle cx="200" cy="200" r="58" fill="#e0b43c"/><circle cx="200" cy="200" r="51" fill="#c9302b"/>

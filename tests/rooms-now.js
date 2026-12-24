@@ -122,4 +122,19 @@ require('./room-server')(8862, async ({ ROOT, phone, party, go, is }) => {
   is('幾個遊戲同時進行', await bar(D), '大話骰進行中 第 1 鋪，2 人在玩 去看看 魚蝦蟹進行中 第 1 局，2 人入座 去看看');
   is('觀戰的人收不到未開的骰', await D.evaluate(() => [NET.hand === undefined, JSON.stringify(NET.room).includes('"h"')]), [true, false]);
   await D.screenshot({ path: 'rn_two.png' });
+  // 誰是臥底：要三個人，所以再加一位玩，阿遲只看
+  const C = await phone({ reducedMotion: 'reduce' });
+  await C.goto(`${ROOT}/?r=${code}`);
+  await C.fill('#jn', '阿康');
+  await C.click('[data-a=enter]');
+  await C.waitForSelector('#now');
+  for (const p of [A, B, C]) await p.evaluate(() => send({ k: 'sp', a: 'sit' }));
+  await D.waitForFunction(() => NET.room.sp?.p.length === 3);
+  await A.evaluate(() => send({ k: 'sp', a: 'go', t: NET.room.sp.t }));
+  await D.waitForFunction(() => document.querySelector('.nowg[href="#spy"]'));
+  is('誰是臥底也會顯示', (await bar(D)).includes('誰是臥底進行中 第 1 局第 1 輪，3 人在玩 去看看'));
+  const w = await A.evaluate(() => NET.card.w);
+  await D.click('.nowg[href="#spy"]');
+  await D.waitForSelector('.pg-spy .sys');
+  is('觀戰的人收不到任何詞語', await D.evaluate((w) => [NET.card === undefined, JSON.stringify(NET.room).includes(w)], w), [true, false]);
 });
