@@ -209,6 +209,7 @@
       }
     }
     leaveBoard(room, id);
+    if (room.lr) LiarRules.drop(room.lr, id, ctx?.liar);
     // 麻將未開始就讓出座位；打到一半就留住，等人代替
     if (room.mj && !room.mj.on) room.mj.p = room.mj.p.map((x) => (x === id ? null : x));
     if (used(room, id)) person(room, id).out = 1;
@@ -313,6 +314,15 @@
       const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd, when, room.tx);
       if (err) return err;
       if (mj) room.mj = mj;
+    } else if (op.k === 'lr') {
+      // 大話骰。只有伺服器有 ctx.liar（全部人的骰），手機只預先計算叫數
+      const err = LiarRules.step((room.lr ||= LiarRules.fresh()), op, by, {
+        rnd: ctx?.dice && rnd,
+        sec: ctx?.liar,
+        now,
+        online: ctx?.online,
+      });
+      if (err) return err;
     } else if (op.k === 'crown') {
       // 今晚財神：揭曉。每部手機見到新的 at 就打開那張圖
       if (!LuckRules.total(room).length) return '仲未有分，玩完一場先可以揭曉';
@@ -328,6 +338,8 @@
       delete room.tb;
       delete room.mj;
       delete room.lk; // 今晚財神的排名
+      if (room.lr) room.lr = LiarRules.fresh(room.lr.t + 1); // t 不重用，舊手機遲來的動作不會算
+      if (ctx?.liar) ctx.liar.h = {};
       room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
       room.wipe = (room.wipe || 0) + 1;
     } else return '不認識這個動作';

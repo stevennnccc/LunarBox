@@ -184,7 +184,7 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
     const p = await phone(TALL);
     await p.goto(ROOT + '/#rules');
     await p.waitForSelector('#app .card');
-    for (const h of ['home', 'mahjong', 'fish', 'dice']) {
+    for (const h of ['home', 'mahjong', 'fish', 'dice', 'liar']) {
       await go(p, h);
       await p.waitForSelector('[data-a=intro]');
       await p.click('[data-a=intro]');
@@ -231,6 +231,37 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
       await p.click('[data-a=more]');
       await look(p, g + '加本金');
     }
+    // 大話骰：開始、先叫、輪到自己、蓋住、開盅
+    await go(p, 'home');
+    await p.click('[data-a=solo]');
+    await p.click('#solo [data-v=liar]');
+    await p.waitForSelector('[data-a=lgo]');
+    await look(p, '大話骰開始');
+    await p.click('[data-a=lgo]');
+    await p.waitForSelector('[data-a=lcall]');
+    await look(p, '大話骰先叫');
+    await p.evaluate(() => {
+      const { lr } = S.liar;
+      lr.log = [1, 2, 3].map((by, i) => ({ by, q: 5 + i, f: 4, z: true }));
+      lr.call = lr.log[2];
+      lr.t++;
+      draw();
+    });
+    await look(p, '大話骰輪到你');
+    await p.click('[data-a=lhide]');
+    await p.click('[data-a=lcut]');
+    await look(p, '大話骰蓋住和劈');
+    await p.click('[data-a=lopen]');
+    await p.waitForSelector('.lres.up, .lres.dn');
+    await look(p, '大話骰開盅');
+    await p.evaluate(() => {
+      Object.assign(S.liar.lr, { ph: 'play', turn: 1, in: [0, 1, 2, 3] });
+      S.liar.sec.h = Object.fromEntries([0, 1, 2, 3].map((i) => [i, [1, 2, 3, 4, 5]]));
+      LI.t = S.liar.lr.t;
+      LI.err = '慢了一步，其他人已經按了';
+      draw();
+    });
+    await look(p, '大話骰等人');
     await go(p, 'tally');
     await look(p, '遊戲結算');
     for (const h of ['mahjong', 'settle', 'players', 'luck']) {
