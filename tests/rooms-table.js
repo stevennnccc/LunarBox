@@ -26,7 +26,7 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
     is(g + ' 試搖前不可以下注', await T.locator('[data-a=put]:not([disabled])').count(), 0);
     if (g === 'fish') {
       await T.click('[data-a=try]');
-      await T.waitForSelector('.thr .dmo');
+      await T.waitForSelector('.thr:not(.turn) .dmo');
       await T.waitForTimeout(350);
       await T.screenshot({ path: 'rt_try_fish.png' });
       await T.click('.thr');
@@ -90,7 +90,7 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await B.screenshot({ path: 'rt_shut.png' });
   await A.screenshot({ path: 'rt_shut_bank.png' });
   await A.click('[data-a=try]');
-  for (const p of [A, B, C]) await p.waitForSelector('.thr .dmo');
+  for (const p of [A, B, C]) await p.waitForSelector('.thr:not(.turn) .dmo');
   await B.waitForTimeout(350);
   await B.screenshot({ path: 'rt_try.png' });
   for (const p of [A, B, C]) await p.click('.thr');
@@ -107,7 +107,7 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await A.waitForTimeout(1500);
   is('按住時顯示力度', (await A.textContent('.thw[data-a=try]')).includes('大力'));
   await A.mouse.up();
-  for (const p of [A, B, C]) await p.waitForSelector('.thr .dmo');
+  for (const p of [A, B, C]) await p.waitForSelector('.thr:not(.turn) .dmo');
   is('其他手機見到同樣力度', (await C.textContent('.tq')).includes('大力試搖'));
   is('其他手機的動畫也是大力', await C.locator('.thr.hard').count(), 1);
   is('放手只搖一次', (await tb(B)).dice.demo.i, 2);
@@ -130,7 +130,7 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await A.click('[data-a=roll]');
   for (const p of [A, B, C]) await p.waitForSelector('.thr');
   is('三部手機都見到擲骰', true);
-  await B.waitForSelector('.thr .cal', { state: 'attached' });
+  await B.waitForSelector('.thr:not(.turn) .cal', { state: 'attached' });
   await B.waitForTimeout(350);
   is('大畫面寫明輸贏', /你(贏|輸)了 100/.test(await B.textContent('.thr')));
   await B.screenshot({ path: 'rt_roll.png' });

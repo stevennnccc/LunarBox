@@ -178,7 +178,7 @@ require('./room-server')(8795, async ({ party, go, is }) => {
   is(
     '提示蓋不住地圖中間的按鈕',
     await O.evaluate(() => {
-      const [a, z] = ['#cashin', '.cam > .zm'].map((q) => document.querySelector(q).getBoundingClientRect());
+      const [a, z] = ['#cashin', '.mapbtn'].map((q) => document.querySelector(q).getBoundingClientRect());
       return a.bottom <= z.top || a.top >= z.bottom;
     }),
   );

@@ -17,7 +17,7 @@
 | `js/state.js` | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()` |
 | `data/lang.js`、`js/lang.js` | 粵語和國語的對照表、切換介面語言，見下面 |
 | `js/avatar.js`、`js/sound.js`、`js/intro.js`、`js/music.js` | 頭像、音效、開場介紹和語音、背景音樂和聲音設定 |
-| `js/dice.js` | 立體骰子，用 SVG 投影畫出 |
+| `js/dice.js` | 立體骰子，用 SVG 投影畫出；`faceOn()` 把停定的骰子轉到正面，接上平面骰面 |
 | `js/table.js` | 魚蝦蟹和賭大小的賭枱、擲骰大畫面 |
 | `js/board-rules.js` | 行大運的規則和模擬對手 |
 | `js/board-view.js` | 行大運的地圖、彈出卡 |
@@ -157,6 +157,7 @@
 - 行大運完場時，手機在 `bdOut()` 附上 `st.fw`（每個座位的總資產）。伺服器見到階段變成 `over` 就記一次，並在 `bd`、`bdok` 附上 `lk`。總資產由手機計算，和行大運其他數目一樣，伺服器只檢查格式。
 - 動作：`crown` 揭曉、`luck0` 由零開始（只接受 `boss()`）。清空房間要一併刪除 `room.lk`。
 - 圖用 canvas 畫，再轉成 `data:` 圖片，因為 WeChat 內置瀏覽器不能下載，也未必認得 `blob:`。不可以加入房號、網址、銀碼或麻將。
+- 測試模式用同一套計分：`lkRoom()` 在房間裡是 `NET.room`，否則由 `S.lk`（只存在這部手機）或者 `DEMO()` 砌出格式一樣的資料。圖在 `!inRoom()` 時一定要有測試標示。
 - 加新的遊戲：在 `games()` 加一項，再在 `LGAME` 加名稱。
 
 ## 即時表情
@@ -181,6 +182,7 @@
 - 換了頁：`#app` 加 `data-go="in"` 或 `"back"`。
 - 同一頁：新出現的東西加 `m-in`、`m-pop` 或 `m-row`，數字變了加 `m-num`，只是跳一下。不要在數字旁邊再彈出東西，會蓋住文字。要讓新的東西會動，在 `parts()` 或 `ZONE` 加一行。
 - 其他檔案想在每次重畫後做事，用 `afterDraw.push(函數)`。
+- 糖果盒開蓋：圖是 `js/icons.js` 的 `LID`，和 `BOX` 同一個 viewBox。`#lid` 在 `#app` 外面，`lid()` 決定播不播，`lidPlace()` 每格對準圓盤。用 `sessionStorage` 記住已播。改全長時，`OPEN` 和 `lid-off` 要一樣。設定了 `lunarbox-nointro` 就不播，所以其他測試不會見到。
 - 行大運棋盤、骰子和彩蛋有自己的動畫，不在這裡。
 
 ## 加到主畫面和更新

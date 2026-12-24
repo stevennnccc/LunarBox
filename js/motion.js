@@ -72,6 +72,7 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
     old = count;
     nums = new Map([...N].map(([k, [v]]) => [k, v]));
     petals(h === 'home');
+    lid(h);
     for (const f of afterDraw) f(h);
   }
 
@@ -91,6 +92,72 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
       })
       .join('');
     document.body.prepend(d);
+  }
+
+  // 打開網站、第一眼就是首頁時，掀起糖果盒的蓋。只播一次：返回首頁和重新整理都不再播
+  // 蓋放在 #app 外面，重畫不會換走它。第一次來的人會先見到介紹，關了介紹才開蓋
+  const OPEN = 1350, // 開蓋全長，毫秒。和 css/motion.css 的 lid-off 一致
+    LIDDED = 'lunarbox-lid',
+    root = document.documentElement;
+  let shut = !calm() && !NOI && parent === window && !new URLSearchParams(location.search).has('r'),
+    cover = null,
+    opened = 0; // 幾時開始掀起
+  try {
+    if (sessionStorage.getItem(LIDDED)) shut = false;
+  } catch {}
+  function lid(h) {
+    if (cover) {
+      if (h !== 'home') lidEnd();
+      else if (opened) lidTime();
+      return;
+    }
+    if (!shut) return;
+    shut = false; // 第一眼是其他頁，之後去首頁也不播
+    try {
+      sessionStorage.setItem(LIDDED, 1);
+    } catch {}
+    if (h !== 'home') return;
+    cover = document.createElement('div');
+    cover.id = 'lid';
+    cover.setAttribute('aria-hidden', 'true');
+    cover.innerHTML = `<div><i class="lsh"></i>${
+      weak
+        ? ''
+        : ['#e0b43c', '#ff9d92', '#7fd6b4', '#e0b43c', '#ffdcd8', '#ff9d92', '#e0b43c', '#7fd6b4']
+            .map((c, i) => `<i class="swt" style="--a:${i * 45 + 22}deg">${SWEET(c)}</i>`)
+            .join('')
+    }<div class="lcv">${LID()}</div></div>`;
+    document.body.append(cover);
+    // 任何一下點按或按鍵都即刻完成。點蓋以外的按鈕，按鈕照常有反應
+    document.addEventListener('click', lidSkip, true);
+    document.addEventListener('keydown', lidSkip, true);
+    lidPlace();
+  }
+  const lidTime = () => app.style.setProperty('--lt', `${Math.round(opened - performance.now())}ms`);
+  // 跟住圓盤的位置：字體載入、出現提示或捲動時，蓋不會移位
+  function lidPlace() {
+    if (!cover) return;
+    const r = app.querySelector('.box')?.getBoundingClientRect(),
+      e = cover.firstElementChild;
+    if (!r) return lidEnd();
+    const at = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    if (cover.at !== at) e.style.cssText = cover.at = at;
+    if (!opened && !document.querySelector('dialog')) {
+      opened = performance.now();
+      lidTime();
+      root.classList.add('lidgo');
+    }
+    if (opened && performance.now() - opened > OPEN) return lidEnd();
+    requestAnimationFrame(lidPlace);
+  }
+  const lidSkip = () => opened && lidEnd(); // 未開始即是還在看介紹，那一下是按介紹的
+  function lidEnd() {
+    cover?.remove();
+    cover = null;
+    delete app.dataset.go; // 格子已經出現過，不要再彈一次
+    root.classList.remove('lidgo');
+    document.removeEventListener('click', lidSkip, true);
+    document.removeEventListener('keydown', lidSkip, true);
   }
 
   new MutationObserver(run).observe(app, { childList: true });

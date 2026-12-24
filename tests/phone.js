@@ -263,7 +263,7 @@ const { chromium } = require('playwright');
             f() ? ok(performance.now()) : requestAnimationFrame(go);
           })(),
         );
-    t.from = await wait(() => document.querySelector('.thr .eq'));
+    t.from = await wait(() => document.querySelector('.thr:not(.turn) .eq'));
     t.text = document.querySelector('.thr').innerText.replace(/\s+/g, '');
     t.size = parseFloat(getComputedStyle(document.querySelector('.thr .eq')).fontSize);
     t.moved = S.board.pos[0] !== 0;
