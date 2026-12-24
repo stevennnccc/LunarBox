@@ -4040,7 +4040,6 @@ td:last-child {
   height: 14px;
   border-radius: 50%;
   background: #c9302b;
-  animation: nowp 1.6s ease-out infinite;
 }
 .nowg > span {
   flex: 1;
@@ -4067,20 +4066,6 @@ td:last-child {
 }
 .nowg.quiet > i {
   background: #7a4a50;
-  animation: none;
-}
-@keyframes nowp {
-  from {
-    box-shadow: 0 0 0 0 #c9302b99;
-  }
-  to {
-    box-shadow: 0 0 0 12px #c9302b00;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nowg > i {
-    animation: none;
-  }
 }
 
 /* ---------- 行大運：地圖、棋子、訊息列 ---------- */
@@ -9940,5 +9925,73 @@ a.b,
   .dockb .late > .bres {
     order: 1;
     margin-top: 4px;
+  }
+}
+
+/* 連線正常時只是一行小字，有問題才亮起 */
+.net.on {
+  padding: 6px 14px;
+  background: #0003;
+  color: #fff;
+}
+/* 開骰後：開中的格最亮；自己押了但沒中的，保留紅框，不再和開中的格同色 */
+.bets:has(.hit) button.my:not(.hit),
+.felt:has(.hit) button.my:not(.hit) {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+}
+.bets:has(.hit) button.my:not(.hit) .mine,
+.felt:has(.hit) button.my:not(.hit) .mine {
+  background: #6b6672;
+}
+.felt:has(.hit) button.my:not(.hit) {
+  background: #fffaf0;
+  color: #33070f;
+}
+/* 試搖和上局的結果只供參考，不用今局結果的亮色 */
+.prv .cal > * {
+  background: #ffffff1f;
+  color: #fff;
+}
+.bets:has(.hit) button.my:not(.hit),
+.felt:has(.hit) button.my:not(.hit) {
+  border-color: #6b6672;
+}
+/* 首頁正在玩的遊戲：一行一個，轉盤才是主角 */
+#now:not(:empty) {
+  gap: 6px;
+}
+.nowg,
+.nowg.quiet {
+  padding: 7px 8px 7px 14px;
+  border: 1px solid #ffffff30;
+  background: var(--deep);
+  color: #fff;
+}
+.nowg > i {
+  width: 10px;
+  height: 10px;
+  background: #5fd39a;
+}
+.nowg b {
+  font-size: 17px;
+}
+.nowg small {
+  font-size: 14px;
+}
+.nowg > em {
+  padding: 7px 12px;
+  background: #ffd23f;
+  color: #33070f;
+}
+.nowg.quiet > em {
+  background: #ffffff1f;
+  color: #fff;
+}
+/* 手機：玩家卡收窄一點，整張棋盤和「擲骰」一個畫面看齊 */
+@media (max-width: 999px) {
+  .pg-board .ply > button {
+    padding-block: 2px 3px;
   }
 }

@@ -86,7 +86,7 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
     const d = document.createElement('div');
     d.id = 'fall';
     d.setAttribute('aria-hidden', 'true');
-    d.innerHTML = [...Array(12)]
+    d.innerHTML = [...Array(7)]
       .map((_, i) => {
         const s = 12 + ((i * 5) % 9);
         return `<i style="--l:${(i * 37 + 4) % 100}%;--z:${10 + ((i * 3) % 7)}px;--s:${s}s;--w:${-((i * 7) % s)}s;--x:${((i * 29) % 90) - 45}px"></i>`;
