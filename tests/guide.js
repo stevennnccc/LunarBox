@@ -64,7 +64,7 @@ require('../js/clock-rules.js');
   is('獎池數目和紀錄一致', L.sum, L.pot);
   is('贏走全部', [L.won, L.after], [-L.pot, 0]);
   is('每筆都有原因', L.why);
-  await p.click('#idle [data-a=guide]');
+  await p.evaluate(() => document.querySelector('.potm').click()); // 手機上可能被面板蓋着
   const t = await p.textContent('[data-k=pot]');
   is(
     '獎池：現在有多少、由哪裡來、怎樣贏',

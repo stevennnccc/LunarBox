@@ -374,6 +374,7 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
       return S.board === B;
     };
   document.querySelector('#evd.rks')?.close();
+  turnOff(); // 已經擲了骰，「輪到你」不可以在走棋時再彈出來
   anim = 1;
   B.pos[i] = B.foc = from;
   if (!i) {
@@ -398,7 +399,7 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
       rollSum(d, two, path.length),
       0,
       pw,
-      2300,
+      1800,
     );
   if (S.board !== B) return done();
   if (q()) q().innerHTML = dies(d);
@@ -407,7 +408,7 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
   for (const p of path) {
     if (go) {
       live = 1;
-      await hopTo(i, was, p, 230);
+      await hopTo(i, was, p, 200);
       if (S.board !== B) return done();
       snd('step');
     }

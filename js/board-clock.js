@@ -137,14 +137,14 @@ function ckFace() {
   if (B.ph === 'show') return face(NW(B.news)[0], '大家一齊睇');
   if (betOn(B)) {
     const n = Math.max(0, betLeft());
-    return face('大家落注', `${Math.ceil(n)} 秒`, n <= HURRY ? 'low' : '', n / ClockRules.BET);
+    return face('大家落注', `${Math.ceil(n)} 秒`, n <= HURRY ? 'low' : 'me', n / ClockRules.BET);
   }
   if (gone) return bdGone(w) ? face(`${who}已離開`, '轉下一位', 'stop') : face(`${who}離線`, `${s} 秒後代行`, 'stop');
   if (!turn || (!RB() && w)) return face(me ? '你' : who, me ? '睇一睇' : '行動中');
-  if (left === Infinity) return face(who, '不限時');
-  return face(who, `${s} 秒`, s <= HURRY ? 'low' : '', Math.max(0, Math.min(1, left / (ckSec() + (c?.add || 0) / 1000))));
+  if (left === Infinity) return face(who, '不限時', me ? 'me' : '');
+  return face(who, `${s} 秒`, s <= HURRY ? 'low' : me ? 'me' : '', Math.max(0, Math.min(1, left / (ckSec() + (c?.add || 0) / 1000))));
 }
-// 中間的位置：平時是獎池，有需要時換成按鈕，所以畫面不會上下跳
+// 中間的位置：平時是排名或獎池，有需要時換成按鈕，所以畫面不會上下跳
 function ckMid() {
   const B = S.board,
     w = bdWho(),
@@ -168,7 +168,9 @@ function ckMid() {
     Date.now() - BD.t0 > NUDGE * 1000
   )
     return b('nudge', '幫佢行一步');
-  return `<button data-a="guide" data-i="pot">獎池 <b>${f(potLook())}</b></button>`;
+  // 手機：資產排名。電腦的排名在右邊；地圖上看得見獎池，就不用再寫一次
+  if (!bigScreen()) return `<button class="rkb" data-a="ranks" aria-label="資產排名">排名</button>`;
+  return zf[1] < 1.01 ? '' : `<button data-a="guide" data-i="pot">獎池 <b>${f(potLook())}</b></button>`;
 }
 function clockBar(B) {
   if (B.ph === 'over') return '';
@@ -246,7 +248,8 @@ function turnFx() {
     const flip = () => (document.title = k++ % 2 ? TITLE : MYT[want]);
     flip();
     myTab = setInterval(flip, 1000);
-  } else turnShow();
+  } else if (want === 'turn' || document.querySelector('dialog[open]')) turnShow();
+  else noteOff('myturn'); // 落注的面板和倒數已經寫了，地圖不再彈一次
 }
 function turnShow() {
   document.getElementById('myturn')?.remove();

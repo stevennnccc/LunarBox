@@ -144,7 +144,7 @@ const { chromium } = require('playwright');
             const L = [];
             for (const fx of ['closed', ...Object.keys(BAN), '']) {
               S.board.fx = fx;
-              S.board.round = fx ? 4 : S.board.max; // 沒有事件時，橫額寫終局的租金
+              S.board.round = fx ? 4 : S.board.max; // 終局的租金寫在頂部那一行，地圖上沒有橫額
               draw();
               clearTimeout(tm);
               turnOff();
@@ -155,7 +155,7 @@ const { chromium } = require('playwright');
                 mid = get('.mapbtn, .egn, .ban, .potm'),
                 hit = (a, r) =>
                   Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
-              if (mid.length !== 4) L.push(`${fx} 只有 ${mid.map(([e]) => e.className)}`);
+              if (mid.length !== (fx ? 4 : 3)) L.push(`${fx} 只有 ${mid.map(([e]) => e.className)}`);
               for (const [e, a] of mid) {
                 if (a.left < cam.left || a.right > cam.right || a.top < cam.top || a.bottom > cam.bottom)
                   L.push(`${fx} ${e.className} 出界`);

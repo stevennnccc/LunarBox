@@ -95,7 +95,10 @@ require('./room-server')(8833, async ({ party, go, is }) => {
       ph === 'cas' ? [200, 100] : [200],
     );
     const txt = await P[1].textContent('.dockb');
-    is(`${name}：文字寫明結果和沒有參加的人`, (ph === 'cas' ? /(中|冇中|你冇押)/ : /跑第一/).test(txt) && txt.includes('今局冇參加'));
+    is(
+      `${name}：文字寫明結果和沒有參加的人`,
+      (ph === 'cas' ? /押 (魚|蝦|蟹|雞|葫蘆|金錢)/ : /跑第一/).test(txt) && txt.includes('今局冇參加'),
+    );
     await P[0].screenshot({ path: `rbets_${ph}.png` });
     T = await seat();
     // 全部人看完、按「派彩，繼續」之後才派錢，而且只派一次
