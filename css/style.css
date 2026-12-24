@@ -6378,11 +6378,16 @@ a.solo {
   height: 72px;
   margin-bottom: 8px;
 }
-.lk0 a.b,
+.lk0 a.b.go,
+.lk0 > button,
 .lkt button {
   width: 100%;
 }
-.lkt button + p {
+.lk0 a.b + button {
+  margin-top: 10px;
+}
+.lkt button + p,
+.lk0 button + p {
   margin: 12px 0;
 }
 .lkw {

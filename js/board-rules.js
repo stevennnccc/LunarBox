@@ -1001,6 +1001,8 @@ function newRound() {
       return [s, h];
     });
     B.ph = 'over';
+    // 測試模式：記入這部手機的今晚財神。真人房間由伺服器記
+    if (!RB()) LuckRules.board(S, { ids: S.names.map((_, j) => j), fw: S.names.map((_, j) => worth(j)) }, Date.now());
     return;
   }
   if (B.round % 3 === 0) S.names.forEach((_, j) => (B.cash[j] += (zo(j, '羊') ? ZV.三輪 : 0) + (B.day === 'd7' ? 70 : 0)));
