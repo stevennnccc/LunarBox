@@ -8033,7 +8033,7 @@ a.b,
 .lrg .now .cup {
   filter: drop-shadow(0 0 2px #ffd23f) drop-shadow(0 0 5px #ffd23f);
 }
-.lrg .now::before {
+.lfe .now::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -8807,7 +8807,7 @@ a.b,
   .lsec:not(:empty) {
     font-size: 20px;
   }
-  .lrg .now::before {
+  .lfe .now::before {
     inset: -20px;
   }
   .lmid .lcl {
