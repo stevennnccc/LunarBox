@@ -101,7 +101,13 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   is('重新整理之後骰不變', (await B.evaluate(() => NET.hand.d)).join(), hands[1].d.join());
   // 兩個人同時開和劈：只算一次
   await A.click('[data-a=lcut]');
-  await Promise.all([A.click('[data-a=lcut]'), C.click('[data-a=lopen]')]);
+  // 慢的一個，按鈕可能已經因為開盅而消失，所以用 ?.
+  await Promise.all(
+    [
+      ['lcut', A],
+      ['lopen', C],
+    ].map(([a, p]) => p.evaluate((a) => document.querySelector(`[data-a=${a}]`)?.click(), a)),
+  );
   for (const p of all) await p.waitForSelector('.lres.up, .lres.dn');
   await at(A, () => !pending().length);
   await at(C, () => !pending().length);
@@ -153,8 +159,9 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   is('移除後有說明', (await B.textContent('.ltb')).includes('不計'));
   // 有表情列，八個人，全部按鈕仍然按得到
   await at(D, () => cur() === 'join');
+  let last;
   for (let i = 0; i < 5; i++) {
-    const p = await phone({ reducedMotion: 'reduce' });
+    const p = (last = await phone({ reducedMotion: 'reduce' }));
     await p.goto(`${ROOT}/?r=${code}`);
     await p.fill('#jn', '新年快樂又' + i);
     await p.click('[data-a=enter]');
@@ -189,6 +196,15 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   await B.click('[data-a=lopen]');
   await B.waitForSelector('.lres.up, .lres.dn');
   await B.screenshot({ path: 'rl_eight_show.png', fullPage: true });
+  // 玩到一半，有人自己按「離開房間」：這一鋪不計，座位讓出來
+  const lost = JSON.stringify((await lr(A)).lost);
+  await A.waitForTimeout(2600);
+  for (const p of [...all, last])
+    await p.evaluate(() => NET.me && LiarRules.starter(NET.room.lr) === NET.me && send({ k: 'lr', a: 'go', t: NET.room.lr.t }));
+  await at(A, () => NET.room.lr.ph === 'play');
+  await last.evaluate(() => send({ k: 'leave' }));
+  await at(A, () => NET.room.lr.ph === 'idle' && NET.room.lr.p.length === 7);
+  is('自己離開後不計輸贏', JSON.stringify((await lr(A)).lost), lost);
   // 清空房間
   await A.evaluate(() => send({ k: 'reset' }));
   await at(A, () => !NET.room.lr.p.length && NET.hand === undefined);

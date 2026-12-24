@@ -33,9 +33,10 @@ const RECENT = 'lunarbox-rooms',
       return [];
     }
   },
-  recentSet = (code, on) => {
+  // me：自己按離開時的名字和頭像，返回時不用再填
+  recentSet = (code, on, me) => {
     const L = recent().filter((x) => x.code !== code);
-    if (on) L.unshift({ code, at: Date.now() });
+    if (on) L.unshift({ code, at: Date.now(), ...(me && { me }) });
     try {
       localStorage.setItem(RECENT, JSON.stringify(L.slice(0, 4)));
     } catch {}
@@ -50,12 +51,12 @@ const netKeep = () => {
   } catch {}
 };
 // 每個未送出的動作各存一格，兩個分頁同時開也不會互相蓋掉
-const pending = () => {
+const pending = (code = NET.code) => {
   const out = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k.startsWith(OPKEY + NET.code + ':')) out.push(JSON.parse(localStorage.getItem(k)));
+      if (k.startsWith(OPKEY + code + ':')) out.push(JSON.parse(localStorage.getItem(k)));
     }
   } catch {}
   return out.sort((a, b) => a.at - b.at);
@@ -63,9 +64,10 @@ const pending = () => {
 // 連線正常時，動作一瞬間就送到，不用提示。過了幾秒仍未送出才顯示
 const SLOW = 3000,
   stuck = (L) => L.filter((x) => NET.st !== 'on' || Date.now() - x.at > SLOW);
-const forget = (id) => localStorage.removeItem(OPKEY + NET.code + ':' + id);
+const forget = (id, code = NET.code) => localStorage.removeItem(OPKEY + code + ':' + id);
 
 /* ---------- 連線 ---------- */
+const dial = (code) => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/rooms/${code}/ws`);
 function connect() {
   clearTimeout(retry);
   if (!NET.on || !/^\d{6}$/.test(NET.code)) return;
@@ -75,7 +77,7 @@ function connect() {
   }
   NET.st = 'wait';
   sent = new Set();
-  const w = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/rooms/${NET.code}/ws`));
+  const w = (ws = dial(NET.code));
   w.onopen = () => {
     w.send(JSON.stringify({ t: 'hello', key: NET.key }));
     pong = Date.now();
@@ -109,6 +111,59 @@ const wake = () => {
   }
 };
 addEventListener('online', wake);
+// 自己按了「離開房間」：要告訴伺服器，其他人的名單才會即時少一個人。
+// 按的時候沒有網絡，就記住房號，連線後（或者下次打開網頁）再通知
+const BYEKEY = 'lunarbox-bye',
+  byes = () => {
+    try {
+      return JSON.parse(localStorage.getItem(BYEKEY)) || [];
+    } catch {
+      return [];
+    }
+  },
+  byeSet = (code, on) => {
+    const L = byes().filter((x) => x !== code);
+    if (on) L.push(code);
+    try {
+      localStorage.setItem(BYEKEY, JSON.stringify(L));
+    } catch {}
+  };
+// w 是仍然連着這個房間的連線，沒有就另外開一條
+function bye(code, w) {
+  let told = 0,
+    end = 0;
+  const say = () => {
+      told = 1;
+      // 未送出的帳先送，最後才離開
+      for (const { op, at } of pending(code)) w.send(JSON.stringify({ t: 'op', op, ago: Date.now() - at }));
+      w.send(JSON.stringify({ t: 'op', op: { k: 'leave', id: newId() } }));
+    },
+    stop = (ok) => {
+      if (end) return;
+      end = 1;
+      clearTimeout(tm);
+      w.onclose = w.onmessage = w.onopen = null;
+      w.close();
+      if (ok) byeSet(code, 0);
+      else setTimeout(() => byes().includes(code) && bye(code), 4000);
+    },
+    tm = setTimeout(stop, 8000);
+  const old = w;
+  w ||= dial(code);
+  w.onclose = () => stop();
+  w.onmessage = (e) => {
+    if (e.data === 'pong') return;
+    const m = JSON.parse(e.data);
+    if (m.id) forget(m.id, code);
+    if (m.t === 'guest' || m.t === 'gone') return stop(1);
+    if (m.t !== 'room' || told) return;
+    // 等待期間他又回到這個房間，就不用通知
+    if (byes().includes(code)) say();
+    else stop(1);
+  };
+  if (old) say();
+  else w.onopen = () => w.send(JSON.stringify({ t: 'hello', key: NET.key }));
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (NET.st === 'on' && ws?.readyState === 1) ws.send('ping');
@@ -132,6 +187,7 @@ function hear(m) {
     tries = 0;
     NET.busy = 0;
     NET.err = '';
+    NET.want = null;
     const old = had && live && NET.room.tb,
       mj0 = had && live ? NET.room.mj || null : undefined;
     Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs, hand: m.hand });
@@ -170,8 +226,9 @@ function hear(m) {
     return;
   } else if (m.t === 'guest') {
     if (member())
-      NET.err =
-        (NET.room.wipe || 0) === m.wipe
+      NET.err = recent().some((x) => x.code === NET.code && x.me)
+        ? '你已經離開這個房間。想繼續玩，再加入一次就可以。'
+        : (NET.room.wipe || 0) === m.wipe
           ? '你已經被移出這個房間。輸入原來的名字再加入，就會接回之前的帳目。'
           : '開房的人清空了這個房間，紀錄和名單都重新開始。想繼續玩，再加入一次就可以。';
     NET.st = 'on';
@@ -635,7 +692,11 @@ const roomLog = (from, vs) => {
   payReset();
 };
 const goRoom = (code) => {
+  // 之前自己離開的房間：用原來的名字直接加入，不用再填一次
+  const was = recent().find((x) => x.code === code)?.me;
+  byeSet(code, 0);
   Object.assign(NET, { code, room: null, me: 0, eggs: null, guest: null, err: '', msg: '', undo: null, st: 'wait' });
+  NET.want = was ? { t: 'join', ...was } : null;
   S.from = 0;
   S.to = -1;
   S.fp = -1;
@@ -809,8 +870,17 @@ const RA = {
   },
   leave() {
     if (!sure2('leave')) return;
+    const { code, st } = NET,
+      p = look().people[0],
+      w = st === 'on' && ws?.readyState === 1 ? ws : null;
+    if (st !== 'gone') {
+      recentSet(code, 1, { name: p.name, av: p.av });
+      byeSet(code, 1);
+      if (w) ws = null; // 留着這條連線，讓 bye 用來通知
+    }
     quit();
-    NET.err = '已離開。之後輸入同一個房號，就會認得你。';
+    if (st !== 'gone') bye(code, w);
+    NET.err = '已離開房間。之後再入同一個房號，就會接回你的名字和帳目。';
   },
 };
 function quit() {
@@ -951,5 +1021,6 @@ async function netStart() {
       location.hash = 'join';
     } else connect();
   } else connect();
+  for (const c of byes()) if (c !== NET.code) bye(c);
   netDraw();
 }

@@ -123,6 +123,38 @@ const { chromium } = require('playwright');
     return o;
   });
   is('減少動態效果：直接見到平面結果', JSON.stringify(c) === '[[false,0,3],[false,0,2]]', c);
+  // 結果的每一段隔開一樣的距離，全部在畫面之內，字不貼住框邊
+  await Promise.all(
+    [pc, { width: 1000, height: 620 }, phone, small, side].map(async (viewport) => {
+      const p = await b.newPage({ viewport, reducedMotion: 'reduce' });
+      p.on('pageerror', (e) => errs.push('間隔 ' + e.message));
+      await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+      await p.goto(process.env.ROOT + '/index.html');
+      for (const [name, r, g, cup] of [
+        ['行大運 一粒', [4], 'dice', 0],
+        ['行大運 孖寶', [3, 3], 'dice', 0],
+        ['魚蝦蟹', [2, 2, 0], 'fish', 1],
+        ['賭大小', [3, 5, 6], 'dice', 1],
+      ]) {
+        const o = await p.evaluate(
+          async ([r, g, cup]) => {
+            const bets = g === 'fish' ? { 2: 50, 0: 20 } : { big: 50, even: 100, n3: 20, n5: 20, n6: 10 };
+            showRoll(r, g, '測試', cup ? told(g, r, 250, 1, bets) : rollSum(r, r[0] === r[1], 6), cup, -1, 9e5);
+            const e = document.querySelector('.thr');
+            while (!e.querySelector('.tr').children.length) await new Promise(requestAnimationFrame);
+            const R = [...e.querySelectorAll('.tq, .fcs, .fd'), ...e.querySelector('.tr').children].map((x) => x.getBoundingClientRect()),
+              gaps = R.slice(1).map((x, i) => x.top - R[i].bottom);
+            return { gaps, top: R[0].top, end: innerHeight - R.at(-1).bottom };
+          },
+          [r, g, cup],
+        );
+        const at = `${viewport.width}×${viewport.height} ${name}`;
+        is(at + ' 上下間隔一致', Math.max(...o.gaps) - Math.min(...o.gaps) < 1.5 && Math.min(...o.gaps) >= 8, o);
+        is(at + ' 沒有走出畫面', o.top >= 0 && o.end >= 0, o);
+      }
+      await p.close();
+    }),
+  );
   await b.close();
   console.log('errs', errs);
 })();

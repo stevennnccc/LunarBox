@@ -29,6 +29,11 @@ const { chromium } = require('playwright');
               intro.querySelector('.ivo').getBoundingClientRect().bottom,
           );
           if (gap < 16) e.push(`${t} ${g} 第 ${k + 1} 頁的按鈕被底部遮住 ${gap}`);
+          // 風牌要有牌面，不可以只剩四個小字
+          const flat = await p.evaluate(
+            () => [...intro.querySelectorAll('.wtl')].filter((x) => getComputedStyle(x).backgroundColor === 'rgba(0, 0, 0, 0)').length,
+          );
+          if (g === 'mahjong' && k === 3 && (flat || (await p.locator('#intro .wtl').count()) !== 4)) e.push(`${t} 風位插圖欠牌面`);
           k++;
           if (k > 9) break;
           await p.click('#intro .go');

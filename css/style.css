@@ -2662,7 +2662,7 @@ select {
   align-content: center;
   justify-items: center;
   gap: 10px;
-  background: #1c0305d9;
+  background: #160204f0;
   color: #fff;
   cursor: pointer;
   padding: 16px;
@@ -2931,6 +2931,109 @@ header h1 {
   line-height: 22px;
   padding: 0 9px;
 }
+/* 頭像下面的小牌，和莊家的記號 */
+.iwh {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.iwh > b:not(.ibk) {
+  padding: 2px 12px;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #33070f;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.ibk {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #33070f;
+  font-size: 18px;
+  line-height: 28px;
+  text-align: center;
+}
+/* 四個人圍枱：頭像在枱邊，風牌放在各人面前 */
+.itb {
+  position: relative;
+  width: 330px;
+  height: 232px;
+}
+.itb .fel {
+  position: absolute;
+  inset: 32px 42px;
+  border: 6px solid #b98a4a;
+  border-radius: 22px;
+  background: #17614a;
+}
+.itb .st,
+.itb .wtl {
+  position: absolute;
+  translate: -50% -50%;
+}
+.itb .itk {
+  width: 62px !important;
+  height: 62px !important;
+}
+.itb .itk svg {
+  width: 44px !important;
+  height: 44px !important;
+}
+.itb .you2 {
+  bottom: -9px;
+  font-size: 15px;
+  line-height: 18px;
+}
+.itb .ibk {
+  top: 6px;
+  right: -20px;
+}
+.itb .wtl {
+  width: 34px;
+  height: 42px;
+  border-radius: 6px;
+  box-shadow: 0 3px 0 #0b3a2b;
+  font-size: 24px;
+}
+.itb .s0 {
+  left: 50%;
+  top: 201px;
+}
+.itb .s1 {
+  left: 294px;
+  top: 50%;
+}
+.itb .s2 {
+  left: 50%;
+  top: 31px;
+}
+.itb .s3 {
+  left: 36px;
+  top: 50%;
+}
+.itb .w0 {
+  left: 50%;
+  top: 145px;
+}
+.itb .w1 {
+  left: 238px;
+  top: 50%;
+}
+.itb .w2 {
+  left: 50%;
+  top: 87px;
+}
+.itb .w3 {
+  left: 92px;
+  top: 50%;
+}
 .isq {
   padding: 26px 34px 32px;
   background: #ffe9a8;
@@ -3007,6 +3110,9 @@ header h1 {
   }
   .ia > svg {
     width: 58px;
+  }
+  .itb {
+    zoom: 0.86;
   }
   .iaw {
     font-size: 22px;
@@ -4998,8 +5104,8 @@ div.itc {
   gap: 24px;
 }
 .fd .die {
-  width: min(34vw, 190px);
-  height: min(34vw, 190px);
+  width: min(34vw, 30vh, 190px);
+  height: min(34vw, 30vh, 190px);
   padding: 8px;
   border: 6px solid #e0b43c;
   border-radius: 26px;
@@ -5014,9 +5120,9 @@ div.itc {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 26px;
-  font-size: clamp(48px, 9vw, 80px);
-  line-height: 1.15;
+  padding: 14px 28px;
+  font-size: clamp(40px, min(9vw, 13vh), 80px);
+  line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -5030,9 +5136,10 @@ div.itc {
   line-height: 1;
 }
 .flat .tr strong {
-  padding: 4px 26px;
+  padding: 8px 26px;
   background: #17614a;
-  font-size: clamp(30px, 5vw, 46px);
+  font-size: clamp(26px, min(5vw, 8vh), 46px);
+  line-height: 1.25;
   font-weight: 900;
 }
 .flat .tr .up {
@@ -5087,7 +5194,7 @@ div.itc {
   padding-bottom: 6px;
 }
 .thr .fcs {
-  --f: clamp(84px, 24vw, 150px);
+  --f: clamp(64px, min(24vw, 24vh), 150px);
 }
 /* 立體骰子轉到正面（js/dice.js 的 faceOn）：轉的時候平面骰面和文字先不顯示，但已經佔好位置 */
 .trn {
@@ -5144,7 +5251,7 @@ div.itc {
 }
 .thr .cal b,
 .thr .cal i {
-  font-size: clamp(38px, 9vw, 66px);
+  font-size: clamp(30px, min(9vw, 11vh), 66px);
   padding: 4px 20px;
 }
 .rslt {
@@ -5282,6 +5389,43 @@ div.itc {
   .g7 .dots i {
     font-size: 12px;
     padding: 0 3px;
+  }
+}
+/* 擲骰結果：骰面、讀法、步數或輸贏、中了的格，每一段都隔開一樣的距離。
+   滾動時預留的高度到這時已用不着，留着會令骰面上下的空隙大過其他 */
+.thr:has(.ts > :is(.fcs, .fd)),
+.thr:has(.ts > :is(.fcs, .fd)) .tr {
+  gap: clamp(9px, 2.6vh, 22px);
+}
+.thr:has(.ts > :is(.fcs, .fd)) :is(.ts, .tr) {
+  min-height: 0;
+}
+/* 手機打橫：很矮，所有字縮細，結果不可以走出畫面 */
+@media (max-height: 480px) {
+  .thr {
+    padding: 8px 16px;
+  }
+  .thr .tq,
+  .thr.tb .tq {
+    font-size: 20px;
+    padding-block: 2px;
+  }
+  .thr .tq .tkn {
+    width: 40px;
+    height: 40px;
+  }
+  .thr .tq .tkn svg {
+    width: 28px;
+    height: 28px;
+  }
+  .thr .tr strong {
+    font-size: 26px;
+  }
+  .thr .tr .eq {
+    padding-block: 8px;
+  }
+  .thr .hts {
+    max-width: none;
   }
 }
 /* 行大運的骰面，和賭枱的開骰畫面同一款金框 */
