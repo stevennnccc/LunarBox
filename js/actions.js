@@ -41,6 +41,7 @@ function draw() {
     if (w) {
       const pan = w.parentElement;
       if (lastT) {
+        pan.style.transition = w.style.transition = 'none';
         [pan.style.transform, w.style.transform] = lastT;
         void w.offsetWidth;
       }
@@ -60,6 +61,7 @@ function draw() {
     turnFx();
     notePlace();
     camSee();
+    ringFx();
     rankFresh();
     crdOnce();
     ownFx();

@@ -40,6 +40,7 @@
 | `js/room-rules.js`                                          | 房間規則，純計算，手機和伺服器共用                                                             |
 | `js/net.js`                                                 | 連線、離線等待、加入、分享，以及房間版的首頁、成員、麻將、結算                                 |
 | `js/board-net.js`                                           | 行大運真人連線：座位轉換、同步、系統代行、開局前                                               |
+| `js/idle.js` | 輪到自己但一直沒有動作的提醒，各遊戲共用：每次更新倒數時叫 `idleHint(k, left, all, sel)`，用法寫在檔案開頭 |
 | `js/clock-rules.js`                                         | 回合計時的計算，手機和伺服器共用                                                               |
 | `js/board-clock.js`                                         | 頂部的倒數、改時間、夠鐘代行                                                                   |
 | `js/react-rules.js`、`js/react.js`                          | 即時表情：次數限制（手機和伺服器共用）、表情列和圖案                                           |

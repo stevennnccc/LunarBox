@@ -189,6 +189,23 @@ const NAMES = ['我', '新年快樂又發', 'WWWWWW', '小美小美小美', '阿
       });
       is(n + '計入總結算，收枱之後仍然在', due, ['[[0,1,200],[2,1,100]]', '[[0,1,200],[2,1,100]]']);
       if (width !== 402) return p.close();
+      // 一直沒有動作：時間過了一半提醒一次
+      await set(3, "pk.s = 15; step(1,'go'); while (pk.turn !== 1) step(pk.turn, 'call');");
+      is(
+        n + '一直沒有動作就提醒',
+        await p.evaluate(async () => {
+          const old = Element.prototype.animate,
+            t0 = Date.now();
+          let hit = 0;
+          Element.prototype.animate = function (...a) {
+            if (this.matches('.lfi.me')) hit = Date.now() - t0;
+            return old.apply(this, a);
+          };
+          while (!hit && Date.now() - t0 < 10000) await new Promise((ok) => setTimeout(ok, 100));
+          Element.prototype.animate = old;
+          return hit > 6500 && hit < 9500;
+        }),
+      );
       // 跟電腦玩很多鋪：每一步都合規則，錢沒有多也沒有少
       const r = await p.evaluate(async () => {
         const w = (t) => new Promise((ok) => setTimeout(ok, t));

@@ -224,6 +224,7 @@ const liTick = () => {
     if (hot && sec && lr.turn === me) snd('tick');
   }
   document.querySelector('.lfe').classList.toggle('hot', hot);
+  idleHint(lr.turn === me ? `liar/${lr.n}/${lr.t}` : '', left / 1000, (lr.s ?? 30) || Infinity, '.lto.me, .lfi.me, .ldk.my .lgo');
   // 自己先報，其他人遲一點，免得幾部手機一齊送。離線的人要在這部手機看來也離線了一段時間
   const mine = lr.turn === me;
   if (left > (mine ? 0 : -900) || !lr.in.includes(me) || Date.now() - LI.late < 2000) return;

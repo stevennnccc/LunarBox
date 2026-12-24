@@ -109,6 +109,7 @@ const pkTick = () => {
   if (!inRoom() && document.querySelector('dialog, #intro')) return void (pk.at += 250);
   const left = pkLeft(G),
     away = !on(pk.turn);
+  idleHint(pk.turn === me ? `poker/${pk.n}/${pk.t}` : '', left / 1000, pk.s || Infinity, '.lfi.me, .ldk.my .lgo');
   PK.gone = away ? (PK.gone ||= Date.now()) : 0;
   const sec = Math.max(0, Math.ceil(left / 1000)),
     // 別人的回合，頭十秒只看外圈就夠
