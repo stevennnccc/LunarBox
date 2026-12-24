@@ -194,6 +194,7 @@
     room.tx.some((x) => x.t === id || x.f.includes(id)) ||
     !!(room.tb && id in room.tb.buy) ||
     !!room.bd?.st?.ids.includes(id) ||
+    MjRules.used(room.mj, id) ||
     LuckRules.used(room, id);
   // 移除一個人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
   const remove = (room, id, ctx) => {
@@ -208,6 +209,8 @@
       }
     }
     leaveBoard(room, id);
+    // 麻將未開始就讓出座位；打到一半就留住，等人代替
+    if (room.mj && !room.mj.on) room.mj.p = room.mj.p.map((x) => (x === id ? null : x));
     if (used(room, id)) person(room, id).out = 1;
     else room.people = room.people.filter((p) => p.id !== id);
   };
@@ -287,6 +290,11 @@
       if (op.who === by) return '不能移除自己，請按「離開房間」';
       if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以移除其他人';
       remove(room, op.who, ctx);
+    } else if (op.k === 'mj') {
+      // 麻將的座位、抽莊和風位。只有伺服器有 ctx.dice，所以手機不會自己抽
+      const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd);
+      if (err) return err;
+      if (mj) room.mj = mj;
     } else if (op.k === 'crown') {
       // 今晚財神：揭曉。每部手機見到新的 at 就打開那張圖
       if (!LuckRules.total(room).length) return '仲未有分，玩完一場先可以揭曉';
@@ -300,6 +308,7 @@
       room.people = [person(room, by)];
       room.tx = [];
       delete room.tb;
+      delete room.mj;
       delete room.lk; // 今晚財神的排名
       room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
       room.wipe = (room.wipe || 0) + 1;

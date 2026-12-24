@@ -30,6 +30,16 @@ require('./room-server')(8814, async ({ party, go, is }) => {
         return out;
       });
 
+  // 圖案和字離開按鈕的邊最少 5px
+  const roomy = () => {
+    const b = document.querySelector('#rx .rxt'),
+      r = b.getBoundingClientRect(),
+      w = document.createRange();
+    w.selectNodeContents(b.lastChild);
+    return [b.firstChild.getBoundingClientRect(), w.getBoundingClientRect()]
+      .filter((x) => x.top - r.top < 5 || r.bottom - x.bottom < 5 || x.left - r.left < 5 || r.right - x.right < 5)
+      .map((x) => [x.top - r.top, r.bottom - x.bottom, x.left - r.left, r.right - x.right]);
+  };
   is('首頁沒有表情列', await A.locator('#rx:visible').count(), 0);
   // 四個人在四個不同的遊戲
   for (const [i, h] of ['mahjong', 'fish', 'dice', 'board'].entries()) await go(L[i], h);
@@ -88,6 +98,7 @@ require('./room-server')(8814, async ({ party, go, is }) => {
     await go(A, h);
     await A.waitForTimeout(150);
     is(`手機 ${h}：沒有重疊`, await clash(A), []);
+    is(`手機 ${h}：表情按鈕上下有留白`, await A.evaluate(roomy), []);
   }
   for (const p of L) await go(p, 'board');
   await A.click('[data-a=bstart]');
@@ -159,6 +170,7 @@ require('./room-server')(8814, async ({ party, go, is }) => {
     await go(B, h);
     await B.waitForTimeout(150);
     is(`電腦 ${h}：沒有重疊`, await clash(B), []);
+    is(`電腦 ${h}：表情按鈕上下有留白`, await B.evaluate(roomy), []);
     await B.screenshot({ path: `react-pc-${h}.png` });
   }
 

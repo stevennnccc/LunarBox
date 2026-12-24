@@ -29,6 +29,7 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
       add('.mine', (e) => 'mine' + e.parentElement.dataset.i + text(e), 'm-pop');
       add('.hit', (e) => 'hit' + e.dataset.i, 'm-pop');
       add('.res', (e) => 'res' + text(e), 'm-pop');
+      add('.mjk b', (e) => 'mjk' + text(e), 'm-pop');
     }
     add('.card [aria-pressed="true"], .dock [aria-pressed="true"]', (e) => `on${e.dataset.a}${e.dataset.i}`, 'm-pop');
     return L;

@@ -129,11 +129,13 @@ function hear(m) {
     tries = 0;
     NET.busy = 0;
     NET.err = '';
-    const old = had && live && NET.room.tb;
+    const old = had && live && NET.room.tb,
+      mj0 = had && live ? NET.room.mj || null : undefined;
     Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs });
     clockTake(m);
     netKeep();
     if (first || !live) recentSet(NET.code, 1);
+    if (!NET.test && mj0 !== undefined) mjHear(mj0, m.room.mj);
     // 收檔或清空之後，局數由頭計過
     for (const g of ['fish', 'dice']) if (!m.room.tb?.[g].last) TB.seen[g] = 0;
     if (NET.test) return flush(); // 正在跟電腦玩，不要換走畫面。離開測試時會重新取房間的資料
@@ -184,9 +186,11 @@ function hear(m) {
     // 新狀態比確認先到，那時畫面仍把自己的動作當作等待送出，所以再畫一次
     if (busy) return;
   } else if (m.t === 'no') {
+    const mj = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'mj');
     if (m.id) forget(m.id);
     NET.busy = 0;
     if (inRoom() && TB.seen[cur()] !== undefined) TB.msg[cur()] = m.msg;
+    else if (inRoom() && mj) MJ.err = m.msg;
     else if (inRoom()) {
       NET.msg = '未能記下：' + m.msg;
       NET.undo = null;
@@ -249,7 +253,10 @@ function look() {
     RoomRules.apply(room, op, NET.me, at, { pay: Pay });
   }
   // 自己排第一，已離開的人排最後。已離開而沒有任何數目的就不用顯示
-  const has = (id) => room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) || (room.tb && id in room.tb.buy),
+  const has = (id) =>
+      room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) ||
+      (room.tb && id in room.tb.buy) ||
+      !!(room.mj && [...room.mj.p, room.mj.hu?.[0], room.mj.last?.w].includes(id)),
     people = room.people
       .filter((p) => !p.out || has(p.id))
       .sort((a, b) => (b.id === NET.me) - (a.id === NET.me) || (a.out || 0) - (b.out || 0)),
@@ -257,7 +264,7 @@ function look() {
   const tx = room.tx
     .filter((x) => !x.x)
     .map((x) => ({ id: x.id, f: x.f.map((i) => ix.get(i)), t: ix.get(x.t), v: x.v, at: x.at, by: ix.get(x.by), pend: mine.has(x.id) }));
-  return { people, act: people.filter((p) => !p.out), tx, wait: wait.length, tb: room.tb || RoomRules.newTable() };
+  return { people, act: people.filter((p) => !p.out), tx, wait: wait.length, mj: room.mj, tb: room.tb || RoomRules.newTable() };
 }
 // 顏色按成員名單的次序，不按「自己排第一」的次序，所以每部手機一樣
 const colours = (ids) => {
@@ -276,6 +283,8 @@ function withRoom(fn) {
     tx: L.tx,
     msg: NET.msg,
     gone: NET.undo,
+    mj: L.mj && mjView(L.mj, ix),
+    mjid: L.people.map((p) => p.id),
     ...tableView(L, ix),
   };
   for (const k in v) own[k] = S[k];
@@ -289,6 +298,11 @@ function withRoom(fn) {
     colours();
   }
 }
+// 麻將座位：人員編號換成畫面上的次序
+const mjView = (M, ix) => {
+  const at = (id) => ix.get(id) ?? null;
+  return { ...M, p: M.p.map(at), hu: M.hu && [at(M.hu[0]), M.hu[1]], last: M.last && { w: at(M.last.w) } };
+};
 // 把房間的賭枱換成 table.js 用的格式。TB 是只屬於這部手機的東西：看過哪一局的結果、收回的次序、未儲存的設定
 const TB = { seen: { fish: 0, dice: 0 }, st: { fish: [], dice: [] }, last: {}, msg: {}, rule: null, sure: 0 };
 function tableView({ people, tb }, ix) {
@@ -523,7 +537,7 @@ function wipeOpen() {
   e.className = 'pop';
   e.setAttribute('aria-label', '清空房間');
   e.innerHTML = `<h2>清空房間 ${NET.code}？</h2><p>以下全部會清走，不能復原：</p><ul>${[
-    `麻將紀錄：${L.tx.length} 項`,
+    `麻將紀錄：${L.tx.length} 項${L.mj ? '，和座位、場風' : ''}`,
     `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
     `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
     `今晚財神：${LuckRules.total(NET.room).length} 人的分數`,

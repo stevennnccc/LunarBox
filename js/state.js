@@ -31,6 +31,7 @@ const FRESH = () => ({
   amt: '',
   gone: null,
   msg: '',
+  mj: null, // 麻將的場風和風位，格式見 js/mj-rules.js
   buy: [null, 2000, 300, 800],
   chips: [0, 2000, 300, 800],
   bank: 1,

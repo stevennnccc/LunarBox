@@ -237,6 +237,24 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
       await go(p, h);
       await look(p, '測試' + h);
     }
+    await go(p, 'mahjong');
+    await p.click('[data-a=mjat]');
+    await p.click('.sl0');
+    await look(p, '坐齊');
+    await p.click('[data-a=mjdraw][data-i=bank]');
+    await p.waitForSelector('.mjd');
+    await p.evaluate(() => document.querySelector('.mjd').replaceWith(document.querySelector('.mjd').cloneNode(true)));
+    await look(p, '抽莊大畫面');
+    await p.evaluate(() => document.querySelector('.mjd').remove());
+    for (let i = 0; i < 2; i++) await p.click('.mjs .dlr');
+    await look(p, '風位和連莊');
+    await p.click('[data-a=mjat][data-i=fix]');
+    await p.click('[data-a=mjopt] >> nth=0');
+    await look(p, '更改風位');
+    await p.click('[data-a=mjat]');
+    await p.click('[data-a=mjat][data-i=seat]');
+    await p.click('.sl1');
+    await look(p, '換位');
   };
   // 真房間
   const room = async () => {
@@ -248,6 +266,10 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
     await look(A, '再按一次離開');
     await go(A, 'mahjong');
     await look(A, '麻將空白');
+    await A.click('[data-a=mjat]');
+    await A.click('.sl0');
+    await A.waitForFunction(() => NET.room.mj && !pending().length);
+    await look(A, '麻將選位');
     await A.locator('.who button', { hasText: '阿樂' }).click();
     await look(A, '麻將輸入');
     await A.fill('#amt', '120');
