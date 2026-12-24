@@ -34,91 +34,134 @@ const box = (p) => {
     h = !k || !(s % 2) ? 132 : 84;
   return `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`;
 };
-// 格子版面規則：地名、圖案、租金和樓層在格內；街區色條寫「可起」「停低」；棋子一律站在格子內側的地圖上，
-// 用箭嘴指住自己那一格。所以多少人停在同一格，都不會蓋住地名
-// 棋子站在第 p 格的位置。k 是同一格的第幾個，n 是同一格有幾個。ix、iy 是離開格子中心多遠
-const place = (p, k = 0, n = 1) => {
-  const [x, y] = ctr(p),
-    [s, at] = edge(p),
-    w = Math.min(4, n),
-    row = (k / 4) | 0;
-  let ix, iy;
-  if (!at) {
-    // 四個角：向中間排開
-    ix = (s % 3 ? -1 : 1) * (112 + (k % 4) * 76);
-    iy = (s < 2 ? 1 : -1) * (112 + row * 74);
-  } else {
-    const far = 128 + row * 74,
-      gap = 76,
-      half = ((w - 1) * gap) / 2,
-      c = s % 2 ? y : x,
-      // 近角落的格：整組移入一點，不走到旁邊那一行
-      e = Math.min(Math.max(c, 172 + half), (s % 2 ? mapH() : mapW()) - 172 - half) - c - half + (k % 4) * gap;
-    [ix, iy] = [
-      [e, far],
-      [-far, e],
-      [e, -far],
-      [far, e],
-    ][s];
-  }
-  const d = Math.hypot(ix, iy),
-    // 「你」字放在棋子靠地圖中間的一邊，不蓋住頭像，也不撞到旁邊的棋子
-    you = at && s % 2 ? [s > 1 ? 70 : -70, 0] : [0, s === 0 || (!at && s === 1) ? 58 : -58];
-  // 角位有幾個人時，第一個指住格子就夠，其他的箭嘴會壓住隔籬
-  return { x, y, ix, iy, ux: -ix / d, uy: -iy / d, you, tip: at || !(k % 4) ? 1 : 0 };
+// 格子版面規則：地名、圖案、租金和樓層在格內；街區色條寫「可起」「停低」。
+// 頭像：每一格在地圖內側有自己的一塊位置（84×84），頭像只會放在那裏，箭嘴永遠垂直指住格子。
+// 同一格幾個人就縮小、排整齊，不會擠去隔籬。四個角的頭像放在格子裏面，圖案和地名讓位
+const TRACK = 60; // 行走時頭像的大小
+// 第 p 格的座標：u 是沿着邊由格子中心數起，v 是由格子內側的邊向地圖中間數起
+const inward = (p, u, v) => {
+  const [x, y] = ctr(p);
+  return [
+    [x + u, y + 66 + v],
+    [x - 66 - v, y + u],
+    [x + u, y - 66 - v],
+    [x + 66 + v, y + u],
+  ][edge(p)[0]];
 };
-const spotCss = (q) =>
-  `left:${q.x}px;top:${q.y}px;--ix:${q.ix}px;--iy:${q.iy}px;--ux:${q.ux};--uy:${q.uy};--yx:${q.you[0]}px;--yy:${q.you[1]}px;--tip:${q.tip};--r:${Math.round((Math.atan2(q.ux, -q.uy) * 180) / Math.PI)}deg`;
-// 全部棋子一齊排位：角落附近兩條邊、同一格幾個人，頭像、箭嘴和「你」字都不可以互相遮住
-// 正在行的人先排，其他人撞到就移去最近的空位，箭嘴仍然指住自己那一格
-let pcKey = '',
-  pcL = [];
-function pcSpots() {
+// 行走經過第 p 格時，頭像的中心
+const track = (p) => (edge(p)[1] ? inward(p, 0, 10 + TRACK / 2) : [ctr(p)[0], ctr(p)[1] + 27]);
+// 每邊第一格和最後一格，內側的位置跟另一邊共用。回傳是哪一個角，以及由那個角向地圖中間的方向
+const nook = (p) => {
+  const [s, at] = edge(p),
+    [x, y] = ctr(p),
+    [a, len] = s % 2 ? [y, mapH()] : [x, mapW()],
+    end = a === 174 ? 0 : a === len - 174 ? 1 : -1;
+  if (!at || end < 0) return null;
+  const far = +(s === 1 || s === 2);
+  const [r, b] = s % 2 ? [far, end] : [end, far];
+  return { key: `${r}${b}`, x: r ? -1 : 1, y: b ? -1 : 1 };
+};
+// n 個人排成幾行，每行 w 個，每個大小 s、相隔 g。回傳每個的 [橫, 直]，由第一行中心數起
+const grid = (n, w, g) =>
+  Array.from({ length: n }, (_, k) => {
+    const row = (k / w) | 0,
+      m = Math.min(w, n - row * w);
+    return [((k % w) - (m - 1) / 2) * g, row * g];
+  });
+// 全部頭像和箭嘴的位置。walker 是正在行走的人，行完才計入
+function pcLay(walker = -1) {
   const { pos, turn } = S.board,
-    key = [pos, turn, mapW(), mapH(), pos.map((_, i) => +bdGone(i))].join('/');
-  if (key === pcKey) return pcL;
-  pcKey = key;
-  pcL = [];
-  const done = [],
-    // 一隻棋子佔的位置：頭像、箭嘴、「你」字，每樣當作一個圓
-    parts = (q, i) => {
-      const r = i === turn ? 42 : 34,
-        x = q.x + q.ix,
-        y = q.y + q.iy;
-      return [[x, y, r], [x + q.ux * (r + 12), y + q.uy * (r + 12), 14], ...(i ? [] : [[x + q.you[0], y + q.you[1], 20]])];
-    },
-    clash = (P) => done.some((D) => D.some((a) => P.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < a[2] + b[2])));
-  const order = pos.map((_, i) => i).sort((a, b) => (b === turn) - (a === turn) || a - b);
-  for (const i of order) {
-    const g = order.filter((j) => pos[j] === pos[i] && !bdGone(j)),
-      q0 = place(pos[i], Math.max(0, g.indexOf(i)), g.length || 1),
-      side = edge(pos[i])[1] ? edge(pos[i])[0] : -1;
-    let best = q0,
-      cost = clash(parts(q0, i)) ? Infinity : 0;
-    for (let a = -15; a <= 15 && cost; a++)
-      for (let b = -15; b <= 15; b++) {
-        const [dx, dy] = [a * 20, b * 20],
-          x = q0.x + q0.ix + dx,
-          y = q0.y + q0.iy + dy,
-          // 盡量沿着邊移，不走入地圖中間，中間要留給通知
-          c = side < 0 ? Math.hypot(dx, dy) : Math.hypot(side % 2 ? dx * 4 : dx, side % 2 ? dy : dy * 4);
-        if (c >= cost || x < 172 || y < 172 || x > mapW() - 172 || y > mapH() - 172) continue;
-        // 不可以向外移，免得蓋住格子
-        if ((side === 0 && dy < 0) || (side === 1 && dx > 0) || (side === 2 && dy > 0) || (side === 3 && dx < 0)) continue;
-        const ix = q0.ix + dx,
-          iy = q0.iy + dy,
-          d = Math.hypot(ix, iy),
-          q = { ...q0, ix, iy, ux: -ix / d, uy: -iy / d, tip: 1 };
-        if (!clash(parts(q, i))) [best, cost] = [q, c];
-      }
-    pcL[i] = best;
-    if (!bdGone(i)) done.push(parts(best, i));
+    at = {},
+    spots = [],
+    tips = [];
+  pos.forEach((p, i) => i !== walker && !bdGone(i) && (at[p] ||= []).push(i));
+  for (const c in at) {
+    const p = +c,
+      L = at[p],
+      n = L.length,
+      set = (k, [x, y], s) => (spots[L[k]] = { x, y, s });
+    if (!edge(p)[1]) {
+      const [x, y] = ctr(p),
+        [s, w, g] = n < 2 ? [52, 1, 0] : n < 3 ? [50, 2, 54] : n < 4 ? [36, 3, 39] : [27, 4, 28];
+      grid(n, w, g).forEach(([u, v], k) => set(k, [x + u, y + (n > 4 ? 23 : 57 - s / 2) + v], s));
+      continue;
+    }
+    const q = nook(p),
+      mate = q && Object.keys(at).find((o) => +o !== p && nook(+o)?.key === q.key);
+    let tu = 0;
+    if (mate) {
+      // 兩邊的格都有人：上下兩邊的格用貼住自己的半截，左右兩邊的格用另外半截
+      const side = edge(p)[0] % 2,
+        [w, g] = n < 3 ? [2, 37] : n < 4 ? [3, 24.6] : [4, 18.5],
+        rows = Math.ceil(n / w);
+      L.forEach((_, k) => {
+        const one = n < 2 ? (side ? 0 : 1) : k % w, // 各得一個人時，對角放
+          a = 10 + g / 2 + one * g,
+          d = (side ? 47 : 10) + 18.5 + (((k / w) | 0) - (rows - 1) / 2) * g,
+          // q.x、q.y 是由那個角向地圖中間的方向
+          x = q.x > 0 ? 132 + a : mapW() - 132 - a,
+          y = q.y > 0 ? 132 + d : mapH() - 132 - d;
+        set(k, [x, y], g - 1);
+      });
+      tu = side ? q.y * (10 + 55.5 - 42) : q.x * ((n < 2 ? 65.5 : 47) - 42);
+    } else {
+      const [s, w, g] = n < 2 ? [L[0] === turn ? 74 : 66, 1, 0] : n < 3 ? [40, 2, 42] : n < 5 ? [36, 2, 38] : [26, 3, 28];
+      // 左右兩邊的格也是先橫排，所以橫直對調
+      const side = edge(p)[0] % 2;
+      grid(n, w, g).forEach(([u, v], k) => {
+        const rows = Math.ceil(n / w),
+          m = Math.min(w, n);
+        if (!side) set(k, inward(p, u, 10 + s / 2 + v), s);
+        else {
+          const [x, y] = inward(p, v - ((rows - 1) * g) / 2, 10 + s / 2 + ((m - 1) * g) / 2);
+          set(k, [x + u, y], s);
+        }
+      });
+    }
+    const [x, y] = inward(p, tu, 3);
+    tips.push({ p, x, y, r: edge(p)[0] * 90, i: L.includes(turn) ? turn : L[0] });
   }
-  return pcL;
+  if (walker >= 0) {
+    const [x, y] = track(pos[walker]);
+    spots[walker] = { x, y, s: TRACK };
+  }
+  return { spots, tips, at };
 }
-const spot = (i) => spotCss(pcSpots()[i]);
-const TIP = (i) =>
-  `<svg class="tip" viewBox="0 0 40 34" aria-hidden="true"><path d="M5 31 20 5l15 26Z" fill="${COL[i]}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`;
+const spotCss = (q) => (q ? `left:${q.x}px;top:${q.y}px;--s:${q.s}px` : '');
+const TIPS = (L) =>
+  L.map(
+    ({ p, x, y, r, i }) =>
+      `<svg class="tip" data-p="${p}" viewBox="0 0 40 30" style="left:${x}px;top:${y}px;transform:translate(-50%,-50%) rotate(${r}deg)" aria-hidden="true"><path d="M5 27 20 4l15 23Z" fill="${COL[i]}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`,
+  ).join('');
+// 重新排位，不用重畫整頁。有人的格：框在格內，內容縮細少少讓位
+let walkI = -1;
+function pcDraw() {
+  if (!document.getElementById('wd')) return;
+  const { spots, tips, at } = pcLay(walkI);
+  spots.forEach((q, i) => {
+    const e = document.getElementById('tk' + i);
+    if (!e || i === walkI) return;
+    e.classList.remove('go2');
+    delete e.dataset.at;
+    e.classList.toggle('wee', q.s < 42);
+    e.style.cssText = spotCss(q);
+  });
+  const t = document.getElementById('tips');
+  if (t) t.innerHTML = TIPS(tips);
+  ringFx(at);
+}
+function ringFx(at) {
+  const B = S.board;
+  if (!B || !document.getElementById('wd')) return; // 開局設定頁沒有地圖
+  at ||= pcLay(walkI).at;
+  const on = [BD.spec ? -1 : B.pos[0], B.ph === 'over' ? -1 : B.pos[B.turn]];
+  document.querySelectorAll('.sq').forEach((e, c) => {
+    e.classList.toggle('rg', on.includes(c));
+    e.classList.toggle('occ', !!at[c]);
+  });
+  // 自己和輪到的人同一格：兩個框各佔一半
+  document.getElementById('step')?.classList.toggle('half', on[0] === on[1]);
+}
 const dies = (d) => d.map((n) => `<div class="die">${pip(n)}</div>`).join('');
 const tkn = (i, c = '') => `<span class="tkn ${c}" style="border-color:${COL[i]}">${avp(S.av[i])}</span>`;
 // 樓房：一層一層疊高，四級變大酒樓
@@ -233,6 +276,11 @@ function showPop(B, x) {
     'news last show',
   );
 }
+// 名單右欄：每行由同一條直線開始。--rw 是最長那句的闊度。受影響的突出，沒有變的淡一點
+const resCol = (d) =>
+    `--rw:${Math.max(...d.filter(Boolean).map((t) => [...t.replace('租金不變', '租金 不變')].reduce((a, c) => a + (c > '⺀' ? 1 : c === ' ' ? 0.3 : 0.62), 0))).toFixed(1)}em`,
+  resCls = (t) => (/中獎|×|贏走|^得到|^貴人/.test(t) ? 'hit' : /不變|^沒有|^已|道具已滿/.test(t) ? 'same' : ''),
+  resTxt = (t) => t.replace(/^租金(?=不變)/, '租金 ');
 // 全城大事：每個人得到或失去什麼，全部人都見到
 const newsRows = (B) => {
   const d = (B.hist || [])[0]?.d || [],
@@ -240,7 +288,7 @@ const newsRows = (B) => {
   // 要擲骰的，或者人人一樣：只寫自己那一句
   if (B.sh || !L.length || (L.length > 1 && new Set(L.map(([t]) => t)).size === 1))
     return d[0] && !BD.spec ? `<strong class="fyi">你：${d[0]}</strong>` : '';
-  return `<ul class="nwl ${L.length > 4 ? 'two' : ''}">${L.map(([t, j]) => `<li class="${/中獎/.test(t) ? 'hit' : ''}">${tkn(j)}<b>${E(S.names[j])}</b><span>${t}</span></li>`).join('')}</ul>`;
+  return `<ul class="nwl ${L.length > 4 ? 'two' : ''}" style="${resCol(L.map(([t]) => t))}">${L.map(([t, j]) => `<li class="${resCls(t)}">${tkn(j)}<b>${E(S.names[j])}</b><span>${resTxt(t)}</span></li>`).join('')}</ul>`;
 };
 function billPop(B, x) {
   const b = B.bill,
@@ -687,7 +735,7 @@ function evBody(k) {
           : ''
       : '';
   return `<div class="row">${sv(IC[ico])}<div class="x"><small>第 ${h.r} 輪　全城大事</small><h2>${t}</h2><span class="lst">${live || (!rent3 && !pr && x !== 'one') ? lasts(x) : '已經完結'}</span></div></div><p>${evt(x)}</p>${((e) => (e ? finTags(e) : ''))(FINAL.find((e) => e[2] === x))}${me ? `<p class="me">${me}</p>` : ''}
-${h.d.some(Boolean) ? `<h3>各人結果</h3><ul class="evr">${S.names.map((n, j) => `<li>${tkn(j)}<b class="x">${E(n)}</b><span>${h.d[j]}</span></li>`).join('')}</ul>` : ''}
+${h.d.some(Boolean) ? `<h3>各人結果</h3><ul class="evr res" style="${resCol(h.d)}">${S.names.map((n, j) => `<li class="${resCls(h.d[j] || '')}">${tkn(j)}<b class="x">${E(n)}</b><span>${resTxt(h.d[j] || '')}</span></li>`).join('')}</ul>` : ''}
 ${
   cs.length && live
     ? `<h3>${pr ? '未售舖位的新價錢' : '受影響的舖位'}</h3><ul class="evr">${cs
@@ -938,6 +986,7 @@ function boardView() {
   app.style.setProperty('--ar', (mapW() / mapH()).toFixed(3)); // 電腦：地圖用不到的闊度分給右邊的玩家卡
   if (B.ph === 'pick') return pick(B);
   const over = B.ph === 'over',
+    lay = pcLay(walkI),
     rank = bdRank(),
     top = (a) => a.indexOf(Math.max(...a));
   return `${head('行大運')}${clockBar(B)}<div class="ply ${S.names.length < 4 ? 'few' : S.names.length > 4 ? 'many' : ''}">${S.names
@@ -987,7 +1036,7 @@ function boardView() {
   ).join(
     '',
   )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}${B.who >= 0 ? asset(B, B.who, rank) : ''}<div class="mtop">${((t) => (t && !over ? `<span class="ban">${t}</span>` : '<span class="d fun ttl3">行大運</span>'))(BAN[B.fx])}${eggCount(B)}</div>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(potLook())}</b></span></button>`}</div></div>
-${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i || BD.spec ? '' : '<b class="you">你</b>'}</i>`).join('')}</div></div>
+${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i><div id="tips">${TIPS(lay.tips)}</div>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${lay.spots[i]?.s < 42 ? 'wee' : ''} ${i === B.turn && !over ? 'on' : ''}" style="${spotCss(lay.spots[i])}">${tkn(i)}${i || BD.spec ? '' : '<b class="you">你</b>'}</i>`).join('')}</div></div>
 <div class="mapbtn"><button class="zm" data-a="zoom"></button><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">${BD.spec ? '找棋子' : '找我'}</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${bbNow(B)}${pop(B)}</div>
 ${
   over

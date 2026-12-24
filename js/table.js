@@ -260,6 +260,7 @@ function tbNow() {
       t0: G.t0,
       shut: tbShut(G),
       sec: tbLeft(G) / 1000,
+      all: (G.t0 && G.s) || Infinity,
       line: tbLine(G),
       bank: S.bank,
       bankOn: isOn(S.bank),
@@ -290,6 +291,9 @@ function tbTick() {
   }
   const e = document.getElementById('btk');
   if (e && e.innerHTML !== T.line) e.innerHTML = T.line;
+  // 還未下注，又一直沒有動作：早一點提醒一次（js/idle.js）
+  const can = T.wait && !T.shut && document.querySelector('[data-a=put]:not(:disabled)');
+  idleHint(can ? `bet/${T.g}/${T.n}/${T.t0 || 0}` : '', T.sec, T.all, '#btk, .dock .chips');
   const s = Math.ceil(T.sec);
   if (s !== TT.s && s > 0 && s <= 5 && !T.done && T.bank !== 0) snd('tick');
   TT.s = s;

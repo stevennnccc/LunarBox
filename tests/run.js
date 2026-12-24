@@ -64,6 +64,7 @@ const JOBS = [
   ['rooms-items'],
   ['rooms-random'],
   ['rooms-clock'],
+  ['rooms-idle'],
   ['guide'],
   ['final'],
   ['rooms-eggs'],

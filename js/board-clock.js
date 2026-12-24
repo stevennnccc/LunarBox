@@ -199,6 +199,7 @@ function ckPaint() {
     if (k <= 5 && k > 0 && k !== BT.beep && !S.board.hold) snd('tick');
     BT.beep = k;
   }
+  idleTurn();
   // 自己快夠鐘：最後五秒「滴」，剩十秒時震一震
   const left = ckLeft(),
     s = Math.ceil(left);
@@ -211,6 +212,20 @@ function ckPaint() {
   }
   ckBeep = s;
   if (s <= 5) snd('tick');
+}
+
+// 輪到自己擲骰、買舖或者落注，但一直沒動作：早一點提醒一次（js/idle.js）
+function idleTurn() {
+  const B = S.board,
+    c = B.cas || B.race,
+    bet = betOn(B) && !c.rd[0],
+    mine = !BD.spec && !anim && !B.hold && (bet || (!bdWho() && ClockRules.runs(B)));
+  idleHint(
+    mine ? ['board', B.gid, B.round, B.ph, bet ? '' : B.mv?.k].join('/') : '',
+    bet ? betLeft() : ckLeft(),
+    bet ? ClockRules.BET : ckSec() || Infinity,
+    '#ck, .crd .go, .dock .go',
+  );
 }
 
 /* ---------- 輪到你 ----------
