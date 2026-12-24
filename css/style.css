@@ -8689,3 +8689,15 @@ a.b,
     padding-bottom: 3px;
   }
 }
+/* 減少動態效果：鏡頭即時到位 */
+@media (prefers-reduced-motion: reduce) {
+  .pan {
+    transition: none;
+  }
+}
+/* 彩蛋卡較高：手機上用埋訊息列的位置，不會伸出棋盤上面 */
+@media (max-width: 999px) {
+  .crd.eggc {
+    inset-block: 12px;
+  }
+}

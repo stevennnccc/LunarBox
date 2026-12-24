@@ -98,8 +98,14 @@ require('./room-server')(8833, async ({ party, go, is }) => {
     is(`${name}：文字寫明結果和沒有參加的人`, (ph === 'cas' ? /(中|冇中|你冇押)/ : /跑第一/).test(txt) && txt.includes('今局冇參加'));
     await P[0].screenshot({ path: `rbets_${ph}.png` });
     T = await seat();
+    // 全部人看完、按「派彩，繼續」之後才派錢，而且只派一次
+    const due = await T.evaluate(() => {
+      const c = S.board.cas || S.board.race;
+      return [S.board.cash.join(), S.board.cash.map((v, i) => v + c.w[i]).join()];
+    });
     await T.click('[data-a=ccont]');
     await same();
+    is(`${name}：派錢一次`, await T.evaluate(() => S.board.cash.join()), due[1]);
 
     /* ---------- 夠鐘、離線 ---------- */
     T = await start(ph);
