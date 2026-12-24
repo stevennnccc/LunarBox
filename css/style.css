@@ -9346,3 +9346,151 @@ a.b,
     font-size: 20px;
   }
 }
+
+/* ---------- 全站美工第二次檢查 ---------- */
+/* 下注的格子：自己的注、其他人的注和賠率之間要有空位 */
+.dots {
+  gap: 4px;
+  margin-top: 2px;
+}
+.bets .mine + .dots {
+  margin-top: 6px;
+}
+.crd.deal .dl span:not(.tkn) {
+  white-space: nowrap;
+}
+/* 名字要轉行時，兩行差不多長，不會剩一個字 */
+:is(.syg, .led .who, .tot, .mjr) :is(b, span, button, .x),
+.tot > div {
+  text-wrap: balance;
+}
+/* 總輸贏：五個人以上每行少放幾個，名字不用拆開 */
+.card > .tot:has(> :nth-child(5)) {
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 12px 8px;
+}
+/* 點收錢的人：五、六個就一行三個，不會剩一個，名字也放得下 */
+.led .w4:has(> :nth-child(5)):not(:has(> :nth-child(7))) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dock .rclk {
+  margin-bottom: 8px;
+}
+.mjd .tap {
+  margin-top: 14px;
+}
+/* 誰是臥底：步驟、頭像、大字和結果之間隔開 */
+.syn {
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.syg {
+  gap: 8px 6px;
+}
+@media (min-width: 1000px) {
+  .bets,
+  .g4,
+  .g5,
+  .g6,
+  .g7 {
+    gap: 8px;
+  }
+  .felt h3 {
+    margin: 18px 0 8px;
+  }
+  .felt h3 small {
+    font-size: 16px;
+  }
+  .pg-fish .bets button {
+    align-content: center;
+    gap: 6px;
+  }
+  .dots {
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .card > .tot:has(> :nth-child(5)) {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  }
+  .wide .ply.many > button {
+    padding-inline: 12px 8px;
+    column-gap: 7px;
+  }
+  /* 表情欄收起時只留按鈕，不要一大條空框 */
+  #rx:not(.open) {
+    padding-left: 0;
+    border-color: transparent;
+    background: none;
+  }
+  /* 首頁右邊很長（很多遊戲正在玩）時，轉盤留在畫面內 */
+  .pg-home > .box {
+    position: sticky;
+    top: 16px;
+    margin: 0 auto;
+  }
+  /* 「我有」和「收回、清除」同一行，面板矮一點，不蓋住上面的名單 */
+  .dock:not(.dockb):has(> .mny + .row):not(:has(> .mny + .row .go)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .dock:not(.dockb):has(> .mny + .row):not(:has(> .mny + .row .go)) > :not(.mny, .mny + .row) {
+    grid-column: 1 / -1;
+  }
+  .sys {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .sys li {
+    padding: 8px;
+    font-size: 18px;
+  }
+  .syi,
+  .syg small,
+  .syg q,
+  .syr {
+    font-size: 17px;
+  }
+  .syn {
+    gap: 10px;
+    margin: 22px 0;
+  }
+  .syg {
+    gap: 10px;
+  }
+  .syg li:not(.syv),
+  .syv button {
+    min-height: 64px;
+    padding: 8px 14px;
+  }
+  .lsc {
+    gap: 14px 24px;
+  }
+  /* 五、六個人的玩家卡比較窄：生肖移到右下角打橫，不蓋住名字和金額 */
+  .wide .ply.many .zc {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    flex-direction: row;
+    width: auto;
+    height: 26px;
+    padding: 0 8px 0 5px;
+  }
+  .wide .ply.many :is(.zn, .wl) {
+    padding-right: 0;
+  }
+}
+
+/* 開局派舖：每人兩間舖一樣闊，舖名一行寫完 */
+.crd.deal .dl > div {
+  grid-template-columns: 34px calc(50% - 43px) minmax(0, 1fr);
+}
+@media (min-width: 1000px) {
+  /* 選棋子那一頁的橫幅：電腦上很闊，取大橋和帆船那一段，不會切到一半 */
+  .pickp .hero {
+    height: 228px;
+  }
+  .pickp .hero .scene {
+    top: -478px;
+  }
+}
