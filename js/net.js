@@ -841,6 +841,12 @@ const RA = {
       b[x[0]] -= x[1];
       if (!(b[x[0]] > 0)) delete b[x[0]];
     }),
+  less: (d) => betting(d.g, (b, st) => lessBet(b, st, d.i, S.chip || look().tb.den[0])),
+  unbet: (d) =>
+    betting(d.g, (b, st) => {
+      delete b[d.i];
+      st.splice(0, st.length, ...st.filter((x) => x[0] !== d.i));
+    }),
   wipe: (d) =>
     betting(d.g, (b, st) => {
       for (const k in b) delete b[k];

@@ -203,11 +203,11 @@ const { chromium } = require('playwright'),
   });
   is('政府配舖：全部賣晒就派錢', r.cash, [900, 800, 700, 1000]);
   await news('small', { own: { 1: [0, 0, 0], 8: [3, 0, 0] } });
-  is('撐小店：後一半人的租金雙倍', await p.evaluate(() => [rentMul(1), rentMul(8), mark(1), mark(8), S.board.low]), [
+  is('撐小店：後一半人的租金雙倍', await p.evaluate(() => [rentMul(1), rentMul(8), mark(1).join(), mark(8).join(), S.board.low]), [
     1,
     2,
     '',
-    '×2',
+    '租×2',
     [0, 0, 1, 1],
   ]);
   is(

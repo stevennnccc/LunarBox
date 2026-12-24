@@ -37,7 +37,6 @@ const IAUTO = [1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   itMap = (B) => ['place', 'taxi', 'shut'].includes(B.sub);
 let itOf = 0, // 正在看哪一盤
   itSeen = 0, // 已經顯示到第幾件
-  itT = 0,
   itL = [];
 const itDone = new Set(); // 行走時已經即場顯示過
 // 記一件事：k 道具，y 種類（use 用了、hit 撞到掘路牌、get 得到），i 用的人，j 受影響的人，v 金額或步數，c 格號
@@ -268,7 +267,6 @@ function itemFx() {
   itGlow();
 }
 function itOff() {
-  clearTimeout(itT);
   itL = [];
   noteOff('itfx');
   itGlow();
@@ -288,7 +286,7 @@ function itGlow() {
 // 二、有卡片，或者空位不夠時，放在地圖下面寫消息的那一行，一次顯示一個，其餘的等前面那個收起
 const NOTES = ['myturn', 'potwin', 'itfx', 'bb', 'cashin'];
 // 地圖中間現在看得見的空位：[左, 上, 右, 下]
-function noteRoom() {
+function noteRoom(free) {
   const rect = (q) => document.querySelector(q)?.getBoundingClientRect(),
     mid = rect('.mid3'),
     cam = rect('.cam'),
@@ -307,7 +305,13 @@ function noteRoom() {
       Math.min(mid.bottom - e, cam.bottom - 6, low - 6),
     ];
   // 地圖上的一組按鈕當作一整塊，通知才會留在正中
-  for (const q of [rect('.mapbtn'), rect('.ubar .toast'), rect('#bd')]) {
+  for (const q of [
+    rect('.mapbtn'),
+    rect('.ubar .toast'),
+    rect('#bd'),
+    ...(free ? ['.mtop', '.potm'].map(rect) : []),
+    ...(zoom ? [...document.querySelectorAll('.pw:not([hidden]) :is(.tkn, .you)')] : []).map((x) => x.getBoundingClientRect()),
+  ]) {
     if (!q || q.bottom <= q.top || q.left >= r[2] || q.right <= r[0] || q.top >= r[3] || q.bottom <= r[1]) continue;
     // 避開按鈕：上、下、左、右，揀剩下最大的一邊
     const cut = [
@@ -320,54 +324,86 @@ function noteRoom() {
   }
   return r;
 }
-function notePlace() {
-  const L = NOTES.map((k) => document.getElementById(k)).filter(Boolean),
-    toast = document.querySelector('.ubar .toast')?.getBoundingClientRect();
-  if (!L.length) return;
-  const r = noteRoom(),
-    gap = 6,
-    w = r ? Math.min(r[2] - r[0], 420) : 0,
-    sum = (a) => a.reduce((p, q) => p + q + gap, -gap),
-    size = () => L.map((e) => e.offsetHeight);
-  let n = 0,
-    hs = [],
-    y = 0;
-  for (const e of L) e.classList.remove('strip', 'sm');
-  if (w > 150) {
-    const x = (r[0] + r[2]) / 2,
-      h = r[3] - r[1];
-    for (const e of L) e.style.cssText = `left:${x}px;width:${w}px`;
-    hs = size();
-    // 放不下，先用細一級的字
-    if (sum(hs) > h) {
-      L.forEach((e) => e.classList.add('sm'));
-      hs = size();
-    }
-    n = L.length;
-    while (n && sum(hs.slice(0, n)) > h) n--;
-    y = r[1] + (h - sum(hs.slice(0, n))) / 2;
+// 一次只顯示一個，其餘排隊。先來先出；起樓的內容訊息列也有寫，所以排最後
+// 後面有人等，前面那個就顯示短一點。擲骰的大畫面出現時全部等一等，擲完由頭再計時間，不會漏掉
+let noteN = 0,
+  noteT = 0;
+const NOTEMIN = 1900;
+// 通知剛做好：ms 是單獨出現時顯示多久，first 是插隊（擲骰前用的道具，要即刻看到）
+function noteAdd(e, ms, off, first) {
+  // 正在看資產排名、規則等視窗：不彈通知，「剛才發生」照樣有寫；輪到自己就在視窗頂寫一行
+  if (document.querySelector('dialog[open]')) {
+    off?.();
+    return sheetCall();
   }
-  const dock = document.querySelector('.dockb')?.getBoundingClientRect(),
-    end = !bigScreen() && dock && !app.classList.contains('moving') ? Math.min(dock.top, viewEnd()) : viewEnd();
-  let used = 0;
-  L.forEach((e, i) => {
-    if (i < n) {
-      e.style.top = y + 'px';
-      y += hs[i] + gap;
-      return;
-    }
-    e.classList.remove('sm');
-    e.classList.add('strip');
-    // 起樓的內容，那一行本身已經有寫
-    if (used || n || e.id === 'bb') return (e.style.cssText = 'visibility:hidden');
-    used = 1;
-    const q = toast?.height ? toast : { left: 8, width: innerWidth - 16, height: 66, top: end };
-    const h = Math.max(q.height, 56),
-      // 卡片很長時會伸到這一行，通知要放在卡片下面，不蓋住卡片的按鈕
-      card = document.querySelector('.cbox > .crd')?.getBoundingClientRect(),
-      top = Math.max(q.top - (h - q.height) / 2, card && !bigScreen() ? card.bottom + 6 : 0);
-    e.style.cssText = `left:${q.left + q.width / 2}px;width:${q.width}px;height:${h}px;top:${Math.max(6, Math.min(top, end - h - 1))}px`;
-  });
+  Object.assign(e, { life: ms, off, seq: first ? -++noteN : ++noteN });
+  document.body.append(e);
+  noteSee();
+}
+function notePlace() {
+  const all = NOTES.map((k) => document.getElementById(k)).filter(Boolean),
+    roll = !!document.querySelector('.thr'),
+    mid3 = document.querySelector('.mid3');
+  mid3?.classList.remove('hush');
+  clearTimeout(noteT);
+  if (!all.length) return;
+  all.sort((a, b) => (a.id === 'bb') - (b.id === 'bb') || a.seq - b.seq);
+  const e = all[0],
+    now = Date.now();
+  for (const x of all) {
+    x.classList.remove('strip', 'sm');
+    x.style.visibility = x === e && !roll ? '' : 'hidden';
+    if (x !== e || roll) x.t0 = 0;
+  }
+  if (roll) return;
+  if (e.off) {
+    e.t0 ||= now;
+    const n = all.filter((x) => x.off).length,
+      life = n > 1 ? Math.min(e.life, NOTEMIN) : e.life;
+    noteT = setTimeout(() => e.isConnected && e.off(), Math.max(0, e.t0 + life - now));
+  }
+  const cam = document.getElementById('cam'),
+    fit = (r) => {
+      if (!r) return 0;
+      const w = Math.min(r[2] - r[0], 420),
+        q = cam.getBoundingClientRect(),
+        { dy } = camBox(cam),
+        near = (v, a, b) => Math.max(a, Math.min(b, v));
+      if (w < 150) return 0;
+      e.style.left = near(q.left + q.width / 2, r[0] + w / 2, r[2] - w / 2) + 'px';
+      e.style.width = w + 'px';
+      for (const c of ['', 'sm']) {
+        e.classList.toggle('sm', !!c);
+        const h = e.offsetHeight;
+        if (h > r[3] - r[1]) continue;
+        e.style.height = '';
+        e.style.top = near(q.top + q.height / 2 + dy - h / 2, r[1], r[3] - h) + 'px';
+        return 1;
+      }
+      return 0;
+    };
+  e.style.height = '';
+  // 先避開標題、大事、彩蛋和獎池；太高放不下，那幾樣就暫時收起，通知收起後再出現
+  if (fit(noteRoom(1))) return;
+  if (fit(noteRoom())) return mid3?.classList.add('hush');
+  e.classList.remove('sm');
+  e.classList.add('strip');
+  // 起樓的內容，下面那一行本身已經有寫
+  if (e.id === 'bb') return (e.style.visibility = 'hidden');
+  const toast = document.querySelector('.ubar .toast')?.getBoundingClientRect(),
+    dock = document.querySelector('.dockb')?.getBoundingClientRect(),
+    end = !bigScreen() && dock && !app.classList.contains('moving') ? Math.min(dock.top, viewEnd()) : viewEnd(),
+    q = toast?.height ? toast : { left: 8, width: innerWidth - 16, height: 66, top: end },
+    h = Math.max(q.height, 56),
+    // 卡片很長時會伸到這一行，通知要放在卡片下面，不蓋住卡片的按鈕
+    card = document.querySelector('.cbox > .crd')?.getBoundingClientRect(),
+    top = Math.max(q.top - (h - q.height) / 2, card && !bigScreen() ? card.bottom + 6 : 0);
+  const put = (h) =>
+    (e.style.cssText = `left:${q.left + q.width / 2}px;width:${q.width}px;height:${h}px;top:${Math.max(6, Math.min(top, end - h - 1))}px`);
+  put(h);
+  // 內容置中時，走出上邊的部分不計入 scrollHeight，所以用自然高度來量
+  e.style.height = 'auto';
+  put(Math.max(h, e.offsetHeight));
 }
 // 通知剛出現：手機捲到一半，寫消息的那一行看不見，就捲到看得見整張地圖
 function noteSee() {
@@ -391,8 +427,8 @@ const noteOff = (id) => {
 };
 addEventListener('scroll', notePlace, { passive: true });
 addEventListener('resize', () => requestAnimationFrame(notePlace));
-document.addEventListener('transitionend', (e) => e.target.id === 'wd' && notePlace());
-function itShow(L) {
+document.addEventListener('transitionend', (e) => (e.target.id === 'wd' || e.target.className === 'pan') && notePlace());
+function itShow(L, first) {
   const old = document.getElementById('itfx');
   itL = (old ? [...itL, ...L] : L).slice(-3);
   old?.remove();
@@ -411,19 +447,16 @@ function itShow(L) {
     })
     .join('');
   e.onclick = itOff;
-  document.body.append(e);
-  noteSee();
+  noteAdd(e, 3300 + itL.length * 900, itOff, first);
   itGlow();
   snd('chip');
-  clearTimeout(itT);
-  itT = setTimeout(itOff, 4200 + itL.length * 900);
 }
 // 播動畫途中即場顯示，之後不再重複。擲骰之前用的先給大家看，才開始行
 async function itNow(ok, ms) {
   const L = itNew().filter(ok);
   if (!L.length) return;
   for (const e of L) itDone.add(e.n);
-  itShow(L);
+  itShow(L, 1);
   if (!calm()) await wait(ms);
 }
 document.addEventListener('visibilitychange', () => {

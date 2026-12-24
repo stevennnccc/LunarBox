@@ -351,6 +351,8 @@ const VIEWS = [
     'cface',
     'camt',
     'cclr',
+    'cless',
+    'cdel',
     'clock',
     'guide',
     'oldgo',

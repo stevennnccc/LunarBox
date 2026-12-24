@@ -18,6 +18,15 @@ require('./room-server')(8798, async ({ party, go, is }) => {
       for (const p of P) if (await p.evaluate(() => S.board.turn === 0)) return p;
     },
     set = async (o) => {
+      // 賭局的結果要全部人看完，伺服器才讓棋局繼續；這裡逐部手機當作已經看完
+      for (const p of P) {
+        await p.evaluate(() => {
+          if (!seeOn(S.board)) return;
+          S.board.seen.rd[0] = 1;
+          bdSync();
+        });
+        await settled();
+      }
       const p = await turnOf();
       await p.evaluate((o) => {
         delete S.board.egg;
@@ -140,7 +149,7 @@ require('./room-server')(8798, async ({ party, go, is }) => {
               ([f, j]) => {
                 const c = S.board[f],
                   hit = f === 'cas' ? c.r.filter((x) => x === j).length || -1 : c.r[0] === j ? 3 : -1;
-                return c.bt[0][j] === 100 * (j + 1) && c.w[0] === hit * 100 * (j + 1) && S.board.cash[0] === 2000 + c.w[0];
+                return c.bt[0][j] === 100 * (j + 1) && c.w[0] === hit * 100 * (j + 1) && S.board.cash[0] === 2000; // 看完結果才派錢
               },
               [f, j],
             ),
