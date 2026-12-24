@@ -193,7 +193,7 @@ require('./room-server')(8794, async ({ party, go, is, ROOT, phone }) => {
   await go(D, 'board');
   await D.waitForFunction(() => BD.on && BD.spec);
   late.push(D);
-  is('遲來的人旁觀', (await D.textContent('#app')).includes('旁觀中'));
+  is('遲來的人旁觀', (await D.textContent('#app')).includes('你在觀戰'));
   await D.screenshot({ path: 'rb_spec.png' });
 
   // 隨機亂按（不按「改注」，否則每次都要等足 30 秒；改注由 rooms-bets 檢查），直到完場。每部手機的局勢都要一樣

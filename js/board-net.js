@@ -327,11 +327,14 @@ function bdPage() {
   return luckEnd(boardView())
     .replace(
       '</header>',
-      `</header>${NET.st === 'on' ? '' : netBar()}${BD.spec ? '<div class="net off"><b>旁觀中</b><span>這盤已經開始，下一盤可以加入。</span></div>' : ''}`,
+      `</header>${NET.st === 'on' ? '' : netBar()}${BD.spec ? `<div class="net off spb"><b>你在觀戰</b><span>${S.board.ph === 'over' ? '這盤玩完了，下一盤可以一齊玩。' : '這盤已經開始，等下一盤就可以加入。'}</span></div>` : ''}`,
     )
     .replace(
       /<button class="ghost" data-a="again">重新開始<\/button>/,
-      `<button class="ghost" data-a="hold">${S.board.hold ? '繼續倒數' : '暫停倒數'}</button> <button class="ghost" data-a="again">${S.sure === 'again' ? '再按一次，結束這盤' : '結束這盤'}</button>`,
+      // 觀戰的人只在玩的人全部離線時，才可以結束這盤
+      BD.spec && S.board.ids.some((_, j) => bdLive(j))
+        ? ''
+        : `<button class="ghost" data-a="hold">${S.board.hold ? '繼續倒數' : '暫停倒數'}</button> <button class="ghost" data-a="again">${S.sure === 'again' ? '再按一次，結束這盤' : '結束這盤'}</button>`,
     );
 }
 
@@ -340,6 +343,7 @@ const VIEWS = [
     'tab',
     'who',
     'findme',
+    'ranks',
     'zin',
     'zout',
     'zoom',
