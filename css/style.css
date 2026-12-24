@@ -7878,6 +7878,9 @@ a.b,
   background: #ffd23f;
   color: #33070f;
 }
+.lcl em.fly {
+  background: #fff;
+}
 .ltp {
   font-size: 14px;
   color: #ffffffc4;
@@ -7944,9 +7947,6 @@ a.b,
   grid-template-areas: 'cup cup' 'av tag';
   align-content: end;
 }
-.ltb:not(.lhs) .lhd {
-  grid-area: av;
-}
 .ltb:not(.lhs) .ltg {
   grid-area: tag;
 }
@@ -7990,6 +7990,56 @@ a.b,
   background: #ffd23f;
   color: #33070f;
 }
+/* 輪到誰：頭像、名字、骰盅一起亮，背後有一圈光 */
+.lhx {
+  grid-area: av;
+  position: relative;
+}
+.lring {
+  display: none;
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  transform: rotate(-90deg);
+}
+.now .lring {
+  display: block;
+}
+.lring circle {
+  fill: none;
+  stroke: #ffd23f;
+  stroke-width: 4;
+  stroke-dasharray: 100;
+}
+.hot .lring circle {
+  stroke: #ff5a4d;
+}
+/* 剩幾多秒：平時細字，最後五秒變大變紅底 */
+.lsec:not(:empty) {
+  margin-left: 6px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hot .lsec:not(:empty) {
+  padding: 0 7px;
+  border-radius: 8px;
+  background: #c9302b;
+  color: #fff;
+  font-weight: 900;
+}
+.lrg .now .cup {
+  filter: drop-shadow(0 0 2px #ffd23f) drop-shadow(0 0 5px #ffd23f);
+}
+.lfe .now::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12px;
+  background: radial-gradient(closest-side, #ffd23f8c, #ffd23f00);
+}
 .lrg .said:not(.now) .ltg {
   border-color: #fff;
 }
@@ -8008,8 +8058,15 @@ a.b,
   text-align: center;
   line-height: 1.25;
 }
+.lmid .lcl b {
+  position: relative;
+  top: -0.05em;
+}
+.lmid .lcl {
+  margin-bottom: 4px;
+}
 .lmid small {
-  font-size: 14px;
+  font-size: 16px;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
@@ -8029,12 +8086,27 @@ a.b,
   color: #ffd95e;
   font-weight: 700;
 }
+.lmid .lto {
+  font-size: 17px;
+}
 .lmid .lto.me {
-  padding: 0 10px;
-  border-radius: 10px;
-  background: #ffd23f;
-  color: #33070f;
-  font-size: 16px;
+  font-size: 22px;
+  font-weight: 900;
+}
+/* 還未有人叫：枱中間只有這幾個大字 */
+.lfi {
+  max-width: 100%;
+  font-size: 23px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.lfi.me {
+  font-size: 40px;
+  line-height: 1.2;
+  color: #ffd23f;
+}
+.lfi ~ small {
+  font-size: 17px;
 }
 .ldk.my {
   box-shadow:
@@ -8219,7 +8291,6 @@ a.b,
   padding: 2px 6px;
   font-size: 24px;
 }
-.ldk .lz,
 .ldk .lct,
 .ldk .lop {
   flex-direction: column;
@@ -8232,16 +8303,29 @@ a.b,
   font-weight: 500;
   color: inherit;
 }
-.lz[aria-pressed='true'] {
+/* 飛和齋二選一，下面一句說明現在 1 是不是百搭 */
+.lzs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 4px;
+}
+.lzs button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  font-size: 19px;
+  line-height: 1;
+}
+.lzs button[aria-pressed='true'] {
   background: #ffd23f;
   color: #33070f;
   outline: 0;
 }
-.lz:not([aria-pressed='true']) small {
-  display: none;
-}
-.lz[aria-pressed='true']:disabled {
-  opacity: 1;
+.lzs small {
+  grid-column: 1/-1;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 .lbf {
   display: grid;
@@ -8705,6 +8789,27 @@ a.b,
     font-size: 18px;
     line-height: 28px;
   }
+  .lmid .lto {
+    font-size: 24px;
+  }
+  .lmid .lto.me {
+    font-size: 34px;
+  }
+  .lfi {
+    font-size: 44px;
+  }
+  .lfi.me {
+    font-size: 72px;
+  }
+  .lfi ~ small {
+    font-size: 24px;
+  }
+  .lsec:not(:empty) {
+    font-size: 20px;
+  }
+  .lfe .now::before {
+    inset: -20px;
+  }
   .lmid .lcl {
     --m: 56px;
     gap: 8px;
@@ -8750,6 +8855,25 @@ a.b,
   .ltb:not(.lhs) .lrg li[data-side='t'] {
     grid-template-areas: 'tag tag' 'av cup';
   }
+  .lmid .lto {
+    font-size: 14px;
+  }
+  .lmid .lto.me {
+    font-size: 19px;
+  }
+  .lfi ~ small {
+    font-size: 13px;
+  }
+  .lsec:not(:empty) {
+    margin-left: 4px;
+    font-size: 13px;
+  }
+  .lfi {
+    font-size: 17px;
+  }
+  .lfi.me {
+    font-size: 32px;
+  }
   .lmid small {
     font-size: 12.5px;
     white-space: nowrap;
@@ -8776,6 +8900,19 @@ a.b,
   }
 }
 @media (max-width: 350px) {
+  .lfi {
+    font-size: 15px;
+  }
+  .lfi.me {
+    font-size: 30px;
+  }
+  /* 秒數自成一行 */
+  .lmid .lsec:not(:empty) {
+    display: block;
+    width: max-content;
+    margin: 0 auto;
+    line-height: 1.3;
+  }
   .lmid .lcl {
     --m: 24px;
     gap: 3px;
