@@ -189,6 +189,7 @@ const { chromium } = require('playwright');
     await p.emulateMedia({ colorScheme: cs });
     const low = [];
     const n = await p.evaluate(() => [LOTS.length, LAIS.length, NEWS.length + FINAL.length]);
+    const news = await p.evaluate(() => NEWS.length);
     const look = async (name, x) => {
       await p.evaluate((x) => {
         const B = S.board;
@@ -230,6 +231,45 @@ const { chromium } = require('playwright');
     await look('利是', { ph: 'card', card: ['g', 0] });
     await look('開局', { ph: 'deal' });
     await look('埋單', { ph: 'bill', bill: { s: 1, v: 80, w: -1, t: 0, g: 0, no: [0, 0, 0, 0] } });
+    // 彈出的視窗：外框和裡面要同一個底色，字要讀得到，內容不可以貼邊
+    const win = async (name, open) => {
+      await look(name, {});
+      const L = await p.evaluate(
+        ([open, scan]) => {
+          S.board.hist = NEWS.map((_, n) => ({ r: 4, n, d: ['+100', '−50', '', '冇變'] }));
+          S.board.logs = ['我擲出 3，到了荷蘭園', '全城大事：黑色暴雨'];
+          S.board.eggs = [
+            { c: 6, w: '身體健康', by: 1, a: 0, e: 0, f: 1 },
+            { c: 8, w: '試', by: 1, a: 0, e: 0 },
+          ];
+          new Function(open)();
+          const e = document.getElementById('evd'),
+            bad = [];
+          if (!e) return ['沒有打開'];
+          e.querySelectorAll('details').forEach((d) => (d.open = true));
+          const box = e.getBoundingClientRect(),
+            paper = getComputedStyle(e).backgroundColor,
+            card = e.querySelector('.card');
+          if (card && !['rgba(0, 0, 0, 0)', paper].includes(getComputedStyle(card).backgroundColor)) bad.push('裡外底色不同');
+          for (const x of e.querySelectorAll(
+            '.rk, .num, .tabs button, .gr > i, .gr button, h2, h3, p, .evs button:first-child, .logs li',
+          )) {
+            const r = x.getBoundingClientRect();
+            if (r.width && (r.left < box.left + 12 || r.right > box.right - 12)) bad.push(`${x.className || x.tagName} 貼邊`);
+          }
+          bad.push(...new Function('return ' + scan)()('#evd'));
+          document.querySelectorAll('#evd').forEach((d) => d.remove());
+          return bad;
+        },
+        [open, String(scan)],
+      );
+      low.push(...L.map((t) => `${name}視窗：${t}`));
+    };
+    for (const tab of ['rank', 'shops', 'log']) await win(tab, `S.board.tab = '${tab}'; rankOpen()`);
+    for (let k = 0; k < news; k++) await win('大事詳情' + k, `S.board.fx = NEWS[${k}][2]; evOpen(${k})`);
+    await win('時間', 'clockOpen()');
+    await win('規則', 'guideOpen()');
+    await win('彩蛋', 'eggSheet()');
     await look('完場', {
       ph: 'over',
       bonus: [
