@@ -6989,7 +6989,7 @@ a.solo {
    位置由 js/board-cam.js 的 toolPlace() 計算：不蓋住格子、橫額、彩蛋和獎池。
    手機、平板只有一個「放大」，放大之後變成「全圖」和「找我」；雙指也可以縮放。
    用滑鼠的電腦有四個，滑鼠在地圖上移動或者用鍵盤選到才出現 */
-.zt {
+.mapbtn {
   position: absolute;
   right: 8px;
   top: 8px;
@@ -6997,7 +6997,7 @@ a.solo {
   display: flex;
   gap: 6px;
 }
-.zt button {
+.mapbtn button {
   min-width: 44px;
   min-height: 44px;
   padding: 4px 12px;
@@ -7009,14 +7009,14 @@ a.solo {
   color: #33070f;
   box-shadow: 0 2px 8px #0006;
 }
-.zt svg {
+.mapbtn svg {
   width: 24px;
   height: 24px;
 }
-.zt.col {
+.mapbtn.col {
   flex-direction: column;
 }
-.zt :is([data-a='zin'], [data-a='zout']) {
+.mapbtn :is([data-a='zin'], [data-a='zout']) {
   display: none;
   font-size: 24px;
   padding: 0;
@@ -7025,28 +7025,28 @@ a.solo {
   display: none;
 }
 @media (max-width: 999px) {
-  .whom .zt {
+  .whom .mapbtn {
     display: none;
   }
 }
 @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
-  .zt {
+  .mapbtn {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s;
   }
-  .zt :is([data-a='zin'], [data-a='zout']),
+  .mapbtn :is([data-a='zin'], [data-a='zout']),
   .cam:not(.free) .fm {
     display: flex;
   }
-  .zton .zt,
-  .zt:has(:focus-visible) {
+  .zton .mapbtn,
+  .mapbtn:has(:focus-visible) {
     opacity: 1;
     pointer-events: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .zt {
+  .mapbtn {
     transition: none;
   }
 }

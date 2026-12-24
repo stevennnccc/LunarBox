@@ -88,13 +88,13 @@ const { chromium } = require('playwright');
                     pot = document.querySelector('.potm').getBoundingClientRect();
                   // 地圖上的獎池也不可以蓋住東西
                   if (!mode)
-                    for (const o of document.querySelectorAll('.sq, .pw .tkn, .zt button'))
+                    for (const o of document.querySelectorAll('.sq, .pw .tkn, .mapbtn button'))
                       if (hit(pot, o.getBoundingClientRect()))
                         L.push(`${C[at][0]} 獎池蓋住 ${o.textContent.trim().slice(0, 8) || o.id || o.className}`);
                   for (const [e, a] of N) {
                     if (a.top < 0 || a.left < 0 || a.right > innerWidth || a.bottom > innerHeight) L.push(`${n} ${C[at][0]} ${e.id} 出界`);
                     for (const o of document.querySelectorAll(
-                      '.sq, .pw .tkn, .zt button, .tbar button, .ply > button, .dockb, .crd, #bd',
+                      '.sq, .pw .tkn, .mapbtn button, .tbar button, .ply > button, .dockb, .crd, #bd',
                     )) {
                       const r = o.getBoundingClientRect();
                       if (card && o.closest('.cam')) continue; // 卡片本身已經蓋住地圖
@@ -152,7 +152,7 @@ const { chromium } = require('playwright');
               view();
               const cam = document.getElementById('cam').getBoundingClientRect(),
                 get = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height),
-                mid = get('.zt, .egn, .ban, .potm'),
+                mid = get('.mapbtn, .egn, .ban, .potm'),
                 hit = (a, r) =>
                   Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
               if (mid.length !== 4) L.push(`${fx} 只有 ${mid.map(([e]) => e.className)}`);
@@ -175,7 +175,7 @@ const { chromium } = require('playwright');
         {
           const seen = () =>
               p.evaluate(() => {
-                const z = document.querySelector('.zt');
+                const z = document.querySelector('.mapbtn');
                 return (
                   +getComputedStyle(z).opacity &&
                   [...z.children]
@@ -207,7 +207,7 @@ const { chromium } = require('playwright');
             at('離開地圖就隱藏', [await seen(), 0]);
             await p.evaluate(() => document.querySelector('.potm').focus());
             await p.keyboard.press('Tab');
-            for (let k = 0; k < 90 && !(await p.evaluate(() => !!document.activeElement.closest('.zt'))); k++)
+            for (let k = 0; k < 90 && !(await p.evaluate(() => !!document.activeElement.closest('.mapbtn'))); k++)
               await p.keyboard.press('Tab');
             at('用 Tab 鍵選到就出現', [await seen(), '近看,＋,－,找我']);
             await p.keyboard.press('Enter');

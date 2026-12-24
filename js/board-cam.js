@@ -60,7 +60,7 @@ const mouse = matchMedia('(hover: hover) and (pointer: fine)'),
 // 地圖按鈕放哪裏。放大了就在右上角。看全圖時不可以蓋住東西：
 // 先找地圖外面的空位（右邊、上面），沒有就在地圖中間避開標題、彩蛋、橫額和獎池
 function toolPlace(free) {
-  const z = document.querySelector('.zt'),
+  const z = document.querySelector('.mapbtn'),
     w = document.getElementById('wd');
   if (!z) return;
   if (live) {
@@ -118,7 +118,7 @@ function toolShow(ms = 2500) {
   toolOut = 0;
   clearTimeout(toolT);
   toolT = setTimeout(() => {
-    if (document.querySelector('.zt:hover')) toolShow();
+    if (document.querySelector('.mapbtn:hover')) toolShow();
     else app.classList.remove('zton');
   }, ms);
 }
@@ -199,7 +199,7 @@ function camNow() {
       drag = 0;
       pts.clear();
     }
-    if (!e.target.closest?.('.cam') || e.target.closest('.zt')) return;
+    if (!e.target.closest?.('.cam') || e.target.closest('.mapbtn')) return;
     if (e.pointerType === 'mouse' && e.button) return;
     stop();
     pts.set(e.pointerId, [e.clientX, e.clientY]);

@@ -307,7 +307,7 @@ function noteRoom() {
       Math.min(mid.bottom - e, cam.bottom - 6, low - 6),
     ];
   // 地圖上的一組按鈕當作一整塊，通知才會留在正中
-  for (const q of [rect('.zt'), rect('.ubar .toast'), rect('#bd')]) {
+  for (const q of [rect('.mapbtn'), rect('.ubar .toast'), rect('#bd')]) {
     if (!q || q.bottom <= q.top || q.left >= r[2] || q.right <= r[0] || q.top >= r[3] || q.bottom <= r[1]) continue;
     // 避開按鈕：上、下、左、右，揀剩下最大的一邊
     const cut = [
