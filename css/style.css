@@ -2063,7 +2063,7 @@ select {
     grid-column: 1/-1;
   }
   .pg-mahjong > .log,
-  .pg-settle > section ~ section {
+  .pg-settle > .duec {
     grid-column: 2;
     grid-row: 2/-1;
   }
@@ -10295,4 +10295,55 @@ a.b,
 .set .secs button {
   padding-inline: 4px;
   white-space: nowrap;
+}
+
+/* ---------- 全晚總結算 ---------- */
+.duem {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #ffe9a8;
+  color: #33070f;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.duel .pay > button {
+  grid-column: 1/-1;
+  width: 100%;
+}
+.duel .dueg {
+  margin-top: 4px;
+}
+.duel .dueg > button {
+  width: 100%;
+  margin: 0;
+}
+.duet {
+  width: 100%;
+}
+.duet th,
+.duet td {
+  text-align: right;
+}
+.duet tr + tr > th {
+  border-top: 1px solid var(--line);
+}
+.duet th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.mix small {
+  display: block;
+  font-weight: 400;
+}
+#duep button {
+  width: 100%;
+  margin-top: 10px;
+}
+.nowg.dueb {
+  margin-bottom: 14px;
+}
+.nowg.dueb > i {
+  background: #ffd23f;
 }

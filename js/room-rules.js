@@ -140,6 +140,7 @@
     }
     if (op.k === 'close') {
       LuckRules.closed(room);
+      DueRules.carry(room, 'g'); // 未付的錢留在總結算
       room.tb = newTable();
       room.tb.den = t.den;
       room.tb.cap = t.cap;
@@ -212,6 +213,7 @@
     !!(room.tb && id in room.tb.buy) ||
     !!room.bd?.st?.ids.includes(id) ||
     MjRules.used(room.mj, id) ||
+    DueRules.used(room, id) ||
     LuckRules.used(room, id);
   // 移除一個人，或者他自己離開。開房的人一定留在名單（out），用原名回來仍然是開房的人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
   const remove = (room, id, ctx) => {
@@ -292,16 +294,25 @@
     } else if (op.k === 'del') {
       // 只刪除指定的紀錄，所以不會誤刪別人剛剛記下的一筆
       if (!Array.isArray(op.tx)) return '資料格式不對';
-      const s = new Set(op.tx);
-      for (const x of room.tx)
-        if (s.has(x.id) && !x.x) {
-          x.x = op.id;
-          x.xa = when;
-        }
+      const s = new Set(op.tx),
+        gone = room.tx.filter((x) => s.has(x.id) && !x.x);
+      // 開新的一場：帳清走，未付的錢仍然留在總結算（xc）。逐筆刪除就是記錯，不用留
+      if (op.all && gone.length) DueRules.carry(room, 'm', DueRules.txNet(gone));
+      for (const x of gone) {
+        x.x = op.id;
+        x.xa = when;
+        if (op.all) x.xc = 1;
+      }
       // 開新的一場會清走全部帳，但不影響莊家和風位
       if (room.mj) room.mj = op.all ? MjRules.clear(room.mj, op.id) : MjRules.sync(room.mj, room.tx);
     } else if (op.k === 'restore') {
-      for (const x of room.tx) if (x.x === op.op && x.f.concat(x.t).every((i) => person(room, i))) delete x.x;
+      const back = room.tx.filter((x) => x.x === op.op && x.f.concat(x.t).every((i) => person(room, i))),
+        kept = back.filter((x) => x.xc);
+      if (kept.length) DueRules.carry(room, 'm', DueRules.txNet(kept), -1);
+      for (const x of back) {
+        delete x.x;
+        delete x.xc;
+      }
       if (room.mj) room.mj = MjRules.sync(MjRules.unclear(room.mj, op.op), room.tx);
     } else if (op.k === 'edit') {
       const p = person(room, op.who);
@@ -360,6 +371,10 @@
         online: ctx?.online,
       });
       if (err) return err;
+    } else if (op.k === 'due') {
+      // 全晚總結算：標記已付、取消、計不計賭枱
+      const err = DueRules.step(room, op, by, now);
+      if (err) return err;
     } else if (op.k === 'crown') {
       // 今晚財神：揭曉。每部手機見到新的 at 就打開那張圖
       if (!LuckRules.total(room).length) return '仲未有分，玩完一場先可以揭曉';
@@ -374,6 +389,7 @@
       room.tx = [];
       delete room.tb;
       delete room.mj;
+      delete room.due;
       delete room.lk; // 今晚財神的排名
       if (room.lr) room.lr = LiarRules.fresh(room.lr.t + 1); // t 不重用，舊手機遲來的動作不會算
       if (ctx?.liar) ctx.liar.h = {};
