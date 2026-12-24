@@ -243,7 +243,9 @@
     room.bd = { ...room.bd, rev: room.bd.rev + 1 };
   };
   // 執行一個動作，直接改 room。成功回傳 ''，失敗回傳給人看的原因
+  // ctx.when：離線時按下的動作，實際是幾時按的
   const apply = (room, op, by, now, ctx) => {
+    const when = ctx?.when ?? now;
     if (!op || typeof op !== 'object' || !ID.test(op.id)) return '資料格式不對';
     if (TABLE.includes(op.k)) {
       const why = table(room, op, by, ctx);
@@ -255,15 +257,31 @@
         ok = Array.isArray(f) && f.length && new Set(f).size === f.length && f.every((i) => person(room, i));
       if (!ok || !person(room, op.t) || f.includes(op.t)) return '付錢或收錢的人不在房間裡';
       if (!Number.isInteger(op.v) || op.v < 1 || op.v > MAX_AMOUNT) return '金額不對';
+      // 自摸（z）一次記三家。vs 是各人金額不同時，每人付多少
+      const vs = op.vs;
+      if (vs !== undefined && !(Array.isArray(vs) && vs.length === f.length && vs.every((v) => whole(v, 1, MAX_AMOUNT)))) return '金額不對';
+      // 幾部手機同時記同一次自摸，只收第一個。ok 是玩家已經看過提示，確定是新的一局
+      if (!op.ok && MjRules.again(room.tx, op.t, when)) return `剛才已經記了${person(room, op.t).name}自摸，三家都已計算`;
       if (room.tx.length >= MAX_TX) return '紀錄太多，請開新的房間';
-      room.tx.push({ id: op.id, f: [...f], t: op.t, v: op.v, at: now, by });
+      const x = { id: op.id, f: [...f], t: op.t, v: op.v, at: now, by };
+      if (op.z) x.z = 1;
+      if (vs) x.vs = [...vs];
+      room.tx.push(x);
+      if (room.mj) room.mj = MjRules.paid(room.mj, x, when, room.tx);
     } else if (op.k === 'del') {
       // 只刪除指定的紀錄，所以不會誤刪別人剛剛記下的一筆
       if (!Array.isArray(op.tx)) return '資料格式不對';
       const s = new Set(op.tx);
-      for (const x of room.tx) if (s.has(x.id) && !x.x) x.x = op.id;
+      for (const x of room.tx)
+        if (s.has(x.id) && !x.x) {
+          x.x = op.id;
+          x.xa = when;
+        }
+      // 開新的一場會清走全部帳，但不影響莊家和風位
+      if (room.mj) room.mj = op.all ? MjRules.clear(room.mj, op.id) : MjRules.sync(room.mj, room.tx);
     } else if (op.k === 'restore') {
       for (const x of room.tx) if (x.x === op.op && x.f.concat(x.t).every((i) => person(room, i))) delete x.x;
+      if (room.mj) room.mj = MjRules.sync(MjRules.unclear(room.mj, op.op), room.tx);
     } else if (op.k === 'edit') {
       const p = person(room, op.who);
       if (!p) return '這個人不在房間裡';
@@ -292,7 +310,7 @@
       remove(room, op.who, ctx);
     } else if (op.k === 'mj') {
       // 麻將的座位、抽莊和風位。只有伺服器有 ctx.dice，所以手機不會自己抽
-      const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd);
+      const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd, when, room.tx);
       if (err) return err;
       if (mj) room.mj = mj;
     } else if (op.k === 'crown') {

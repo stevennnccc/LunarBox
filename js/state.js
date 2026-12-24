@@ -29,6 +29,9 @@ const FRESH = () => ({
   from: 0,
   to: -1,
   amt: '',
+  zm: 0, // 正在記自摸
+  vs: null, // 自摸各人金額不同：{ 玩家: 金額 }
+  dup: 0, // 提示過剛才已經記了自摸
   gone: null,
   msg: '',
   mj: null, // 麻將的場風和風位，格式見 js/mj-rules.js
@@ -75,10 +78,11 @@ const av = (i) => `<span class="av" style="border-color:${COL[i]}" aria-hidden="
 const tots = () => {
   const t = S.names.map(() => 0);
   for (const x of S.tx)
-    for (const p of x.f) {
-      t[p] -= x.v;
-      t[x.t] += x.v;
-    }
+    x.f.forEach((p, i) => {
+      const v = x.vs ? x.vs[i] : x.v;
+      t[p] -= v;
+      t[x.t] += v;
+    });
   return t;
 };
 const who = (x) => x.f.map((i) => S.names[i]).join('、');

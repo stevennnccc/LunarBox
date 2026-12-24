@@ -294,7 +294,9 @@ export class Room extends DurableObject {
       if (ops.includes(id)) return this.send(ws, { t: 'ok', id });
       const on = this.online(),
         rev = room.bd?.rev;
-      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who) });
+      // ago：這個動作在手機等了多久才送出，用來分清楚離線時記下的每一局
+      const when = Date.now() - (Number.isFinite(m.ago) ? Math.min(DAY / 2, Math.max(0, m.ago)) : 0);
+      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who), when });
       if (err) return this.send(ws, { t: 'no', id, msg: err });
       // 移除了的人，他的手機會退回加入頁；行大運如果有變就重新計時
       if (m.op.k === 'reset') {

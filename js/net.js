@@ -60,6 +60,9 @@ const pending = () => {
   } catch {}
   return out.sort((a, b) => a.at - b.at);
 };
+// 連線正常時，動作一瞬間就送到，不用提示。過了幾秒仍未送出才顯示
+const SLOW = 3000,
+  stuck = (L) => L.filter((x) => NET.st !== 'on' || Date.now() - x.at > SLOW);
 const forget = (id) => localStorage.removeItem(OPKEY + NET.code + ':' + id);
 
 /* ---------- 連線 ---------- */
@@ -113,10 +116,10 @@ document.addEventListener('visibilitychange', () => {
 });
 const flush = () => {
   if (NET.st !== 'on' || !member() || ws?.readyState !== 1) return;
-  for (const { op } of pending())
+  for (const { op, at } of pending())
     if (!sent.has(op.id)) {
       sent.add(op.id);
-      ws.send(JSON.stringify({ t: 'op', op }));
+      ws.send(JSON.stringify({ t: 'op', op, ago: Date.now() - at }));
     }
 };
 function hear(m) {
@@ -236,6 +239,7 @@ function send(op) {
     return '';
   }
   flush();
+  setTimeout(() => pending().some((x) => x.op.id === op.id) && netDraw(), SLOW + 100);
   return op.id;
 }
 
@@ -248,7 +252,7 @@ function look() {
   for (const { op, at } of wait) {
     if (op.k === 'tx') {
       if (room.tx.some((x) => x.id === op.id)) continue;
-      mine.add(op.id);
+      if (stuck([{ at }]).length) mine.add(op.id);
     }
     RoomRules.apply(room, op, NET.me, at, { pay: Pay });
   }
@@ -256,15 +260,25 @@ function look() {
   const has = (id) =>
       room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) ||
       (room.tb && id in room.tb.buy) ||
-      !!(room.mj && [...room.mj.p, room.mj.hu?.[0], room.mj.last?.w].includes(id)),
+      !!(room.mj && [...room.mj.p, ...(room.mj.last?.ws || [])].includes(id)),
     people = room.people
       .filter((p) => !p.out || has(p.id))
       .sort((a, b) => (b.id === NET.me) - (a.id === NET.me) || (a.out || 0) - (b.out || 0)),
     ix = new Map(people.map((p, i) => [p.id, i]));
   const tx = room.tx
     .filter((x) => !x.x)
-    .map((x) => ({ id: x.id, f: x.f.map((i) => ix.get(i)), t: ix.get(x.t), v: x.v, at: x.at, by: ix.get(x.by), pend: mine.has(x.id) }));
-  return { people, act: people.filter((p) => !p.out), tx, wait: wait.length, mj: room.mj, tb: room.tb || RoomRules.newTable() };
+    .map((x) => ({
+      id: x.id,
+      f: x.f.map((i) => ix.get(i)),
+      t: ix.get(x.t),
+      v: x.v,
+      z: x.z,
+      vs: x.vs,
+      at: x.at,
+      by: ix.get(x.by),
+      pend: mine.has(x.id),
+    }));
+  return { people, act: people.filter((p) => !p.out), tx, wait: stuck(wait).length, mj: room.mj, tb: room.tb || RoomRules.newTable() };
 }
 // 顏色按成員名單的次序，不按「自己排第一」的次序，所以每部手機一樣
 const colours = (ids) => {
@@ -301,7 +315,7 @@ function withRoom(fn) {
 // 麻將座位：人員編號換成畫面上的次序
 const mjView = (M, ix) => {
   const at = (id) => ix.get(id) ?? null;
-  return { ...M, p: M.p.map(at), hu: M.hu && [at(M.hu[0]), M.hu[1]], last: M.last && { w: at(M.last.w) } };
+  return { ...M, p: M.p.map(at), win: (M.win || []).map(([i, n]) => [at(i), n]), last: M.last?.ws ? { ws: M.last.ws.map(at) } : null };
 };
 // 把房間的賭枱換成 table.js 用的格式。TB 是只屬於這部手機的東西：看過哪一局的結果、收回的次序、未儲存的設定
 const TB = { seen: { fish: 0, dice: 0 }, st: { fish: [], dice: [] }, last: {}, msg: {}, rule: null, sure: 0 };
@@ -369,7 +383,7 @@ function tried(g) {
   });
 }
 const netBar = () => {
-  const n = pending().length;
+  const n = stuck(pending()).length;
   if (NET.st === 'on')
     return `<div class="net on" role="status"><i></i><b>已連線</b><span>房號 ${NET.code}，${NET.online.length} 人在線${n ? `，正在送出 ${n} 項` : ''}</span></div>`;
   if (NET.st === 'gone')
@@ -519,7 +533,7 @@ function testEnd() {
   NET.test = 0;
   if (member()) connect();
 }
-const NAME = { mahjong: '麻將記帳', settle: '結算', fish: '魚蝦蟹', dice: '賭大小', tally: '結算', board: '行大運' };
+const NAME = { mahjong: '麻雀開枱', settle: '結算', fish: '魚蝦蟹', dice: '賭大小', tally: '結算', board: '行大運' };
 const recentB = () => {
   const L = recent();
   return L.length
@@ -587,20 +601,26 @@ const note1 = (msg, undo = null) => {
   NET.msg = msg;
   NET.undo = undo;
 };
-const roomLog = (from) => {
+const roomLog = (from, vs) => {
   const v = +S.amt,
     L = look(),
     ids = L.people.map((p) => p.id);
-  if (!v || S.to < 0) return;
-  const f0 = from.map((i) => ids[i]),
-    id = send({ k: 'tx', f: f0, t: ids[S.to], v });
+  if ((!v && !vs) || S.to < 0) return;
+  const id = send({
+    k: 'tx',
+    f: from.map((i) => ids[i]),
+    t: ids[S.to],
+    v: vs ? vs[0] : v,
+    ...(S.zm ? { z: 1 } : {}),
+    ...(vs ? { vs } : {}),
+    ok: S.dup,
+  });
   if (!id) return;
   note1(
-    `${NET.st === 'on' ? '已記下' : '已存在手機，等待送出'}：${from.length > 1 ? '每人' : L.people[from[0]].name}給${L.people[S.to].name} ${f(v)}`,
+    `${NET.st === 'on' ? '已記下' : '已存在手機，等待送出'}：${S.zm ? `${L.people[S.to].name}自摸，${vs ? `共收 ${f(sum(vs))}` : `每人給 ${f(v)}`}` : `${L.people[from[0]].name}給${L.people[S.to].name} ${f(v)}`}`,
     { tx: [id] },
   );
-  S.to = -1;
-  S.amt = '';
+  payReset();
 };
 const goRoom = (code) => {
   Object.assign(NET, { code, room: null, me: 0, eggs: null, guest: null, err: '', msg: '', undo: null, st: 'wait' });
@@ -638,19 +658,16 @@ function betting(g, fn) {
   send({ k: 'bet', g, n: tb[g].n, b });
 }
 const RA = {
-  give: () => roomLog([S.from]),
-  all: () =>
-    roomLog(
-      look()
-        .act.map((_, i) => i)
-        .filter((i) => i !== S.to),
-    ),
+  give: () => withRoom(payPlan)?.(roomLog),
   drop(d) {
     const L = look(),
       x = L.tx[+d.i];
     if (!x) return;
     const id = send({ k: 'del', tx: [x.id] });
-    note1(`已刪除：${x.f.map((i) => L.people[i].name).join('、')}給${L.people[x.t].name} ${f(x.v)}`, { op: id });
+    note1(
+      `已刪除：${x.z ? `${L.people[x.t].name}自摸` : `${x.f.map((i) => L.people[i].name).join('、')}給${L.people[x.t].name} ${f(x.v)}`}`,
+      { op: id },
+    );
     S.to = -1;
     scrollTo(0, 0);
   },
@@ -662,7 +679,7 @@ const RA = {
   },
   clear() {
     if (!sure2('clear')) return;
-    const id = send({ k: 'del', tx: look().tx.map((x) => x.id) });
+    const id = send({ k: 'del', tx: look().tx.map((x) => x.id), all: 1 });
     note1('已清空紀錄，房內每部手機都會清空', { op: id });
     S.to = -1;
     scrollTo(0, 0);

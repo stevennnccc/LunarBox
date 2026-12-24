@@ -268,7 +268,7 @@ function bill(src) {
   return `${head('結算', src === 'm' ? 'mahjong' : 'dice')}${has ? `<label class="card row mix"><input type="checkbox" id="mix" ${S.mix ? 'checked' : ''}><span>連同${src === 'm' ? '魚蝦蟹、賭大小' : '麻將'}一起算</span></label>` : ''}
 <section class="card"><h2>${p.length ? `只要轉 ${p.length} 次就清帳` : '大家打平，不用轉帳'}</h2>${p.map(([a, b, v]) => `<div class="pay"><div>${av(a)}<span class="nm">${E(S.names[a])}</span></div><div><b class="d">${f(v)}</b><svg viewBox="0 0 96 14" aria-label="轉給" role="img"><path d="M0 7h84M78 1l10 6-10 6" fill="none" stroke="#e85d1c" stroke-width="3"/></svg><span class="sm">轉給</span></div><div>${av(b)}<span class="nm">${E(S.names[b])}</span></div></div>`).join('')}
 ${p.length ? `<button class="go" data-a="copy" data-i="${src}">複製結算文字</button><p class="sm" id="cm" role="status" style="margin-top:8px"></p>` : ''}</section>
-<section class="card"><h2>總輸贏</h2><div class="tot">${S.names.map((n, i) => `<div>${E(n)}<b class="num ${cl(t[i])}">${sg(t[i])}</b></div>`).join('')}</div></section>
+<section class="card"><h2>總輸贏</h2>${src === 'm' && S.mj?.n ? `<p>這一場麻雀：打完 ${S.mj.q || 0} 圈，共 ${S.mj.n} 局。</p>` : ''}<div class="tot">${S.names.map((n, i) => `<div>${E(n)}<b class="num ${cl(t[i])}">${sg(t[i])}</b></div>`).join('')}</div></section>
 <p class="on-red">只計算金額，轉帳請用你們平常的方式。</p>${src === 'g' ? `<p class="foot"><button class="ghost" data-a="closeTable">${S.sure ? '再按一次，清走全部本金' : inRoom() ? '收檔，大家重新入座' : '收檔，重新入座'}</button></p>` : ''}`;
 }
 // 房間裡的賭枱
