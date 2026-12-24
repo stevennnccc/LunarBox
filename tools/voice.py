@@ -12,9 +12,8 @@
    python tools/voice.py pick takes [home1 board2 ...]
    用語音辨識聽寫，再比較粵拼，留下最準的一次，縮短停頓，寫入 audio/。
 
-大話骰叫數（audio/calls.mp3）：名稱用 q2 至 q40、z、open、cut。record 照舊，pick 換成
+大話骰叫數（audio/calls/）：名稱用 c12_3（十二個三）、z、open、cut，共 237 句，每句整句錄。record 時設 BATCH=8 會快很多，pick 換成
    python tools/voice.py calls takes
-   每段錄「五個，六。」這種完整叫法，在點數前切開，前半是數目，後半是點數，全部排入同一個檔，每 1.5 秒一格。
 
 語音辨識會把同音字寫錯，分數低過 0.95 的要自己聽一次。
 「骰」口語讀「色」，不讀「投」；「麻將」口語讀「麻雀」，講稿直接寫「麻雀」。
@@ -54,7 +53,7 @@ def number(n):
 
 
 def calls():
-    lines = {f'q{n}': f'{number(n)}個，{DIGITS[n % 6 + 1]}。' for n in range(2, 41)}
+    lines = {f'c{n}_{f}': f'{number(n)}個{DIGITS[f]}。' for n in range(2, 41) for f in range(1, 7)}
     return {**lines, 'z': '五個六，齋！', 'open': '唔信，開！', 'cut': '唔信，劈！'}
 
 
@@ -82,14 +81,20 @@ def record(model, takes, names):
     takes.mkdir(parents=True, exist_ok=True)
     tts = Qwen3TTSModel.from_pretrained(model, dtype=torch.float32, device_map='cpu', attn_implementation='sdpa')
     for seed in os.environ.get('SEEDS', '1').split(','):
-        for name in names or [k for k in lines if k not in calls()]:
-            target = takes / f'{name}_{seed}.wav'
-            if target.exists():
-                continue
-            torch.manual_seed(int(seed))
-            wav, rate = tts.generate_custom_voice(text=[spoken(lines[name])], speaker=[SPEAKER], language=['chinese'], max_new_tokens=260)
-            soundfile.write(target, wav[0], rate)
-            print(target, flush=True)
+        want = [k for k in names or [k for k in lines if k not in calls()] if not (takes / f'{k}_{seed}.wav').exists()]
+        size = int(os.environ.get('BATCH', '1'))  # 短句一次錄幾句會快一倍多
+        for i in range(0, len(want), size):
+            group = want[i : i + size]
+            torch.manual_seed(int(seed) + i)
+            wavs, rate = tts.generate_custom_voice(
+                text=[spoken(lines[k]) for k in group],
+                speaker=[SPEAKER] * len(group),
+                language=['chinese'] * len(group),
+                max_new_tokens=260 if size == 1 else 60,
+            )
+            for name, wav in zip(group, wavs):
+                soundfile.write(takes / f'{name}_{seed}.wav', wav, rate)
+            print(group, flush=True)
 
 
 def jyutping(text):
@@ -153,7 +158,7 @@ def pick(takes, names):
         print(round(best[0], 2), best[1].name, lines[name], '|', best[2], flush=True)
 
 
-SLOT = 1.5  # 每格幾多秒，和 js/liar.js 的 liSpeak 一樣
+SLOT = 2  # 每格幾秒，跟 js/liar.js 一樣
 
 
 def level(pcm, i):
@@ -179,53 +184,68 @@ def save_wav(pcm, target):
 
 
 def join_calls(takes):
-    """每段用語音辨識核對，再按最後一個字的時間切成數目和點數，在附近最細聲的位置下刀。"""
+    """每句用語音辨識核對，揀最準的一次。同一個數目的六句排成 audio/calls/數目.mp3，每 SLOT 秒一格；0.mp3 是齋、開、劈。"""
     from canto_tts import quality
 
     asr = quality._get_whisper_model()
-    lines, parts, step = calls(), {}, RATE // 100
+    lines, best, step = calls(), {}, RATE // 100
+    # 聽寫過的記在這裡，補錄幾句之後再跑，就不用全部由頭聽
+    memo = takes / 'heard.json'
+    known = json.loads(memo.read_text()) if memo.exists() else {}
     gap = array.array('h', bytes(2 * (RATE // 2)))
     lead = trim(loud(takes / 'z_1.wav')) + gap
     for name, text in lines.items():
-        for wav in sorted(takes.glob(f'{name}_*.wav')):
-            if parts.get(name, (0,))[0] == 1:
+        for wav in sorted(takes.glob(f'{name}_[0-9].wav')):
+            if best.get(name, (0,))[0] == 1:
                 break  # 已經有一段全對
             pcm = trim(loud(wav))
-            # 太短的錄音辨識會漏字或者亂寫，所以前面接一句已知讀得準的
-            joined = takes / f'pad-{wav.name}'
-            save_wav(lead + pcm + gap, joined)
-            segments, _ = asr.transcribe(str(joined), language='zh', word_timestamps=True, max_new_tokens=60, temperature=0)
-            start, stop = len(lead) / RATE, (len(lead) + len(pcm)) / RATE
-            words = [w for s in segments for w in s.words if re.search(r'\w', w.word) and w.end > start + 0.05 and w.start < stop]
-            joined.unlink()
-            points = score(text, ''.join(w.word for w in words)) if words else 0
-            note = ' '.join(f'{w.word}{w.start - start:.2f}' for w in words)
-            found = {}
-            if name == 'cut':
-                found[name] = pcm  # 「劈」的起音太短，切開會聽不清，所以整句用
-            elif words and len(words[-1].word.strip('，。！？ ')) == 1:
-                mid = round((words[-1].start - start) * 100)
-                end = round((words[-1].end - start) * 100) + 25
-                for early, late in ((12, 4), (4, 8)):
-                    at = min(range(max(1, mid - early), max(2, mid + late)), key=lambda i: level(pcm, i))
-                    front, back = trim(pcm[: at * step]), trim(pcm[at * step : end * step])
-                    if len(back) < 0.6 * RATE:
-                        break  # 太長就是連「個」字也切了過去，改為遲一點下刀
-                found = {name: back} if name in ('z', 'open') else {name: front, f'f{int(name[1:]) % 6 + 1}': back}
-            print(round(points, 2), wav.name, text, '|', note, '|', {k: round(len(x) / RATE, 2) for k, x in found.items()}, flush=True)
-            for key, x in found.items():
-                if 0.12 * RATE < len(x) < SLOT * RATE and points > parts.get(key, (0,))[0]:
-                    parts[key] = (points, x)
-    order = [f'q{n}' for n in range(2, 41)] + [f'f{n}' for n in range(1, 7)] + ['z', 'open', 'cut']
-    print('要重錄', [k for k in order if parts.get(k, (0,))[0] < 0.95])
-    out = array.array('h')
-    for key in order:
-        x = parts[key][1] if key in parts else array.array('h')
-        out += x + array.array('h', bytes(2 * (round(SLOT * RATE) - len(x))))
-    target = ROOT / 'audio' / 'calls.mp3'
-    subprocess.run(
-        ['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-b:a', '48k', str(target)], input=out.tobytes(), check=True
-    )
+            words, heard = [], known.get(wav.name)
+            if heard is None or name in ('z', 'open'):
+                # 太短的錄音辨識會漏字或者亂寫，所以前面接一句已知讀得準的
+                joined = takes / f'pad-{wav.name}'
+                save_wav(lead + pcm + gap, joined)
+                segments, _ = asr.transcribe(str(joined), language='zh', word_timestamps=True, max_new_tokens=60, temperature=0)
+                start, stop = len(lead) / RATE, (len(lead) + len(pcm)) / RATE
+                words = [w for s in segments for w in s.words if re.search(r'\w', w.word) and w.end > start + 0.05 and w.start < stop]
+                joined.unlink()
+                heard = ''.join(w.word for w in words)
+                known[wav.name] = heard
+                memo.write_text(json.dumps(known, ensure_ascii=False))
+            points = score(text, heard) if heard else 0
+            # 「齋」和「開」是整句的最後一個字，在附近最細聲的位置切出來。「劈」的起音太短，切開會聽不清，所以整句用
+            if words and name in ('z', 'open'):
+                mid, end = (round((t - start) * 100) for t in (words[-1].start, words[-1].end))
+                at = min(range(max(1, mid - 12), max(2, mid + 4)), key=lambda i: level(pcm, i))
+                pcm = trim(pcm[at * step : (end + 25) * step])
+            long = max((j - i for i, j in pauses(pcm)), default=0)  # 句子中間停得太耐，聽來就是斷開
+            print(round(points, 2), wav.name, text, '|', heard, '|', round(len(pcm) / RATE, 2), long, flush=True)
+            if long > 14:
+                points -= 0.2
+            if 0.12 * RATE < len(pcm) < SLOT * RATE and points > best.get(name, (0,))[0]:
+                best[name] = (points, pcm)
+    print('要重錄', *[k for k in lines if best.get(k, (0,))[0] < 0.95])
+    folder = ROOT / 'audio' / 'calls'
+    folder.mkdir(exist_ok=True)
+    for n in [0, *range(2, 41)]:
+        out = array.array('h')
+        for key in [f'c{n}_{f}' for f in range(1, 7)] if n else ['z', 'open', 'cut']:
+            x = best[key][1] if key in best else array.array('h')
+            out += x + array.array('h', bytes(2 * (round(SLOT * RATE) - len(x))))
+        raw = ['-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-']
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', *raw, '-b:a', '48k', str(folder / f'{n}.mp3')], input=out.tobytes(), check=True)
+
+
+def pauses(pcm):
+    """中間每段靜音，單位是 10 毫秒。"""
+    quiet = [level(pcm, i) < 500 for i in range(len(pcm) // (RATE // 100))]
+    i = 0
+    while i < len(quiet):
+        j = i
+        while j < len(quiet) and quiet[j] == quiet[i]:
+            j += 1
+        if quiet[i] and i and j < len(quiet):
+            yield i, j
+        i = j
 
 
 if __name__ == '__main__':

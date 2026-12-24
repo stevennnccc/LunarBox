@@ -161,11 +161,13 @@ const music = (() => {
   // 音效 k 響起，音樂漸漸讓開到三成，之後慢慢回復
   const duck = (k) => {
     if (!now || !DUCK[k]) return;
-    const g = low.gain,
+    // 大話骰每隔幾秒就有人叫數。逐次調低再回復，音樂會忽大忽小，所以玩的時候一直保持細聲
+    const calm = cur() === 'liar',
+      g = low.gain,
       t = ac.currentTime;
     g.cancelScheduledValues(t);
-    g.setTargetAtTime(0.3, t, 0.12);
-    g.setTargetAtTime(1, t + DUCK[k], 0.6);
+    g.setTargetAtTime(calm ? 0.45 : 0.3, t, calm ? 0.4 : 0.12);
+    g.setTargetAtTime(1, t + (calm ? 12 : DUCK[k]), calm ? 1.5 : 0.6);
   };
   for (const k of ['pointerup', 'touchend', 'keydown', 'click'])
     addEventListener(

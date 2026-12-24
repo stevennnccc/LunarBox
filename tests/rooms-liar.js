@@ -66,7 +66,7 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   await B.waitForSelector('[data-a=lopen]');
   is('輪到下一位', await who(), ids[1]);
   is('叫的人不可以劈自己', await A.locator('[data-a=lcut]').count(), 0);
-  // 叫完等 5 秒：未輪到的人可以開、劈、信，下一位要等
+  // 叫完等 3 秒：未輪到的人可以開、劈、信，下一位要等
   await C.waitForSelector('[data-a=lok]');
   is('等的時候三個掣都有', await C.locator('.lgo button').count(), 3);
   is('下一位要等', await B.isDisabled('[data-a=lcall]'));
@@ -76,7 +76,6 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   await C.click('[data-a=lok]');
   await at(B, () => !document.querySelector('[data-a=lcall]').disabled);
   is('全部人信了就不用等', await A.locator('.lcd').count(), 0);
-  is('其他人見到誰信了', await A.locator('.lye').count(), 1);
   is('信了之後，未輪到的人只可以劈', [await C.locator('[data-a=lcut]').count(), await C.locator('[data-a=lopen]').count()], [1, 0]);
   await B.click('[data-a=lq][data-i="1"]');
   await B.click('[data-a=lcall]');

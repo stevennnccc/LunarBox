@@ -6,7 +6,8 @@ let ac = null,
 // 音效、背景音樂和朗讀共用一個聲音出口。音量用 gain 調，因為 iPhone 不准網頁改 audio 元素的音量。來電或鎖屏後，iPhone 會停在 interrupted
 const audioOn = () => {
   try {
-    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    // balanced：緩衝大一點，電腦忙的時候聲音不會斷
+    ac ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' });
     if (ac.state !== 'running') ac.resume().catch(() => {});
     return ac;
   } catch {
