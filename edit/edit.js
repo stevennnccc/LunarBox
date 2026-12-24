@@ -260,7 +260,7 @@ const FORM = {
       num(`RIDE.${i}`, `有 ${i + 1} 條`, { min: 10, max: 2000, step: 10, unit: '元' }),
     ).join(
       '',
-    )}</div></div><h2>終局：收爐倒數</h2><p class="lead">改了數字，說明裡相同的數字會跟著改。和全城大事相乘之後，租金最多 ${data.RENTCAP} 倍。</p>${data.FINAL.map(
+    )}</div></div><h2>終局：收爐倒數</h2><p class="lead">改了數字，標題下的說明和規則頁的標籤會跟著改。和全城大事相乘之後，租金最多 ${data.RENTCAP} 倍。</p>${data.FINAL.map(
       (x, i) =>
         `<div class="item" data-s="final:${i}">${pic(`FINAL.${i}.3`)}<div class="fs">${txt(`FINAL.${i}.0`, '標題', { max: 8 })}${Object.keys(
           FINUM,
@@ -269,7 +269,7 @@ const FORM = {
           .map((k) => num(`FINAL.${i}.5.${k}`, ...FINUM[k]))
           .join(
             '',
-          )}${txt(`FINAL.${i}.1`, '說明', { max: 40, cls: 'w' })}${txt(`FINAL.${i}.4`, '按「看效果」時的詳細說明', { max: 90, area: 1, cls: 'w' })}</div></div>`,
+          )}${txt(`FINAL.${i}.1`, '說明', { max: 40, cls: 'w' })}${txt(`FINAL.${i}.4`, '規則和「看效果」的說明（不用寫數字）', { max: 90, area: 1, cls: 'w' })}</div></div>`,
     ).join(
       '',
     )}<h2>收爐獎金</h2><div class="item flat" data-s="start"><div class="fs">${num('FINBONUS.set', '每集齊一套同色', { min: 10, max: 2000, step: 10, unit: '元' })}${num('FINBONUS.hotel', '每間大酒樓', { min: 10, max: 2000, step: 10, unit: '元' })}</div></div>`,

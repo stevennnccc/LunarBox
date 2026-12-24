@@ -686,7 +686,7 @@ function evBody(k) {
           ? `你有現金 ${f(B.cash[0])}，買得起 ${cs.filter((c) => price(c) <= B.cash[0]).length} 間未售的舖位。`
           : ''
       : '';
-  return `<div class="row">${sv(IC[ico])}<div class="x"><small>第 ${h.r} 輪　全城大事</small><h2>${t}</h2><span class="lst">${live || (!rent3 && !pr && x !== 'one') ? lasts(x) : '已經完結'}</span></div></div><p>${evt(x)}</p>${me ? `<p class="me">${me}</p>` : ''}
+  return `<div class="row">${sv(IC[ico])}<div class="x"><small>第 ${h.r} 輪　全城大事</small><h2>${t}</h2><span class="lst">${live || (!rent3 && !pr && x !== 'one') ? lasts(x) : '已經完結'}</span></div></div><p>${evt(x)}</p>${((e) => (e ? finTags(e) : ''))(FINAL.find((e) => e[2] === x))}${me ? `<p class="me">${me}</p>` : ''}
 ${h.d.some(Boolean) ? `<h3>各人結果</h3><ul class="evr">${S.names.map((n, j) => `<li>${tkn(j)}<b class="x">${E(n)}</b><span>${h.d[j]}</span></li>`).join('')}</ul>` : ''}
 ${
   cs.length && live
@@ -699,11 +699,7 @@ ${
         .join('')}</ul>`
     : ''
 }
-<details><summary>全部 ${NEWS.length} 種大事</summary><ul class="evr all">${NEWS.map(([n, d, , i]) => `<li>${sv(IC[i])}<span class="x"><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul></details><details><summary>收爐倒數（最後 ${finLen(B.max)} 輪）</summary><ul class="evr all">${FINAL.filter(
-    finAt,
-  )
-    .map((e) => `<li>${sv(IC[e[3]])}<span class="x"><b>尾 ${finAt(e)} 輪：${e[0]}</b><small>${e[4]}</small></span></li>`)
-    .join('')}</ul></details><button class="go" data-x="1">關閉</button>`;
+<details><summary>全部 ${NEWS.length} 種大事</summary>${newsList()}</details><details><summary>收爐倒數（最後 ${finLen(B.max)} 輪）</summary>${finList(1)}</details><button class="go" data-x="1">關閉</button>`;
 }
 const evOpen = (k) => sheet(evBody(k), '全城大事詳情');
 // 資產排名：一按就看到，不用捲到頁底。局勢有變會跟着更新
