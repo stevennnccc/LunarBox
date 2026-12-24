@@ -285,8 +285,8 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await A.waitForFunction(() => NET.room.tx.length === 1);
   const pays = async (p) => {
     await go(p, 'tally');
-    await p.waitForSelector('#mix');
-    if (!(await p.isChecked('#mix'))) await p.check('#mix');
+    await p.waitForSelector('#mix-g');
+    if (!(await p.isChecked('#mix-g'))) await p.check('#mix-g');
     return (await p.locator('.pay').evaluateAll((L) => L.map((x) => x.innerText.replace(/\s+/g, ' ')))).sort();
   };
   is('連同麻將結算一致', await pays(A), await pays(C));
