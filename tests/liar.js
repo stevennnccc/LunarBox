@@ -14,6 +14,7 @@ const table = (n = 3) => {
   const lr = L.fresh(),
     sec = { n: 0, h: {} };
   for (let i = 1; i <= n; i++) L.step(lr, { a: 'sit' }, i);
+  lr.w = 0; // 等候時間另外測試
   let now = 1e6;
   const away = new Set(),
     c = () => ({ rnd: (k) => (Math.random() * k) | 0, sec, now, online: (i) => !away.has(i) });
@@ -71,6 +72,47 @@ const table = (n = 3) => {
   is('移除玩緊的人', [lr.ph, lr.p, T.sec.h], ['idle', [1, 3], {}]);
 }
 {
+  // 叫完留時間給其他人決定
+  const T = table(4),
+    { lr } = T,
+    call = (by, q, f) => T.do(by, 'call', { q, f });
+  is('等候秒數只可以選幾種', [!!T.do(1, 'wait', { w: 60 }), T.do(1, 'wait', { w: 5 }), lr.w], [true, '', 5]);
+  T.do(1, 'go');
+  is('第一個叫不用等', call(1, 4, 2), '');
+  is('開局後不可以改秒數', !!T.do(1, 'wait', { w: 0 }));
+  is('要等的不計叫的人和下一位', L.undecided(lr), [3, 4]);
+  is('未到時間，下一位不可以叫', !!call(2, 5, 2));
+  T.do(3, 'ok');
+  T.do(3, 'ok');
+  T.do(2, 'ok');
+  is('說了信就不用等他，重複按不會多計', [lr.ok, L.undecided(lr)], [[3], [4]]);
+  T.away.add(4);
+  is('離線的人不用等', call(2, 5, 2), '');
+  T.away.clear();
+  is('新的一叫由頭等過', [lr.ok, L.undecided(lr)], [[], [1, 4]]);
+  T.wait(5000);
+  is('時間到就可以叫', call(3, 6, 2), '');
+  T.wait(6000);
+  is('網絡慢，遲一秒的開仍然算', [T.do(1, 'open'), lr.last.by, lr.last.v], ['', 1, 1]);
+  T.wait(3000);
+  T.do(lr.last.lose, 'go');
+  const a = lr.turn,
+    other = lr.in.find((id) => id !== a && id !== L.asked(lr)[0] && id !== lr.in[(lr.in.indexOf(a) + 1) % 4]);
+  call(a, 4, 2);
+  T.wait(9000);
+  is('過了時間，未輪到就不可以開，但可以劈', [!!T.do(other, 'open'), T.do(other, 'cut')], [true, '']);
+  is(
+    '舊房間沒有秒數和名單也可以玩',
+    (() => {
+      const o = table(2);
+      delete o.lr.w;
+      delete o.lr.ok;
+      return [o.do(1, 'go'), o.do(1, 'call', { q: 2, f: 2 }), o.do(2, 'call', { q: 3, f: 2 }), o.lr.w];
+    })(),
+    ['', '', '', 5],
+  );
+}
+{
   // 預先填好的一叫永遠合規則，而且一路叫到盡頭
   const T = table(2),
     { lr } = T;
@@ -119,12 +161,29 @@ const table = (n = 3) => {
     p.evaluate(() => {
       const L = [];
       if (document.documentElement.scrollWidth > innerWidth) L.push('左右捲動');
-      for (const e of document.querySelectorAll('.ltb *, .ldk *, .lhs *, .lsc *'))
+      for (const e of document.querySelectorAll('.ltb *, .ldk *, .lsc *'))
         if (!(e instanceof SVGElement) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth && getComputedStyle(e).display !== 'inline')
           L.push(e.className + ' ' + e.textContent.slice(0, 12));
-      const c = document.querySelector('.lnow')?.getBoundingClientRect(),
-        d = document.querySelector('.ldk')?.getBoundingClientRect();
-      if (c && c.bottom > d.top && innerWidth < 1000) L.push('面板蓋住現在叫的數');
+      const box = (e) => e.getBoundingClientRect(),
+        c = box(document.querySelector('.lfe')),
+        d = box(document.querySelector('.ldk'));
+      if (c.bottom > d.top + 1 && c.right > d.left && !scrollY) L.push('面板蓋住枱 ' + Math.round(c.bottom - d.top));
+      // 不同的人、中間的數，互相不可以疊住
+      const P = [...document.querySelectorAll('.lrg .av, .lrg .ltg, .lrg .lbb, .lrg .lds, .lmid > *')].filter((e) => box(e).width);
+      P.forEach((a, i) =>
+        P.slice(i + 1).forEach((b) => {
+          const x = box(a),
+            y = box(b);
+          if (
+            a.closest('li') !== b.closest('li') &&
+            x.left < y.right - 2 &&
+            y.left < x.right - 2 &&
+            x.top < y.bottom - 2 &&
+            y.top < x.bottom - 2
+          )
+            L.push(a.textContent + ' 疊住 ' + b.textContent);
+        }),
+      );
       return L;
     });
   await Promise.all(
@@ -171,6 +230,7 @@ const table = (n = 3) => {
         const { lr } = S.liar;
         lr.log = [1, 2, 3].map((by, i) => ({ by, q: 11 + i, f: 6, z: true }));
         lr.call = lr.log[2];
+        lr.ok = [1, 2];
         lr.t++;
         draw();
       });
@@ -180,7 +240,7 @@ const table = (n = 3) => {
       is(n + '劈要按兩次', await p.evaluate(() => S.liar.lr.ph), 'play');
       await p.click('[data-a=lcut]');
       await p.waitForSelector('.lres.up, .lres.dn');
-      is(n + '結果和骰一樣', await p.evaluate(() => document.querySelectorAll('.lhs .ok').length === S.liar.lr.last.real));
+      is(n + '結果和骰一樣', await p.evaluate(() => document.querySelectorAll('.lhs .lds .ok').length === S.liar.lr.last.real));
       is(n + '劈計兩次', await p.evaluate(() => S.liar.lr.lost), { 3: 2 });
       await look('開盅');
       // 重新整理：同一個結果
@@ -189,6 +249,46 @@ const table = (n = 3) => {
       await p.waitForTimeout(2600);
       await p.click('[data-a=lgo]');
       await p.waitForSelector('.ltb .lrg');
+      // 二至八個人：叫完等人決定，和開盅，全部名字都看得到、不疊住
+      for (const k of [2, 3, 5, 6, 7, 8]) {
+        await p.evaluate((k) => {
+          S.names = ['我', '新年快樂又發', 'WWWWWW', '小美小美小美', '阿康阿康阿康', '大文大文大文', 'Steven', '嫲嫲嫲嫲嫲嫲'].slice(0, k);
+          S.av = S.names.map((_, i) => i);
+          S.liar = null;
+          const { lr, sec } = liSolo();
+          LiarRules.step(lr, { a: 'go', t: lr.t }, 0, { rnd: R, sec, now: Date.now() });
+          lr.log = lr.in.slice(1).map((by, i) => ({ by, q: k * 4 + i - 1, f: 6, z: true }));
+          lr.call = lr.log.at(-1);
+          lr.turn = 0;
+          lr.t++;
+          draw();
+          clearTimeout(LI.bot);
+          LI.botT = null;
+        }, k);
+        await look(k + '人叫');
+        await p.evaluate(() => {
+          const { lr } = S.liar;
+          lr.call = lr.log[0];
+          lr.log = lr.log.slice(0, 1);
+          lr.turn = lr.in[2] ?? 0;
+          lr.ok = [];
+          lr.t++;
+          draw();
+          clearTimeout(LI.bot);
+          LI.botT = null;
+        });
+        if (k > 3) is(n + k + '人：可以信、開、劈', await p.locator('.lok, .lop, .lct').count(), 3);
+        await look(k + '人等');
+        await p.evaluate(() => (LIA.lopen(), draw()));
+        await p.waitForSelector('.lres.up, .lres.dn');
+        await look(k + '人開盅');
+      }
+      await p.evaluate(() => {
+        S.names = S.names.slice(0, 4);
+        S.liar = null;
+        LIA.lgo();
+        draw();
+      });
       if (width < 400) return p.close();
       // 跟電腦玩幾鋪：電腦叫的數全部合規則，一定會完
       await p.evaluate(() => {
@@ -200,7 +300,7 @@ const table = (n = 3) => {
         let done = 0,
           calls = 0,
           bad = 0;
-        for (let i = 0; i < 4000 && done < 6; i++) {
+        for (const t0 = Date.now(); Date.now() - t0 < 60000 && done < 6;) {
           const { lr } = S.liar;
           if (lr.ph === 'show') {
             done++;
@@ -210,16 +310,20 @@ const table = (n = 3) => {
             draw();
           } else if (lr.turn === 0) {
             const c = lr.call;
+            lr.at = 0; // 不等
             if (c && c.q > 7) LIA.lopen();
             else LIA.lcall();
             if (LI.err) bad++;
             draw();
+          } else {
+            lr.at = 0;
+            if (LiarRules.undecided(lr).includes(0)) (LIA.lok(), draw());
           }
           await w(5);
         }
-        return [done, bad];
+        return [done, bad, done < 6 ? JSON.stringify([S.liar.lr, LI.botT, LI.err, calls]) : ''];
       });
-      is(n + '跟電腦玩六鋪', r, [6, 0]);
+      is(n + '跟電腦玩六鋪', r, [6, 0, '']);
       await p.close();
     }),
   );

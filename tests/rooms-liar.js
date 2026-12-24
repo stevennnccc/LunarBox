@@ -40,7 +40,7 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   await at(A, () => NET.room.lr.p.length === 3 && !document.querySelector('[data-a=lgo]').disabled);
   await A.click('[data-a=lgo]');
   for (const p of [A, B, C]) await p.waitForSelector('.lmy svg');
-  await D.waitForSelector('.lnow');
+  await D.waitForSelector('.lmid');
   const hands = await Promise.all([A, B, C].map((p) => p.evaluate(() => NET.hand)));
   is(
     '每人五粒',
@@ -66,10 +66,24 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
   await B.waitForSelector('[data-a=lopen]');
   is('輪到下一位', await who(), ids[1]);
   is('叫的人不可以劈自己', await A.locator('[data-a=lcut]').count(), 0);
-  is('未輪到的人只可以劈', [await C.locator('[data-a=lcut]').count(), await C.locator('[data-a=lopen]').count()], [1, 0]);
+  // 叫完等 5 秒：未輪到的人可以開、劈、信，下一位要等
+  await C.waitForSelector('[data-a=lok]');
+  is('等的時候三個掣都有', await C.locator('.lgo button').count(), 3);
+  is('下一位要等', await B.isDisabled('[data-a=lcall]'));
+  const t1 = (await lr(A)).t;
+  await cheat(B, { a: 'call', q: 6, f: 5 });
+  is('伺服器不收太早的叫法', (await lr(A)).t, t1);
+  await C.click('[data-a=lok]');
+  await at(B, () => !document.querySelector('[data-a=lcall]').disabled);
+  is('全部人信了就不用等', await A.locator('.lcd').count(), 0);
+  is('其他人見到誰信了', await A.locator('.lye').count(), 1);
+  is('信了之後，未輪到的人只可以劈', [await C.locator('[data-a=lcut]').count(), await C.locator('[data-a=lopen]').count()], [1, 0]);
   await B.click('[data-a=lq][data-i="1"]');
   await B.click('[data-a=lcall]');
   await C.waitForSelector('[data-a=lopen]');
+  // 沒有人按信：時間到，下一位自動可以叫
+  is('又要再等', await C.isDisabled('[data-a=lcall]'));
+  await at(C, () => !document.querySelector('[data-a=lcall]').disabled);
   await A.screenshot({ path: 'rl_cut.png' });
   await C.screenshot({ path: 'rl_turn.png' });
   // 開盅之前，任何手機都沒有收過別人的骰
@@ -192,6 +206,20 @@ require('./room-server')(8815, async ({ ROOT, phone, party, go, is }) => {
       [],
     );
   }
+  for (const p of [A, B])
+    is(
+      '八個人：面板沒有蓋住枱',
+      await p.evaluate(() => {
+        scrollTo(0, 0);
+        return Math.max(
+          0,
+          Math.round(
+            document.querySelector('.lfe').getBoundingClientRect().bottom - document.querySelector('.ldk').getBoundingClientRect().top,
+          ),
+        );
+      }),
+      0,
+    );
   is('八個人，全場 40 粒', (await B.textContent('.ltp')).includes('40 粒'));
   await B.click('[data-a=lopen]');
   await B.waitForSelector('.lres.up, .lres.dn');

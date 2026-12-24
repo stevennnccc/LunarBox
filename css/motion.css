@@ -526,3 +526,49 @@
     transform: scaleX(0);
   }
 }
+
+/* 大話骰：--e 是搖骰或揭盅過了多久，--s 是這一叫過了多久，重畫時由中途接着播 */
+@media (prefers-reduced-motion: no-preference) {
+  .lrg .shk .cup {
+    animation: li-shake 0.18s var(--e) 5 both;
+  }
+  .lkp {
+    animation: li-lift 0.9s var(--e) ease-in both;
+  }
+  .lbb.new {
+    animation: m-pop 0.25s var(--s) both;
+  }
+  .lcd i {
+    transform-origin: left;
+    animation: li-left var(--w) var(--p) linear both;
+  }
+}
+@keyframes li-shake {
+  25% {
+    transform: translateY(-5px) rotate(-9deg);
+  }
+  75% {
+    transform: translateY(-5px) rotate(9deg);
+  }
+}
+@keyframes li-lift {
+  0%,
+  45% {
+    visibility: visible;
+    transform: none;
+  }
+  99% {
+    visibility: visible;
+    opacity: 1;
+  }
+  100% {
+    visibility: hidden;
+    transform: translateY(-60px) rotate(16deg);
+    opacity: 0;
+  }
+}
+@keyframes li-left {
+  to {
+    transform: scaleX(0);
+  }
+}
