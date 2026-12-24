@@ -10086,6 +10086,12 @@ a.b,
     padding-inline: 0;
   }
 }
+@media (max-width: 380px) {
+  .felt .g7 .grp {
+    font-size: 11px;
+    letter-spacing: -0.4px;
+  }
+}
 @media (min-width: 1000px) {
   /* 電腦的名單就在右邊，不用按鈕帶過去 */
   .see2 {
