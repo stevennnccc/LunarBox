@@ -6,6 +6,7 @@ const { chromium } = require('playwright');
   await Promise.all(
     [
       [390, 844, 'm'],
+      [320, 900, 's'],
       [1440, 860, 'd'],
     ].map(async ([w, h, t]) => {
       const p = await b.newPage({ viewport: { width: w, height: h } });
@@ -19,6 +20,7 @@ const { chromium } = require('playwright');
         }
         let k = 0;
         while (await p.locator('#intro').count()) {
+          if (g === 'liar') await p.waitForTimeout(1200); // 等插圖動畫完
           await p.screenshot({ path: `i_${t}_${g}${k}.png` });
           const o = await p.evaluate(() => [intro.scrollWidth - intro.clientWidth, intro.scrollHeight - intro.clientHeight]);
           if (o[0] > 0 || o[1] > 0) console.log(t, g, k, 'overflow', o);
@@ -34,6 +36,17 @@ const { chromium } = require('playwright');
             () => [...intro.querySelectorAll('.wtl')].filter((x) => getComputedStyle(x).backgroundColor === 'rgba(0, 0, 0, 0)').length,
           );
           if (g === 'mahjong' && k === 3 && (flat || (await p.locator('#intro .wtl').count()) !== 4)) e.push(`${t} 風位插圖欠牌面`);
+          // 大話骰的插圖要在紅框內；開和劈兩張牌一樣大、對齊
+          const odd = await p.evaluate(() => {
+            const R = (x) => x.getBoundingClientRect(),
+              a = R(intro.querySelector('.ia')),
+              L = [...intro.querySelectorAll('.icl')].map(R);
+            return (
+              [...intro.querySelectorAll('.ihs, .isy, .iwd, .i3c, .ics')].some((x) => R(x).left < a.left + 8 || R(x).right > a.right - 8) ||
+              (L.length && (L[0].top !== L[1].top || L[0].height !== L[1].height || Math.abs(L[0].width - L[1].width) > 1))
+            );
+          });
+          if (odd) e.push(`${t} ${g} 第 ${k + 1} 頁插圖不齊`);
           k++;
           if (k > 9) break;
           await p.click('#intro .go');
