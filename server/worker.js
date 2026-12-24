@@ -3,6 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import '../js/luck-rules.js';
 import '../js/mj-rules.js';
+import '../js/liar-rules.js';
 import '../js/room-rules.js';
 import '../js/pay-rules.js';
 import '../js/egg-rules.js';
@@ -91,6 +92,8 @@ export class Room extends DurableObject {
     this.doc = row ? JSON.parse(row.json) : null;
     // 彩蛋不放在 room 裡面，未找到的不會傳給別人
     if (this.doc) this.doc.eggs ||= EggRules.room();
+    // 大話骰：未開盅的骰也不放在 room，每人只收到自己的
+    if (this.doc) this.doc.liar ||= { n: 0, h: {} };
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   table() {
@@ -103,7 +106,7 @@ export class Room extends DurableObject {
   async create(code) {
     if (this.doc) return false;
     this.table();
-    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room() };
+    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room(), liar: { n: 0, h: {} } };
     this.save();
     await this.ctx.storage.setAlarm(Date.now() + KEEP);
     return true;
@@ -163,6 +166,11 @@ export class Room extends DurableObject {
   eggs(me) {
     return EggRules.tell(this.doc.eggs, me, this.doc.room.bd?.st?.ph === 'over');
   }
+  // 大話骰：自己那五粒
+  hand(me) {
+    const { n, h } = this.doc.liar;
+    return h[me] && { n, d: h[me] };
+  }
   // 行大運的回合計時。全部玩家都離線就停，有人回來再繼續。o.auto：系統代行的一步；o.moved：局勢有變
   clock(on, o = {}) {
     const st = this.doc.room.bd?.st;
@@ -208,7 +216,7 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const me = ws.deserializeAttachment()?.me;
-      if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time() });
+      if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time(), hand: this.hand(me) });
       else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
         // 房號可以自選，容易被人估中，所以未加入的人只看到認回名字和選頭像所需的資料
@@ -340,7 +348,7 @@ export class Room extends DurableObject {
         rev = room.bd?.rev;
       // ago：這個動作在手機等了多久才送出，用來分清楚離線時記下的每一局
       const when = Date.now() - (Number.isFinite(m.ago) ? Math.min(DAY / 2, Math.max(0, m.ago)) : 0);
-      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who), when });
+      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who), when, liar: this.doc.liar });
       if (err) return this.send(ws, { t: 'no', id, msg: err });
       // 移除了的人，他的手機會退回加入頁；行大運如果有變就重新計時
       if (m.op.k === 'reset') {
