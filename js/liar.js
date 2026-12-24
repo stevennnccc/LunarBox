@@ -389,8 +389,8 @@ const liStart = (G) => {
     liSeat,
     lr.p.length ? `<b>${lr.p.length} 個人入座</b>` : CUP,
     () => '',
-  )}<p role="status">${lr.off ? `${E(lr.off)}。` : ''}${sat ? (ready ? '人齊就可以搖骰' : '等其他人入座。最少要兩個人先玩得。') : '每人五粒骰，只看到自己的。輪流叫數，不信就開。'}</p></section>
-<div class="dock ldk">${LI.err ? `<p class="lerr" role="alert">${E(LI.err)}</p>` : ''}${sat ? `<button class="go" data-a="lgo" ${ready && live ? '' : 'disabled'}>搖骰開始</button>` : `<button class="go" data-a="lsit" ${live ? '' : 'disabled'}>入座</button>`}</div>`;
+  )}<p role="status">${lr.off ? `${E(lr.off)}。` : ''}${sat ? (ready ? '人齊就可以搖骰' : '最少兩個人就可以玩') : '每人五粒骰，只看到自己的。輪流叫數，不信就開。'}</p></section>
+<div class="dock ldk">${LI.err ? `<p class="lerr" role="alert">${E(LI.err)}</p>` : ''}${sat ? `<button class="go" data-a="lgo" ${ready && live ? '' : 'disabled'}>${ready ? '搖骰開始' : '等其他人入座'}</button>` : `<button class="go" data-a="lsit" ${live ? '' : 'disabled'}>入座</button>`}</div>`;
 };
 // 入座的人和累計輸了幾多
 const liScore = ({ lr, me, p, on }) =>
@@ -404,7 +404,7 @@ const liScore = ({ lr, me, p, on }) =>
       : ''
   }${
     lr.p.includes(me) && lr.ph !== 'play'
-      ? `<div class="row wrap">${inRoom() ? '<button class="x" data-a="lup">離座</button>' : ''}<button class="x" data-a="lzero">${S.sure === 'lzero' ? '再按一次清零' : '由零開始'}</button></div>`
+      ? `<div class="row wrap lact">${inRoom() ? '<button class="x" data-a="lup">離座</button>' : ''}${Object.values(lr.lost).some(Boolean) ? `<button class="x dng" data-a="lzero">${S.sure === 'lzero' ? '再按一次清零' : '由零開始'}</button>` : ''}</div>`
       : ''
   }</section>`;
 function liarPage(bar) {

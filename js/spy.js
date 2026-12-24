@@ -252,10 +252,10 @@ const syStart = ({ sp, me, on, live }) => {
     sat
       ? ready
         ? `${n} 人入座，會有 ${SpyRules.spies(n)} 個臥底。人齊就可以派詞。`
-        : `等其他人入座，還差 ${SpyRules.MIN - n} 人。四人或以上更好玩。`
+        : `還差 ${SpyRules.MIN - n} 人。四人或以上更好玩。`
       : '每人收到一個詞語，臥底那個有少少不同。輪流用口形容，再投票找出臥底。'
   }</p></section>
-<div class="dock ldk">${syErr()}${sat ? `<button class="go" data-a="sygo" ${ready && live ? '' : 'disabled'}>人齊，派詞</button>` : `<button class="go" data-a="sysit" ${live ? '' : 'disabled'}>入座</button>`}</div>`;
+<div class="dock ldk">${syErr()}${sat ? `<button class="go" data-a="sygo" ${ready && live ? '' : 'disabled'}>${ready ? '人齊，派詞' : '等其他人入座'}</button>` : `<button class="go" data-a="sysit" ${live ? '' : 'disabled'}>入座</button>`}</div>`;
 };
 const syScore = ({ sp, me, p, on }) =>
   `<section class="card"><h2>各人贏了幾局</h2>${
@@ -264,7 +264,7 @@ const syScore = ({ sp, me, p, on }) =>
       : '<p>還沒有人入座。</p>'
   }${
     sp.p.includes(me) && !SpyRules.active(sp)
-      ? `<div class="row wrap">${inRoom() ? '<button class="x" data-a="syup">離座</button>' : ''}<button class="x" data-a="syzero">${S.sure === 'syzero' ? '再按一次清零' : '由零開始'}</button></div>`
+      ? `<div class="row wrap lact">${inRoom() ? '<button class="x" data-a="syup">離座</button>' : ''}${Object.values(sp.wins).some(Boolean) ? `<button class="x dng" data-a="syzero">${S.sure === 'syzero' ? '再按一次清零' : '由零開始'}</button>` : ''}</div>`
       : ''
   }</section>`;
 function spyPage(bar) {
