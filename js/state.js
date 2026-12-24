@@ -55,6 +55,7 @@ const FRESH = () => ({
     hist: [],
   },
   board: null,
+  lk: null, // 測試模式的今晚財神，格式見 js/luck-rules.js
 });
 const KEY = 'lunarbox-proto-1';
 let S;

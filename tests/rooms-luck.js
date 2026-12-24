@@ -162,6 +162,7 @@ require('./room-server')(8831, async ({ party, go, is }) => {
     return L.join('|');
   });
   is('圖裡沒有房號、網址和麻將', [said.includes(code), /https?|:\d|麻將/.test(said), said.includes('今晚財神')], [false, false, true]);
+  is('真房間的圖沒有測試標示', said.includes('測試'), false);
   await A.click('#luckd [data-x]');
   await A.reload();
   await A.waitForFunction(() => NET.st === 'on' && inRoom());

@@ -324,8 +324,7 @@ ${setupForm(BD)}${zooPick()}${eggForm()}<button class="go" data-a="bstart" ${n <
 }
 function bdPage() {
   if (!BD.on) return withRoom(lobby);
-  return boardView()
-    .replace('<button class="go" data-a="again">再玩一盤</button>', (x) => (BD.on ? luckB() : '') + x)
+  return luckEnd(boardView())
     .replace(
       '</header>',
       `</header>${NET.st === 'on' ? '' : netBar()}${BD.spec ? '<div class="net off"><b>旁觀中</b><span>這盤已經開始，下一盤可以加入。</span></div>' : ''}`,
