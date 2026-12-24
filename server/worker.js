@@ -303,7 +303,7 @@ export class Room extends DurableObject {
         this.doc.eggs = EggRules.room();
         this.doc.ck = this.doc.roll = null;
       }
-      if (['rm', 'reset'].includes(m.op.k)) {
+      if (['rm', 'leave', 'reset'].includes(m.op.k)) {
         for (const k in keys) if (!member(room, keys[k])) delete keys[k];
         if (room.bd?.rev !== rev) this.clock(on, { moved: true });
       }

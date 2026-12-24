@@ -196,7 +196,7 @@
     !!room.bd?.st?.ids.includes(id) ||
     MjRules.used(room.mj, id) ||
     LuckRules.used(room, id);
-  // 移除一個人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
+  // 移除一個人，或者他自己離開。開房的人一定留在名單（out），用原名回來仍然是開房的人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
   const remove = (room, id, ctx) => {
     const t = room.tb;
     if (t && id in t.buy) {
@@ -211,7 +211,7 @@
     leaveBoard(room, id);
     // 麻將未開始就讓出座位；打到一半就留住，等人代替
     if (room.mj && !room.mj.on) room.mj.p = room.mj.p.map((x) => (x === id ? null : x));
-    if (used(room, id)) person(room, id).out = 1;
+    if (used(room, id) || room.people[0].id === id) person(room, id).out = 1;
     else room.people = room.people.filter((p) => p.id !== id);
   };
   const leaveBoard = (room, id) => {
@@ -308,6 +308,10 @@
       if (op.who === by) return '不能移除自己，請按「離開房間」';
       if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以移除其他人';
       remove(room, op.who, ctx);
+    } else if (op.k === 'leave') {
+      // 自己按「離開房間」。斷線和關網頁不會送出這個動作，所以仍然是「離線」
+      if (!member(room, by)) return '';
+      remove(room, by, ctx);
     } else if (op.k === 'mj') {
       // 麻將的座位、抽莊和風位。只有伺服器有 ctx.dice，所以手機不會自己抽
       const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd, when, room.tx);

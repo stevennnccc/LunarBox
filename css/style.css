@@ -2662,7 +2662,7 @@ select {
   align-content: center;
   justify-items: center;
   gap: 10px;
-  background: #1c0305d9;
+  background: #160204f0;
   color: #fff;
   cursor: pointer;
   padding: 16px;
@@ -5104,8 +5104,8 @@ div.itc {
   gap: 24px;
 }
 .fd .die {
-  width: min(34vw, 190px);
-  height: min(34vw, 190px);
+  width: min(34vw, 30vh, 190px);
+  height: min(34vw, 30vh, 190px);
   padding: 8px;
   border: 6px solid #e0b43c;
   border-radius: 26px;
@@ -5120,9 +5120,9 @@ div.itc {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 26px;
-  font-size: clamp(48px, 9vw, 80px);
-  line-height: 1.15;
+  padding: 14px 28px;
+  font-size: clamp(40px, min(9vw, 13vh), 80px);
+  line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -5136,9 +5136,10 @@ div.itc {
   line-height: 1;
 }
 .flat .tr strong {
-  padding: 4px 26px;
+  padding: 8px 26px;
   background: #17614a;
-  font-size: clamp(30px, 5vw, 46px);
+  font-size: clamp(26px, min(5vw, 8vh), 46px);
+  line-height: 1.25;
   font-weight: 900;
 }
 .flat .tr .up {
@@ -5193,7 +5194,7 @@ div.itc {
   padding-bottom: 6px;
 }
 .thr .fcs {
-  --f: clamp(84px, 24vw, 150px);
+  --f: clamp(64px, min(24vw, 24vh), 150px);
 }
 /* 立體骰子轉到正面（js/dice.js 的 faceOn）：轉的時候平面骰面和文字先不顯示，但已經佔好位置 */
 .trn {
@@ -5250,7 +5251,7 @@ div.itc {
 }
 .thr .cal b,
 .thr .cal i {
-  font-size: clamp(38px, 9vw, 66px);
+  font-size: clamp(30px, min(9vw, 11vh), 66px);
   padding: 4px 20px;
 }
 .rslt {
@@ -5388,6 +5389,43 @@ div.itc {
   .g7 .dots i {
     font-size: 12px;
     padding: 0 3px;
+  }
+}
+/* 擲骰結果：骰面、讀法、步數或輸贏、中了的格，每一段都隔開一樣的距離。
+   滾動時預留的高度到這時已用不着，留着會令骰面上下的空隙大過其他 */
+.thr:has(.ts > :is(.fcs, .fd)),
+.thr:has(.ts > :is(.fcs, .fd)) .tr {
+  gap: clamp(9px, 2.6vh, 22px);
+}
+.thr:has(.ts > :is(.fcs, .fd)) :is(.ts, .tr) {
+  min-height: 0;
+}
+/* 手機打橫：很矮，所有字縮細，結果不可以走出畫面 */
+@media (max-height: 480px) {
+  .thr {
+    padding: 8px 16px;
+  }
+  .thr .tq,
+  .thr.tb .tq {
+    font-size: 20px;
+    padding-block: 2px;
+  }
+  .thr .tq .tkn {
+    width: 40px;
+    height: 40px;
+  }
+  .thr .tq .tkn svg {
+    width: 28px;
+    height: 28px;
+  }
+  .thr .tr strong {
+    font-size: 26px;
+  }
+  .thr .tr .eq {
+    padding-block: 8px;
+  }
+  .thr .hts {
+    max-width: none;
   }
 }
 /* 行大運的骰面，和賭枱的開骰畫面同一款金框 */
