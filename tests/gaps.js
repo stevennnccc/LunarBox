@@ -43,7 +43,7 @@ const { chromium } = require('playwright'),
       });
 
       // 頁名和右邊的按鈕
-      for (const h of ['board', 'mahjong', 'fish', 'dice', 'liar']) {
+      for (const h of ['board', 'mahjong', 'fish', 'dice', 'liar', 'spy']) {
         await go(h, 'header h1');
         const bad = await p.evaluate(() => {
           const h = document.querySelector('header h1'),

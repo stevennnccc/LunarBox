@@ -7802,7 +7802,7 @@ a.b,
 
 /* ---------- 大話骰 ---------- */
 /* 測試模式的提示縮成一行，讓出位置 */
-.pg-liar .tst > span {
+:is(.pg-liar, .pg-spy) .tst > span {
   display: none;
 }
 .ltb {
@@ -7959,6 +7959,7 @@ a.b,
 }
 .ldk p {
   margin: 0;
+  text-wrap: balance;
   text-align: center;
 }
 .lw {
@@ -8229,7 +8230,7 @@ a.b,
   }
 }
 @media (min-width: 1000px) {
-  main.pg-liar {
+  main:is(.pg-liar, .pg-spy) {
     max-width: 1240px;
     display: grid;
     column-gap: 22px;
@@ -8237,17 +8238,17 @@ a.b,
     grid-template-columns: minmax(0, 1.2fr) minmax(400px, 1fr);
     grid-template-rows: repeat(6, max-content) 1fr;
   }
-  .pg-liar > * {
+  :is(.pg-liar, .pg-spy) > * {
     grid-column: 2;
   }
-  .pg-liar > header {
+  :is(.pg-liar, .pg-spy) > header {
     grid-column: 1/-1;
   }
-  .pg-liar > :is(.ltb, .lcol) {
+  :is(.pg-liar, .pg-spy) > :is(.ltb, .lcol) {
     grid-column: 1;
     grid-row: 2 / -1;
   }
-  .pg-liar .dock {
+  :is(.pg-liar, .pg-spy) .dock {
     position: static;
   }
   .lnow .lcl {
@@ -8303,5 +8304,246 @@ a.b,
   .lnow .lcl em {
     font-size: 18px;
     padding: 0 5px;
+  }
+}
+
+/* ---------- 誰是臥底 ---------- */
+/* 面板、名單和計分沿用大話骰的樣式 */
+.sys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.sys li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #0003;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.sys li.now {
+  background: #ffd23f;
+  color: #33070f;
+  font-weight: 700;
+}
+.syi {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 15px;
+}
+.syi em {
+  font-style: normal;
+}
+/* 現在要做什麼：全頁最大的字 */
+.syn {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 8px 0 10px;
+  text-align: center;
+  line-height: 1.3;
+}
+.syn > b {
+  font-size: 27px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.syn p {
+  margin: 0;
+}
+.syn small {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.syb {
+  padding: 2px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: #17614a;
+  font-size: 22px;
+  font-weight: 700;
+}
+.syb.spy {
+  background: #ffd23f;
+  color: #8e1a1c;
+}
+.sywl {
+  padding: 2px 22px;
+  border-radius: 14px;
+  font-size: 32px;
+  font-weight: 900;
+}
+.sywl.up {
+  background: #ffd23f;
+  color: #8e1a1c;
+}
+.sywl.dn {
+  background: #3a3336;
+  color: #fff;
+}
+.syg li {
+  align-items: center;
+}
+.syg small {
+  font-size: 14px;
+}
+.syg q {
+  flex-basis: 100%;
+  font-size: 15px;
+  quotes: '「' '」';
+}
+.syg li.syv {
+  display: block;
+  padding: 0;
+  background: none;
+}
+.syv button {
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  padding: 5px 8px;
+  text-align: left;
+  line-height: 1.3;
+  border: 3px solid transparent;
+  background-clip: border-box;
+}
+.syv button > span:last-child {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.syv [aria-pressed='true'] {
+  background: #ffd23f;
+  border-color: #c9302b;
+  color: #33070f;
+}
+.syg .syx {
+  background: #0006;
+}
+.syg .syx > .av {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.syr {
+  padding: 0 8px;
+  border-radius: 7px;
+  background: #fff;
+  color: #17614a;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.syr.spy {
+  background: #ffd23f;
+  color: #8e1a1c;
+}
+/* 自己的詞語 */
+.ldk .syc {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 14px;
+  border: 2px dashed #c9302b;
+  background: var(--pink);
+  color: var(--ink);
+}
+.syc b {
+  font-size: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+.syc small {
+  white-space: nowrap;
+}
+.ldk .syc.on {
+  border-style: solid;
+  background: #ffd23f;
+  color: #33070f;
+}
+.syc .syw {
+  font-size: 28px;
+}
+.sy2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sy2 > div {
+  display: grid;
+  align-content: center;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: #fff;
+  color: #17614a;
+  text-align: center;
+}
+.sy2 .spy {
+  background: #ffd23f;
+  color: #8e1a1c;
+}
+.sy2 b {
+  font-size: 22px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.syvs {
+  margin-bottom: 0;
+}
+.syvs .row {
+  gap: 10px;
+  padding: 6px 0;
+}
+.syvs .x {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.syvs .num {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.pg-spy .lidle svg {
+  width: 110px;
+  height: 110px;
+}
+@media (max-width: 350px) {
+  .ldk .syc {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .syc .syw {
+    font-size: 23px;
+  }
+  .syc small {
+    font-size: 12px;
+  }
+}
+@media (min-width: 1000px) {
+  .syn > b {
+    font-size: 44px;
+  }
+  .syn small {
+    font-size: 20px;
   }
 }

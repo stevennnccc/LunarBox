@@ -40,6 +40,8 @@ const JOBS = [
   ['rooms-mahjong'],
   ['liar'],
   ['rooms-liar'],
+  ['spy'],
+  ['rooms-spy'],
   ['rooms-luck'],
   ['rooms-lucktest'],
   ['rooms-board'],
