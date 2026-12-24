@@ -9964,3 +9964,46 @@ a.b,
     padding-block: 2px 3px;
   }
 }
+
+/* ---------- 首頁右欄 ---------- */
+/* 更新的提示放在標題旁邊，代替「選一格開始玩」，出現和收起都不推動下面的東西 */
+.brand:has(#wnew, #newv) p {
+  display: none;
+}
+.brand :is(#wnew, #newv) {
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 0;
+  background: none;
+  color: #fff;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.brand :is(#wnew, #newv) button {
+  min-height: 44px;
+  padding: 4px 14px;
+}
+.brand #wnew [data-a='news0'] {
+  width: 44px;
+  padding: 0;
+  background: #ffffff1f;
+  color: #fff;
+}
+.net [data-a='invite'] {
+  min-height: 40px;
+  background: #ffffff1f;
+  color: #fff;
+}
+.pg-home > .rm {
+  scroll-margin-top: calc(6px + var(--sbar));
+}
+@media (min-width: 1000px) {
+  /* 轉盤佔滿全部行，右欄多一樣少一樣，都不會有東西跌到轉盤下面 */
+  main.pg-home {
+    grid-template-rows: repeat(20, max-content) 1fr;
+  }
+  /* 房間卡片就在旁邊，不用這個掣 */
+  .net [data-a='invite'] {
+    display: none;
+  }
+}

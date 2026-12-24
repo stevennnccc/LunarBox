@@ -238,6 +238,42 @@ require('./room-server')(8814, async ({ party, go, is }) => {
     }
   }
 
+  // 首頁：更新提示出現和收起，下面的東西都不移動；電腦不用捲動就見到房號、QR code 和傳連結的按鈕
+  for (const [t, width, height] of [
+    ['電腦', 1440, 860],
+    ['細電腦', 1024, 700],
+    ['手機', 402, 714],
+  ]) {
+    await D.setViewportSize({ width, height });
+    ver = 'a';
+    // 剛才已有新版本，去到首頁會自己重新載入，等它完成
+    await D.evaluate(() => {
+      localStorage.setItem('lunarbox-news', 1);
+      location.hash = 'home';
+    });
+    await D.waitForTimeout(800);
+    await D.evaluate(() => localStorage.setItem('lunarbox-news', 1));
+    await D.reload();
+    await D.waitForSelector('#wnew');
+    await D.waitForSelector('.qrs');
+    await D.waitForTimeout(200);
+    const at = () => D.evaluate(() => (scrollTo(0, 0), [...app.children].map((e) => Math.round(e.getBoundingClientRect().top)).join())),
+      seen = await at();
+    await D.screenshot({ path: `react-home-${width}.png` });
+    await D.click('[data-a=news0]');
+    is(`${t} 首頁：更新提示收起，其他東西不移動`, await at(), seen);
+    if (width < 1000) await D.click('[data-a=invite]');
+    is(
+      `${t} 首頁：見到房號、QR code 和傳連結`,
+      await D.evaluate(() =>
+        ['.rm .code', '.rm .qrs', '.rm [data-a=share]'].every((q) => {
+          const r = document.querySelector(q).getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight;
+        }),
+      ),
+    );
+  }
+
   // 首頁和測試模式沒有
   await go(A, 'home');
   await A.waitForTimeout(100);
