@@ -222,8 +222,28 @@ function throwPlan(lv, pw = 50) {
   const at = hop.map((d, k) => ({ t: (t += d), v: Math.sqrt(rise) * HOP ** k }));
   return { ...L, rise, hop, at, T: t + L.roll };
 }
+/* ---------- 每次一款 ---------- */
+// 擲骰、搖盅、開盅各有三款動作，由 0 至 2。只改變路線，時間、力度和聲音三款一樣，也和點數無關
+// k 是第幾次（全部手機都有的編號），加上房號就算出款式，所以同一間房見到同一款，不用另外傳送
+// 每一步向前跳一或兩款，所以不會連續兩次一樣。沒有 k 就自己數
+const castMe = Math.random(); // 測試模式：每次打開網頁都不同
+let castN = 0;
+const castOf = (kind, k = ++castN) => {
+  const salt = kind + (NET.code || castMe),
+    hash = (t) => {
+      let h = 2166136261;
+      for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+      h = Math.imul(h ^ (h >>> 15), 2246822507);
+      return (h ^ (h >>> 13)) >>> 0;
+    };
+  let s = hash(salt);
+  for (let j = 1; j <= k; j++) s += 1 + (hash(salt + '/' + j) % 2);
+  return s % 3;
+};
+// 擲骰的三款路線：由一邊拋過來、由上面直落、由左右兩邊入中間
+const [TOSS, DROP, MEET] = [0, 1, 2];
 // 播放：每格直接畫出骰子的位置和轉到哪個角度，不縮放圖層，所以邊緣全程清晰
-function throwDice(ts, P) {
+function throwDice(ts, P, way = TOSS) {
   const D = [...ts.querySelectorAll('.dz')].map((e, i) => ({
       e,
       lf: e.querySelector('.lf'),
@@ -232,14 +252,18 @@ function throwDice(ts, P) {
       i,
       dir: i % 2 ? -1 : 1,
     })),
+    mid = (D.length - 1) / 2,
+    // 每粒由哪一邊入來：-1 左、1 右、0 由枱的後面落下，再滾向玩家
+    from = (i) => (way === DROP ? 0 : way === TOSS ? -1 : D.length > 1 ? Math.sign(i - mid) : 1),
     box = ts.closest('.thr'),
     q = D[0].e.getBoundingClientRect(),
     end = D.at(-1).e.getBoundingClientRect(),
     w = q.width,
     span = (end.right - q.left) / 2,
     high = Math.max(30, q.top - box.querySelector('.tq').getBoundingClientRect().bottom - w * 0.45), // 不會蓋住上面的名字
-    wall = P.wall ? Math.max(w * 0.15, innerWidth / 2 - span - w * 0.35) : 0,
-    U = Math.min(P.far * w, innerWidth / 2 + span * 0.7) + 2 * wall,
+    wall = P.wall && way === TOSS ? Math.max(w * 0.15, innerWidth / 2 - span - w * 0.35) : 0,
+    U = Math.min(P.far * w, innerWidth / 2 + (way === MEET && D.length > 1 ? w * 0.3 - span - mid * w * 0.5 : span * 0.7)) + 2 * wall,
+    back = Math.min(Math.min(P.far, 2.2) * w * Math.sin(DEL), high * 0.4), // 由後面滾過來時，在畫面上高出幾多
     // 每一段走多遠：騰空時等速，每次落地剩六成，最後慢慢停
     go = P.hop.map((d, k) => d * 0.6 ** k),
     last = (P.roll * 0.6 ** P.hop.length) / 2,
@@ -275,23 +299,26 @@ function throwDice(ts, P) {
         a = 0;
       }
       u = (u / all) * U;
-      const x = wall ? (u < wall ? u : 2 * wall - u) : -u;
-      if (r === 0 && k && k < 3) ring(k, x);
+      const at0 = (side) => (wall ? (u < wall ? u : 2 * wall - u) : side * u);
+      if (r === 0 && k && k < 3) ring(k, way === TOSS ? at0(-1) : 0);
       for (const o of D) {
-        const be = (-x / w) * (Math.PI / 2),
-          al = -(a / spin) * P.turns * 2 * Math.PI * o.dir * (1 + o.i * 0.12),
+        const side = from(o.i),
+          x = at0(side),
+          y0 = side ? 0 : (u / U) * back,
+          be = (-x / w) * (Math.PI / 2),
+          al = -(a / spin) * P.turns * 2 * Math.PI * o.dir * (1 + o.i * 0.12) - (y0 / Math.sin(DEL) / w) * (Math.PI / 2),
           yaw = +o.s.dataset.y + (a / spin) * P.turns * 0.9 * o.dir,
           R = drot(yaw, al, be),
           low = Math.min(...DC.map((c) => R(c)[3])) / 42; // 斜放時角會凸出，要升高一點才不會插入枱面
         dpaint(o.s, dframe(yaw, al, be));
         // 各粒的高度少少不同，看起來才自然
-        const y = h * (1 - o.i * 0.09) + (-low - 1) * (w / 2) * Math.cos(DEL),
+        const y = h * (1 - o.i * 0.09) * (side ? 1 : 1 - back / high) + (-low - 1) * (w / 2) * Math.cos(DEL),
           f = Math.min(1, h / (w * 2));
-        o.e.style.transform = `translateX(${x + (o.i - (D.length - 1) / 2) * w * 0.5 * Math.min(1, u / (w * 4))}px)`;
+        o.e.style.transform = `translate(${x + (o.i - mid) * w * 0.5 * Math.min(1, u / (w * 4))}px, ${-y0}px)`;
         o.lf.style.transform = `translateY(${-y}px)`;
         o.sd.style.transform = `scale(${1 + f * 0.6})`;
         o.sd.style.opacity = 1 - f * 0.75;
-        o.e.style.opacity = P.up ? 1 : Math.min(1, t / 0.12);
+        o.e.style.opacity = P.up && side ? 1 : Math.min(1, t / 0.12);
       }
     },
     step = (now) => {
