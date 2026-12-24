@@ -4114,55 +4114,79 @@ td:last-child {
     display: none;
   }
 }
-/* 棋子：近看站在格內的圖案上；全圖站在格子內側，有箭嘴指住自己那一格 */
+/* 棋子：--s 是大小，left 和 top 是中心，由 js/board-view.js 的 pcLay 排位 */
 .pw {
-  margin: var(--iy) 0 0 var(--ix);
+  margin: 0;
+  z-index: 4;
 }
-.pw .tkn {
+.pw:not(.go2) {
+  transition:
+    left 0.2s,
+    top 0.2s;
+}
+.pw .tkn,
+.pw.on .tkn {
+  box-sizing: border-box;
   bottom: auto;
   top: 0;
-  width: 66px;
-  height: 66px;
+  width: var(--s);
+  height: var(--s);
+  border-width: max(3px, calc(var(--s) * 0.07));
   transform: translate(-50%, -50%);
 }
-.pw .tkn svg {
-  width: 46px;
-  height: 46px;
-}
-.pw.on .tkn {
-  width: 82px;
-  height: 82px;
-}
+.pw .tkn svg,
 .pw.on .tkn svg {
-  width: 60px;
-  height: 60px;
+  width: calc(var(--s) * 0.72);
+  height: calc(var(--s) * 0.72);
 }
-.pw .tip {
-  display: block;
-  bottom: auto;
-  top: 0;
-  width: 44px;
-  height: 38px;
-  transform-origin: 50% 50%;
-  transform: translate(-50%, -50%) rotate(var(--r)) translateY(-50px);
-  opacity: var(--tip, 1);
-}
-.pw.go2 .tip {
-  display: none;
+/* 自己：金色圈，「你」字貼在頭像下緣，跟頭像是一體，不佔旁邊的位置 */
+.pw:has(.you) .tkn {
+  border-color: #ffd23f !important;
+  box-shadow: 0 0 0 2px #8e1a1c;
 }
 .pw .you {
   bottom: auto;
-  top: var(--yy);
-  left: var(--yx);
+  top: calc(var(--s) * 0.5 + 2px);
+  left: 0;
+  padding: 0 0.3em;
+  border-width: 2px;
+  border-radius: 0.5em;
+  box-shadow: none;
   font-style: normal;
-  font-size: 26px;
-  line-height: 32px;
+  font-size: max(15px, calc(var(--s) * 0.3));
+  line-height: 1.15;
+  transform: translate(-50%, -100%);
+}
+/* 頭像很小時，自己的只寫「你」 */
+.pw.wee:not(.go2) .you {
+  top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: calc(var(--s) * 0.62);
   transform: translate(-50%, -50%);
+}
+.pw.wee:not(.go2):has(.you) .tkn {
+  background: #c9302b;
+}
+.pw.wee:not(.go2):has(.you) .tkn svg {
+  visibility: hidden;
 }
 .pw.go2 {
   transition: none;
   will-change: transform;
   z-index: 6;
+}
+#tips {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.tip {
+  position: absolute;
+  width: 32px;
+  height: 24px;
 }
 
 .gp {
@@ -6505,43 +6529,69 @@ div.itc {
 .sq.dim {
   opacity: 0.35;
 }
-.sq.sel {
-  z-index: 2;
-  box-shadow: 0 0 0 5px #ffd23f;
-}
-.sq.new {
-  z-index: 2;
-  animation: newlot 0.5s 3 alternate;
-}
-@keyframes newlot {
-  to {
-    box-shadow: 0 0 0 10px #ffd23f;
-  }
-}
 .sq:focus-visible {
   z-index: 3;
   outline: 6px solid #1c4fa0;
   outline-offset: -6px;
 }
-/* 高亮框在格子外面，不蓋住格內的字、色條和頭像。黃色是自己，其他顏色是輪到的人 */
-.here {
+/* 所有框都畫在自己的格子裏面，相鄰兩格有框也不會疊到。格內的字和圖縮細少少，不被框蓋住。
+   位置框：黃色是自己，其他顏色是輪到的人；起樓、選格和新舖都是金色 */
+.here,
+.sq:is(.sel, .new, .upg)::after {
   position: absolute;
   z-index: 3;
   pointer-events: none;
   box-shadow:
-    0 0 0 7px #ffd23f,
-    0 0 0 9px #43050f;
+    inset 0 0 0 5px #ffd23f,
+    inset 0 0 0 6.5px #43050f;
+}
+.sq:is(.sel, .new, .upg)::after {
+  content: '';
+  inset: 0;
 }
 .here.oth {
   box-shadow:
-    0 0 0 7px var(--o),
-    0 0 0 10px #fff;
+    inset 0 0 0 5px var(--o),
+    inset 0 0 0 7px #fff;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sq.new {
-    animation: none;
-    box-shadow: 0 0 0 8px #ffd23f;
+.here.half {
+  z-index: 4;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.sq:is(.rg, .sel, .new, .upg):not(.e-z) .in {
+  scale: 0.88;
+}
+@keyframes lotglow {
+  to {
+    box-shadow: inset 0 0 0 9px #ffd23f;
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sq.new::after {
+    animation: lotglow 0.5s 3 alternate;
+  }
+  .sq.upg::after {
+    animation: lotglow 0.5s var(--at, 0ms) 6 alternate;
+  }
+}
+/* 角落有人：圖案和地名移上去，下面留給頭像 */
+.e-z.occ .in {
+  flex-flow: row wrap;
+  align-content: flex-start;
+  gap: 0 4px;
+  padding: 9px 8px 0;
+}
+.sq.e-z.occ svg {
+  width: 32px;
+  height: 32px;
+}
+.sq.e-z.occ b {
+  font-size: 26px;
+}
+.sq.e-z.occ small {
+  width: 100%;
+  font-size: 22px;
+  line-height: 1;
 }
 /* 地圖中間：背景調淡，讓格子、棋子和通知突出 */
 .mid3 {
@@ -9098,12 +9148,32 @@ a.b,
   flex: 1 0 auto;
   max-width: 50%;
 }
-.nwl:not(.two) li > span:last-child {
-  flex: 0 1 auto;
+.nwl:not(.two) li > span:last-child,
+.evr.res li > span:last-child {
+  flex: 0 1 min(var(--rw), 62%);
+  text-align: left;
+}
+.nwl li.same > span:last-child,
+.evr.res li.same > span:last-child {
+  font-weight: 500;
+  opacity: 0.8;
+}
+.crd.news p {
+  padding-inline: 10px;
+  word-break: keep-all; /* 只在標點換行，不會剩一個字 */
+  overflow-wrap: anywhere;
 }
 .nwl li.hit {
   background: #ffd23f;
   box-shadow: inset 0 0 0 3px #c9302b;
+}
+.evr.res li.hit > span:last-child {
+  padding: 2px 6px;
+  margin-left: -6px;
+  box-sizing: content-box;
+  border-radius: 6px;
+  background: #ffd23f;
+  color: #33070f;
 }
 .crd p {
   text-wrap: balance;
@@ -9205,16 +9275,7 @@ a.b,
 .lvl.top :is(.flr) {
   max-width: 26px;
 }
-.sq.upg {
-  z-index: 3;
-  box-shadow:
-    inset 0 0 0 3px #ffd23f,
-    0 0 0 7px #ffd23f;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .sq.upg {
-    animation: upgl 0.5s var(--at, 0ms) 6 alternate;
-  }
   .sq.upg .lvl .flr {
     transform-origin: 50% 100%;
     animation: upgr 0.9s var(--at, 0ms) cubic-bezier(0.3, 1.5, 0.6, 1) both;
@@ -9222,13 +9283,6 @@ a.b,
   #bb > svg {
     transform-origin: 50% 100%;
     animation: upgr 0.8s 0.15s cubic-bezier(0.3, 1.5, 0.6, 1) both;
-  }
-}
-@keyframes upgl {
-  from {
-    box-shadow:
-      inset 0 0 0 1px #ffd23f,
-      0 0 0 1px #ffd23f;
   }
 }
 @keyframes upgr {
@@ -10140,4 +10194,15 @@ a.b,
   .net [data-a='invite'] {
     display: none;
   }
+}
+/* 看資產時，只有那個人的舖有框 */
+.whom .here {
+  display: none;
+}
+/* 有「租×3」「可起」這類標籤的格多了一行，內容再縮細，不貼住格邊，也不被框蓋住 */
+.sq.mk:not(.e-z) .in {
+  scale: 0.9;
+}
+.sq.mk:is(.rg, .sel, .new, .upg):not(.e-z) .in {
+  scale: 0.77;
 }

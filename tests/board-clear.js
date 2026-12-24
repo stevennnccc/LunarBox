@@ -71,31 +71,174 @@ const { chromium } = require('playwright');
   await p.evaluate(() => (draw(), clearTimeout(tm)));
   is('再重畫不會重複', await p.locator('#bb').count(), 0);
 
-  /* ---------- 棋子 ---------- */
-  const near = await p.evaluate(() => {
-    const n = C.length,
-      out = [];
-    for (const pos of [
-      [1, n - 1, 0, 2],
-      [9, 10, 11, 9],
-      [0, 0, 0, 0],
-      [10, 10, 11, 9],
-    ]) {
-      S.board.pos = pos;
+  /* ---------- 棋子、箭嘴、「你」和框 ----------
+     量三種地圖：同一格 1 至 6 人、相鄰格、四個角和角落旁邊 */
+  await p.evaluate(() => {
+    S.names = ['我', '阿明', '小美', '志豪', '外婆', '表弟'];
+    S.icons = S.names.map((_, i) => i);
+    S.chips = S.buy = S.names.map(() => 1000);
+  });
+  for (const big of [0, 1, 2]) {
+    const bad = await p.evaluate((big) => {
+      S.big = big;
+      S.board = null;
+      S.board = newBoard();
+      const B = S.board;
+      Object.assign(B, { big, ph: 'roll', turn: 1, news: -1, fx: '', toast: '' });
+      mapSet(big);
       draw();
       clearTimeout(tm);
-      for (const e of document.querySelectorAll('.pw, .pan, #wd')) e.style.transition = 'none';
-      const q = [...document.querySelectorAll('.pw:not([hidden]) .tkn')].map((e) => e.getBoundingClientRect());
-      q.forEach((a, i) =>
-        q.slice(i + 1).forEach((c) => {
-          const d = Math.hypot(a.x + a.width / 2 - c.x - c.width / 2, a.y + a.height / 2 - c.y - c.height / 2);
-          if (d < (a.width + c.width) / 2 - 1) out.push([pos.join(), Math.round(d), Math.round(a.width)]);
-        }),
-      );
-    }
-    return out;
+      const n = C.length,
+        out = [],
+        css = document.createElement('style');
+      css.textContent = '*{transition:none!important;animation:none!important}';
+      document.head.append(css);
+      const corner = C.map((_, c) => c).filter((c) => !edge(c)[1]),
+        cases = [];
+      for (let c = 0; c < n; c++) cases.push([c, c, c, c, c, c], [c, (c + 1) % n, (c + 2) % n, c, (c + 1) % n, (c + 3) % n]);
+      for (const c of corner) {
+        const [a, b] = [(c + n - 1) % n, (c + 1) % n];
+        cases.push(
+          [a, b, c, c, c, c],
+          [a, b, a, b, c, c],
+          [a, a, a, b, b, b],
+          [a, a, a, a, a, b],
+          [b, a, c, (b + 1) % n, (a + n - 1) % n, b],
+        );
+      }
+      for (const pos of cases)
+        for (const m of [2, 4, 6]) {
+          const all = (B.pos = pos.slice(0, m));
+          pcDraw();
+          const say = (t) => out.length < 6 && out.push(`${t}：${all.join()}`),
+            R = (e) => e.getBoundingClientRect(),
+            sq = [...document.querySelectorAll('.sq')].map(R),
+            K = vs,
+            mid = (r) => [r.x + r.width / 2, r.y + r.height / 2],
+            T = [...document.querySelectorAll('.pw .tkn')].slice(0, m).map(R),
+            hit = (a, r) =>
+              Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1.5 * K &&
+              Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1.5 * K;
+          T.forEach((a, i) => {
+            const [x, y] = mid(a);
+            T.slice(i + 1).forEach((c) => {
+              const [u, v] = mid(c);
+              if (Math.hypot(x - u, y - v) < (a.width + c.width) / 2 - 1) say('頭像重疊');
+            });
+            // 角落的站在自己格內，其他的不碰任何格
+            sq.forEach((r, c) => {
+              if (c === all[i] && !edge(c)[1]) {
+                if (a.left < r.left || a.right > r.right || a.bottom > r.bottom)
+                  say('頭像走出角落 ' + [a.left - r.left, r.right - a.right, r.bottom - a.bottom].map((x) => Math.round(x)));
+              } else if (hit(a, r)) say('頭像蓋住格子');
+            });
+          });
+          const y0 = R(document.querySelector('.pw .you')),
+            me = T[0];
+          if (y0.left < me.left - 6 * K || y0.right > me.right + 6 * K || y0.bottom > me.bottom + 4 * K) say('「你」走出自己的頭像');
+          // 箭嘴：橫直對正，尖端在自己的格內，不碰到頭像
+          for (const e of document.querySelectorAll('#tips .tip')) {
+            const r = sq[+e.dataset.p],
+              t = R(e),
+              s = edge(+e.dataset.p)[0],
+              [x, y] = mid(t),
+              tip = [
+                [x, t.top],
+                [t.right, y],
+                [x, t.bottom],
+                [t.left, y],
+              ][s];
+            if (tip[0] < r.left || tip[0] > r.right || tip[1] < r.top || tip[1] > r.bottom) say('箭嘴沒有指住自己的格');
+            if (Math.abs(+/rotate\((-?\d+)/.exec(e.style.transform)[1] % 90)) say('箭嘴歪了');
+          }
+          // 角落的地名和圖案不被頭像蓋住
+          for (const c of corner)
+            for (const e of document.querySelectorAll(`.sq[data-i="${c}"] :is(svg, b, small)`))
+              if (T.some((a) => hit(a, R(e)))) say(`${C[c][0]}被頭像蓋住`);
+        }
+      css.remove();
+      return out;
+    }, big);
+    is(`${['標準', '大', '特大'][big]}地圖：頭像不重疊、不蓋格子，箭嘴垂直指住自己的格`, bad, []);
+    // 所有框都在自己的格內，框和地名、圖案、標籤不重疊
+    const ring = await p.evaluate(() => {
+      const out = [];
+      // 空舖、有樓、酒樓、按揭，再加「租×3」「圍板」等標籤
+      for (const z of [1, 0])
+        for (const fx of ['', 'fire', 'food', 'shut'])
+          for (const l of [-1, 0, 3, 4]) {
+            zoom = pref = z;
+            const B = S.board;
+            B.fx = fx === 'shut' ? '' : fx;
+            B.shut = {};
+            B.own = {};
+            C.forEach((q, c) => {
+              if (l >= 0 && 'pt'.includes(q[1])) B.own[c] = [1, q[1] === 'p' ? l : 0, 0];
+              if (fx === 'shut' && 'pt'.includes(q[1])) B.shut[c] = 2;
+            });
+            draw();
+            clearTimeout(tm);
+            const css = document.createElement('style');
+            css.textContent = '*{transition:none!important;animation:none!important}';
+            document.head.append(css);
+            document.querySelectorAll('.sq').forEach((q, c) => {
+              if (!edge(c)[1]) return;
+              q.classList.add('rg');
+              const a = q.getBoundingClientRect(),
+                k = a.width / q.offsetWidth;
+              for (const e of q.querySelectorAll('.in > *')) {
+                const r = e.getBoundingClientRect(),
+                  d = [r.left - a.left, a.right - r.right, r.top - a.top, a.bottom - r.bottom].map((x) => Math.round(x / k));
+                if (r.width && Math.min(...d) < 4) out.push(`${z ? '全圖' : '近看'} ${fx} ${l} ${C[c][0]} ${e.tagName} ${d}`);
+              }
+              q.classList.remove('rg');
+            });
+            css.remove();
+          }
+      Object.assign(S.board, { fx: '', shut: {}, own: {} });
+      zoom = pref = 1;
+      for (const k of ['here', 'here oth', 'sq sel', 'sq new', 'sq upg']) {
+        const e = document.createElement('i');
+        e.className = k;
+        document.querySelector('.flat').append(e);
+        for (const w of [null, '::after'])
+          for (const x of getComputedStyle(e, w).boxShadow.split(/,(?![^(]*\))/))
+            if (x !== 'none' && !/inset/.test(x)) out.push(k + ' 畫到格子外面');
+        e.remove();
+      }
+      return [...new Set(out)];
+    });
+    is(`${['標準', '大', '特大'][big]}地圖：框在格內，不蓋住字和圖`, ring, []);
+  }
+  // 重畫、關閉視窗：地圖不可以再播縮放，否則會先糊一下再清楚
+  const moving = () =>
+    p.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.effect.target.id === 'wd')
+        .map((a) => a.transitionProperty),
+    );
+  await p.evaluate(() => (draw(), clearTimeout(tm)));
+  await p.waitForTimeout(500);
+  await p.evaluate(() => (draw(), clearTimeout(tm)));
+  is('重畫時地圖沒有過渡動畫', await moving(), []);
+  await p.click('.tbar [data-a=guide]');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#evd', { state: 'detached' });
+  is('關閉視窗後地圖沒有過渡動畫', await moving(), []);
+  await p.click('.myl');
+  is('打開「我的舖」：地圖直接換大小', await moving(), []);
+  await p.click('.myl');
+  is('關閉「我的舖」：地圖直接換大小', await moving(), []);
+  await p.evaluate(() => {
+    S.names.length = 4;
+    S.big = 0;
+    S.board = null;
+    S.board = newBoard();
+    mapSet(0);
+    draw();
+    clearTimeout(tm);
   });
-  is('角落附近的棋子不重疊', near, []);
 
   /* ---------- 我的舖 ---------- */
   await set({ turn: 1, pos: [0, 0, 0, 0], own: { 1: [0, 3, 0], 8: [1, 4, 0] } });

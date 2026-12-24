@@ -174,12 +174,24 @@ require('./room-server')(8795, async ({ party, go, is }) => {
   const pop = await O.waitForSelector('#cashin').then((e) => e.textContent());
   const got = await O.evaluate(() => S.board.cash[0] - 1000);
   is('業主的手機彈出收租', pop.includes('收租') && pop.includes('紅街市') && pop.includes('+' + got));
+  await O.waitForFunction(() =>
+    document
+      .getElementById('cashin')
+      .getAnimations()
+      .every((a) => a.playState !== 'running'),
+  ); // 等它升到位才量
   is('付租的人沒有這個提示', await T.locator('#cashin').count(), 0);
   is(
     '提示蓋不住地圖中間的按鈕',
     await O.evaluate(() => {
       const [a, z] = ['#cashin', '.mapbtn'].map((q) => document.querySelector(q).getBoundingClientRect());
-      return a.bottom <= z.top || a.top >= z.bottom;
+      return (
+        a.bottom <= z.top ||
+        a.top >= z.bottom ||
+        a.right <= z.left ||
+        a.left >= z.right ||
+        [a, z].map((r) => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join(' 撞 ')
+      );
     }),
   );
   await O.screenshot({ path: 'rm_rent.png' });
