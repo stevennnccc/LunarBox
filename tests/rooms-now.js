@@ -30,7 +30,7 @@ require('./room-server')(8862, async ({ ROOT, phone, party, go, is }) => {
     same = (rev) => D.waitForFunction((r) => BD.rev >= r && !anim, rev),
     set = async (o) => {
       const p = await lead();
-      await p.waitForFunction(() => !anim && !BD.fly);
+      await p.waitForFunction(() => !anim && !BD.fly && !seeWait());
       await p.evaluate((o) => {
         const now = S.board;
         Object.assign(now, o);
@@ -75,6 +75,9 @@ require('./room-server')(8862, async ({ ROOT, phone, party, go, is }) => {
   for (const p of [A, B]) await p.click('[data-a=croll]');
   await D.waitForFunction(() => S.board.cas?.r, null, { timeout: 15000 });
   is('玩的人齊了就開骰，不等觀戰的人', Date.now() - t0 < 15000);
+  await D.waitForFunction(() => !anim);
+  is('娛樂場結果：不會當觀戰的人是玩家', await you(), false);
+  await D.screenshot({ path: 'rn_cas2.png', fullPage: true });
   // 資產排名：不是自己的回合都看得到
   await D.waitForFunction(() => !anim);
   await D.click('[data-a=ranks]');

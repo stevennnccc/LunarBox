@@ -132,7 +132,7 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   is('三部手機都見到擲骰', true);
   await B.waitForSelector('.thr:not(.turn) .cal', { state: 'attached' });
   await B.waitForTimeout(350);
-  is('大畫面寫明輸贏', /你(贏|輸)了 100/.test(await B.textContent('.thr')));
+  is('大畫面寫明輸贏', /你(贏|輸)了 [+−]100/.test(await B.textContent('.thr')));
   await B.screenshot({ path: 'rt_roll.png' });
   for (const p of [A, B, C]) await p.waitForSelector('[data-a=next]');
   const last = (await tb(A)).dice.last;

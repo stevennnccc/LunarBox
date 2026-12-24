@@ -7,6 +7,11 @@ const chip2 = (v, c) => `<i class="ic" style="--c:${c}">${v}</i>`,
   // 頭像和下面的一張小牌，例如各人的本金；莊家右上角有「莊」
   who2 = (k, c, t) => `<span class="iwh">${tk2(k, c)}<b>${t}</b></span>`,
   bank2 = '<b class="ibk">莊</b>',
+  // 大話骰：自己的骰看得到，別人的是問號
+  hand2 = (k, c, you, D) => `<span class="ihd">${tk2(k, c, you)}<span>${D.map((n) => (n ? die1(n) : '<i>?</i>')).join('')}</span></span>`,
+  // 開和劈：同一個樣，只有「幾時可以按」和「輸了計幾次」不同
+  call2 = (k, when, n) =>
+    `<span class="icl"><em>${when}</em><b class="${n > 1 ? 'cut' : ''}">${k}</b><span class="ix">${'<i>✕</i>'.repeat(n)}</span><small>輸了計 ${n} 次</small></span>`,
   // 四個人圍一張枱。自己在下面做東，右手邊是南，跟真的枱一樣逆時針
   table2 = () =>
     `<span class="itb"><span class="fel"></span>${['東', '南', '西', '北'].map((w, i) => `<span class="st s${i}">${tk2(i, COL[i], !i)}${i ? '' : bank2}</span><b class="wtl w${i}">${w}</b>`).join('')}</span>`;
@@ -116,26 +121,27 @@ const INTRO = {
   ],
   liar: [
     [
-      () => `<span class="isd">${[1, 3, 4, 4, 6].map(die1).join('')}</span>`,
+      () => `<span class="ihs">${hand2(0, COL[0], 1, [1, 3, 4, 4, 6])}${hand2(1, COL[1], 0, [0, 0, 0, 0, 0])}</span>`,
       '每人五粒骰',
       '骰子只有自己的手機看得到。其他人手上有什麼，就要靠估。',
       '每個人有五粒骰仔，淨係自己睇到。其他人手上有咩，就要靠估。',
     ],
     [
-      () => `${tk2(1, COL[1])}${arw}<span class="icd"><b class="big2">5 個</b><small>叫</small></span>${card2(die1(4), '4 點')}`,
+      () =>
+        `<span class="isy">${tk2(1, COL[1])}<span class="isb"><b>5 個</b>${die1(4)}</span></span><span class="iwd"><span>${[4, 4, 4, 4, 1].map(die1).join('')}</span><b>1 是百搭，當 4</b></span>`,
       '輪流叫數',
       '估全場最少有幾多粒。叫「5 個 4」，就是說全部人的骰加起來，最少有五粒 4。1 是百搭，當什麼都可以。',
       '輪住叫數，估全場有幾多粒。好似五個四，即係話全部人加埋，最少有五粒四。一點係百搭，當咩都得。',
     ],
     [
       () =>
-        `${card2(`<b class="big2">5</b>${die1(4)}`, '上一個')}${arw}${card2(`<b class="big2">5</b>${die1(6)}`, '點數大些')}${card2(`<b class="big2">6</b>${die1(2)}`, '數目多些')}`,
+        `<span class="i3c">${card2(`<b class="big2">5</b>${die1(4)}`, '上一個')}${arw}${card2(`<b class="big2">5</b>${die1(6)}`, '點數大些')}${card2(`<b class="big2">6</b>${die1(2)}`, '數目多些')}</span>`,
       '一定要叫大些',
       '數目多些，或者數目一樣而點數大些，1 最大。叫齋之後，1 就不再是百搭，直到這一鋪完。',
       '跟住嗰個一定要叫大啲。數目多啲，或者點數大啲。叫齋嘅話，一點就唔再係百搭。',
     ],
     [
-      () => `${card2('<b class="big2">開</b>', '不信')}${card2('<b class="big2">劈</b>', '不信', '雙倍')}`,
+      () => `<span class="ics">${call2('開', '輪到你', 1)}${call2('劈', '未輪到都可以', 2)}</span>`,
       '不信就開',
       '輪到你時可以開，全部人一起揭盅。夠數，開的人輸；不夠，叫的人輸。未輪到你也可以劈，輸贏計雙倍。',
       '唔信就撳開，全部人即刻開盅。夠數，就開嗰個輸。唔夠數，就叫嗰個輸。想玩大啲就劈，輸贏計雙倍。',

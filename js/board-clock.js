@@ -43,9 +43,11 @@ const seeOn = (B) => !!B?.seen && !B.egg && B.seen.k === ClockRules.keyOf(B),
         ? fin().on || B.hist?.[0]?.d.some(Boolean)
           ? 2.5
           : 1.5
-        : B.bill?.won && !B.bill.s
-          ? 3.2
-          : 2,
+        : B.cas || B.race
+          ? 5 // 開骰或者跑馬約兩秒半，之後睇輸贏
+          : B.bill?.won && !B.bill.s
+            ? 3.2
+            : 2,
   seeWait = () => {
     const B = S.board;
     if (!seeOn(B)) return false;
@@ -60,7 +62,7 @@ function seeStart(B) {
   if (SEE.k !== k) SEE = { k, at: Date.now() };
 }
 function seeTick(B) {
-  if (BD.spec || !seeOn(B) || B.seen.rd[0] || document.hidden || ckOpen() || !document.querySelector('.cbox > .crd')) return;
+  if (BD.spec || !seeOn(B) || B.seen.rd[0] || document.hidden || ckOpen() || !document.querySelector('.cbox > .crd, .dockb .bres')) return;
   seeStart(B);
   if (seeAge() < seeNeed(B)) return;
   B.seen.rd[0] = 1;
@@ -166,7 +168,7 @@ function ckMid() {
     Date.now() - BD.t0 > NUDGE * 1000
   )
     return b('nudge', '幫佢行一步');
-  return `<button data-a="guide" data-i="pot">獎池 <b>${f(B.pot)}</b></button>`;
+  return `<button data-a="guide" data-i="pot">獎池 <b>${f(potLook())}</b></button>`;
 }
 function clockBar(B) {
   if (B.ph === 'over') return '';
@@ -176,7 +178,7 @@ function clockBar(B) {
 function ckPaint() {
   const e = document.getElementById('ck'),
     m = document.getElementById('idle');
-  for (const g of document.querySelectorAll('.crd [data-see]')) {
+  for (const g of document.querySelectorAll('.crd [data-see], .dockb [data-see]')) {
     const [a, t] = g.dataset.see.split('|'),
       h = goSee(a, t);
     if (g._h !== h) g.innerHTML = g._h = h;
@@ -213,7 +215,6 @@ function ckPaint() {
    輪到自己那一刻：叮噹兩聲、震一震、地圖中間寫「輪到你！」。分頁在背景時，標題會閃 */
 const TITLE = document.title;
 let myT = '', // 已經提過什麼：turn 是輪到你，bet 是落注
-  myOff = 0,
   myTab = 0;
 const MYT = { turn: '輪到你！', bet: '大家落注！' };
 function turnFx() {
@@ -255,13 +256,9 @@ function turnShow() {
   e.setAttribute('role', 'status');
   e.innerHTML = `${tkn(0, 'big')}<b>${MYT[myT] || MYT.turn}</b>`;
   e.onclick = turnOff;
-  document.body.append(e);
-  noteSee();
-  clearTimeout(myOff);
-  myOff = setTimeout(turnOff, 2600);
+  noteAdd(e, 2600, turnOff);
 }
 function turnOff() {
-  clearTimeout(myOff);
   clearInterval(myTab);
   if (document.title !== TITLE) document.title = TITLE;
   noteOff('myturn');

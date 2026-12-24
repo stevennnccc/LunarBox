@@ -1,7 +1,6 @@
 // 收錢提示（位置在 js/board-item.js 的 notePlace）：別人付租給你、經過起點、派利是。規則把事件記在 B.inc，這裡負責顯示
 let incOf = 0, // 正在看哪一盤
   incSeen = 0, // 已經顯示到第幾件
-  incT = 0,
   incL = [];
 const incDone = new Set(); // 行走時已經即場顯示過
 // 記一件事：i 收錢（或付錢）的人，j 對方，v 金額，y 種類，c 格號，x 桃花雙倍
@@ -37,7 +36,6 @@ function moneyFx() {
   if (L.length) moneyShow(L);
 }
 function moneyOff() {
-  clearTimeout(incT);
   incL = [];
   noteOff('cashin');
 }
@@ -56,15 +54,11 @@ function moneyShow(L) {
     .map((x) => ((t) => `<span class="ci"><b>${E(t[0])}</b>${E(t[1])}${many ? ` <b>${sg(x.v)}</b>` : ''}</span>`)(incText(x)))
     .join('')}</span><strong>${many ? '<small>合共</small>' : ''}${sg(sum)}</strong>`;
   e.onclick = moneyOff;
-  document.body.append(e);
-  noteSee();
+  noteAdd(e, 3200 + incL.length * 600, moneyOff);
   snd(sum > 0 ? 'cash' : 'pay');
   try {
     navigator.vibrate?.(sum > 0 ? [60, 50, 60] : 40);
   } catch {}
-  clearTimeout(incT);
-  // 前面還有其他通知，就留久一點，等得到它顯示
-  incT = setTimeout(moneyOff, 3200 + incL.length * 600 + (e.style.visibility === 'hidden' ? 3500 : 0));
 }
 // 棋子行到起點那一刻，全部手機都即時見到；之後不再重複
 async function goPass(i) {
@@ -83,15 +77,20 @@ document.addEventListener('visibilitychange', () => {
 const COINS =
   '<svg viewBox="0 0 48 40" aria-hidden="true"><g fill="#ffd23f" stroke="#8a4b00" stroke-width="2.5"><ellipse cx="16" cy="33" rx="13" ry="5"/><ellipse cx="16" cy="26" rx="13" ry="5"/><ellipse cx="16" cy="19" rx="13" ry="5"/><ellipse cx="33" cy="33" rx="13" ry="5"/><ellipse cx="33" cy="26" rx="13" ry="5"/></g><circle cx="35" cy="11" r="9" fill="#ffd23f" stroke="#8a4b00" stroke-width="2.5"/><path d="M32 8h6v6h-6Z" fill="#8a4b00"/></svg>';
 let potOf = 0,
-  potSeen = 0,
-  potT = 0;
+  potSeen = 0;
 const potNew = () => (S.board.potL || []).filter((e) => e.n > potSeen).reverse();
 // 地圖上的獎池看不見時（近看，或者有卡片），改用頂部那一個
 function potSpot() {
   const m = document.querySelector('.potm');
   return m && zoom && zf[1] < 1.01 && !document.querySelector('.cbox > .crd') ? m : document.getElementById('idle');
 }
-const potText = (v) => document.querySelectorAll('.potm b, #idle [data-i="pot"] b').forEach((e) => (e.textContent = f(v)));
+// 畫面上應該寫的獎池金額：動畫還未播到的進出不計，不會早過骰子和棋子洩露結果
+let potVal = null; // 動畫播放中寫着的數
+const potLook = () => potVal ?? (potOf === S.board.gid ? Math.max(0, S.board.pot - potNew().reduce((a, e) => a + e.v, 0)) : S.board.pot);
+const potText = (v) => {
+  potVal = v;
+  document.querySelectorAll('.potm b, #idle [data-i="pot"] b').forEach((e) => (e.textContent = f(v)));
+};
 function coinFly(a, b, n) {
   if (!a || !b || calm()) return;
   const [p, q] = [a, b].map((e) => {
@@ -140,21 +139,23 @@ function potGone({ i, v, y }) {
   e.setAttribute('role', 'status');
   e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}贏走獎池！<small>${FINAL.some((x) => x[0] === y) ? '擲到最大' : `停喺${E(y)}`}</small></span><strong>+${f(n)}</strong>`;
   e.onclick = potOff;
-  document.body.append(e);
-  noteSee();
+  noteAdd(e, 5000, potOff);
   potText(n);
   coinFly(potSpot(), document.querySelector(`#tk${i} .tkn`), 18);
-  setTimeout(() => S.board && potText(S.board.pot), calm() ? 0 : 900);
+  setTimeout(
+    () => {
+      if (S.board) potText(S.board.pot);
+      potVal = null;
+    },
+    calm() ? 0 : 900,
+  );
   app.querySelector(`.ply [data-i="${i}"]`)?.classList.add('ihit');
   snd('jackpot');
   try {
     if (me) navigator.vibrate?.([80, 60, 80, 60, 200]);
   } catch {}
-  // 前面還有「輪到你」，就留久一點
-  potT = setTimeout(potOff, 5000 + (e.style.visibility === 'hidden' ? 3000 : 0));
 }
 function potOff() {
-  clearTimeout(potT);
   noteOff('potwin');
 }
 async function potShow() {
@@ -169,6 +170,7 @@ async function potShow() {
     } else await potIn(e, was);
     was = Math.max(0, was + e.v);
   }
+  potVal = null;
 }
 // 棋子停低那一刻，未彈出卡片之前播放
 async function potNow() {
