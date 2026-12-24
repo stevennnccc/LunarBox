@@ -78,20 +78,29 @@ const { chromium } = require('playwright');
                 )
               : 0;
         is('每人輸贏分開計', c.w, c.bt.map(pay));
-        is('現金對得上', s.cash[0], cash + c.w[0]);
+        // 看完結果、按「繼續」之後才派錢
+        is('看結果時現金未變', s.cash[0], cash);
+        const res = await p.evaluate(
+          () => document.querySelector('.dockb').textContent + (document.querySelector('.dockb .fcs')?.ariaLabel || ''),
+        );
+        await p.screenshot({ path: `h_${t}_${ph}2.png` });
+        const paid = await p.evaluate(() => {
+          betPay();
+          return S.board;
+        });
+        is('現金對得上', paid.cash[0], cash + c.w[0]);
         is(
           '輸的錢入獎池',
-          (s.potL || []).filter((x) => x.y === (ph === 'cas' ? '娛樂場' : '馬場')).reduce((a, x) => a + x.v, 0),
+          (paid.potL || []).filter((x) => x.y === (ph === 'cas' ? '娛樂場' : '馬場')).reduce((a, x) => a + x.v, 0),
           -c.w.filter((x) => x < 0).reduce((a, x) => a + x, 0),
         );
-        const txt = await p.textContent('.dockb');
+        const txt = res;
         is(
           '用文字寫開了什麼',
-          txt.includes(ph === 'cas' ? '開：' + c.r.map((x) => ['魚', '蝦', '蟹', '雞', '葫蘆', '金錢'][x]).join('、') : '跑第一'),
+          txt.includes(ph === 'cas' ? c.r.map((x) => ['魚', '蝦', '蟹', '雞', '葫蘆', '金錢'][x]).join('、') : '跑第一'),
           true,
         );
         is('寫明每人押了什麼', txt.includes(ph === 'cas' ? '押 魚 75、蟹 150' : '押 發財大道 150') && txt.includes('今局冇參加'), true);
-        await p.screenshot({ path: `h_${t}_${ph}2.png` });
       }
     }),
   );

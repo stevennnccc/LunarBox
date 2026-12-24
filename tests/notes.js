@@ -70,7 +70,7 @@ const { chromium } = require('playwright');
                   else fn();
                   draw();
                   clearTimeout(tm);
-                  document.getElementById('wd').style.transition = 'none';
+                  for (const e of document.querySelectorAll('.pan, #wd')) e.style.transition = 'none';
                   const c = document.querySelector('.cbox');
                   scrollTo(0, near && at % 2 ? 0 : scrollY + c.getBoundingClientRect().top - 60);
                   await snap();
@@ -148,7 +148,7 @@ const { chromium } = require('playwright');
               draw();
               clearTimeout(tm);
               turnOff();
-              document.getElementById('wd').style.transition = 'none';
+              for (const e of document.querySelectorAll('.pan, #wd')) e.style.transition = 'none';
               view();
               const cam = document.getElementById('cam').getBoundingClientRect(),
                 get = (q) => [...document.querySelectorAll(q)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height),
@@ -225,11 +225,13 @@ const { chromium } = require('playwright');
               const d = document.querySelector('.dockb');
               for (let k = 0; k < n; k++) d.before(document.createElement('div'));
               const a = d.getBoundingClientRect(),
-                b = d.nextElementSibling.getBoundingClientRect();
-              return Math.round(b.top - a.bottom);
+                b = [...document.querySelectorAll('#app > *, .evw > *')]
+                  .map((e) => e.getBoundingClientRect())
+                  .filter((r) => r.height && r.left >= a.left - 20 && r.top >= a.bottom);
+              return Math.round(Math.min(...b.map((r) => r.top)) - a.bottom);
             }),
           );
-          is(`${name}：資產排名緊接在操作區下面`, Math.max(...gaps) < 40, gaps.join());
+          is(`${name}：操作區下面緊接其他內容，沒有大空位`, Math.max(...gaps) < 40, gaps.join());
         }
         // 頂部的計時框：兩行字不貼邊，也不被進度條蓋住。生肖標籤的圖和字也要留在標籤裡面
         {
