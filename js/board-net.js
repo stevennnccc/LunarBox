@@ -353,6 +353,7 @@ const VIEWS = [
     'theme',
     'unsub',
     'cface',
+    'cfollow',
     'camt',
     'cclr',
     'cless',

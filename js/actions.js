@@ -315,12 +315,26 @@ const A = {
     G.st.push([k, v]);
   },
   back(d) {
-    const G = S[d.g],
-      x = G.st.pop();
+    const G = S[d.g];
     G.msg = '';
-    if (!x) return;
-    G.b[x[0]] -= x[1];
-    if (!G.b[x[0]]) delete G.b[x[0]];
+    backBet(G.b, G.st);
+  },
+  // 跟買：他買的格子，自己未買的各下一個籌碼。不夠錢就一格都不下
+  follow(d) {
+    const G = S[d.g],
+      b = { ...G.b },
+      st = [...G.st],
+      why = followBet(b, st, G.o[+d.i], S.chip);
+    G.msg = why;
+    if (why) return;
+    if (sum(b) > S.chips[0]) G.msg = '你的錢不夠跟買，可以選細一點的籌碼';
+    else if (S.cap && sum(b) > S.cap) G.msg = `跟買會超過每局上限 ${f(S.cap)}，可以選細一點的籌碼`;
+    else if (worst(d.g, allBets(d.g, b)) > S.chips[S.bank]) G.msg = '莊家的錢賠不起這注，請減注或換人做莊';
+    else Object.assign(G, { b, st, msg: '已跟買，按「收回」可以取消' });
+  },
+  seebets() {
+    document.getElementById('byl')?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
+    return 1;
   },
   // 一格減一個籌碼，減到 0 就等於取消
   less(d) {
@@ -761,6 +775,14 @@ const A = {
     }
     if (n > 0) c.my[k] += n;
   },
+  // 跟買：他押的格，自己未押的各押一次。跑馬只有一隻，已押另一隻就連注搬過去
+  cfollow(d) {
+    const B = S.board,
+      c = B.cas || B.race,
+      o = c?.bt?.[+d.i];
+    if (!o || c.r || c.rd[0]) return;
+    o.forEach((v, k) => v && !c.my[k] && A.cface({ i: k }));
+  },
   camt(d) {
     (S.board.cas || S.board.race).v = +d.i;
   },
@@ -804,7 +826,7 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {
     const a = b.dataset.a;
-    if (['put', 'chip', 'bid', 'unbet', 'less', 'cface', 'cless', 'cdel'].includes(a)) snd('chip');
+    if (['put', 'chip', 'bid', 'unbet', 'less', 'cface', 'cless', 'cdel', 'follow', 'cfollow'].includes(a)) snd('chip');
     else if (['give', 'buyin', 'topup'].includes(a)) snd('coin');
     if (!action(a)(b.dataset)) draw();
   }
