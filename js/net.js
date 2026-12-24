@@ -477,6 +477,7 @@ const SOLOS = [
   ['fish', '魚蝦蟹', '電腦會落注，你可以做莊或者做閒'],
   ['dice', '賭大小', '電腦會落注，你可以做莊或者做閒'],
   ['board', '行大運', '同三個電腦玩家行棋、買舖、起樓'],
+  ['luck', '今晚財神', '睇排名、揭曉同埋張圖，可以用示範資料'],
 ];
 function soloOpen() {
   if (document.querySelector('dialog')) return;
@@ -500,7 +501,7 @@ function soloOpen() {
 addEventListener('hashchange', () => document.getElementById('solo')?.close());
 // 離開遊戲頁就結束測試。原本在房間的人，重新取一次房間的最新資料
 function testEnd() {
-  if (!NET.test || [...SOLO, 'players', 'rules'].includes(cur())) return;
+  if (!NET.test || [...SOLO, 'players', 'rules', 'luck'].includes(cur())) return;
   NET.test = 0;
   if (member()) connect();
 }
@@ -558,7 +559,8 @@ const page = (h) => {
   if (!NET.on) return V[h]();
   if (!inRoom() && SOLO.includes(h)) {
     if (!NET.test) return gate(h);
-    return h === 'board' && S.board && S.board.ph !== 'pick' ? V[h]() : V[h]().replace('</header>', '</header>' + testBar());
+    if (h === 'board' && S.board && S.board.ph !== 'pick') return luckEnd(V[h]());
+    return V[h]().replace('</header>', '</header>' + testBar()) + (h === 'tally' ? luckB() : '');
   }
   if (inRoom() && h === 'board') return bdPage();
   if (!ROOMY.includes(h)) return V[h]();
