@@ -44,6 +44,7 @@ const RULE = {
   build: 0.5,
   bill: [60, 160],
   items: 3,
+  buys: 2, // 每次到花市最多買幾件
   // 逆轉：劫富濟貧拿走現金的幾成（最少多少）、大抽獎的獎金、沒有舖位可派時改派多少
   robin: [0.2, 200],
   draw: 800,
@@ -479,6 +480,7 @@ function land(i) {
     return;
   } else if (k === 'f') {
     B.goods = goodsOut();
+    B.sn = 0;
     if (B.items[i].length < RULE.items && B.goods.some((k) => B.cash[i] >= shopv(k))) {
       B.ph = 'shop';
       return;
@@ -778,7 +780,11 @@ function shop(k) {
     B.cash[i] -= shopv(k);
     itGet(i, k);
     note(`，買了${IT[k][0]}`);
+    B.sn = (B.sn || 0) + 1;
+    // 未買夠，又放得下、買得起，就可以再買
+    if (B.sn < RULE.buys && B.items[i].length < RULE.items && B.goods.some((k) => B.cash[i] >= shopv(k))) return;
   }
+  B.sn = 0;
   end();
 }
 function beg(i) {
