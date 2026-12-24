@@ -24,15 +24,15 @@ const payForm = (n) => {
   const T = S.to,
     L = allPay(),
     zimo = n > 2;
-  return `${zimo ? `<div class="g2 zmo"><button data-a="zm" data-i="0" aria-pressed="${!S.zm}"><b>出銃</b><small>${E(S.names[S.from])}一個人給</small></button><button data-a="zm" data-i="1" aria-pressed="${!!S.zm}"><b>自摸</b><small>${L.length} 個人都給，記一次</small></button></div>` : ''}${
+  return `${zimo ? `<div class="g2 zmo"><button data-a="zm" data-i="0" aria-pressed="${!S.zm}"><b>出銃</b><small>${zh`${E(S.names[S.from])}一個人給`}</small></button><button data-a="zm" data-i="1" aria-pressed="${!!S.zm}"><b>自摸</b><small>${L.length} 個人都給，記一次</small></button></div>` : ''}${
     S.zm && S.vs
       ? L.map(
           (i) =>
-            `<div class="row vsr"><label class="x" for="vs${i}">${E(S.names[i])}給${S.mj?.on && S.mj.p[S.mj.d] === i ? '（莊）' : ''}</label><input id="vs${i}" data-vs="${i}" inputmode="numeric" maxlength="7" placeholder="0" value="${S.vs[i]}"></div>`,
+            `<div class="row vsr"><label class="x" for="vs${i}">${zh`${E(S.names[i])}給`}${S.mj?.on && S.mj.p[S.mj.d] === i ? '（莊）' : ''}</label><input id="vs${i}" data-vs="${i}" inputmode="numeric" maxlength="7" placeholder="0" value="${S.vs[i]}"></div>`,
         ).join('')
-      : `<div class="amr row"><label for="amt"><b>${S.zm ? '每人給' : `給${E(S.names[T])}`}</b></label><input id="amt" class="amt x" inputmode="numeric" enterkeyhint="done" maxlength="7" placeholder="0" value="${S.amt}"></div><div class="quick">${[50, 100, 200, 500].map((c) => `<button data-a="amt" data-i="${c}">${c}</button>`).join('')}</div>`
+      : `<div class="amr row"><label for="amt"><b>${S.zm ? '每人給' : zh`給${E(S.names[T])}`}</b></label><input id="amt" class="amt x" inputmode="numeric" enterkeyhint="done" maxlength="7" placeholder="0" value="${S.amt}"></div><div class="quick">${[50, 100, 200, 500].map((c) => `<button data-a="amt" data-i="${c}">${c}</button>`).join('')}</div>`
   }
-${S.dup ? `<p class="hint win" role="alert">剛才已經記了${E(S.names[T])}自摸，三家都已計算。同一局就不用再記。</p>` : ''}<button class="go" id="give" data-a="give" ${payOk() ? '' : 'disabled'}>${S.dup ? '是新的一局，照記' : '記下'}</button>${S.zm ? `<button data-a="vary" class="mjf">${S.vs ? '每人一樣' : '各人金額不同'}</button>` : ''}`;
+${S.dup ? zh`<p class="hint win" role="alert">剛才已經記了${E(S.names[T])}自摸，三家都已計算。同一局就不用再記。</p>` : ''}<button class="go" id="give" data-a="give" ${payOk() ? '' : 'disabled'}>${S.dup ? '是新的一局，照記' : '記下'}</button>${S.zm ? `<button data-a="vary" class="mjf">${S.vs ? '每人一樣' : '各人金額不同'}</button>` : ''}`;
 };
 const V = {
   home: () => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${BOX()}
@@ -60,13 +60,13 @@ const V = {
 <section class="card led"><div class="row pf"><h2 class="x">點收錢的人</h2><label for="from">付錢</label><select id="from" aria-label="付錢的人">${S.names.map((n, i) => (S.out?.[i] ? '' : `<option value="${i}" ${i === F ? 'selected' : ''}>${E(n)}</option>`)).join('')}</select></div>
 <div class="who ${n > 4 ? 'w4' : ''}">${S.names.map((n, i) => (i === F || S.out?.[i] ? '' : `<button data-a="to" data-i="${i}" aria-pressed="${i === T}">${av(i)}${E(n)}<span class="num ${cl(t[i])}">${sg(t[i])}</span></button>`)).join('')}</div>
 ${T < 0 ? '' : payForm(n)}
-<div class="row" role="status" ${S.msg ? 'style="margin-top:12px"' : ''}>${S.msg ? `<span class="x">${E(S.msg)}</span>${S.gone ? '<button data-a="undo">復原</button>' : ''}` : ''}</div></section>
+<div class="row" role="status">${S.msg ? `<span class="x">${E(S.msg)}</span>${S.gone ? '<button data-a="undo">復原</button>' : ''}` : ''}</div></section>
 <p><a class="b go" href="#settle">結算：最後誰轉給誰</a></p>
 <section class="card log"><h2>紀錄</h2>${
       S.tx
         .map(
           (x, i) =>
-            `<div class="rd row"><div class="x">${x.z ? `${E(S.names[x.t])}自摸，${x.vs ? x.f.map((i, k) => `${E(S.names[i])}給 <b class="num nw">${f(x.vs[k])}</b>`).join('、') : `每人給 <b class="num nw">${f(x.v)}</b>`}` : `${E(x.f.length > 1 && x.f.length === n - 1 ? '每人' : who(x))}給${E(S.names[x.t])} <b class="num nw">${x.f.length > 1 ? '各 ' : ''}${f(x.v)}</b>`}${x.pend ? '<em class="pend">等待送出</em>' : x.at ? `<time class="when">${stamp(x.at)}${x.by !== undefined && !x.f.includes(x.by) ? `，${E(S.names[x.by])}記` : ''}</time>` : ''}</div><button data-a="drop" data-i="${i}" aria-label="刪除：${E(who(x))}給${E(S.names[x.t])} ${f(x.v)}">刪</button></div>`,
+            `<div class="rd row"><div class="x">${x.z ? zh`${E(S.names[x.t])}自摸，${x.vs ? x.f.map((i, k) => zh`${E(S.names[i])}給 <b class="num nw">${f(x.vs[k])}</b>`).join('、') : `每人給 <b class="num nw">${f(x.v)}</b>`}` : zh`${E(x.f.length > 1 && x.f.length === n - 1 ? '每人' : who(x))}給${E(S.names[x.t])} <b class="num nw">${x.f.length > 1 ? '各 ' : ''}${f(x.v)}</b>`}${x.pend ? '<em class="pend">等待送出</em>' : x.at ? `<time class="when">${stamp(x.at)}${x.by !== undefined && !x.f.includes(x.by) ? zh`，${E(S.names[x.by])}記` : ''}</time>` : ''}</div><button data-a="drop" data-i="${i}" aria-label="刪除：${E(who(x))}給${E(S.names[x.t])} ${f(x.v)}">刪</button></div>`,
         )
         .reverse()
         .join('') || '<p>還沒有紀錄。</p>'

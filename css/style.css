@@ -6600,7 +6600,7 @@ a.solo {
   line-height: 1.2;
 }
 .stk,
-.tot {
+.dockb .tot {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -6618,10 +6618,10 @@ a.solo {
   padding: 4px 6px;
   text-align: center;
 }
-.tot > span {
+.dockb .tot > span {
   flex: 1;
 }
-.tot button {
+.dockb .tot button {
   min-height: 40px;
   padding: 4px 14px;
 }
@@ -7118,13 +7118,27 @@ a.solo {
 }
 
 /* ---------- 麻將：抽莊、場風和風位 ---------- */
-.mjw h2 {
-  margin-bottom: 6px;
+/* 上下距離只在這裡定：每一段相隔 12px，標題和上一段多隔 6px，和自己的內容近 4px。裡面的東西不要再自己加 margin */
+.mjw,
+.mjg,
+.led {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
 }
-.mjw h3 {
-  margin: 14px 0 6px;
+:is(.mjw, .mjg, .led) > * {
+  margin: 0;
 }
-.mjw p.sm {
+.mjw > h3 {
+  margin: 6px 0 -4px;
+}
+.led > .row:empty,
+#cm:empty {
+  display: none;
+}
+.pf h2,
+.vsr label {
   margin: 0;
 }
 .mjw .g2,
@@ -7159,6 +7173,10 @@ a.solo {
 .mjw button {
   border: 3px solid transparent;
 }
+/* 金色按鈕自己有底邊陰影，再加框會變成雙層 */
+.mjw .go {
+  border: 0;
+}
 .mjw button[aria-pressed='true'] {
   border-color: var(--gold);
   background: #ffe9a8;
@@ -7169,18 +7187,11 @@ a.solo {
 }
 .mjf {
   width: 100%;
-  margin-top: 8px;
-}
-.mjo {
-  margin-top: 8px;
 }
 .mjo button {
   background: none;
   border: 2px solid var(--line);
   padding: 6px;
-}
-.mjw .mjt {
-  margin: 10px 0;
 }
 /* 風牌：淺色深色模式都是象牙色牌面 */
 .wt {
@@ -7202,7 +7213,7 @@ a.solo {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-  margin-bottom: 14px;
+  padding-bottom: 4px; /* 牌底的陰影 */
 }
 .mjn > div {
   display: flex;
@@ -7315,9 +7326,6 @@ a.solo {
   font-weight: 700;
   font-size: 18px;
 }
-.mjg {
-  margin-top: 14px;
-}
 .mjy {
   align-items: center;
   text-align: center;
@@ -7326,7 +7334,6 @@ a.solo {
   width: 100%;
   justify-content: space-between;
   text-align: left;
-  margin-bottom: 8px;
 }
 .mjq span {
   display: grid;
@@ -7441,8 +7448,7 @@ a.solo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  margin: 8px 0 0;
+  gap: 6px 8px;
   font-size: 15px;
 }
 .mjm b {
@@ -7452,15 +7458,6 @@ a.solo {
   color: #fff;
 }
 /* 記帳：一打開不用滑就可以點人，選了人也見到「記下」 */
-.pf {
-  margin-bottom: 8px;
-}
-.pf h2 {
-  margin: 0;
-}
-.led .who {
-  margin-bottom: 10px;
-}
 .led .who button {
   padding: 8px 4px;
   line-height: 1.35;
@@ -7494,28 +7491,16 @@ a.solo {
   color: inherit;
   font-weight: 500;
 }
-.amr {
-  margin: 8px 0;
-}
 .amr .amt {
   margin: 0;
   flex: 1;
   padding-top: 2px;
   padding-bottom: 2px;
 }
-.led .quick {
-  margin: 0 0 8px;
-}
-.vsr {
-  margin-top: 8px;
-}
 .vsr input {
   width: 130px;
   text-align: center;
   font-weight: 700;
-}
-.vsr:last-of-type {
-  margin-bottom: 8px;
 }
 /* 人多時一行四個，不用滑也見到全部人 */
 .led .w4 {

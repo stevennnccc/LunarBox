@@ -90,7 +90,7 @@ function log(p, vs) {
   const x = { id: newId(), f: p, t: S.to, v: vs ? vs[0] : v, at: Date.now(), ...(S.zm ? { z: 1 } : {}), ...(vs ? { vs } : {}) };
   S.tx.push(x);
   if (S.mj) S.mj = MjRules.paid(S.mj, x, x.at, S.tx);
-  S.msg = `已記下：${S.zm ? `${S.names[S.to]}自摸，${vs ? `共收 ${f(sum(vs))}` : `每人給 ${f(v)}`}` : `${S.names[p[0]]}給${S.names[S.to]} ${f(v)}`}`;
+  S.msg = `已記下：${S.zm ? zh`${S.names[S.to]}自摸，${vs ? `共收 ${f(sum(vs))}` : `每人給 ${f(v)}`}` : zh`${S.names[p[0]]}給${S.names[S.to]} ${f(v)}`}`;
   payReset();
 }
 const A = {
@@ -119,7 +119,7 @@ const A = {
     S.gone = S.tx.slice();
     const x = S.tx.splice(d.i, 1)[0];
     if (S.mj) S.mj = MjRules.sync(S.mj, S.tx);
-    S.msg = `已刪除：${x.z ? `${S.names[x.t]}自摸` : `${who(x)}給${S.names[x.t]} ${f(x.v)}`}`;
+    S.msg = `已刪除：${x.z ? zh`${S.names[x.t]}自摸` : zh`${who(x)}給${S.names[x.t]} ${f(x.v)}`}`;
     S.to = -1;
     scrollTo(0, 0);
   },

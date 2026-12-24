@@ -261,7 +261,7 @@
       const vs = op.vs;
       if (vs !== undefined && !(Array.isArray(vs) && vs.length === f.length && vs.every((v) => whole(v, 1, MAX_AMOUNT)))) return '金額不對';
       // 幾部手機同時記同一次自摸，只收第一個。ok 是玩家已經看過提示，確定是新的一局
-      if (!op.ok && MjRules.again(room.tx, op.t, when)) return `剛才已經記了${person(room, op.t).name}自摸，三家都已計算`;
+      if (!op.ok && MjRules.again(room.tx, op.t, when)) return MjRules.zh`剛才已經記了${person(room, op.t).name}自摸，三家都已計算`;
       if (room.tx.length >= MAX_TX) return '紀錄太多，請開新的房間';
       const x = { id: op.id, f: [...f], t: op.t, v: op.v, at: now, by };
       if (op.z) x.z = 1;
