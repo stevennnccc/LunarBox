@@ -195,6 +195,7 @@
     !!(room.tb && id in room.tb.buy) ||
     !!room.bd?.st?.ids.includes(id) ||
     MjRules.used(room.mj, id) ||
+    PokerRules.used(room.pk, id) ||
     LuckRules.used(room, id);
   // 移除一個人，或者他自己離開。開房的人一定留在名單（out），用原名回來仍然是開房的人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
   const remove = (room, id, ctx) => {
@@ -211,6 +212,7 @@
     leaveBoard(room, id);
     if (room.lr) LiarRules.drop(room.lr, id, ctx?.liar);
     if (room.sp) SpyRules.drop(room.sp, id, ctx?.spy);
+    if (room.pk) PokerRules.drop(room.pk, id, ctx?.poker);
     // 麻將未開始就讓出座位；打到一半就留住，等人代替
     if (room.mj && !room.mj.on) room.mj.p = room.mj.p.map((x) => (x === id ? null : x));
     if (used(room, id) || room.people[0].id === id) person(room, id).out = 1;
@@ -343,6 +345,15 @@
         online: ctx?.online,
       });
       if (err) return err;
+    } else if (op.k === 'pk') {
+      // 德州撲克。只有伺服器有 ctx.poker（全部人的底牌和牌堆），手機只預先計算入座和設定
+      const err = PokerRules.step((room.pk ||= PokerRules.fresh()), op, by, {
+        rnd: ctx?.dice && rnd,
+        sec: ctx?.poker,
+        now,
+        online: ctx?.online,
+      });
+      if (err) return err;
     } else if (op.k === 'crown') {
       // 今晚財神：揭曉。每部手機見到新的 at 就打開那張圖
       if (!LuckRules.total(room).length) return '仲未有分，玩完一場先可以揭曉';
@@ -362,6 +373,8 @@
       if (ctx?.liar) ctx.liar.h = {};
       if (room.sp) room.sp = SpyRules.fresh(room.sp.t + 1);
       SpyRules.wipe(ctx?.spy);
+      if (room.pk) room.pk = PokerRules.fresh(room.pk.t + 1);
+      if (ctx?.poker) Object.assign(ctx.poker, PokerRules.hidden());
       room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
       room.wipe = (room.wipe || 0) + 1;
     } else return '不認識這個動作';

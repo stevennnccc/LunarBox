@@ -202,7 +202,7 @@ require('./room-server')(8814, async ({ party, go, is }) => {
     ['手機', 402, 714],
   ]) {
     await D.setViewportSize({ width, height });
-    for (const h of ['mahjong', 'fish', 'dice', 'liar', 'spy', 'board']) {
+    for (const h of ['mahjong', 'fish', 'dice', 'liar', 'spy', 'poker', 'board']) {
       ver = 'a';
       await go(D, h);
       const first = D.waitForResponse(/version\.json/);

@@ -184,7 +184,7 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
     const p = await phone(TALL);
     await p.goto(ROOT + '/#rules');
     await p.waitForSelector('#app .card');
-    for (const h of ['home', 'mahjong', 'fish', 'dice', 'liar', 'spy']) {
+    for (const h of ['home', 'mahjong', 'fish', 'dice', 'liar', 'spy', 'poker']) {
       await go(p, h);
       await p.waitForSelector('[data-a=intro]');
       await p.click('[data-a=intro]');

@@ -126,7 +126,7 @@ const site = () =>
       s.down = true;
       await p.reload();
       await p.waitForSelector('.box a');
-      is('斷線後仍然打得開', await p.locator('.box a').count(), 6);
+      is('斷線後仍然打得開', await p.locator('.box a').count(), 7);
       await p.evaluate(() => (location.hash = 'mahjong'));
       await p.click('[data-a=to] >> nth=0');
       await p.click('[data-a=amt] >> nth=0');

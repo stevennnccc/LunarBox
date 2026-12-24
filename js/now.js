@@ -4,7 +4,7 @@ const NOWQUIET = 10 * 60000, // 這麼久沒有動作就當作停了
   NOWMJ = 2 * 3600000; // 麻雀打完一局才記一次，所以等耐一點
 const nowGames = () => {
   const { room } = NET,
-    { tb, mj, lr, sp } = room,
+    { tb, mj, lr, sp, pk } = room,
     st = room.bd?.st,
     ct = CK && st && CK.g === st.gid ? CK.ch : 0,
     // 時間由伺服器寫，每部手機的時鐘未必準
@@ -21,6 +21,7 @@ const nowGames = () => {
       ],
     lr && lr.ph !== 'idle' && here - lr.at < NOWQUIET && ['liar', lr.in, `第 ${lr.n} 鋪，${lr.in.length} 人在玩`],
     sp && sp.ph !== 'idle' && here - sp.at < NOWQUIET && ['spy', sp.in, `第 ${sp.n} 局第 ${sp.r} 輪，${sp.in.length} 人在玩`],
+    pk && pk.ph !== 'idle' && here - pk.at < NOWQUIET && ['poker', pk.in, `第 ${pk.n} 鋪，${pk.in.length} 人在玩`],
     table('fish'),
     table('dice'),
     mj?.on && here - Math.max(room.mjAt || 0, room.tx.at(-1)?.at || 0) < NOWMJ && ['mahjong', mj.p, `${WIND[mj.r]}圈，4 人在打`],

@@ -82,6 +82,7 @@ function draw() {
 const reset = () => {
   S.liar = null;
   S.spy = null;
+  S.poker = null;
   S.board = null;
   clearBets();
   S.to = -1;
@@ -821,7 +822,7 @@ const A = {
     S.board = B;
   },
 };
-Object.assign(A, EGA, CKA, GDA, MJA, LIA, SYA);
+Object.assign(A, EGA, CKA, GDA, MJA, LIA, SYA, PKA);
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {
@@ -866,6 +867,9 @@ app.addEventListener('input', (e) => {
     t.value = t.value.replace(/\D/g, '');
     S.bamt = t.value;
     document.getElementById('bgo').disabled = !+S.bamt;
+  } else if (t.id === 'pkv' || t.id === 'pksb') {
+    t.value = t.value.replace(/\D/g, '');
+    pkType(t);
   } else if (t.id === 'chip') {
     t.value = t.value.replace(/\D/g, '');
     S.chip = +t.value;
