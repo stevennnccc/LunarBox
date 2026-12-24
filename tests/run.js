@@ -36,6 +36,7 @@ const JOBS = [
   ['rooms'],
   ['rooms-table'],
   ['rooms-follow'],
+  ['rooms-limit'],
   ['rooms-host'],
   ['rooms-leave'],
   ['rooms-code'],
