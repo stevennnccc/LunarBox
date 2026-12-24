@@ -470,10 +470,11 @@ function tried(g) {
     draw();
   });
 }
-const netBar = () => {
+// invite：首頁在手機上，轉盤下面才是房間卡片，所以頂部有一個掣直接去到 QR code
+const netBar = (invite) => {
   const n = stuck(pending()).length;
   if (NET.st === 'on')
-    return `<div class="net on" role="status"><i></i><b>已連線</b><span>房號 ${NET.code}，${NET.online.length} 人在線${n ? `，正在送出 ${n} 項` : ''}</span></div>`;
+    return `<div class="net on" role="status"><i></i><b>已連線</b><span>房號 ${NET.code}，${NET.online.length} 人在線${n ? `，正在送出 ${n} 項` : ''}</span>${invite ? '<button data-a="invite">邀請親友</button>' : ''}</div>`;
   if (NET.st === 'gone')
     return `<div class="net off" role="status"><i></i><b>房間已過期</b><span>這部手機仍然看得到最後的帳目，請先抄低${n ? `。有 ${n} 項沒有送出` : ''}。</span></div>`;
   return `<div class="net off" role="status"><i></i><b>未連線，正在重試</b><span>${n ? `${n} 項等待送出，連線後會自動補回` : '可以照常記帳，連線後會自動送出'}。</span></div>`;
@@ -519,11 +520,11 @@ const dot = (id) => {
 const RV = {
   home: (
     L,
-  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${nowBar()}${BOX()}${luckB()}${soloB()}
-<section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
+  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar(1)}${nowBar()}${BOX()}
+<section class="card rm"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.act.length} 人</h3><div class="ps">${L.act.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
-<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
+<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>${luckB()}${soloB()}
 <p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}${langB()}</p>`,
   players: (L) => {
     const host = NET.st === 'on' ? RoomRules.boss(NET.room, NET.online) : 0,
@@ -890,6 +891,10 @@ const RA = {
     TB.seen = { fish: 0, dice: 0 };
     TB.last = {};
     location.hash = 'home';
+  },
+  invite() {
+    document.querySelector('.qrs')?.closest('.card').scrollIntoView({ block: 'center' });
+    return 1;
   },
   share() {
     const m = document.getElementById('cm'),

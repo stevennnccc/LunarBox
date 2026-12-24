@@ -95,10 +95,14 @@
     const e = document.createElement('div');
     e.id = 'newv';
     e.setAttribute('role', 'status');
-    e.innerHTML = '<span>有新版本，更新唔會冇咗紀錄</span><button>更新</button>';
+    const top = app.querySelector('header'),
+      brand = app.querySelector('.brand > div'); // 首頁：放在標題旁邊的空位，不推低下面的東西
+    e.innerHTML = `<span>${brand ? '有新版本' : '有新版本，更新唔會冇咗紀錄'}</span><button>更新</button>`;
     e.querySelector('button').onclick = reload;
-    const top = app.querySelector('header');
-    top ? top.after(e) : app.prepend(e);
+    if (brand) {
+      document.getElementById('wnew')?.remove();
+      brand.append(e);
+    } else top ? top.after(e) : app.prepend(e);
   }
   async function check() {
     if (!mine || next || Date.now() - last < 6e4) return;
@@ -150,7 +154,7 @@
   };
   afterDraw.push((h) => {
     if (h !== 'home') return (fresh = false);
-    const top = app.querySelector('.brand');
+    const top = app.querySelector('.brand > div');
     if (!top) return; // 還在連線，首頁未畫好
     if (!document.getElementById('ver'))
       app.insertAdjacentHTML(
@@ -160,12 +164,12 @@
     // 給專案主人用，放在最底，不搶遊戲的位置。按了先到登入畫面，沒有 GitHub 寫入權限就進不了
     if (!document.getElementById('edl'))
       document.getElementById('ver').insertAdjacentHTML('afterend', '<a id="edl" href="edit.html">編輯遊戲（要登入）</a>');
-    if (!fresh || document.getElementById('wnew')) return;
+    if (!fresh || document.querySelector('#wnew, #newv')) return;
     const e = document.createElement('div');
     e.id = 'wnew';
     e.setAttribute('role', 'status');
-    e.innerHTML = `<span>啱啱更新咗：${E(UPDATES[0].t)}</span><button data-a="news1">睇下</button><button data-a="news0" aria-label="關閉提示">✕</button>`;
-    top.after(e);
+    e.innerHTML = `<span>啱啱更新咗</span><button data-a="news1">睇下</button><button data-a="news0" aria-label="關閉提示">✕</button>`;
+    top.append(e); // 代替「選一格開始玩」那一行，不推低下面的東西
   });
   const hush = () => {
     fresh = false;
