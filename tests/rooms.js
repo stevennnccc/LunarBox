@@ -73,7 +73,7 @@ const errs = [],
     await A.click('[data-a=enter]');
     await A.waitForSelector('.qrs img');
     const code = (await A.textContent('.code')).trim();
-    is('房號是六個數字', /^\d{6}$/.test(code), true);
+    is('房號是四個數字', /^\d{4}$/.test(code), true);
     is('網址帶房號', new URL(A.url()).search, '?r=' + code);
     // 2 WeChat 掃碼加入：沒有分享、複製和語音功能
     const B = await phone(WX);
@@ -198,7 +198,7 @@ const errs = [],
     await D.click('[data-a=leave]');
     is('離開後網址沒有房號', new URL(D.url()).search, '');
     await D.click('[data-a=jold]');
-    await D.fill('#jc', code === '999999' ? '999998' : '999999');
+    await D.fill('#jc', code === '9999' ? '9998' : '9999');
     await D.waitForSelector('[role=alert]');
     is('錯誤房號有提示', (await D.textContent('[role=alert]')).includes('找不到房間'), true);
     await D.fill('#jc', code);

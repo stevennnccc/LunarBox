@@ -23,12 +23,14 @@ let ws = null,
   pong = 0,
   late = 0,
   sent = new Set();
-const ROOMY = ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally'];
+const ROOMY = ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally', 'liar'];
 // 這部手機最近進過的房間，只存在手機，首頁可以一按返回
+// 房號四位或六位。隨機的是四位
+const CODE = /^(\d{4}|\d{6})$/;
 const RECENT = 'lunarbox-rooms',
   recent = () => {
     try {
-      return (JSON.parse(localStorage.getItem(RECENT)) || []).filter((x) => /^\d{6}$/.test(x.code) && Date.now() - x.at < 14 * 864e5);
+      return (JSON.parse(localStorage.getItem(RECENT)) || []).filter((x) => CODE.test(x.code) && Date.now() - x.at < 14 * 864e5);
     } catch {
       return [];
     }
@@ -70,7 +72,7 @@ const forget = (id, code = NET.code) => localStorage.removeItem(OPKEY + code + '
 const dial = (code) => new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/rooms/${code}/ws`);
 function connect() {
   clearTimeout(retry);
-  if (!NET.on || !/^\d{6}$/.test(NET.code)) return;
+  if (!NET.on || !CODE.test(NET.code)) return;
   if (ws) {
     ws.onclose = ws.onmessage = null;
     ws.close();
@@ -155,7 +157,7 @@ function bye(code, w) {
     if (e.data === 'pong') return;
     const m = JSON.parse(e.data);
     if (m.id) forget(m.id, code);
-    if (m.t === 'guest' || m.t === 'gone') return stop(1);
+    if (['guest', 'gone', 'slow'].includes(m.t)) return stop(1);
     if (m.t !== 'room' || told) return;
     // 等待期間他又回到這個房間，就不用通知
     if (byes().includes(code)) say();
@@ -190,7 +192,7 @@ function hear(m) {
     NET.want = null;
     const old = had && live && NET.room.tb,
       mj0 = had && live ? NET.room.mj || null : undefined;
-    Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs });
+    Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs, hand: m.hand });
     clockTake(m);
     netKeep();
     if (first || !live) recentSet(NET.code, 1);
@@ -246,15 +248,23 @@ function hear(m) {
     // 新狀態比確認先到，那時畫面仍把自己的動作當作等待送出，所以再畫一次
     if (busy) return;
   } else if (m.t === 'no') {
-    const mj = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'mj');
+    const mj = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'mj'),
+      lr = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'lr');
     if (m.id) forget(m.id);
     NET.busy = 0;
     if (inRoom() && TB.seen[cur()] !== undefined) TB.msg[cur()] = m.msg;
     else if (inRoom() && mj) MJ.err = m.msg;
+    else if (inRoom() && lr) LI.err = m.msg;
     else if (inRoom()) {
       NET.msg = '未能記下：' + m.msg;
       NET.undo = null;
     } else NET.err = m.msg;
+  } else if (m.t === 'slow') {
+    // 這個網絡短時間內試錯房號太多次，見 server/worker.js 的 missed()
+    quit();
+    S.jmode = 'join';
+    NET.err = '試錯房號太多次，請等十分鐘再試。';
+    location.hash = 'join';
   } else if (m.t === 'gone' || m.t === 'full') {
     ws.onclose = null;
     clearInterval(beat);
@@ -335,7 +345,15 @@ function look() {
       by: ix.get(x.by),
       pend: mine.has(x.id),
     }));
-  return { people, act: people.filter((p) => !p.out), tx, wait: stuck(wait).length, mj: room.mj, tb: room.tb || RoomRules.newTable() };
+  return {
+    people,
+    act: people.filter((p) => !p.out),
+    tx,
+    wait: stuck(wait).length,
+    mj: room.mj,
+    tb: room.tb || RoomRules.newTable(),
+    lr: room.lr,
+  };
 }
 // 顏色按成員名單的次序，不按「自己排第一」的次序，所以每部手機一樣
 const colours = (ids) => {
@@ -542,9 +560,9 @@ const LV0 = {
       faces = avPick(-1, pick);
     [S.names, S.av] = own;
     const back = (g || []).filter((p) => !NET.online.includes(p.id));
-    return `${head(make ? '開新房間' : '加入房間')}<section class="card">${make ? '' : `<label for="jc"><b>房號（6 個數字）</b></label><input id="jc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="000000" value="${E(S.jc || NET.code)}">`}${
+    return `${head(make ? '開新房間' : '加入房間')}<section class="card">${make ? '' : `<label for="jc"><b>房號（4 個或者 6 個數字）</b></label><input id="jc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="0000" value="${E(S.jc || NET.code)}">`}${
       make
-        ? `<label for="rc"><b>房號（可以自己選）</b></label><input id="rc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="隨機" value="${E(S.rc || '')}"><p class="sm">想要易記的號碼，例如 888888，就填六個數字。不填就由系統隨機選。知道房號的人都可以加入，太易猜的號碼可能有陌生人撞入。</p>`
+        ? `<label for="rc"><b>房號（可以自己選）</b></label><input id="rc" class="amt" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="隨機" value="${E(S.rc || '')}"><p class="sm">想要易記的號碼，例如 8888 或者 888888，就填四個或者六個數字。不填就由系統隨機選。知道房號的人都可以加入，太易猜的號碼可能有陌生人撞入。</p>`
         : ''
     }
 ${NET.err ? `<p class="hint win" role="alert">${E(NET.err)}</p>` : ''}${
@@ -554,13 +572,14 @@ ${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocom
   },
 };
 // 測試模式：對手由電腦代替。只有自己按「跟電腦試玩」才會進入，回到首頁就結束，真房間不會有電腦
-const SOLO = ['mahjong', 'settle', 'fish', 'dice', 'tally', 'board'];
+const SOLO = ['mahjong', 'settle', 'fish', 'dice', 'tally', 'board', 'liar'];
 const testBar = () =>
   `<div class="net off tst"><b>測試模式</b><span>對手全部是電腦，不會記入任何房間。${member() ? `你在房間 ${NET.code} 的位置仍然保留。` : ''}</span><button data-a="testoff">離開測試</button></div>`;
 const soloB = () => '<button class="solo" data-a="solo"><b>跟電腦試玩</b><small>一個人都玩到，不用開房</small></button>';
 const SOLOS = [
   ['fish', '魚蝦蟹', '電腦會落注，你可以做莊或者做閒'],
   ['dice', '賭大小', '電腦會落注，你可以做莊或者做閒'],
+  ['liar', '大話骰', '同三個電腦玩家鬥叫數，睇下邊個車大炮'],
   ['board', '行大運', '同三個電腦玩家行棋、買舖、起樓'],
   ['luck', '今晚財神', '睇排名、揭曉同埋張圖，可以用示範資料'],
 ];
@@ -590,7 +609,7 @@ function testEnd() {
   NET.test = 0;
   if (member()) connect();
 }
-const NAME = { mahjong: '麻雀開枱', settle: '結算', fish: '魚蝦蟹', dice: '賭大小', tally: '結算', board: '行大運' };
+const NAME = { mahjong: '麻雀開枱', settle: '結算', fish: '魚蝦蟹', dice: '賭大小', tally: '結算', board: '行大運', liar: '大話骰' };
 const recentB = () => {
   const L = recent();
   return L.length
@@ -611,6 +630,7 @@ function wipeOpen() {
     `麻將紀錄：${L.tx.length} 項${L.mj ? '，和座位、場風' : ''}`,
     `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
     `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
+    `大話骰：${L.lr?.n ? `${L.lr.n} 鋪的輸贏` : '沒有紀錄'}`,
     `今晚財神：${LuckRules.total(NET.room).length} 人的分數`,
     `其他成員：${others.length ? others.map(E).join('、') : '沒有'}`,
   ]
@@ -946,8 +966,8 @@ const JA = {
       NET.err = '先輸入你的名字。';
       return;
     }
-    if (S.jmode === 'new' && S.rc && !/^\d{6}$/.test(S.rc)) {
-      NET.err = '房號要六個數字。不想自己選就留空。';
+    if (S.jmode === 'new' && S.rc && !CODE.test(S.rc)) {
+      NET.err = '房號要四個或者六個數字。不想自己選就留空。';
       return;
     }
     NET.busy = 1;
@@ -965,9 +985,12 @@ const JA = {
       body: JSON.stringify(S.rc ? { code: S.rc } : {}),
     })
       .then((r) => {
-        if (r.status !== 409) return r.json();
+        if (![409, 429].includes(r.status)) return r.json();
         NET.busy = 0;
-        NET.err = `房號 ${S.rc} 已經有人用，請換一個。如果是你們自己的房間，請返回首頁按「輸入房號加入」。`;
+        NET.err =
+          r.status === 429
+            ? '開房或者試房號太多次，請等十分鐘再試。'
+            : `房號 ${S.rc} 已經有人用，請換一個。如果是你們自己的房間，請返回首頁按「輸入房號加入」。`;
         netDraw();
       })
       .then((r) => {
@@ -1007,7 +1030,7 @@ async function netStart() {
   }
   NET.boot = 0;
   if (!NET.on) return draw();
-  if (want && /^\d{6}$/.test(want)) {
+  if (want && CODE.test(want)) {
     if (want !== NET.code || !inRoom()) {
       S.jmode = 'join';
       S.jc = want;

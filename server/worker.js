@@ -3,6 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import '../js/luck-rules.js';
 import '../js/mj-rules.js';
+import '../js/liar-rules.js';
 import '../js/room-rules.js';
 import '../js/pay-rules.js';
 import '../js/egg-rules.js';
@@ -25,7 +26,21 @@ const DAY = 864e5,
   MAX_MESSAGE = 40000;
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
-const randomCode = () => String(100000 + rnd(900000));
+// 隨機房號四位數，自選可以四位或六位。由 1000 起，並避開 1234、8888 這類最先被人估的號碼，這些留給人自選
+const randomCode = () => {
+  for (;;) {
+    const c = String(1000 + rnd(9000));
+    if (!/^(\d)\1+$|^(\d\d)\2$|0{2}$/.test(c) && !'0123456789876543210'.includes(c)) return c;
+  }
+};
+// 四位數只有一萬個，所以限制同一個網絡短時間內試錯房號和開房的次數。只影響未加入的人，房裡的人照常重連
+const MISS_MAX = 20,
+  MISS_TIME = 6e5;
+// IPv6 一個家庭有很多個地址，只看前半
+const sourceOf = async (request) => {
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  return 'ip:' + (await hash(ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip));
+};
 const hash = async (s) => {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -40,20 +55,29 @@ export default {
     const origin = request.headers.get('origin');
     if (!origin || new URL(origin).host !== url.host) return json({ error: '不接受這個來源' }, 403);
     if (path === '/api/rooms' && request.method === 'POST') {
-      const want = (await request.json().catch(() => null))?.code;
+      const want = (await request.json().catch(() => null))?.code,
+        guard = env.ROOMS.getByName(await sourceOf(request));
+      if (want && !/^(\d{4}|\d{6})$/.test(want)) return json({ error: '房號要四個或者六個數字' }, 400);
+      if (await guard.missed(true)) return json({ error: '試得太多次，請等十分鐘再試' }, 429);
       if (want) {
-        if (typeof want !== 'string' || !/^\d{6}$/.test(want)) return json({ error: '房號要六個數字' }, 400);
         // 已經有人用的房號不會覆蓋，也不會帶人進去
         return (await env.ROOMS.getByName(want).create(want)) ? json({ code: want }) : json({ error: '有人用緊' }, 409);
       }
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 40; i++) {
         const code = randomCode();
         if (await env.ROOMS.getByName(code).create(code)) return json({ code });
       }
       return json({ error: '暫時開不到房間，請再試一次' }, 503);
     }
-    const m = path.match(/^\/api\/rooms\/(\d{6})\/ws$/);
-    if (m && request.headers.get('upgrade')?.toLowerCase() === 'websocket') return env.ROOMS.getByName(m[1]).fetch(request);
+    const m = path.match(/^\/api\/rooms\/(\d{4}|\d{6})\/ws$/);
+    if (m && request.headers.get('upgrade')?.toLowerCase() === 'websocket') {
+      const from = await sourceOf(request),
+        headers = new Headers(request.headers);
+      // 由這裡填，手機自己加的會被蓋過
+      headers.set('x-lb-from', from);
+      headers.set('x-lb-slow', (await env.ROOMS.getByName(from).missed()) ? '1' : '');
+      return env.ROOMS.getByName(m[1]).fetch(new Request(request, { headers }));
+    }
     return json({ error: '找不到' }, 404);
   },
 };
@@ -68,6 +92,8 @@ export class Room extends DurableObject {
     this.doc = row ? JSON.parse(row.json) : null;
     // 彩蛋不放在 room 裡面，未找到的不會傳給別人
     if (this.doc) this.doc.eggs ||= EggRules.room();
+    // 大話骰：未開盅的骰也不放在 room，每人只收到自己的
+    if (this.doc) this.doc.liar ||= { n: 0, h: {} };
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   table() {
@@ -80,13 +106,24 @@ export class Room extends DurableObject {
   async create(code) {
     if (this.doc) return false;
     this.table();
-    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room() };
+    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room(), liar: { n: 0, h: {} } };
     this.save();
     await this.ctx.storage.setAlarm(Date.now() + KEEP);
     return true;
   }
+  // 這個物件用來記一個來源試錯了幾多次（名稱是 ip: 加雜湊值），十分鐘後自動刪除。add：記多一次。回傳是否太多
+  async missed(add) {
+    const now = Date.now(),
+      L = ((await this.ctx.storage.get('miss')) || []).filter((x) => now - x < MISS_TIME);
+    if (L.length >= MISS_MAX) return true;
+    if (add) {
+      await this.ctx.storage.put('miss', [...L, now]);
+      await this.ctx.storage.setAlarm(now + MISS_TIME);
+    }
+    return false;
+  }
   async alarm() {
-    if (!this.doc) return;
+    if (!this.doc) return this.ctx.storage.deleteAll();
     const due = this.doc.last + KEEP;
     if (due > Date.now() + 1000) return this.ctx.storage.setAlarm(due);
     for (const ws of this.ctx.getWebSockets()) this.gone(ws);
@@ -99,13 +136,18 @@ export class Room extends DurableObject {
       ws.close(4004, 'gone');
     } catch {}
   }
-  async fetch() {
-    const [client, server] = Object.values(new WebSocketPair());
+  async fetch(request) {
+    const [client, server] = Object.values(new WebSocketPair()),
+      slow = !!request.headers.get('x-lb-slow');
+    if (!this.doc && !slow) await this.env.ROOMS.getByName(request.headers.get('x-lb-from')).missed(true);
     if (!this.doc || this.ctx.getWebSockets().length >= MAX_SOCKETS) {
       server.accept();
-      this.send(server, this.doc ? { t: 'full' } : { t: 'gone' });
+      this.send(server, { t: this.doc ? 'full' : slow ? 'slow' : 'gone' });
       server.close(this.doc ? 4008 : 4004, 'closed');
-    } else this.ctx.acceptWebSocket(server);
+    } else {
+      this.ctx.acceptWebSocket(server);
+      if (slow) server.serializeAttachment({ slow });
+    }
     return new Response(null, { status: 101, webSocket: client });
   }
   send(ws, m) {
@@ -123,6 +165,11 @@ export class Room extends DurableObject {
   }
   eggs(me) {
     return EggRules.tell(this.doc.eggs, me, this.doc.room.bd?.st?.ph === 'over');
+  }
+  // 大話骰：自己那五粒
+  hand(me) {
+    const { n, h } = this.doc.liar;
+    return h[me] && { n, d: h[me] };
   }
   // 行大運的回合計時。全部玩家都離線就停，有人回來再繼續。o.auto：系統代行的一步；o.moved：局勢有變
   clock(on, o = {}) {
@@ -169,7 +216,7 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const me = ws.deserializeAttachment()?.me;
-      if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time() });
+      if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time(), hand: this.hand(me) });
       else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
         // 房號可以自選，容易被人估中，所以未加入的人只看到認回名字和選頭像所需的資料
@@ -196,6 +243,11 @@ export class Room extends DurableObject {
       const key = await hash(m.key);
       if (!this.doc) return this.gone(ws);
       const me = this.doc.keys[key];
+      // 試錯太多次：不是房裡的人，就連房間存不存在都不說
+      if (ws.deserializeAttachment()?.slow && !(me && member(this.doc.room, me))) {
+        this.send(ws, { t: 'slow' });
+        return ws.close(4029, 'slow');
+      }
       ws.serializeAttachment({ key, me: me && member(this.doc.room, me) ? me : 0 });
       return this.tell();
     }
@@ -296,7 +348,7 @@ export class Room extends DurableObject {
         rev = room.bd?.rev;
       // ago：這個動作在手機等了多久才送出，用來分清楚離線時記下的每一局
       const when = Date.now() - (Number.isFinite(m.ago) ? Math.min(DAY / 2, Math.max(0, m.ago)) : 0);
-      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who), when });
+      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who), when, liar: this.doc.liar });
       if (err) return this.send(ws, { t: 'no', id, msg: err });
       // 移除了的人，他的手機會退回加入頁；行大運如果有變就重新計時
       if (m.op.k === 'reset') {

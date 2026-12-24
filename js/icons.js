@@ -23,21 +23,16 @@ const dieG = (x, y, s, n) =>
 function tile(x, y, r, t, c) {
   return `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-13" y="-16" width="30" height="40" rx="5" fill="#17614a"/><rect x="-16" y="-20" width="30" height="40" rx="5" fill="#fff"/>${t ? `<text x="-1" y="9" text-anchor="middle" font-size="24" font-weight="900" fill="${c}">${t}</text>` : `<path d="M-11-15H9V15H-11Z" fill="none" stroke="${c}" stroke-width="2.500"/><path d="M-7.500-11.500h13v23h-13Z" fill="none" stroke="${c}" stroke-width="1"/>`}</g>`;
 }
+// 糖果盒的格：n 格平分一圈，第 0 格在正上方，順時針數。中間留 14 的邊
+const CELLS = 5,
+  cellAt = (q) => ((q * 360) / CELLS - 90) * (Math.PI / 180);
 function sec(q) {
-  const c = [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ][q],
-    a = 168,
-    b = 66,
-    g = 7,
-    o = Math.sqrt(a * a - g * g),
-    i = Math.sqrt(b * b - g * g),
-    p = (x, y) => `${200 + c[0] * x} ${200 + c[1] * y}`,
-    w = q % 2 ? 1 : 0;
-  return `M${p(o, g)}A${a} ${a} 0 0 ${1 - w} ${p(g, o)}L${p(g, i)}A${b} ${b} 0 0 ${w} ${p(i, g)}Z`;
+  const half = Math.PI / CELLS,
+    at = (r, side) => {
+      const a = cellAt(q) + side * (half - Math.asin(7 / r));
+      return `${(200 + r * Math.cos(a)).toFixed(1)} ${(200 + r * Math.sin(a)).toFixed(1)}`;
+    };
+  return `M${at(168, -1)}A168 168 0 0 1 ${at(168, 1)}L${at(66, 1)}A66 66 0 0 0 ${at(66, -1)}Z`;
 }
 const BOX = () => `<svg class="box" viewBox="0 0 400 412" role="group" aria-label="糖果盒，選一格開始玩">
 <circle cx="200" cy="212" r="196" fill="#5d0513"/><circle cx="200" cy="200" r="196" fill="#c9302b"/><circle cx="200" cy="200" r="187" fill="none" stroke="#e0b43c" stroke-width="4"/><circle cx="200" cy="200" r="176" fill="#5d0513"/>
@@ -61,7 +56,14 @@ ${[
     '#d8eedd',
     `<g transform="translate(-66 -34) scale(1.700)">${IC.三巴}</g><g transform="translate(-9 -30) scale(1.600)">${DINO}</g>`,
   ],
-
+  [
+    'liar',
+    '大話骰',
+    '#e3dcf5',
+    dieG(-40, 6, -12, 3).replace('rotate(-12)', 'rotate(-12) scale(.7)') +
+      dieG(42, 4, 14, 1).replace('rotate(14)', 'rotate(14) scale(.7)') +
+      `<g transform="translate(-41 -36) scale(.34)">${CUP.replace(/<\/?svg[^>]*>/g, '')}</g>`,
+  ],
   [
     'dice',
     '賭大小',
@@ -70,9 +72,9 @@ ${[
   ],
 ]
   .map(([h, n, c, a], q) => {
-    const x = [100, 300, 298, 102][q],
-      dn = q > 1;
-    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${[114, 284, 282, 122][q]} ${dn ? 298 : 116})">${a}</g><text x="${x}" y="${dn ? 250 : 162}" text-anchor="middle" class="d" font-size="22" fill="#43050f">${n}</text></a>`;
+    const x = (200 + 118 * Math.cos(cellAt(q))).toFixed(1),
+      y = 200 + 118 * Math.sin(cellAt(q));
+    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${x} ${(y - 12).toFixed(1)}) scale(.86)">${a}</g><text x="${x}" y="${(y + 36).toFixed(1)}" text-anchor="middle" class="d" font-size="21" fill="#43050f">${n}</text></a>`;
   })
   .join('')}
 <circle cx="200" cy="200" r="58" fill="#e0b43c"/><circle cx="200" cy="200" r="51" fill="#c9302b"/>
