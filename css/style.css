@@ -9034,7 +9034,7 @@ a.b,
   height: calc(var(--w) * 0.5);
 }
 .pcd.red {
-  color: #d7192f;
+  color: #c8102e;
 }
 .pcd.bk {
   border: 2px solid #fff;
@@ -9049,7 +9049,13 @@ a.b,
   outline: 3px solid #ffd23f;
 }
 .pcd.dim {
-  filter: brightness(0.62);
+  background: #bdb7c0;
+}
+.pcd.red.dim {
+  color: #860a1a;
+}
+.red.dim path {
+  fill: #860a1a;
 }
 .phd {
   display: flex;
@@ -9116,10 +9122,17 @@ a.b,
 }
 .pch {
   display: grid;
+  border-radius: 5px;
+  background: #0c3b2a;
+  box-shadow: 0 0 0 3px #0c3b2a;
   color: #fff;
   font-size: 15px;
   line-height: 17px;
   white-space: nowrap;
+}
+.pch:has(.phd) {
+  background: none;
+  box-shadow: none;
 }
 .pch small {
   min-height: 16px;
@@ -9448,10 +9461,6 @@ a.b,
   border: 1px solid #c9a7a2;
   box-shadow: none;
 }
-.prk .pcd.dim {
-  filter: none;
-  opacity: 0.38;
-}
 /* 介紹插圖 */
 .ipk {
   display: grid;
@@ -9474,7 +9483,7 @@ a.b,
   color: #1d1a26;
 }
 .ihd > span > .pcd.red {
-  color: #d7192f;
+  color: #c8102e;
 }
 .ipk .big2 {
   color: #ffd23f;
