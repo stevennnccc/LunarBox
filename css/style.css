@@ -9484,6 +9484,14 @@ a.b,
   display: flex;
   gap: 8px;
 }
+.ipw {
+  display: flex;
+  gap: 24px;
+}
+.ipw b {
+  font-size: 17px;
+  white-space: nowrap;
+}
 .ipb .icd {
   min-width: 0;
   padding: 12px 10px;
@@ -9576,6 +9584,9 @@ a.b,
 }
 
 @media (max-width: 380px) {
+  .ipr .pcd {
+    --w: 41px;
+  }
   .pg-poker .pkt .ltg {
     padding: 0 3px;
     font-size: 12px;
@@ -9618,15 +9629,7 @@ a.b,
     padding: 5px 6px;
   }
 }
-@media (min-width: 700px) {
-  .pg-poker .lsc {
-    grid-template-columns: 1fr 1fr;
-  }
-}
 @media (min-width: 1000px) {
-  .pg-poker .lsc {
-    grid-template-columns: 1fr;
-  }
   .pg-poker .pkt {
     --v: 54px;
     --h: 100px;

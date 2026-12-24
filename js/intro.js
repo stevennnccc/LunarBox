@@ -178,7 +178,7 @@ const INTRO = {
     [
       () =>
         `<span class="ipk"><span class="ipr">${[33, 50, 7].map((c) => pkCard(c)).join('')}${pkCard()}${pkCard()}</span><span class="ihd">${tk2(0, COL[0], 1)}<span>${pkCard(48)}${pkCard(45)}</span></span></span>`,
-      '兩張底牌，五張公共牌',
+      '自己兩張，中間五張',
       '每人有兩張底牌，只有自己的手機看得到。枱中間會逐步開五張牌，大家一起用。',
       '每個人有兩張底牌，淨係自己睇到。枱中間會慢慢開五張牌，大家一齊用。',
     ],
@@ -198,7 +198,7 @@ const INTRO = {
     ],
     [
       () =>
-        `${who2(1, COL[1], '100')}${arw}<span class="icd"><b>全下</b><small>每人最多贏 100</small></span>${arw}${who2(2, COL[2], '1000')}`,
+        `<span class="ipk"><span class="ipw">${who2(1, COL[1], '本金 100')}${who2(2, COL[2], '本金 1000')}</span><b class="big2">最多贏 100</b></span>`,
       '本金不用一樣',
       '每人按自己的預算填本金，中途可以加。不夠錢跟也可以全下，但你放了多少，就最多贏每人多少。',
       '每個人帶幾多錢玩都得，中途都可以加。唔夠錢跟，可以全下。但係你放幾多，就最多贏每個人幾多。',

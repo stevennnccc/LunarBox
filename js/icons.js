@@ -96,12 +96,10 @@ ${[
   ],
 ]
   .map(([h, n, c, a], q) => {
-    const x = (200 + 118 * Math.cos(cellAt(q))).toFixed(1),
-      y = 200 + 118 * Math.sin(cellAt(q)),
-      // 下面左右兩格愈低愈窄，四個字的名字要放高一點、靠中間一點，才不會壓到邊
-      long = n.length > 3,
-      side = y > 210 && Math.abs(x - 200) > 20 ? Math.sign(200 - x) : 0;
-    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${x} ${(y - (long && side ? 17 : 12)).toFixed(1)}) scale(.8)">${a}</g><text x="${long && side ? +x + side * 4 : x}" y="${(y + (long && side ? 29 : 36)).toFixed(1)}" text-anchor="middle" class="d" font-size="${long ? 18.5 : 21}" fill="#43050f">${n}</text></a>`;
+    // 七格都窄：圖和名字合起來要放得入格仔中間那個圓，才不會壓到邊
+    const x = (200 + 125 * Math.cos(cellAt(q))).toFixed(1),
+      y = 200 + 125 * Math.sin(cellAt(q));
+    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${x} ${(y - 9).toFixed(1)}) scale(${n.length > 3 ? 0.62 : 0.68})">${a}</g><text x="${x}" y="${(y + 32).toFixed(1)}" text-anchor="middle" class="d" font-size="${n.length > 3 ? 17 : 19.5}" fill="#43050f">${n}</text></a>`;
   })
   .join('')}
 <circle cx="200" cy="200" r="58" fill="#e0b43c"/><circle cx="200" cy="200" r="51" fill="#c9302b"/>

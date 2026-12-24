@@ -271,6 +271,44 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
       clearTimeout(LI.bot);
     });
     await look(p, '大話骰信不信');
+    // 德州撲克：填本金、輪到自己、加注、別人行動、開牌、牌型大小
+    await go(p, 'home');
+    await p.click('[data-a=solo]');
+    await p.click('#solo [data-v=poker]');
+    await p.waitForSelector('[data-a=pkbuy]');
+    await look(p, '撲克入座');
+    await p.click('[data-a=bamt][data-i="500"]');
+    await p.click('[data-a=pkbuy]');
+    await look(p, '撲克開始');
+    const deal = (fn) =>
+      p.evaluate((fn) => {
+        const { pk, sec } = S.poker,
+          step = (a, o = {}) => PokerRules.step(pk, { a, t: pk.t, ...o }, pk.turn || 1, { rnd: R, sec, now: Date.now() - 1e4 });
+        if (pk.ph !== 'play') step('go');
+        while (pk.ph === 'play' && pk.turn !== 1) step('call');
+        new Function('pk', 'sec', 'step', fn)(pk, sec, step);
+        pk.at = Date.now();
+        draw();
+        clearTimeout(PK.bot);
+        PK.botT = pk.t;
+      }, fn);
+    await deal('');
+    await look(p, '撲克輪到你');
+    await p.click('.prs');
+    await look(p, '撲克加注');
+    await p.evaluate(() => ((PK.err = '慢了一步，局面已經變了'), draw()));
+    await look(p, '撲克出錯');
+    await deal("step('call')");
+    await look(p, '撲克等人');
+    await deal("step('raise', { v: 500 }); while (pk.ph === 'play') step('call')");
+    await p.waitForSelector('.pks2 .pnm:not(:empty)');
+    await look(p, '撲克開牌');
+    await p.click('.ldk [data-a=pkadd], .card [data-a=pkadd]');
+    await look(p, '撲克加本金');
+    await p.click('[data-a=pkadd]');
+    await p.evaluate(() => pkRankOpen());
+    await look(p, '撲克牌型');
+    await p.click('#pkr .go');
     // 誰是臥底：開始、輪到自己、投票、出局、輸贏
     await go(p, 'home');
     await p.click('[data-a=solo]');
