@@ -109,6 +109,124 @@
   }
 }
 
+/* 打開網站時掀起糖果盒的蓋（js/motion.js 的 lid）。蓋先震一震，再升起、移開 */
+#lid {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+#lid > div {
+  position: absolute;
+}
+#lid svg {
+  display: block;
+  width: 100%;
+}
+.lcv {
+  position: relative;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+.lsh {
+  position: absolute;
+  inset: 0 0 3%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #1e0507b3 80%, #1e050700);
+  opacity: 0;
+}
+.swt {
+  position: absolute;
+  left: 44%;
+  top: 45%;
+  width: 12%;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lidgo .lcv {
+    animation: lid-off 1.35s both;
+  }
+  .lidgo .lsh {
+    animation: lid-shade 1.35s both;
+  }
+  .lidgo .swt {
+    animation: lid-sweet 0.6s 0.75s cubic-bezier(0.15, 0.7, 0.4, 1) both;
+  }
+  .lidgo #app .box a {
+    animation: lid-cell 0.4s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    animation-delay: calc(740ms + var(--lt, 0ms));
+  }
+  .lidgo #app .box a:nth-of-type(2) {
+    animation-delay: calc(820ms + var(--lt, 0ms));
+  }
+  .lidgo #app .box a:nth-of-type(3) {
+    animation-delay: calc(600ms + var(--lt, 0ms));
+  }
+  .lidgo #app .box a:nth-of-type(4) {
+    animation-delay: calc(680ms + var(--lt, 0ms));
+  }
+}
+@keyframes lid-off {
+  0% {
+    transform: none;
+  }
+  8% {
+    transform: rotate(-2.5deg);
+  }
+  16% {
+    transform: rotate(2.5deg);
+  }
+  24% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-9%) scale(1.07);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-12%, -112%) rotate(-24deg) scale(1.1);
+  }
+}
+@keyframes lid-shade {
+  24% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes lid-sweet {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(90%) scale(0.5);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(400%) rotate(200deg);
+  }
+}
+@keyframes lid-cell {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
 #fall {
   position: fixed;
   inset: 0;
