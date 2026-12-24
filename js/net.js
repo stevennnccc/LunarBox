@@ -764,6 +764,7 @@ function betting(g, fn) {
   if (why) return;
   TB.st[g] = st;
   send({ k: 'bet', g, n: tb[g].n, b });
+  return 1;
 }
 const RA = {
   give: () => withRoom(payPlan)?.(roomLog),
@@ -847,13 +848,11 @@ const RA = {
       b[d.i] = (b[d.i] || 0) + S.chip;
       st.push([d.i, S.chip]);
     }),
-  back: (d) =>
-    betting(d.g, (b, st) => {
-      const x = st.pop() || Object.entries(b).pop();
-      if (!x) return;
-      b[x[0]] -= x[1];
-      if (!(b[x[0]] > 0)) delete b[x[0]];
-    }),
+  back: (d) => betting(d.g, backBet),
+  follow(d) {
+    const L = look();
+    if (betting(d.g, (b, st) => followBet(b, st, L.tb[d.g].b[L.people[+d.i]?.id], S.chip))) TB.msg[d.g] = '已跟買，按「收回」可以取消';
+  },
   less: (d) => betting(d.g, (b, st) => lessBet(b, st, d.i, S.chip || look().tb.den[0])),
   unbet: (d) =>
     betting(d.g, (b, st) => {

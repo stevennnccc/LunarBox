@@ -386,9 +386,41 @@ const myWin = (c) =>
   BD.spec || !c.bt?.[0]
     ? ''
     : `<p class="mywin ${cl(c.w[0])}">${c.w[0] > 0 ? `你贏咗 <b>${f(c.w[0])}</b>` : c.w[0] < 0 ? `你輸咗 <b>${f(-c.w[0])}</b>` : '你今局打和'}</p>`;
-// 誰已經落好注
-const betWho = (c) =>
-  `<div class="wait lite">${S.names.map((n, j) => `<span class="${c.rd[j] ? 'ok' : ''}">${tkn(j)}${E(n)}<b>${c.rd[j] ? (c.bt?.[j] ? '落好注' : '唔參加') : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線，唔等'}</b></span>`).join('')}</div>`;
+// 其他人押了什麼：落好注的每人一行，可以跟買；未決定和唔參加的排在最後。can 是自己仍在揀
+const betWho = (c, cas, can = 0) => {
+  const L = S.names.map((_, j) => j).filter((j) => j || BD.spec),
+    has = L.filter((j) => c.bt?.[j]);
+  return `${
+    has.length
+      ? `<div class="byl"><b class="byt">其他人押咗乜</b><ul>${has
+          .map((j) => {
+            const b = c.bt[j].map((v, k) => [spotName(cas, k), v, 0, k]).filter((x) => x[1]);
+            return betRow(
+              tkn(j),
+              E(S.names[j]),
+              b,
+              can
+                ? followBtn(
+                    'cfollow',
+                    `data-i="${j}"`,
+                    E(S.names[j]),
+                    b.every((x) => c.my[x[3]]),
+                    !c.v ||
+                      (cas && c.v * b.filter((x) => !c.my[x[3]]).length > S.board.cash[0] - betSum(c.my)) ||
+                      (!cas && !S.board.cash[0]),
+                  )
+                : '',
+            );
+          })
+          .join('')}</ul></div>`
+      : ''
+  }<div class="wait lite">${L.filter((j) => !c.bt?.[j])
+    .map(
+      (j) =>
+        `<span>${tkn(j)}${E(S.names[j])}<b>${c.rd[j] ? '唔參加' : bdLive(j) ? '諗緊' : bdGone(j) ? '已離開' : '離線，唔等'}</b></span>`,
+    )
+    .join('')}</div>`;
+};
 function betPanel(B) {
   const cas = !!B.cas,
     c = B.cas || B.race;
@@ -401,11 +433,13 @@ function betPanel(B) {
     sum = betSum(my),
     cash = B.cash[0],
     ready = c.rd[0] || BD.spec,
+    // 一格上其他人的注。me 是連自己（結果和等人的畫面）
+    others = (k, me) => S.names.map((_, q) => [q, c.bt?.[q]?.[k]]).filter(([q, v]) => v && (q || me)),
     horses = (tap) =>
       `<div class="trk">${HORSE.map(([n, col], j) => {
         const at = c.r ? c.r.indexOf(j) : 0,
           mine = !c.r && !c.rd[0] ? my[j] : 0;
-        return `<button data-a="cface" data-i="${j}" aria-pressed="${!!mine}" ${tap ? '' : 'disabled'}><span><b>${n}</b>${mine ? `<i class="me">你 ${f(mine)}</i>` : ''}${S.names.map((x, q) => (c.bt?.[q]?.[j] ? `<i style="background:${COL[q]}">${E([...x][0])}${q || BD.spec ? '' : ` ${f(c.bt[q][j])}`}</i>` : '')).join('')}</span><em><u class="${c.r ? 'run' : ''}" style="--e:${c.r ? [100, 86, 74, 60][at] : 0}%;--s:${c.r ? 1.7 + at * 0.12 : 0}s;background:${col}">${sv(IC.馬)}</u></em></button>`;
+        return `<button data-a="cface" data-i="${j}" aria-pressed="${!!mine}" ${tap ? '' : 'disabled'}><span><b>${n}</b>${mine ? `<i class="me">你 ${f(mine)}</i>` : ''}${betTags(others(j, !!(c.r || c.rd[0]) || BD.spec))}</span><em><u class="${c.r ? 'run' : ''}" style="--e:${c.r ? [100, 86, 74, 60][at] : 0}%;--s:${c.r ? 1.7 + at * 0.12 : 0}s;background:${col}">${sv(IC.馬)}</u></em></button>`;
       }).join('')}</div>`;
   if (c.r)
     return cas
@@ -413,12 +447,12 @@ function betPanel(B) {
       : `<b class="bhd">馬場</b>${horses(0)}<div class="late"><p class="opn"><b>${HORSE[c.r[0]][0]}</b>跑第一！</p>${myWin(c)}${betRows(c, cas)}${goAll('ccont', c.due && c.w.some(Boolean) ? '派彩，繼續' : '繼續')}</div>`;
   const head = `<div class="bhd"><b>${cas ? '娛樂場：大家落注，魚蝦蟹' : '馬場：揀一隻馬，跑第一 1 賠 3'}</b><span class="bclk" id="betT" role="timer">${betClock()}</span></div>`;
   if (ready)
-    return `${head}${cas ? '' : horses(0)}${BD.spec ? '' : `<p class="mybet">${c.bt?.[0] ? `你押咗 <b>${betText(cas, c.bt[0])}</b>` : '你今局唔參加'}</p>`}${betWho(c)}<p class="sm">齊人就${cas ? '開骰' : '起步'}，或者等到夠鐘。</p>${BD.spec || !RB() ? '' : '<button data-a="cedit">改注</button>'}`;
+    return `${head}${cas ? '' : horses(0)}${BD.spec ? '' : `<p class="mybet">${c.bt?.[0] ? `你押咗 <b>${betText(cas, c.bt[0])}</b>` : '你今局唔參加'}</p>`}${betWho(c, cas)}<p class="sm">齊人就${cas ? '開骰' : '起步'}，或者等到夠鐘。</p>${BD.spec || !RB() ? '' : '<button data-a="cedit">改注</button>'}`;
   return `${head}${
     cas
-      ? `<div class="g6">${FACE.map((x, j) => `<button data-a="cface" data-i="${j}" aria-pressed="${!!my[j]}">${ic(j)}<small>${x}</small>${my[j] ? `<em class="chp">${f(my[j])}</em>` : ''}</button>`).join('')}</div>`
+      ? `<div class="g6">${FACE.map((x, j) => `<button data-a="cface" data-i="${j}" aria-pressed="${!!my[j]}">${ic(j)}<small>${x}</small>${my[j] ? `<em class="chp">${f(my[j])}</em>` : ''}${betTags(others(j, 0))}</button>`).join('')}</div>`
       : horses(1)
-  }<div class="stk"><span>每下加</span>${[50, 100, 200].map((v) => `<button data-a="camt" data-i="${v}" aria-pressed="${c.v === v}">${v}</button>`).join('')}<input id="cv" inputmode="numeric" enterkeyhint="done" maxlength="6" aria-label="自訂每下加多少" placeholder="自訂" value="${[50, 100, 200].includes(c.v) ? '' : c.v || ''}"></div>${betChips(my.map((v, k) => (v ? [k, cas ? FACE[k] : HORSE[k][0], v] : 0)).filter(Boolean), ['cless', 'cdel'], c.v || 50)}<div class="tot"><span>${cas ? '可以押幾格。' : ''}已押 <b>${f(sum)}</b>，現金 ${f(cash)}</span><button data-a="cclr" ${sum ? '' : 'disabled'}>清除</button></div><button class="${sum ? 'go' : ''}" data-a="croll" ${sum > cash ? 'disabled' : ''}>${sum ? '落好注' : '今局唔參加'}</button>${RB() ? betWho(c) : ''}`;
+  }<div class="stk"><span>每下加</span>${[50, 100, 200].map((v) => `<button data-a="camt" data-i="${v}" aria-pressed="${c.v === v}">${v}</button>`).join('')}<input id="cv" inputmode="numeric" enterkeyhint="done" maxlength="6" aria-label="自訂每下加多少" placeholder="自訂" value="${[50, 100, 200].includes(c.v) ? '' : c.v || ''}"></div>${betChips(my.map((v, k) => (v ? [k, cas ? FACE[k] : HORSE[k][0], v] : 0)).filter(Boolean), ['cless', 'cdel'], c.v || 50)}<div class="tot"><span>${cas ? '可以押幾格。' : ''}已押 <b>${f(sum)}</b>，現金 ${f(cash)}</span><button data-a="cclr" ${sum ? '' : 'disabled'}>清除</button></div><button class="${sum ? 'go' : ''}" data-a="croll" ${sum > cash ? 'disabled' : ''}>${sum ? '落好注' : '今局唔參加'}</button>${betWho(c, cas, 1)}`;
 }
 // 擲骰：點一下就擲，按住可以蓄力（js/board-throw.js）
 const rollBtn = (t) =>
