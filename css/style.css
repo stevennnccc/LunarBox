@@ -5122,7 +5122,7 @@ div.itc {
   align-items: center;
   justify-content: center;
   padding: 14px 28px;
-  font-size: clamp(40px, min(9vw, 13vh), 80px);
+  font-size: clamp(44px, min(9vw, 13vh), 80px);
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
