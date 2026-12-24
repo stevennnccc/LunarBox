@@ -116,6 +116,71 @@ const { chromium } = require('playwright'),
       await p.close();
     }),
   );
+
+  // 電腦版
+  for (const [width, height] of [
+    [1440, 860],
+    [1024, 700],
+  ]) {
+    const p = await b.newPage({ viewport: { width, height }, reducedMotion: 'reduce' }),
+      go = async (h, sel) => {
+        await p.evaluate((h) => (location.hash = h), h);
+        await p.waitForSelector(sel);
+      };
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+    await p.goto(process.env.ROOT + '/index.html');
+
+    // 右邊很長時，首頁的轉盤仍然整個在畫面內
+    await p.waitForSelector('.pg-home > .box');
+    const box = await p.evaluate(() => {
+      app.insertAdjacentHTML('beforeend', '<div style="height:1500px"></div>');
+      const r = document.querySelector('.pg-home > .box').getBoundingClientRect();
+      return [r.top >= 0, r.bottom <= innerHeight];
+    });
+    is(`${width} 首頁轉盤整個在畫面內`, box.every(Boolean), box);
+
+    // 六個人：生肖不蓋住名字和金額
+    await go('board', '[data-a=bstart]');
+    await p.click('[data-a=bstart]');
+    const zoo = await p.evaluate(() => {
+      const P = document.querySelector('.ply'),
+        text = (e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect();
+        };
+      P.classList.add('many');
+      P.append(...[0, 1].map((i) => P.children[i].cloneNode(true)));
+      return [...P.children].filter((c) => {
+        const z = c.querySelector('.zc')?.getBoundingClientRect();
+        return (
+          z &&
+          [...c.querySelectorAll('.zn > span, .wl b, .cs small')].some((e) => {
+            const t = e.matches('.zn > span') ? e.getBoundingClientRect() : text(e);
+            return t.right > z.left + 1 && t.left < z.right - 1 && t.bottom > z.top + 3 && t.top < z.bottom - 3;
+          })
+        );
+      }).length;
+    });
+    is(`${width} 六個人時生肖沒有蓋住字`, zoo === 0, zoo);
+
+    // 注碼標籤之間、和自己的注之間有空位
+    await go('fish', '.bets, #bgo');
+    if (await p.locator('#bgo').count()) {
+      await p.click('[data-a=bamt] >> nth=0');
+      await p.click('#bgo');
+    }
+    await p.waitForSelector('.bets button');
+    const dots = await p.evaluate(() => {
+      const e = document.querySelector('.bets button');
+      e.insertAdjacentHTML('beforeend', '<span class="mine">我 20</span><span class="dots"><i>康 10</i><i>美 10</i></span>');
+      const [m, a, z] = ['.mine', '.dots i', '.dots i + i'].map((q) => e.querySelector(q).getBoundingClientRect());
+      return [a.top - m.bottom, z.left - a.right];
+    });
+    is(`${width} 注碼標籤有隔開`, dots[0] >= 4 && dots[1] >= 4, dots);
+    await p.close();
+  }
   await b.close();
   console.log('errs', errs);
   if (errs.length) process.exit(1);

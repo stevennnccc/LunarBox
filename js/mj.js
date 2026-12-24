@@ -249,7 +249,7 @@ function mjShow(D, names, avs, me) {
     )
     .join(
       '',
-    )}</div><div class="mje" style="--d:${end}ms"><strong>${zh`${E(names[east])}做莊`}</strong>${mine < 0 ? '' : `<span>你是${WIND[D.w[mine]]}位</span>`}${D.how === 'seat' ? '<span>由東開始，逆時針坐：東、南、西、北</span>' : ''}<small>點一下繼續</small></div>`;
+    )}</div><div class="mje" style="--d:${end}ms"><strong>${zh`${E(names[east])}做莊`}</strong>${mine < 0 ? '' : `<span>你是${WIND[D.w[mine]]}位</span>`}${D.how === 'seat' ? '<span>由東開始，逆時針坐：東、南、西、北</span>' : ''}<span class="tap">點一下繼續</span></div>`;
   document.body.append(e);
   const T = [];
   if (!cm) for (let i = 0; i < 4; i++) T.push(setTimeout(() => e.isConnected && snd('chip'), 500 + i * gap));
