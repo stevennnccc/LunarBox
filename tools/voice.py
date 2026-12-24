@@ -205,9 +205,12 @@ def join_calls(takes):
                 found[name] = pcm  # 「劈」的起音太短，切開會聽不清，所以整句用
             elif words and len(words[-1].word.strip('，。！？ ')) == 1:
                 mid = round((words[-1].start - start) * 100)
-                at = min(range(max(1, mid - 12), max(2, mid + 4)), key=lambda i: level(pcm, i))
                 end = round((words[-1].end - start) * 100) + 25
-                front, back = trim(pcm[: at * step]), trim(pcm[at * step : end * step])
+                for early, late in ((12, 4), (4, 8)):
+                    at = min(range(max(1, mid - early), max(2, mid + late)), key=lambda i: level(pcm, i))
+                    front, back = trim(pcm[: at * step]), trim(pcm[at * step : end * step])
+                    if len(back) < 0.6 * RATE:
+                        break  # 太長就是連「個」字也切了過去，改為遲一點下刀
                 found = {name: back} if name in ('z', 'open') else {name: front, f'f{int(name[1:]) % 6 + 1}': back}
             print(round(points, 2), wav.name, text, '|', note, '|', {k: round(len(x) / RATE, 2) for k, x in found.items()}, flush=True)
             for key, x in found.items():
