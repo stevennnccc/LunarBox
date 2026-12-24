@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
   const set = (x) =>
     p.evaluate((x) => {
       turnOff();
-      Object.assign(S.board, { ph: 'roll', turn: 0, sub: '', fx: '', toast: '', foc: -1, jail: [0, 0, 0, 0] }, x);
+      Object.assign(S.board, { ph: 'roll', turn: 0, cas: null, sub: '', fx: '', toast: '', foc: -1, jail: [0, 0, 0, 0] }, x);
       draw();
       clearTimeout(tm);
     }, x);

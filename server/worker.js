@@ -216,7 +216,8 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const me = ws.deserializeAttachment()?.me;
-      if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time(), hand: this.hand(me) });
+      if (me && member(room, me))
+        this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time(), hand: this.hand(me), now: Date.now() });
       else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
         // 房號可以自選，容易被人估中，所以未加入的人只看到認回名字和選頭像所需的資料
