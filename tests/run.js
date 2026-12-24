@@ -33,6 +33,7 @@ const JOBS = [
   ['rooms'],
   ['rooms-table'],
   ['rooms-host'],
+  ['rooms-mahjong'],
   ['rooms-luck'],
   ['rooms-lucktest'],
   ['rooms-board'],

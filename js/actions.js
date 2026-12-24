@@ -161,7 +161,7 @@ const A = {
     S.names.splice(k, 1);
     S.av.splice(k, 1);
     S.fp = -1;
-    S.lk = null; // 座位號變了，試玩分數由零開始
+    S.lk = S.mj = null; // 座位號變了，試玩分數和風位由零開始
     S.chips.splice(k, 1);
     S.buy.splice(k, 1);
     if (S.bank === k)
@@ -749,7 +749,7 @@ const A = {
     S.board = B;
   },
 };
-Object.assign(A, EGA, CKA, GDA);
+Object.assign(A, EGA, CKA, GDA, MJA);
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {

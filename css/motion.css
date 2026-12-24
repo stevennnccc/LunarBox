@@ -557,3 +557,27 @@
     transform: translateX(2px) rotate(5deg);
   }
 }
+
+/* 抽莊：牌背先收窄，牌面再展開。--d 是這隻牌幾時翻 */
+@media (prefers-reduced-motion: no-preference) {
+  .mjr .fl i {
+    opacity: 1;
+    animation: mj-back 0.16s var(--d) ease-in both;
+  }
+  .mjr .wt {
+    animation: mj-face 0.22s calc(var(--d) + 160ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .mje {
+    animation: m-rise 0.3s var(--d) both;
+  }
+}
+@keyframes mj-back {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes mj-face {
+  from {
+    transform: scaleX(0);
+  }
+}
