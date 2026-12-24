@@ -184,6 +184,7 @@ const snd = (() => {
   return (k, n, m) => {
     if (!on()) return;
     try {
+      music.duck(k);
       F[k]?.(n, m);
     } catch {}
   };
