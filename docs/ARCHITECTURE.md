@@ -217,8 +217,9 @@
 - 換了頁：`#app` 加 `data-go="in"` 或 `"back"`。
 - 同一頁：新出現的東西加 `m-in`、`m-pop` 或 `m-row`，數字變了加 `m-num`，只是跳一下。不要在數字旁邊再彈出東西，會蓋住文字。要讓新的東西會動，在 `parts()` 或 `ZONE` 加一行。
 - 其他檔案想在每次重畫後做事，用 `afterDraw.push(函數)`。
-- 糖果盒開蓋：圖是 `js/icons.js` 的 `LID`，和 `BOX` 同一個 viewBox。`#lid` 在 `#app` 外面，`lid()` 決定播不播，`lidPlace()` 每格對準圓盤。用 `sessionStorage` 記住已播。改全長時，`OPEN` 和 `lid-off` 要一樣。設定了 `lunarbox-nointro` 就不播，所以其他測試不會見到。
+- 糖果盒開蓋：圖是 `js/icons.js` 的 `LID`，和 `BOX` 同一個 viewBox。`#lid` 在 `#app` 外面，`lid()` 決定播不播，`lidPlace()` 每格對準圓盤。用 `sessionStorage` 記住已播。改全長時，`OPEN` 和 `lid-off`、`lid-spin`、`lid-flip` 三款要一樣。款式記在 `localStorage`，不和上一次相同。設定了 `lunarbox-nointro` 就不播，所以其他測試不會見到。
 - 行大運棋盤、骰子和彩蛋有自己的動畫，不在這裡。
+- 擲骰、搖盅各有三款，由 `js/dice.js` 的 `castOf(種類, 第幾次)` 決定。「第幾次」要用全房間一樣、每次剛好加一的編號（行大運 `mv.k`、賭枱 `castNo()`、大話骰 `lr.n`），才會同款和不重複。新款式只可以改路線，時間要跟 `throwPlan`，聲音才對得上。
 
 ## 加到主畫面和更新
 

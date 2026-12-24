@@ -109,6 +109,17 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   await A.mouse.up();
   for (const p of [A, B, C]) await p.waitForSelector('.thr:not(.turn) .dmo');
   is('其他手機見到同樣力度', (await C.textContent('.tq')).includes('大力試搖'));
+  const looks = () =>
+      Promise.all(
+        [A, B, C].map((p) =>
+          p.evaluate(() => {
+            const e = document.querySelector('.thr');
+            return e.dataset.way + ',' + e.className.match(/cup\d/)[0];
+          }),
+        ),
+      ),
+    was3 = await looks();
+  is('試搖三部手機也是同一款', new Set(was3).size, 1);
   is('其他手機的動畫也是大力', await C.locator('.thr.hard').count(), 1);
   is('放手只搖一次', (await tb(B)).dice.demo.i, 2);
   for (const p of [A, B, C]) await p.click('.thr');
@@ -129,6 +140,12 @@ require('./room-server')(8792, async ({ ROOT, phone, party, go, is }) => {
   is('只有莊家可以開骰', (await tb(B)).dice.n, 1);
   await A.click('[data-a=roll]');
   for (const p of [A, B, C]) await p.waitForSelector('.thr');
+  const now3 = await looks();
+  is('三部手機見到同一款動作', new Set(now3).size, 1);
+  is(
+    '和對上一次搖骰不同款',
+    now3[0].split(',').every((x, i) => x !== was3[0].split(',')[i]),
+  );
   is('三部手機都見到擲骰', true);
   await B.waitForSelector('.thr:not(.turn) .cal', { state: 'attached' });
   await B.waitForTimeout(350);

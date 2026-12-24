@@ -186,6 +186,34 @@ const table = (n = 3) => {
       );
       return L;
     });
+  // 這一頁開着動畫，其他檢查都是減少動態效果
+  {
+    const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.addInitScript(() => localStorage.setItem('lunarbox-nointro', '1'));
+    await p.goto(process.env.ROOT + '/index.html#liar');
+    await p.waitForSelector('[data-a=lgo]');
+    await p.click('[data-a=lgo]');
+    // 三款搖盅：枱上和操作面板同一款，搖的時間一樣
+    await p.waitForSelector('.shk .cup');
+    const shook = await p.evaluate(() => {
+      const L = [...document.querySelectorAll('.lfe, .ldk > [class^=cup]')],
+        want = [
+          ['li-shake', 'sh'],
+          ['cup-rock', 'cup-rock'],
+          ['cup-hop', 'cup-hop'],
+        ];
+      return [
+        new Set(L.map((e) => e.className.match(/cup\d/)[0])).size,
+        want.every((w, i) => {
+          L.forEach((e) => (e.className = e.className.replace(/cup\d/, 'cup' + i)));
+          return ['.shk .cup', '.ldk .cup'].every((q, k) => getComputedStyle(document.querySelector(q)).animationName === w[k]);
+        }),
+      ];
+    });
+    is('三款搖盅，枱上和操作面板同一款', shook, [1, true]);
+    await p.close();
+  }
   await Promise.all(
     [
       [320, 568, 'dark'],

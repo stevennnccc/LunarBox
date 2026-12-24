@@ -359,7 +359,7 @@ function walk(i, two) {
 const rollSum = (d, two, n) =>
   `<b class="eq">${d.length > 1 ? `<span>${d.join(' + ')} =</span><i>${d[0] + d[1]}</i>` : `<i>${d[0]}</i>`}</b><strong class="${two ? 'up' : ''}">${two ? '孖寶！' : ''}${n ? `行 ${n} 步` : '留在原位'}</strong>`;
 // 播放一次擲骰和行走。局勢已經是最後結果，這裡只是暫時把棋子放回路上
-async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
+async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
   const B = S.board,
     real = B.pos[i],
     foc = B.foc,
@@ -400,6 +400,7 @@ async function play({ i, d, two, from, path, pw = -1, rc = 0 }) {
       0,
       pw,
       1800,
+      k,
     );
   if (S.board !== B) return done();
   if (q()) q().innerHTML = dies(d);

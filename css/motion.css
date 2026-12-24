@@ -154,6 +154,13 @@
   .lidgo .lcv {
     animation: lid-off 1.35s both;
   }
+  .lidgo .way1 .lcv {
+    animation-name: lid-spin;
+  }
+  .lidgo .way2 .lcv {
+    animation-name: lid-flip;
+    transform-origin: 50% 0;
+  }
   .lidgo .lsh {
     animation: lid-shade 1.35s both;
   }
@@ -205,6 +212,47 @@
   100% {
     opacity: 0;
     transform: translate(-12%, -112%) rotate(-24deg) scale(1.1);
+  }
+}
+/* 扭開：向左扭一下，再向右滑走 */
+@keyframes lid-spin {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  46% {
+    opacity: 1;
+    transform: rotate(-26deg) scale(1.04);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(110%) rotate(16deg) scale(1.04);
+  }
+}
+/* 揭開：像書本一樣由下面向上揭 */
+@keyframes lid-flip {
+  0% {
+    transform: perspective(1200px);
+  }
+  12% {
+    transform: perspective(1200px) rotateX(7deg);
+  }
+  24% {
+    transform: perspective(1200px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6);
+  }
+  72% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(82deg);
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(90deg);
   }
 }
 @keyframes lid-shade {
@@ -388,6 +436,34 @@
   .hard .shake .cup {
     animation: shh 0.13s linear infinite;
   }
+  /* 搖盅另外兩款：cup1 盅底貼枱左右擺，cup2 上下拋。--k 是力度，--q 是快慢 */
+  .thr {
+    --k: 1;
+    --q: 0.34s;
+  }
+  .thr.soft {
+    --k: 0.35;
+    --q: 0.5s;
+  }
+  .thr.hard {
+    --k: 1.9;
+    --q: 0.22s;
+  }
+  .thr.cup1 .shake .cup,
+  .lfe.cup1 .shk .cup,
+  .ldk .cup1 .shake .cup {
+    transform-origin: 50% 100%;
+    animation: cup-rock var(--q, 0.3s) ease-in-out infinite;
+  }
+  .thr.cup2 .shake .cup,
+  .lfe.cup2 .shk .cup,
+  .ldk .cup2 .shake .cup {
+    transform-origin: 50% 100%;
+    animation: cup-hop var(--q, 0.3s) infinite;
+  }
+  .lfe[class*='cup'] .shk .cup {
+    animation-delay: var(--e);
+  }
   .thw.max {
     animation: tremble 0.09s linear infinite;
   }
@@ -434,6 +510,25 @@
   }
   75% {
     transform: translate(26px, -10px) rotate(14deg) scale(1.08);
+  }
+}
+@keyframes cup-rock {
+  25% {
+    transform: rotate(calc(var(--k, 1) * -9deg));
+  }
+  75% {
+    transform: rotate(calc(var(--k, 1) * 9deg));
+  }
+}
+@keyframes cup-hop {
+  0%,
+  100% {
+    transform: scale(calc(1 + var(--k, 1) * 0.03), calc(1 - var(--k, 1) * 0.05));
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
+  }
+  50% {
+    transform: translateY(calc(-1 * min(var(--k, 1) * 22%, 32%)));
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.4);
   }
 }
 @keyframes tremble {
@@ -535,6 +630,13 @@
   .lkp {
     animation: li-lift 0.7s var(--e) ease-in both;
   }
+  .cup1 .lkp {
+    animation-name: li-rise;
+  }
+  .cup2 .lkp {
+    animation-name: li-tip;
+    transform-origin: 0 90%;
+  }
   .lmid .lcl {
     animation: m-pop 0.25s var(--s) both;
   }
@@ -564,6 +666,42 @@
   100% {
     visibility: hidden;
     transform: translateY(-60px) rotate(16deg);
+    opacity: 0;
+  }
+}
+/* 直直升起 */
+@keyframes li-rise {
+  0%,
+  45% {
+    visibility: visible;
+    transform: none;
+  }
+  99% {
+    visibility: visible;
+    opacity: 1;
+  }
+  100% {
+    visibility: hidden;
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+}
+/* 以左邊為軸揭開 */
+@keyframes li-tip {
+  0%,
+  45% {
+    visibility: visible;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+  }
+  99% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+    transform: rotate(-75deg);
     opacity: 0;
   }
 }
