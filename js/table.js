@@ -12,6 +12,26 @@ const betChips = (L, [less, del], step, g = '') =>
         return `<div><span>${n} <b>${f(v)}</b></span><button data-a="${less}" ${at} aria-label="${n}減 ${f(Math.min(step, v))}">−${f(Math.min(step, v))}</button><button data-a="${del}" ${at} aria-label="取消${n}">✕</button></div>`;
       }).join('')}</div><small class="rclk">用滑鼠：對住押咗嗰格撳右鍵，都可以減</small>`
     : '';
+// 跟買 o 的每一格，自己已經有注的不再加。st 的第三項是同一次跟買的記號，「收回」會一次過收回
+const followBet = (b, st, o, v) => {
+  if (!v) return '先選每注金額';
+  const ks = Object.keys(o || {}).filter((k) => !b[k]),
+    id = Date.now();
+  if (!ks.length) return '他的注改了，請再看一次';
+  for (const k of ks) {
+    b[k] = v;
+    st.push([k, v, id]);
+  }
+  return '';
+};
+// 收回最近一次下的注
+const backBet = (b, st) => {
+  const x = st.pop() || Object.entries(b).pop();
+  if (!x) return;
+  const L = [x];
+  while (x[2] && st.at(-1)?.[2] === x[2]) L.push(st.pop());
+  for (const [k, v] of L) if (!((b[k] -= v) > 0)) delete b[k];
+};
 // 由一格的注減去 v。st 是逐次下注的紀錄（「收回」用），由最新的開始扣
 const lessBet = (b, st, k, v) => {
   if (!b[k]) return;
@@ -26,6 +46,29 @@ const lessBet = (b, st, k, v) => {
     else st[i] = [k, st[i][1] - x];
   }
 };
+/* ---------- 其他人的注 ---------- */
+// 格子上的小牌：每人一個，寫名字和金額。放不下就合併做「3人 150」，名字在下面的名單看。L 是 [人, 金額]
+const betTags = (L, max = 1, name = nick) => {
+  if (!L.length) return '';
+  const tag = ([i, v]) => `<i style="background:${COL[i]}"><span>${E(name(S.names[i]))}</span> ${f(v)}</i>`,
+    rest = L.length > max ? L.slice(max > 1 ? max - 1 : 0) : [];
+  return `<span class="dots">${L.slice(0, L.length - rest.length)
+    .map(tag)
+    .join(
+      '',
+    )}${rest.length ? `<i class="grp"><span>${max > 1 ? '＋' : ''}${rest.length}人</span> ${f(rest.reduce((a, x) => a + x[1], 0))}</i>` : ''}</span>`;
+};
+// 名單的一行：頭像、名字、買了哪幾格、各多少。b 是已排好的 [格名, 金額, 中了沒有]，end 是右邊的按鈕或輸贏
+const betRow = (icon, name, b, end = '') =>
+  `<li>${icon}<div class="x"><b>${name}</b><p>${b
+    .slice(0, 8)
+    .map(([n, v, hit]) => `<span class="${hit ? 'hit' : ''}">${n} <b>${f(v)}</b>${hit ? ' 中' : ''}</span>`)
+    .join('')}${b.length > 8 ? `<span>還有 ${b.length - 8} 格</span>` : ''}</p></div>${end}</li>`;
+// 「跟買」：他買的每一格，自己也下一個籌碼。全部格都已經有自己的注，就寫「一齊買」
+const followBtn = (a, at, who, done, off) =>
+  done
+    ? '<span class="did">一齊買</span>'
+    : `<button data-a="${a}" ${at} ${off ? 'disabled' : ''} aria-label="跟${who}買同樣的格子">跟買</button>`;
 const nm = (g, k) => {
   if (g === 'fish') return FACE[k];
   const v = k.slice(1),
@@ -199,10 +242,16 @@ function bet(g, t) {
     hit = (k) => G.done && PAY[g](k, G.r) > 0;
   // 有注的格子：自己的注用一整條「我 50」，別人的用小牌寫名字。全部放在格名下面，不蓋住文字
   const mineOn = (k) => (G.b[k] ? `<span class="mine">我 <b>${f(G.b[k])}</b>${hit(k) ? ' 中' : ''}</span>` : ''),
-    theirs = (k) => G.o.map((o, i) => (o && o[k] ? `<i style="background:${COL[i]}">${E(nick(S.names[i]))} ${f(o[k])}</i>` : '')).join('');
+    // 闊的格子寫幾個人，窄的只夠寫一個
+    theirs = (k) =>
+      betTags(
+        G.o.map((o, i) => [i, o?.[k]]).filter((x) => x[1]),
+        g === 'fish' ? 3 : /^(big|small|odd|even|q|l|c)/.test(k) ? 2 : 1,
+        g === 'fish' ? String : nick,
+      );
   const cell = (k, h, c = '') => {
     const o = theirs(k);
-    return `<button data-a="put" data-g="${g}" data-i="${k}" class="${c} ${hit(k) ? 'hit' : ''} ${G.b[k] ? 'my' : ''}" aria-label="${nm(g, k)}${G.b[k] ? `，你下了 ${G.b[k]}` : ''}" ${G.done || mineB || shut ? 'disabled' : ''}>${h}${mineOn(k)}${o ? `<span class="dots">${o}</span>` : ''}</button>`;
+    return `<button data-a="put" data-g="${g}" data-i="${k}" class="${c} ${hit(k) ? 'hit' : ''} ${G.b[k] ? 'my' : ''}" aria-label="${nm(g, k)}${G.b[k] ? `，你下了 ${G.b[k]}` : ''}" ${G.done || mineB || shut ? 'disabled' : ''}>${h}${mineOn(k)}${o}</button>`;
   };
   const w = G.done ? G.w[0] : 0;
   const room = inRoom(),
@@ -250,10 +299,10 @@ function bet(g, t) {
 <h3>圍骰 <small>指定 1 賠 ${ODDS.指定圍骰}，全圍 1 賠 ${ODDS.全圍}</small></h3><div class="g7">${six.map((k) => cell('t' + k, `<span class="st">${mini(k).repeat(3)}</span>`)).join('')}${cell('all', '<b>全圍</b>')}</div>
 <h3>長牌 <small>兩粒同時出現，1 賠 ${ODDS.長牌}</small></h3><div class="g5">${pairs.map((k) => cell(k, `<span class="hz">${mini(k[1])}${mini(k[2])}</span>`)).join('')}</div>
 <h3>四選三 <small>三粒不同，全在四個數之內，1 賠 ${ODDS.四選三}</small></h3><div class="g2">${QS.map((k) => cell(k, `<span class="hz">${[...k.slice(1)].map(mini).join('')}</span>`)).join('')}</div>
-<h3>自選三粒 <small>點骰子換點數</small></h3><div class="cmb">${c.map((x, i) => `<button data-a="cmb" data-i="${i}" aria-label="第 ${i + 1} 粒：${x} 點" ${G.done || mineB ? 'disabled' : ''}>${mini(x)}</button>`).join('')}<button class="x2 ${hit(ck) ? 'hit' : ''} ${G.b[ck] ? 'my' : ''}" data-a="put" data-g="dice" data-i="${ck}" ${G.done || mineB || shut ? 'disabled' : ''}>下注 1 賠 ${ck[0] === 't' ? ODDS.指定圍骰 : new Set(c).size === 3 ? ODDS.三粒不同 : ODDS.對子加一粒}${mineOn(ck)}</button></div>
-${Object.keys(G.b)
+<h3>自選三粒 <small>點骰子換點數</small></h3><div class="cmb">${c.map((x, i) => `<button data-a="cmb" data-i="${i}" aria-label="第 ${i + 1} 粒：${x} 點" ${G.done || mineB ? 'disabled' : ''}>${mini(x)}</button>`).join('')}<button class="x2 ${hit(ck) ? 'hit' : ''} ${G.b[ck] ? 'my' : ''}" data-a="put" data-g="dice" data-i="${ck}" ${G.done || mineB || shut ? 'disabled' : ''}>下注 1 賠 ${ck[0] === 't' ? ODDS.指定圍骰 : new Set(c).size === 3 ? ODDS.三粒不同 : ODDS.對子加一粒}${mineOn(ck)}${theirs(ck)}</button></div>
+${[...new Set([G.b, ...G.o].flatMap((b) => Object.keys(b || {})))]
   .filter((k) => k[0] === 'c')
-  .map((k) => `<p class="tag ${hit(k) ? 'hit' : ''}">${nm(g, k)}${mineOn(k)}</p>`)
+  .map((k) => `<p class="tag ${hit(k) ? 'hit' : ''}">${nm(g, k)}${mineOn(k)}${theirs(k)}</p>`)
   .join('')}</div>`;
   return `${head(t)}<section class="table"><div class="row bk"><span class="x">莊家：<b>${E(S.names[S.bank])}</b>${pc(S.bank)} 有 ${f(bk)}<br><small>${S.cap ? `每人每局上限 ${f(S.cap)}` : '每局不設上限'}</small></span>${S.pick ? '' : '<button data-a="bankers">枱面設定</button>'}</div>${
     S.pick
@@ -266,7 +315,7 @@ ${Object.keys(G.b)
 <div class="stage" id="dc">${G.done ? `<div class="rslt">${faces(G.r, g)}<div class="cal">${called(G.r, g)}</div>${verdict(w, mineB || n)}${mineB ? '' : hits(g, G.b, G.r)}</div>` : CUP}</div><p class="res" role="status" ${said ? '' : 'hidden'}>${said}</p>
 ${!G.done && prev ? `<div class="prv"><small>${prev[0]}</small>${faces(prev[1], g)}<span class="cal">${called(prev[1], g)}</span></div>` : ''}
 ${g === 'dice' && G.hist.length ? `<div class="road" aria-label="最近開出">${G.hist.map(([a, b]) => `<i class="${b ? 'w' : a > 10 ? 'b' : 's'}"><b>${b ? '圍' : a > 10 ? '大' : '小'}</b>${a}</i>`).join('')}</div>` : ''}</section>${body}
-${room && !G.done && !invite && !shut ? `<div class="wait" role="status">${ps.map((i) => `<span class="${sum(i ? G.o[i] : G.b) ? 'ok' : ''}">${av(i)}${E(S.names[i])}<b>${sum(i ? G.o[i] : G.b) ? '已下注' : isOn(i) ? '未下注' : '離線'}</b></span>`).join('')}</div>` : ''}
+${invite || shut ? '' : whoBet(g, ps)}
 <div class="dock">${G.done || shut ? '' : mineB ? '' : `<div class="chips">${S.den.map((x) => `<button data-a="chip" data-i="${x}" aria-pressed="${S.chip === x}" aria-label="每注 ${x}">${x}</button>`).join('')}<input id="chip" inputmode="numeric" maxlength="5" aria-label="自己填每注金額" placeholder="自填" value="${S.den.includes(S.chip) || !S.chip ? '' : S.chip}"></div>`}
 ${
   G.done || mineB || shut
@@ -277,9 +326,43 @@ ${
         S.chip || S.den[0],
         g,
       )
-}<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>直接下注</button>${shake('try', g, '試搖一把', invite)}` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button class="thw" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}><i class="pwr"></i><span>再試搖<small>按住蓄力</small></span></button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `${G.done ? `<button class="go sh" data-a="next" data-g="${g}">下一局</button>` : shake('roll', g, bankOn ? '開骰' : '代莊家開骰', room && !ready)}` : ''}</div></div>`
+}<p class="mny">我有 <b class="num">${f(left)}</b>${n && !G.done ? `　已下注 <b class="num">${f(n)}</b>` : ''}${shut || invite || ps.every((i) => !i) ? '' : `<button class="see2" data-a="seebets">其他人的注 <b>${ps.filter((i) => i && sum(G.o[i])).length}人</b></button>`}</p><div class="row">${shut ? (canRoll ? `<button data-a="free" data-g="${g}" ${invite ? 'disabled' : ''}>直接下注</button>${shake('try', g, '試搖一把', invite)}` : '') : ''}${!shut && !G.done && canRoll && (room ? !ready : !n) ? `<button class="thw" data-a="try" data-g="${g}" ${invite ? 'disabled' : ''}><i class="pwr"></i><span>再試搖<small>按住蓄力</small></span></button>` : ''}${G.done || mineB || shut ? '' : n ? `<button data-a="back" data-g="${g}">收回</button><button data-a="wipe" data-g="${g}">清除</button>` : sum(G.last) ? `<button data-a="same" data-g="${g}">照上局</button>` : ''}${!shut && (G.done || canRoll) ? `${G.done ? `<button class="go sh" data-a="next" data-g="${g}">下一局</button>` : shake('roll', g, bankOn ? '開骰' : '代莊家開骰', room && !ready)}` : ''}</div></div>`
   }
 <section class="card"><h2>各人本金和輸贏</h2>${seats()}<div class="row wrap" style="margin-top:14px"><button class="x" data-a="more">${S.adding ? '收起' : '加本金'}</button><a class="b x go" style="min-height:46px;font-size:16px;width:auto" href="#tally">完場結算</a></div>${S.adding ? `<div style="margin-top:16px">${buyForm('加多少本金？', '加入', 'topup')}</div>` : ''}</section>`;
+}
+// 其他人買了什麼：每人一行，可以跟買。未下注的人排在最後，一行寫完
+function whoBet(g, ps) {
+  const G = S[g],
+    L = ps.filter((i) => i),
+    has = L.filter((i) => sum(G.o[i])),
+    not = G.done ? [] : L.filter((i) => !sum(G.o[i])),
+    can = !G.done && S.bank !== 0;
+  if (!has.length && !not.length) return '';
+  return `<section class="card byl" id="byl"><h2>其他人買了什麼</h2>${
+    can && has.length && S.chip ? `<p class="sm">點「跟買」：他買的每一格，你也下 ${f(S.chip)}。</p>` : ''
+  }<ul>${has
+    .map((i) => {
+      const o = G.o[i],
+        ks = Object.keys(o).sort((a, b) => o[b] - o[a]);
+      return betRow(
+        av(i),
+        E(S.names[i]),
+        ks.map((k) => [nm(g, k), o[k], G.done && PAY[g](k, G.r) > 0]),
+        G.done
+          ? `<b class="num ${cl(G.w[i])}">${G.w[i] ? sg(G.w[i]) : '打和'}</b>`
+          : can
+            ? followBtn(
+                'follow',
+                `data-g="${g}" data-i="${i}"`,
+                E(S.names[i]),
+                ks.every((k) => G.b[k]),
+              )
+            : '',
+      );
+    })
+    .join(
+      '',
+    )}</ul>${not.length ? `<div class="wait">${not.map((i) => `<span>${av(i)}${E(S.names[i])}<b>${isOn(i) ? '未下注' : '離線'}</b></span>`).join('')}</div>` : ''}</section>`;
 }
 // 單人試玩時，0 號以外都是電腦
 const pc = (i) => (i && !inRoom() ? '<small class="pcs">電腦</small>' : '');

@@ -35,6 +35,7 @@ const JOBS = [
   ['dice-turn'],
   ['rooms'],
   ['rooms-table'],
+  ['rooms-follow'],
   ['rooms-host'],
   ['rooms-leave'],
   ['rooms-code'],

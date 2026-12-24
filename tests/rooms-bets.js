@@ -56,7 +56,7 @@ require('./room-server')(8833, async ({ party, go, is }) => {
     await put(P[0], 1, 1);
     await P[0].click('[data-a=croll]');
     await P[1].waitForFunction(() => (S.board.cas || S.board.race).rd.filter(Boolean).length === 1);
-    is(`${name}：其他人見到他落好注`, (await P[1].textContent('.dockb')).includes('落好注'));
+    is(`${name}：其他人見到他落好注`, (await P[1].textContent('.dockb .byl')).includes('200'));
     // 還有人未決定：伺服器不肯開，直接要求也不行
     await T.waitForTimeout(1200);
     await T.evaluate(() => {
