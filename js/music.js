@@ -1,27 +1,27 @@
 // 背景音樂和聲音設定。音樂檔由 tools/bgm.py 產生，前後多錄了半秒，循環點在下面
-// len 循環幾多秒，vol 是相對首頁的音量：遊戲裡要傾偈和聽音效，所以細聲好多
+// len 循環幾多秒，vol 是相對首頁的音量：遊戲裡要傾偈和聽音效，所以細聲一點，但不可以細到似壞了
 const BGM = {
   home: { url: 'audio/bgm.mp3', len: 64, vol: 1 },
-  board: { url: 'audio/bgm-board.mp3', len: 96, vol: 0.6 },
-  final: { url: 'audio/bgm-final.mp3', len: 40.32, vol: 0.75 },
-  table: { url: 'audio/bgm-table.mp3', len: 61.44, vol: 0.6 },
-  mahjong: { url: 'audio/bgm-mahjong.mp3', len: 86.4, vol: 0.4 },
+  board: { url: 'audio/bgm-board.mp3', len: 96, vol: 0.8 },
+  final: { url: 'audio/bgm-final.mp3', len: 40.32, vol: 0.9 },
+  table: { url: 'audio/bgm-table.mp3', len: 61.44, vol: 0.8 },
+  mahjong: { url: 'audio/bgm-mahjong.mp3', len: 86.4, vol: 0.6 },
 };
 const FROM = 0.25;
-// 哪一頁播哪一首。沒有寫的頁（規則、成員）照播原本那首
-const SONG_OF = {
-  home: 'home',
-  join: 'home',
-  board: 'board',
-  fish: 'table',
-  dice: 'table',
-  tally: 'table',
-  mahjong: 'mahjong',
-  settle: 'mahjong',
+// 真正開始玩才換音樂。開房、入座、選輪數和等人的時候，照播首頁那首，轉頁才不會突然變
+const seatedIn = () => (inRoom() ? NET.me in (NET.room.tb?.buy || {}) && Object.keys(NET.room.tb.buy).length > 1 : S.buy[0] != null);
+const PLAYING = {
+  board: () => onBoard() && S.board.ph !== 'pick' && (S.board.ph !== 'over' && fin().on ? 'final' : 'board'),
+  fish: () => seatedIn() && 'table',
+  dice: () => seatedIn() && 'table',
+  mahjong: () => (inRoom() ? NET.room.tx.some((x) => !x.x) || NET.room.mj?.on : S.tx.length || S.mj?.on) && 'mahjong',
 };
+// 沒有寫的頁（規則、成員、結算）照播原本那首，回傳空白
 const songNow = () => {
-  const k = SONG_OF[cur()];
-  return k === 'board' && onBoard() && S.board.ph !== 'over' && fin().on ? 'final' : k;
+  const h = cur();
+  if (h === 'home' || h === 'join') return 'home';
+  if (!PLAYING[h]) return '';
+  return ((!NET.on || NET.test || inRoom()) && PLAYING[h]()) || 'home';
 };
 // 重要的音效響起時，音樂讓開幾多秒。行棋、籌碼等小聲音不理
 const DUCK = {
@@ -43,78 +43,124 @@ const DUCK = {
 // S.bgm：true 開、false 關、null 未選。未選時，同一間房只有開房的人播，免得幾部手機一齊響
 const bgmOn = () => S.bgm ?? (inRoom() ? NET.me === 1 : !(cur() === 'join' && S.jmode === 'join'));
 const music = (() => {
-  const files = {}, // 下載了的檔案。解碼後很佔記憶體，所以只留正在播的一首
-    at = {}; // 每首播到第幾秒，停了再開由這裡繼續
+  const files = {}, // 下載了的檔案
+    songs = new Map(), // 解碼後很佔記憶體，所以只留最近兩首
+    at = {}; // 每首播到第幾秒，之後由這裡繼續
   let key = 'home', // 應該播哪一首
-    song = null, // 解碼後的音樂
-    have = '', // song 是哪一首
-    src = null,
-    gain = null, // 開始和停止時淡入淡出
+    now = null, // 正在播的 { key, src, gain, t0, from, end }
+    old = null, // 正在漸弱的上一首，最多一首
     low = null, // 音效響起時調低
-    t0 = 0,
+    due = 0, // 換歌前等一等，快速轉頁時不會逐首換
     touched = false, // 瀏覽器要使用者按過畫面才可以發聲
     wait = 0, // 下載失敗後，這個時間之前不再試
     loading = false;
   const want = () => !window.LB_ALONE && touched && !document.hidden && bgmOn();
-  const stop = (s = 0.08) => {
-    at[have] = ((at[have] || 0) + ac.currentTime - t0) % BGM[have].len;
-    gain.gain.cancelScheduledValues(ac.currentTime);
-    gain.gain.setTargetAtTime(0, ac.currentTime, s);
-    src.stop(ac.currentTime + s * 5);
-    src = gain = null;
+  // 全部用 gain 慢慢轉，因為 iPhone 不准網頁改 audio 元素的音量。由現時的音量開始轉，所以中途改變主意也不會跳
+  const glide = (v, to, s, t = ac.currentTime) => {
+    v.gain.gain.cancelScheduledValues(ac.currentTime);
+    v.gain.gain.setTargetAtTime(to, t, s);
   };
-  async function sync() {
-    key = songNow() || key;
-    if (!want()) return src && stop();
-    if (!audioOn()) return;
-    if (src && have === key) return;
-    if (src) stop(0.3); // 換歌：舊的慢慢收細
-    if (loading) return;
-    if (have !== key) {
-      if (Date.now() < wait) return;
-      const k = key;
-      loading = true;
-      song = null;
-      have = '';
-      try {
-        if (!files[k]) {
-          const r = await fetch(BGM[k].url);
-          if (!r.ok) throw r.status;
-          files[k] = await r.arrayBuffer();
-        }
-        song = await ac.decodeAudioData(files[k].slice(0));
-        have = k;
-      } catch {
-        wait = Date.now() + 3e4;
+  // 漸弱到聽不到才真正停，未停之前可以再漸強
+  const fade = (v, s) => {
+    glide(v, 0, s);
+    clearTimeout(v.end);
+    at[v.key] = place(v);
+    v.end = setTimeout(() => {
+      v.src.stop();
+      v.gain.disconnect();
+      if (old === v) old = null;
+    }, s * 7000);
+  };
+  const place = (v) => (v.from + Math.max(0, ac.currentTime - v.t0)) % BGM[v.key].len;
+  const load = async (k) => {
+    if (!songs.has(k)) {
+      if (!files[k]) {
+        const r = await fetch(BGM[k].url);
+        if (!r.ok) throw r.status;
+        files[k] = await r.arrayBuffer();
       }
-      loading = false;
-      if (!song) return;
-      return sync(); // 下載期間可能已經轉了頁
+      songs.set(k, await ac.decodeAudioData(files[k].slice(0)));
+      if (songs.size > 2) songs.delete([...songs.keys()].find((x) => x !== k && x !== now?.key));
     }
-    if (!low) {
-      low = ac.createGain();
-      low.connect(outOf('bgm'));
+    return songs.get(k);
+  };
+  // 換到 k：約四秒內，舊的先漸弱，新的稍後才漸強，兩首不會一齊大聲
+  const swap = (k, song) => {
+    const last = now,
+      gap = last ? 0.7 : 0;
+    if (old?.key === k) {
+      // 剛剛離開又返回：同一首還未完全靜，直接漸強，不用重新開始
+      now = old;
+      clearTimeout(now.end);
+      glide(now, BGM[k].vol, 0.8);
+    } else {
+      if (old) fade(old, 0.05);
+      if (!low) {
+        low = ac.createGain();
+        low.connect(outOf('bgm'));
+      }
+      const src = ac.createBufferSource(),
+        gain = ac.createGain(),
+        t0 = ac.currentTime + gap;
+      now = { key: k, src, gain, t0, from: at[k] || 0, end: 0 };
+      src.buffer = song;
+      src.loop = true;
+      src.loopStart = FROM;
+      src.loopEnd = FROM + BGM[k].len;
+      src.connect(gain).connect(low);
+      gain.gain.value = 0;
+      glide(now, BGM[k].vol, last ? 1.1 : 0.5, t0);
+      src.start(t0, FROM + now.from);
     }
-    src = ac.createBufferSource();
-    gain = ac.createGain();
-    gain.gain.value = 0;
-    gain.gain.setTargetAtTime(BGM[key].vol, ac.currentTime, 0.5);
-    src.buffer = song;
-    src.loop = true;
-    src.loopStart = FROM;
-    src.loopEnd = FROM + BGM[key].len;
-    src.connect(gain).connect(low);
-    t0 = ac.currentTime;
-    src.start(0, FROM + (at[key] || 0));
+    old = last;
+    if (old) fade(old, 0.9);
+  };
+  async function go() {
+    if (loading || !audioOn()) return;
+    loading = true;
+    try {
+      // 下載期間可能已經轉了頁，所以每次都重新看應該播哪一首。未下載好之前，舊的繼續播
+      while (want() && now?.key !== key && Date.now() >= wait) {
+        const k = key,
+          song = await load(k);
+        if (k === key && want()) swap(k, song);
+      }
+    } catch {
+      wait = Date.now() + 3e4;
+    }
+    loading = false;
   }
-  // 音效 k 響起，音樂調到三成，之後慢慢回復
+  function sync() {
+    key = songNow() || key;
+    if (!want()) {
+      clearTimeout(due);
+      due = 0;
+      if (old) fade(old, 0.05);
+      if (now) fade(now, 0.12);
+      old = now || old;
+      now = null;
+      return;
+    }
+    if (!now) return void go();
+    if (now.key === key) {
+      clearTimeout(due);
+      due = 0;
+      return;
+    }
+    if (due || loading) return;
+    due = setTimeout(() => {
+      due = 0;
+      go();
+    }, 350);
+  }
+  // 音效 k 響起，音樂漸漸讓開到三成，之後慢慢回復
   const duck = (k) => {
-    if (!src || !DUCK[k]) return;
+    if (!now || !DUCK[k]) return;
     const g = low.gain,
       t = ac.currentTime;
     g.cancelScheduledValues(t);
-    g.setTargetAtTime(0.3, t, 0.04);
-    g.setTargetAtTime(1, t + DUCK[k], 0.35);
+    g.setTargetAtTime(0.3, t, 0.12);
+    g.setTargetAtTime(1, t + DUCK[k], 0.6);
   };
   for (const k of ['pointerup', 'touchend', 'keydown', 'click'])
     addEventListener(
@@ -132,11 +178,13 @@ const music = (() => {
     duck,
     // level 音量條和朗讀，mix 是這一首的音量，low 是音效響起時的倍數
     state: () => ({
-      on: !!src,
-      key: have,
-      len: song?.duration || 0,
+      on: !!now,
+      key: now?.key || '',
+      at: now ? place(now) : 0,
+      len: songs.get(now?.key)?.duration || 0,
       level: outs.bgm?.gain.value ?? 0,
-      mix: gain?.gain.value ?? 0,
+      mix: now?.gain.gain.value ?? 0,
+      old: old ? [old.key, old.gain.gain.value] : null,
       low: low?.gain.value ?? 1,
     }),
   };

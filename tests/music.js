@@ -54,25 +54,86 @@ const { chromium } = require('playwright');
         if (loud < 0.01) e.push(`${t} ${k} 循環點附近有靜音 ${loud}`);
         if (more < 0.9 || more > 1.2) e.push(`${t} ${k} 循環長度和檔案不符 ${more}`);
       }
-      // 每個遊戲有自己的音樂，而且比首頁細聲
+      // 錄下音樂的輸出，之後檢查轉場有沒有爆音、停頓或變大聲
+      await p.evaluate(() => {
+        const n = ac.createScriptProcessor(4096, 1, 1);
+        window.REC = [];
+        n.onaudioprocess = (e) => REC.push(e.inputBuffer.getChannelData(0).slice());
+        outOf('bgm').connect(n);
+        n.connect(ac.destination);
+      });
+      const heard = (cut) =>
+        p.evaluate((cut) => {
+          const d = REC.flatMap((x) => [...x]),
+            w = Math.round(ac.sampleRate / 5),
+            env = [];
+          if (cut) REC.length = 0;
+          let jump = 0;
+          // 電腦太忙時會漏錄一整格（4096 個樣本），接駁位不是真的爆音，所以不計
+          for (let i = 1; i < d.length; i++) if (i % 4096) jump = Math.max(jump, Math.abs(d[i] - d[i - 1]));
+          for (let i = 0; i + w <= d.length; i += w) env.push(Math.sqrt(d.slice(i, i + w).reduce((a, x) => a + x * x, 0) / w));
+          return { jump, max: Math.max(...env), min: Math.min(...env), sec: d.length / ac.sampleRate };
+        }, cut);
+      await p.waitForTimeout(5000);
+      const calm = await heard(true),
+        smooth = async (name, quiet = 0.12) => {
+          const x = await heard(true);
+          if (x.jump > calm.jump * 1.6) e.push(`${t} ${name} 有爆音 ${x.jump} ${calm.jump}`);
+          if (x.max > calm.max * 1.25) e.push(`${t} ${name} 突然變大聲 ${x.max} ${calm.max}`);
+          if (x.min < calm.min * quiet) e.push(`${t} ${name} 中間停了 ${x.min} ${calm.min}`);
+          console.log(t, name, JSON.stringify(x));
+        };
       const plays = (k, m = '') =>
         p
-          .waitForFunction((k) => music.state().on && music.state().key === k && Math.abs(music.state().mix - BGM[k].vol) < 0.03, k, {
-            timeout: 9000,
-          })
+          .waitForFunction(
+            (k) => music.state().on && music.state().key === k && Math.abs(music.state().mix - BGM[k].vol) < 0.03 && !music.state().old,
+            k,
+            { timeout: 15000 },
+          )
           .catch(async () => e.push(`${t} ${m}沒有轉到 ${k}：${JSON.stringify(await p.evaluate(() => [music.state(), cur()]))}`));
-      for (const [h, k] of [
-        ['fish', 'table'],
-        ['dice', 'table'],
-        ['mahjong', 'mahjong'],
-        ['rules', 'mahjong'],
-        ['home', 'home'],
-        ['board', 'board'],
-      ]) {
-        await p.evaluate((h) => (location.hash = h), h);
-        await plays(k, h + ' ');
+      const to = (h) => p.evaluate((h) => (location.hash = h), h);
+      // 未入座、未開局：照播首頁的音樂，音量不變
+      for (const h of ['fish', 'dice', 'board', 'mahjong', 'home']) {
+        await p.evaluate((h) => h === 'mahjong' && ((S.tx = []), (S.mj = null)), h);
+        await to(h);
+        await p.waitForTimeout(700);
+        const [k, v] = await p.evaluate(() => [music.state().key, music.state().mix]);
+        if (k !== 'home' || v < 0.95) e.push(`${t} ${h} 未開始玩就換了音樂 ${k} ${v}`);
       }
-      if (await p.evaluate(() => Object.entries(BGM).some(([k, x]) => k !== 'home' && x.vol > 0.8))) e.push(t + ' 遊戲的音樂沒有細聲');
+      await smooth('未開始玩', 0.2);
+      // 入座之後慢慢換成賭枱的音樂，第一秒不可以突然細聲
+      await p.evaluate(() => {
+        S.buy = S.names.map(() => 1000);
+        S.chips = [...S.buy];
+        location.hash = 'fish';
+      });
+      await p.waitForTimeout(400);
+      if ((await p.evaluate(() => Math.max(music.state().mix, music.state().old?.[1] || 0))) < 0.5) e.push(t + ' 入遊戲時突然細聲');
+      await plays('table', 'fish ');
+      await to('rules');
+      await p.waitForTimeout(600);
+      await plays('table', '規則頁 ');
+      await smooth('首頁轉賭枱');
+      // 返回首頁：接著之前的位置播，不由頭開始
+      await to('home');
+      await plays('home');
+      if ((await p.evaluate(() => music.state().at)) < 8) e.push(t + ' 返回首頁由頭播過');
+      await smooth('賭枱轉首頁');
+      // 很快地來回轉：最後要停在正確的一首，只有一首在響
+      for (let i = 0; i < 8; i++) {
+        await to(i % 2 ? 'home' : 'fish');
+        await p.waitForTimeout([120, 500, 900, 1500][i % 4]);
+      }
+      await plays('home', '快速來回 ');
+      await smooth('快速來回');
+      if (await p.evaluate(() => Object.entries(BGM).some(([k, x]) => k !== 'home' && (x.vol > 0.9 || x.vol < 0.6))))
+        e.push(t + ' 遊戲音樂的音量不對');
+      await p.evaluate(() => {
+        S.buy = S.names.map(() => null);
+        S.chips = S.names.map(() => 0);
+        location.hash = 'board';
+      });
+      await p.waitForSelector('[data-a=bstart]');
       // 重要音效響起時再細一點，之後回復
       await p.evaluate(() => snd('win'));
       await p.waitForFunction(() => music.state().low < 0.45, null, { timeout: 3000 }).catch(() => e.push(t + ' 音效響起時沒有調低'));
@@ -87,11 +148,13 @@ const { chromium } = require('playwright');
         draw();
       });
       await plays('board', '開局後 ');
+      await smooth('音效和開局');
       await p.evaluate(() => {
         S.board.round = S.board.max;
         draw();
       });
       await plays('final', '最後一輪 ');
+      await smooth('轉到最後一輪');
       await p.evaluate(() => {
         S.board.ph = 'over';
         draw();
