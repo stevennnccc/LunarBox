@@ -370,6 +370,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
       B.pos[i] = real;
       B.foc = foc;
       walkAt = null;
+      walkI = -1;
       live = anim = 0;
       return S.board === B;
     };
@@ -406,10 +407,14 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
   if (q()) q().innerHTML = dies(d);
   const go = path.length && !still;
   let was = from;
-  for (const p of path) {
+  if (go) {
+    walkI = i;
+    pcDraw();
+  }
+  for (const [k, p] of path.entries()) {
     if (go) {
       live = 1;
-      await hopTo(i, was, p, 200);
+      await hopTo(i, was, p, 200, k === path.length - 1);
       if (S.board !== B) return done();
       snd('step');
     }
@@ -419,6 +424,8 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
       hr = document.getElementById(i ? 'step' : 'here');
     if (at) at.textContent = C[p][0];
     if (hr) hr.style.cssText = box(p) + `;--o:${COL[i]}`;
+    if (k === path.length - 1) walkI = -1;
+    pcDraw();
     if (!p) await goPass(i);
     if (S.board !== B) return done();
   }

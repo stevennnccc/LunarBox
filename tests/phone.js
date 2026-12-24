@@ -122,7 +122,7 @@ const { chromium } = require('playwright');
       return L;
     });
     is(map + '每格的圖案和字都在格內', !out.length, out.slice(0, 8).join('；'));
-    // 四個棋子停在同一格：全部在格子外面
+    // 四個棋子停在同一格：全部在格子外面。角落的站在格內，但不可以蓋住圖案和地名
     const hide = await p.evaluate(() => {
       const L = [];
       for (const z of [1, 0])
@@ -131,13 +131,15 @@ const { chromium } = require('playwright');
           zoom = pref = z;
           draw();
           clearTimeout(tm);
-          const a = document.querySelector(`.sq[data-i="${c}"]`).getBoundingClientRect();
-          for (const t of document.querySelectorAll('.pw .tkn')) {
-            const q = t.getBoundingClientRect(),
-              w = Math.min(a.right, q.right) - Math.max(a.left, q.left),
-              h = Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top);
-            if (w > 2 && h > 2) L.push(C[c][0]);
-          }
+          const at = `.sq[data-i="${c}"]`,
+            A = [...document.querySelectorAll(edge(c)[1] ? at : `${at} .in > *`)].map((e) => e.getBoundingClientRect());
+          for (const t of document.querySelectorAll('.pw .tkn'))
+            for (const a of A) {
+              const q = t.getBoundingClientRect(),
+                w = Math.min(a.right, q.right) - Math.max(a.left, q.left),
+                h = Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top);
+              if (w > 2 && h > 2) L.push(C[c][0]);
+            }
         }
       zoom = pref = 1;
       camReset();
