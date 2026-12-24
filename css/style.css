@@ -8536,11 +8536,30 @@ a.b,
 .lidle p {
   margin: 0;
 }
+/* 未有人入座：枱中間放一個小骰盅，不可以闊過枱 */
+.lidle .lmid .cup {
+  width: min(100%, 104px);
+}
+/* 離座和由零開始，跟上面的選項分開 */
+.lact {
+  margin-top: 20px;
+}
+.lact:empty {
+  display: none;
+}
+.lwt button {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
 .lsc {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 16px;
   margin-bottom: 12px;
+}
+/* 只有一個人就佔滿一行，數字靠右 */
+.lsc > :only-child {
+  grid-column: 1 / -1;
 }
 .lsc > div {
   display: flex;
