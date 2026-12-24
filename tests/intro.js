@@ -22,6 +22,13 @@ const { chromium } = require('playwright');
           await p.screenshot({ path: `i_${t}_${g}${k}.png` });
           const o = await p.evaluate(() => [intro.scrollWidth - intro.clientWidth, intro.scrollHeight - intro.clientHeight]);
           if (o[0] > 0 || o[1] > 0) console.log(t, g, k, 'overflow', o);
+          // 底部固定的一行四周有 16px 底色，不可以遮住上面的按鈕
+          const gap = await p.evaluate(
+            () =>
+              intro.querySelector('.row:last-child').getBoundingClientRect().top -
+              intro.querySelector('.ivo').getBoundingClientRect().bottom,
+          );
+          if (gap < 16) e.push(`${t} ${g} 第 ${k + 1} 頁的按鈕被底部遮住 ${gap}`);
           k++;
           if (k > 9) break;
           await p.click('#intro .go');

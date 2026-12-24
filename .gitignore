@@ -5,3 +5,4 @@ tests/out/
 .DS_Store
 .wrangler/
 version.json
+__pycache__/
