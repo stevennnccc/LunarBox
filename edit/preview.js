@@ -29,6 +29,7 @@ const NAMES = [
   'FINBONUS',
   'EGG0',
   'NOTICE',
+  'WORDS',
 ];
 
 let win = null,
@@ -41,6 +42,7 @@ export function attach(frame) {
     data: { ${NAMES.join(', ')} },
     icon: (k) => sv(IC[k] || ''),
     icons: Object.keys(IC),
+    newSpy: () => ({ sp: SpyRules.fresh(), sec: SpyRules.hidden(), said: {} }),
     draw, newBoard, clearBets, today,
     get S() { return S; },
     get board() { return S.board; },
@@ -82,6 +84,7 @@ export function push(data) {
   if (!G) return;
   for (const k of NAMES) if (data[k]) sync(G.data[k], data[k]);
   if (now.startsWith('egg:')) egg(now.slice(4));
+  if (now.startsWith('words:')) words(now.slice(6));
   const root = win.document.documentElement;
   root.dataset.theme = theme;
   for (const [k, v] of Object.entries(data.THEME)) {
@@ -125,6 +128,17 @@ function egg(i) {
   const { n, ...t } = G.data.EGG0[Math.min(+i, G.data.EGG0.length - 1)];
   board({ egg: { id: 'preview-' + i, by: 0, c: 6, f: 1, r: 0, ...t }, eggs: [] });
   G.still('preview-' + i);
+}
+// 誰是臥底：當作剛剛玩完一局，兩個詞都看得到
+function words(i) {
+  const w = [...G.data.WORDS[Math.min(+i, G.data.WORDS.length - 1)]],
+    ids = G.S.names.map((_, k) => k + 1);
+  G.S.spy = G.newSpy();
+  Object.assign(G.S.spy.sp, {
+    ...{ p: ids, in: ids, live: [1, 2, 4], ph: 'end', n: 1, t: 1, r: 1, k: 1, out: [{ id: 3, spy: 1 }], wins: { 1: 1, 2: 1, 4: 1 } },
+    ...{ last: { v: { 1: 3, 2: 3, 3: 1, 4: 3 }, who: 3, tie: [] }, res: { win: 'civ', w, s: [3] } },
+  });
+  go('spy');
 }
 const bill = (t, g) => board({ ph: 'bill', bill: { v: 120, won: 0, s: 2, w: 0, t, g, it: -1 } });
 
@@ -196,6 +210,7 @@ const SCENE = {
     go('dice');
   },
   egg: (i) => egg(i),
+  words: (i) => words(i),
   notice: () => go('rules'),
   theme: (k) => {
     theme = k;
@@ -213,7 +228,7 @@ export function show(scene, data) {
   G.S.day = 'auto';
   SCENE[k](i);
   push(data);
-  const target = { fday: '.fday', zoo: '.zoo', item: '.shop', horse: '.trk', notice: '#notice', odds: '.felt' }[k];
+  const target = { fday: '.fday', zoo: '.zoo', item: '.shop', horse: '.trk', notice: '#notice', odds: '.felt', words: '.sy2' }[k];
   if (target) win.document.querySelector(target)?.scrollIntoView({ block: 'center' });
   else win.scrollTo(0, 0);
 }
@@ -269,6 +284,7 @@ export function pick(el) {
         (/^(big|small|odd|even)$/.test(k) ? '大小單雙' : { t: '指定圍骰', d: '對子', l: '長牌', q: '四選三', c }[k[0]]);
     return o ? { tab: 'odds', focus: `ODDS.${o}` } : null;
   }
+  if (at('.sy2 > div')) return { tab: 'words', focus: `WORDS.${now.slice(6)}.${+!!at('.spy')}` };
   if (at('#notice')) return { tab: 'notice', focus: `NOTICE.${Math.max(0, [...(at('ul')?.children || [])].indexOf(at('li')))}` };
   return null;
 }

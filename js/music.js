@@ -15,6 +15,8 @@ const PLAYING = {
   fish: () => seatedIn() && 'table',
   dice: () => seatedIn() && 'table',
   liar: () => (inRoom() ? NET.room.lr : S.liar?.lr)?.n > 0 && 'table',
+  // 要聽人講話，所以用最細聲那首
+  spy: () => (inRoom() ? NET.room.sp : S.spy?.sp)?.n > 0 && 'mahjong',
   mahjong: () => (inRoom() ? NET.room.tx.some((x) => !x.x) || NET.room.mj?.on : S.tx.length || S.mj?.on) && 'mahjong',
 };
 // 沒有寫的頁（規則、成員、結算）照播原本那首，回傳空白

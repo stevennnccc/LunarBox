@@ -4,6 +4,7 @@ import { DurableObject } from 'cloudflare:workers';
 import '../js/luck-rules.js';
 import '../js/mj-rules.js';
 import '../js/liar-rules.js';
+import '../js/spy-rules.js';
 import '../js/room-rules.js';
 import '../js/pay-rules.js';
 import '../js/egg-rules.js';
@@ -11,15 +12,17 @@ import '../js/clock-rules.js';
 import '../js/react-rules.js';
 import { parse, plain } from '../edit/source.js';
 import eggText from '../data/eggs.js';
+import wordText from '../data/words.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
 const { newRoom, addPerson, apply, members, member, seated, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
-  { EggRules, ClockRules, ReactRules, LuckRules } = globalThis;
+  { EggRules, ClockRules, ReactRules, LuckRules, SpyRules } = globalThis;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
 // 系統補位的彩蛋只用第一類範本
 const EGG0 = plain(parse('eggs.js', eggText).EGG0),
   eggTpl = EGG0.filter((t) => t.n === EGG0[0].n);
+const words = SpyRules.clean(plain(parse('words.js', wordText).WORDS)); // 誰是臥底的詞庫
 const DAY = 864e5,
   KEEP = 14 * DAY, // 最後一次改動之後保留多久
   MAX_SOCKETS = 40,
@@ -94,6 +97,8 @@ export class Room extends DurableObject {
     if (this.doc) this.doc.eggs ||= EggRules.room();
     // 大話骰：未開盅的骰也不放在 room，每人只收到自己的
     if (this.doc) this.doc.liar ||= { n: 0, h: {} };
+    // 誰是臥底：詞語、身份和未公布的票
+    if (this.doc) this.doc.spy ||= SpyRules.hidden();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   table() {
@@ -106,7 +111,7 @@ export class Room extends DurableObject {
   async create(code) {
     if (this.doc) return false;
     this.table();
-    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room(), liar: { n: 0, h: {} } };
+    this.doc = { room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room(), liar: { n: 0, h: {} }, spy: SpyRules.hidden() };
     this.save();
     await this.ctx.storage.setAlarm(Date.now() + KEEP);
     return true;
@@ -216,8 +221,10 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
       const me = ws.deserializeAttachment()?.me;
-      if (me && member(room, me)) this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time(), hand: this.hand(me) });
-      else if (ws.deserializeAttachment()?.key) {
+      if (me && member(room, me)) {
+        const card = SpyRules.card(this.doc.spy, me);
+        this.send(ws, { t: 'room', me, on, room, eggs: this.eggs(me), time: this.time(), hand: this.hand(me), card, now: Date.now() });
+      } else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
         // 房號可以自選，容易被人估中，所以未加入的人只看到認回名字和選頭像所需的資料
         this.send(ws, {
@@ -348,7 +355,16 @@ export class Room extends DurableObject {
         rev = room.bd?.rev;
       // ago：這個動作在手機等了多久才送出，用來分清楚離線時記下的每一局
       const when = Date.now() - (Number.isFinite(m.ago) ? Math.min(DAY / 2, Math.max(0, m.ago)) : 0);
-      const err = apply(room, m.op, a.me, Date.now(), { pay, dice, on, online: (who) => on.includes(who), when, liar: this.doc.liar });
+      const err = apply(room, m.op, a.me, Date.now(), {
+        pay,
+        dice,
+        on,
+        online: (who) => on.includes(who),
+        when,
+        liar: this.doc.liar,
+        spy: this.doc.spy,
+        words,
+      });
       if (err) return this.send(ws, { t: 'no', id, msg: err });
       // 移除了的人，他的手機會退回加入頁；行大運如果有變就重新計時
       if (m.op.k === 'reset') {

@@ -184,7 +184,7 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
     const p = await phone(TALL);
     await p.goto(ROOT + '/#rules');
     await p.waitForSelector('#app .card');
-    for (const h of ['home', 'mahjong', 'fish', 'dice', 'liar']) {
+    for (const h of ['home', 'mahjong', 'fish', 'dice', 'liar', 'spy']) {
       await go(p, h);
       await p.waitForSelector('[data-a=intro]');
       await p.click('[data-a=intro]');
@@ -271,6 +271,33 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
       clearTimeout(LI.bot);
     });
     await look(p, '大話骰信不信');
+    // 誰是臥底：開始、輪到自己、投票、出局、輸贏
+    await go(p, 'home');
+    await p.click('[data-a=solo]');
+    await p.click('#solo [data-v=spy]');
+    await p.waitForSelector('[data-a=sygo]');
+    await look(p, '臥底開始');
+    await p.click('[data-a=sygo]');
+    const put = (o) =>
+      p.evaluate((o) => {
+        clearTimeout(SY.bot);
+        Object.assign(S.spy.sp, { t: S.spy.sp.t + 1 }, o);
+        S.spy.said = { 2: '是甜的' };
+        draw();
+      }, o);
+    await put({ q: [1, 3], out: [{ id: 4, spy: false }], live: [1, 2, 3] });
+    await look(p, '臥底輪到你');
+    await put({ ph: 'vote', q: [], did: [] });
+    await p.click('[data-a=syopen]');
+    await p.click('[data-a=sypick][data-i="3"]');
+    await look(p, '臥底投票');
+    const last = { v: { 1: 3, 2: 3, 3: 1 }, who: 3, tie: [] };
+    await put({ ph: 'out', last, out: [{ id: 3, spy: true }] });
+    await look(p, '臥底出局');
+    for (const win of ['civ', 'spy']) {
+      await put({ ph: 'end', last, res: { win, w: ['蛋撻', '葡撻'], s: [3] } });
+      await look(p, '臥底結局' + win);
+    }
     await go(p, 'tally');
     await look(p, '遊戲結算');
     for (const h of ['mahjong', 'settle', 'players', 'luck']) {

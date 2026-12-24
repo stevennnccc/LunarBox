@@ -234,7 +234,7 @@ const newsRows = (B) => {
     L = d.map((t, j) => [t, j]).filter(([t]) => t && !['沒有影響', '沒有參加', '已離開'].includes(t));
   // 要擲骰的，或者人人一樣：只寫自己那一句
   if (B.sh || !L.length || (L.length > 1 && new Set(L.map(([t]) => t)).size === 1))
-    return d[0] ? `<strong class="fyi">你：${d[0]}</strong>` : '';
+    return d[0] && !BD.spec ? `<strong class="fyi">你：${d[0]}</strong>` : '';
   return `<ul class="nwl ${L.length > 4 ? 'two' : ''}">${L.map(([t, j]) => `<li class="${/中獎/.test(t) ? 'hit' : ''}">${tkn(j)}<b>${E(S.names[j])}</b><span>${t}</span></li>`).join('')}</ul>`;
 };
 function billPop(B, x) {
@@ -242,13 +242,13 @@ function billPop(B, x) {
     me = B.cash[0] >= b.v;
   if (b.s < 2)
     return x(
-      `<small>${C[B.pos[B.turn]][0]}</small>${sv(IC.奶茶)}<b class="d">搶埋單！</b>${b.won ? `<p>${E(S.names[B.turn])}先贏走獎池 ${f(b.won)}</p>` : ''}<strong class="num">張單 ${f(b.v)} 元</strong><p>${b.s ? '快手撳！搶贏嗰個埋單，兼抽一份回禮。' : '伙記行緊過嚟，準備…'}</p><button class="go bl${b.s}" data-a="billme" ${b.s && me ? '' : 'disabled'}>${me ? '我嚟畀！' : '現金唔夠'}</button>${b.no?.[0] ? '<small class="wt">你讓咗，等其他人…</small>' : b.s ? '<button data-a="billno">今次讓畀你哋</button>' : ''}`,
+      `<small>${C[B.pos[B.turn]][0]}</small>${sv(IC.奶茶)}<b class="d">搶埋單！</b>${b.won ? `<p>${E(S.names[B.turn])}先贏走獎池 ${f(b.won)}</p>` : ''}<strong class="num">張單 ${f(b.v)} 元</strong><p>${b.s ? '快手撳！搶贏嗰個埋單，兼抽一份回禮。' : '伙記行緊過嚟，準備…'}</p><button class="go bl${b.s}" data-a="billme" ${b.s && me ? '' : 'disabled'}>${me ? '我嚟畀！' : '現金唔夠'}</button>${b.no?.[0] && !BD.spec ? '<small class="wt">你讓咗，等其他人…</small>' : b.s ? '<button data-a="billno">今次讓畀你哋</button>' : ''}`,
       'bill',
     );
   if (b.w < 0) return x(`${sv(IC.奶茶)}<b class="d">冇人搶</b><p>今餐茶餐廳請客，多謝晒！</p>${goAll('billok', '好')}`, 'bill');
   const [t, d, e] = GIFT[b.g];
   return x(
-    `${tkn(b.w, 'big')}<b class="d">${b.w ? E(S.names[b.w]) : '你'}搶贏咗！</b><p>「${BILLSAY[b.t]}」</p><strong class="num">埋單 −${f(b.v)}</strong><div class="gf">${sv(IC[e.item ? '風車' : '利是'])}<span><b>${t}${e.m ? ` +${e.m}` : ''}</b><br>${d}${b.it >= 0 ? `：${IT[b.it][0]}` : e.item ? '，但道具滿咗，改收 ' + RULE.card : ''}</span></div>${goAll('billok', '好')}`,
+    `${tkn(b.w, 'big')}<b class="d">${b.w || BD.spec ? E(S.names[b.w]) : '你'}搶贏咗！</b><p>「${BILLSAY[b.t]}」</p><strong class="num">埋單 −${f(b.v)}</strong><div class="gf">${sv(IC[e.item ? '風車' : '利是'])}<span><b>${t}${e.m ? ` +${e.m}` : ''}</b><br>${d}${b.it >= 0 ? `：${IT[b.it][0]}` : e.item ? '，但道具滿咗，改收 ' + RULE.card : ''}</span></div>${goAll('billok', '好')}`,
     'bill',
   );
 }
@@ -285,7 +285,7 @@ function pop(B) {
       [t, d, e0] = cardOf(B.card),
       e = e0.m > 0 && zo(i, '龍') ? { ...e0, m: e0.m + ZV.籤 } : e0;
     return x(
-      `${sv(IC[k === 'c' ? '籤' : '利是'])}<b class="d">${t}</b><p>${d}</p>${e.m ? `<strong class="num">${sg(e.m)}</strong>` : ''}${i ? `<small>${E(S.names[i])}抽到</small>` : '<button class="go" data-a="card">好</button>'}`,
+      `${sv(IC[k === 'c' ? '籤' : '利是'])}<b class="d">${t}</b><p>${d}</p>${e.m ? `<strong class="num">${sg(e.m)}</strong>` : ''}${i || BD.spec ? `<small>${E(S.names[i])}抽到</small>` : '<button class="go" data-a="card">好</button>'}`,
       k,
     );
   }
@@ -326,11 +326,13 @@ function pop(B) {
     const A = B.auc;
     return x(
       `<small>${A.sale ? '清倉拍賣' : '公開拍賣'}，原價 ${C[A.c][2]}</small>${sv(IC[C[A.c][4]])}<b class="d">${C[A.c][0]}</b><strong class="num">${f(A.v)}</strong><p>${A.by < 0 ? '底價，未有人出價' : `${E(S.names[A.by])}出價最高`}</p>${
-        RB() && A.by === 0
-          ? '<small class="wt">你出價最高，等其他人…</small>'
-          : RB() && A.out[0]
-            ? '<small class="wt">你放棄了，等其他人…</small>'
-            : `<div class="row">${[10, 50, 100].map((v) => `<button class="x" data-a="bid" data-i="${v}" ${B.cash[0] < A.v + v ? 'disabled' : ''}>+${v}</button>`).join('')}</div><button data-a="nobid">放棄</button>`
+        BD.spec
+          ? ''
+          : RB() && A.by === 0
+            ? '<small class="wt">你出價最高，等其他人…</small>'
+            : RB() && A.out[0]
+              ? '<small class="wt">你放棄了，等其他人…</small>'
+              : `<div class="row">${[10, 50, 100].map((v) => `<button class="x" data-a="bid" data-i="${v}" ${B.cash[0] < A.v + v ? 'disabled' : ''}>+${v}</button>`).join('')}</div><button data-a="nobid">放棄</button>`
       }`,
     );
   }
@@ -345,9 +347,11 @@ function pop(B) {
           })
           .join(''),
       pays = (v) => (v > 0 ? `<li class="cs2"><b>${f(v)} 元</b></li>` : ''),
-      side = (i, h) => `<div><b class="who2">${i ? E(S.names[i]) : '你'}給出</b><ul>${h || '<li class="cs2">沒有</li>'}</ul></div>`;
+      side = (i, h) =>
+        `<div><b class="who2">${i || BD.spec ? E(S.names[i]) : '你'}給出</b><ul>${h || '<li class="cs2">沒有</li>'}</ul></div>`;
     const deal = `<div class="dealx">${side(o.i, L(o.g) + pays(o.v))}${side(o.j, L(o.t) + pays(-o.v))}</div>`;
-    if (o.j) return x(`<b class="d">等${E(S.names[o.j])}決定</b>${deal}${o.i ? '' : '<button data-a="offerx">取消交易</button>'}`, 'ask');
+    if (o.j || BD.spec)
+      return x(`<b class="d">等${E(S.names[o.j])}決定</b>${deal}${o.i ? '' : '<button data-a="offerx">取消交易</button>'}`, 'ask');
     const poor = B.cash[0] < -o.v;
     return x(
       `${tkn(o.i, 'big')}<b class="d">${E(S.names[o.i])}想和你交易</b>${deal}<p>${poor ? '你的現金不夠。' : '想清楚：對方可能因此集齊同色起樓。'}</p><div class="row"><button class="go x" data-a="offer" data-i="1" ${poor ? 'disabled' : ''}>成交</button><button class="x" data-a="offer" data-i="">拒絕</button></div>`,
@@ -375,9 +379,9 @@ const betRows = (c, cas) =>
 const casHit = (c) =>
   `<div class="chit">${FACE.map((x, j) => {
     const n = c.r.filter((y) => y === j).length,
-      b = c.bt?.[0]?.[j] || 0;
+      b = BD.spec ? 0 : c.bt?.[0]?.[j] || 0;
     return n || b
-      ? `<span class="${n ? 'on' : ''}">${ic(j)}<b>${x}${n > 1 ? ` ×${n}` : ''}</b><small>${b ? (n ? `中，押 ${f(b)}` : `冇中，押 ${f(b)}`) : '你冇押'}</small></span>`
+      ? `<span class="${n ? 'on' : ''}">${ic(j)}<b>${x}${n > 1 ? ` ×${n}` : ''}</b><small>${b ? (n ? `中，押 ${f(b)}` : `冇中，押 ${f(b)}`) : BD.spec ? '' : '你冇押'}</small></span>`
       : '';
   }).join('')}</div>`;
 // 誰已經落好注
@@ -430,7 +434,7 @@ function nowText(B) {
   if (B.ph === 'bill') return ['搶埋單', B.bill.s < 2 ? '想請客就快手撳，唔想就讓畀人。' : '睇完撳「好」。'];
   if (B.ph === 'auc') return [`${C[B.auc.c][0]}拍賣緊`, B.auc.out?.[0] ? '你放棄咗，等其他人出價。' : '想買就撳加錢，唔想買就撳「放棄」。'];
   if (B.ph === 'offer')
-    return B.offer.j
+    return B.offer.j || BD.spec
       ? [`等${E(S.names[B.offer.j])}決定交易`, '']
       : [`${E(S.names[B.offer.i])}想同你交易`, '睇清楚換啲咩，再撳「成交」或者「拒絕」。'];
   if (B.ph === 'card') return me ? ['你抽到一張卡', '睇完撳「好」繼續。'] : [`${who}抽咗一張卡`, ''];
@@ -450,10 +454,11 @@ function nowText(B) {
 }
 const nowLine = (B) => {
   const [t, s] = nowText(B);
+  if (BD.spec) return `<div class="nowl"><b>${t}</b></div>`; // 觀戰的人不用按，只寫發生什麼事
   return `<div class="nowl"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</div>`;
 };
 function dock(B) {
-  const me = B.turn === 0,
+  const me = B.turn === 0 && !BD.spec,
     i = B.turn,
     p = B.pos[i];
   if (B.cas || B.race) return betPanel(B);
@@ -631,7 +636,7 @@ function evBody(k) {
                 : 0),
   );
   const me =
-    live && x !== 'one'
+    live && x !== 'one' && !BD.spec
       ? rent3
         ? ((m) =>
             m.length ? `你有 ${m.length} 間受影響：${m.map((c) => C[c][0]).join('、')}。` : '你沒有舖位受影響，但停在別人的舖位時要留意。')(
@@ -920,8 +925,8 @@ function boardView() {
   ).join(
     '',
   )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}<div class="mtop">${((t) => (t && !over ? `<span class="ban">${t}</span>` : '<span class="d fun ttl3">行大運</span>'))(BAN[B.fx] || (fin().on ? `${finLeft() > 1 ? `尾 ${finLeft()} 輪` : '最後一輪'}，租金 ×${fin().rent}` : ''))}${eggCount(B)}</div>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(potLook())}</b></span></button>`}</div></div>
-${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i ? '' : '<b class="you">你</b>'}</i>`).join('')}</div></div>
-<div class="mapbtn"><button class="zm" data-a="zoom"></button><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">找我</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${bbNow(B)}${pop(B)}</div>
+${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${i === B.turn && !over ? 'on' : ''}" style="${spot(i)}">${TIP(i)}${tkn(i)}${i || BD.spec ? '' : '<b class="you">你</b>'}</i>`).join('')}</div></div>
+<div class="mapbtn"><button class="zm" data-a="zoom"></button><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">${BD.spec ? '找棋子' : '找我'}</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${bbNow(B)}${pop(B)}</div>
 ${
   over
     ? `<section class="card"><h2>${E(S.names[rank[0][0]])}行大運！</h2><div class="ttl">${[
@@ -934,7 +939,7 @@ ${
         .map(([t, i, d]) => `<div>${tkn(i, 'big')}<b>${t}</b><span>${E(S.names[i])}</span><small>${d}</small></div>`)
         .join('')}</div>${finEnd(B)}${eggEnd(B)}<button class="go" data-a="again">再玩一盤</button></section>`
     : B.who >= 0
-      ? `<div class="dock dockb">${folio(B.who, B, rank)}${!B.turn && B.ph === 'roll' ? rollBtn('擲骰') : ''}</div>`
+      ? `<div class="dock dockb">${folio(B.who, B, rank)}${!B.turn && !BD.spec && B.ph === 'roll' ? rollBtn('擲骰') : ''}</div>`
       : B.view >= 0 && B.ph !== 'buy'
         ? `<div class="dock dockb">${deed(B.view)}<button data-a="cell" data-i="${B.view}">關閉</button></div>`
         : `<div class="dock dockb">${dock(B)}</div>`

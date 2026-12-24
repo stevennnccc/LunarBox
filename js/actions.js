@@ -81,6 +81,7 @@ function draw() {
 }
 const reset = () => {
   S.liar = null;
+  S.spy = null;
   S.board = null;
   clearBets();
   S.to = -1;
@@ -471,7 +472,7 @@ const A = {
     if (anim) return 1;
     B.view = -1;
     B.who = -1;
-    B.foc = B.pos[0];
+    B.foc = B.pos[BD.spec ? B.turn : 0]; // 觀戰的人找輪到的那個
     zoom = pref = 0;
     camReset();
   },
@@ -797,7 +798,7 @@ const A = {
     S.board = B;
   },
 };
-Object.assign(A, EGA, CKA, GDA, MJA, LIA);
+Object.assign(A, EGA, CKA, GDA, MJA, LIA, SYA);
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {

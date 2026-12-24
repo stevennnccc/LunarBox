@@ -210,6 +210,7 @@
     }
     leaveBoard(room, id);
     if (room.lr) LiarRules.drop(room.lr, id, ctx?.liar);
+    if (room.sp) SpyRules.drop(room.sp, id, ctx?.spy);
     // 麻將未開始就讓出座位；打到一半就留住，等人代替
     if (room.mj && !room.mj.on) room.mj.p = room.mj.p.map((x) => (x === id ? null : x));
     if (used(room, id) || room.people[0].id === id) person(room, id).out = 1;
@@ -250,6 +251,8 @@
     if (!op || typeof op !== 'object' || !ID.test(op.id)) return '資料格式不對';
     if (TABLE.includes(op.k)) {
       const why = table(room, op, by, ctx);
+      // 首頁靠這個時間知道賭枱是否仍然有人玩
+      if (!why && GAMES.includes(op.g) && room.tb?.[op.g]) room.tb[op.g].at = now;
       if (!why) room.rev++;
       return why;
     }
@@ -317,12 +320,25 @@
       // 麻將的座位、抽莊和風位。只有伺服器有 ctx.dice，所以手機不會自己抽
       const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd, when, room.tx);
       if (err) return err;
-      if (mj) room.mj = mj;
+      if (mj) {
+        room.mj = mj;
+        room.mjAt = now;
+      }
     } else if (op.k === 'lr') {
       // 大話骰。只有伺服器有 ctx.liar（全部人的骰），手機只預先計算叫數
       const err = LiarRules.step((room.lr ||= LiarRules.fresh()), op, by, {
         rnd: ctx?.dice && rnd,
         sec: ctx?.liar,
+        now,
+        online: ctx?.online,
+      });
+      if (err) return err;
+    } else if (op.k === 'sp') {
+      // 誰是臥底。只有伺服器有 ctx.spy（全部人的詞語和票）
+      const err = SpyRules.step((room.sp ||= SpyRules.fresh()), op, by, {
+        rnd: ctx?.dice && rnd,
+        sec: ctx?.spy,
+        words: ctx?.words,
         now,
         online: ctx?.online,
       });
@@ -344,6 +360,8 @@
       delete room.lk; // 今晚財神的排名
       if (room.lr) room.lr = LiarRules.fresh(room.lr.t + 1); // t 不重用，舊手機遲來的動作不會算
       if (ctx?.liar) ctx.liar.h = {};
+      if (room.sp) room.sp = SpyRules.fresh(room.sp.t + 1);
+      SpyRules.wipe(ctx?.spy);
       room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
       room.wipe = (room.wipe || 0) + 1;
     } else return '不認識這個動作';

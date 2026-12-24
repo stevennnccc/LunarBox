@@ -47,6 +47,9 @@
   #app[data-go] .box a:nth-of-type(5) {
     animation-delay: calc(400ms + var(--t, 0ms));
   }
+  #app[data-go] .box a:nth-of-type(6) {
+    animation-delay: calc(470ms + var(--t, 0ms));
+  }
 
   /* 結算：箭咀由付錢的人伸到收錢的人 */
   #app[data-go] .pay svg {
@@ -172,6 +175,9 @@
   }
   .lidgo #app .box a:nth-of-type(5) {
     animation-delay: calc(640ms + var(--lt, 0ms));
+  }
+  .lidgo #app .box a:nth-of-type(6) {
+    animation-delay: calc(710ms + var(--lt, 0ms));
   }
 }
 @keyframes lid-off {

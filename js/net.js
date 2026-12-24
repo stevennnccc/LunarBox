@@ -23,7 +23,7 @@ let ws = null,
   pong = 0,
   late = 0,
   sent = new Set();
-const ROOMY = ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally', 'liar'];
+const ROOMY = ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally', 'liar', 'spy'];
 // 這部手機最近進過的房間，只存在手機，首頁可以一按返回
 // 房號四位或六位。隨機的是四位
 const CODE = /^(\d{4}|\d{6})$/;
@@ -192,7 +192,16 @@ function hear(m) {
     NET.want = null;
     const old = had && live && NET.room.tb,
       mj0 = had && live ? NET.room.mj || null : undefined;
-    Object.assign(NET, { room: m.room, me: m.me, online: m.on, guest: null, eggs: m.eggs, hand: m.hand });
+    Object.assign(NET, {
+      room: m.room,
+      me: m.me,
+      online: m.on,
+      guest: null,
+      eggs: m.eggs,
+      hand: m.hand,
+      card: m.card,
+      skew: m.now ? m.now - Date.now() : 0,
+    });
     clockTake(m);
     netKeep();
     if (first || !live) recentSet(NET.code, 1);
@@ -223,6 +232,7 @@ function hear(m) {
     clockTake(m);
     if (!inRoom()) return;
     bdHear(m);
+    nowPaint();
     // 自己開局或完場時，彩蛋的數目由伺服器回覆才知道
     if (m.t === 'bdok' && BD.on && !anim && (old?.all !== NET.eggs?.all || old?.open.length !== NET.eggs?.open.length)) draw();
     return;
@@ -249,12 +259,14 @@ function hear(m) {
     if (busy) return;
   } else if (m.t === 'no') {
     const mj = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'mj'),
-      lr = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'lr');
+      lr = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'lr'),
+      sp = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'sp');
     if (m.id) forget(m.id);
     NET.busy = 0;
     if (inRoom() && TB.seen[cur()] !== undefined) TB.msg[cur()] = m.msg;
     else if (inRoom() && mj) MJ.err = m.msg;
     else if (inRoom() && lr) LI.err = m.msg;
+    else if (inRoom() && sp) SY.err = m.msg;
     else if (inRoom()) {
       NET.msg = '未能記下：' + m.msg;
       NET.undo = null;
@@ -353,6 +365,7 @@ function look() {
     mj: room.mj,
     tb: room.tb || RoomRules.newTable(),
     lr: room.lr,
+    sp: room.sp,
   };
 }
 // 顏色按成員名單的次序，不按「自己排第一」的次序，所以每部手機一樣
@@ -506,11 +519,11 @@ const dot = (id) => {
 const RV = {
   home: (
     L,
-  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${BOX()}${luckB()}${soloB()}
+  ) => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar()}${nowBar()}${BOX()}${luckB()}${soloB()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.act.length} 人</h3><div class="ps">${L.act.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
-${NET.room.bd?.st ? `<a class="b go" style="margin-bottom:10px" href="#board">行大運進行中，第 ${+NET.room.bd.st.round} 輪</a>` : ''}<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
+<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>
 <p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}${langB()}</p>`,
   players: (L) => {
     const host = NET.st === 'on' ? RoomRules.boss(NET.room, NET.online) : 0,
@@ -572,7 +585,7 @@ ${make || g ? `<label for="jn"><b>你的名字</b></label><input id="jn" autocom
   },
 };
 // 測試模式：對手由電腦代替。只有自己按「跟電腦試玩」才會進入，回到首頁就結束，真房間不會有電腦
-const SOLO = ['mahjong', 'settle', 'fish', 'dice', 'tally', 'board', 'liar'];
+const SOLO = ['mahjong', 'settle', 'fish', 'dice', 'tally', 'board', 'liar', 'spy'];
 const testBar = () =>
   `<div class="net off tst"><b>測試模式</b><span>對手全部是電腦，不會記入任何房間。${member() ? `你在房間 ${NET.code} 的位置仍然保留。` : ''}</span><button data-a="testoff">離開測試</button></div>`;
 const soloB = () => '<button class="solo" data-a="solo"><b>跟電腦試玩</b><small>一個人都玩到，不用開房</small></button>';
@@ -580,6 +593,7 @@ const SOLOS = [
   ['fish', '魚蝦蟹', '電腦會落注，你可以做莊或者做閒'],
   ['dice', '賭大小', '電腦會落注，你可以做莊或者做閒'],
   ['liar', '大話骰', '同三個電腦玩家鬥叫數，睇下邊個車大炮'],
+  ['spy', '誰是臥底', '同三個電腦玩家試一局，佢哋會用文字形容'],
   ['board', '行大運', '同三個電腦玩家行棋、買舖、起樓'],
   ['luck', '今晚財神', '睇排名、揭曉同埋張圖，可以用示範資料'],
 ];
@@ -609,7 +623,16 @@ function testEnd() {
   NET.test = 0;
   if (member()) connect();
 }
-const NAME = { mahjong: '麻雀開枱', settle: '結算', fish: '魚蝦蟹', dice: '賭大小', tally: '結算', board: '行大運', liar: '大話骰' };
+const NAME = {
+  mahjong: '麻雀開枱',
+  settle: '結算',
+  fish: '魚蝦蟹',
+  dice: '賭大小',
+  tally: '結算',
+  board: '行大運',
+  liar: '大話骰',
+  spy: '誰是臥底',
+};
 const recentB = () => {
   const L = recent();
   return L.length
@@ -631,6 +654,7 @@ function wipeOpen() {
     `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
     `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
     `大話骰：${L.lr?.n ? `${L.lr.n} 鋪的輸贏` : '沒有紀錄'}`,
+    `誰是臥底：${L.sp?.n ? `${L.sp.n} 局的紀錄` : '沒有紀錄'}`,
     `今晚財神：${LuckRules.total(NET.room).length} 人的分數`,
     `其他成員：${others.length ? others.map(E).join('、') : '沒有'}`,
   ]

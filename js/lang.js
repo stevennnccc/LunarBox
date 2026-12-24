@@ -63,7 +63,7 @@ const Lang = (() => {
   function node(n) {
     const o = was.get(n);
     if (o && o[1] === n.data) return;
-    if (n.parentNode?.closest?.('textarea, script, style')) return;
+    if (n.parentNode?.closest?.('textarea, script, style, [data-raw]')) return;
     const v = t(n.data);
     if (v === n.data) return;
     was.set(n, [n.data, v]);

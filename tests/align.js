@@ -42,7 +42,7 @@ const { chromium } = require('playwright'),
         for (const x of new Set(bad)) errs.push(`${w} ${n}：${x}`);
       };
       const go = (h) => p.evaluate((h) => (location.hash = h), h);
-      for (const h of ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally', 'liar', 'rules', 'board']) {
+      for (const h of ['home', 'join', 'players', 'mahjong', 'settle', 'fish', 'dice', 'tally', 'liar', 'spy', 'rules', 'board']) {
         await go(h);
         if (h === 'fish' && (await p.locator('#bgo').count())) {
           await look('入座');
