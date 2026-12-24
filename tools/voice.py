@@ -189,6 +189,9 @@ def join_calls(takes):
 
     asr = quality._get_whisper_model()
     lines, best, step = calls(), {}, RATE // 100
+    # 聽寫過的記在這裡，補錄幾句之後再跑，就不用全部由頭聽
+    memo = takes / 'heard.json'
+    known = json.loads(memo.read_text()) if memo.exists() else {}
     gap = array.array('h', bytes(2 * (RATE // 2)))
     lead = trim(loud(takes / 'z_1.wav')) + gap
     for name, text in lines.items():
@@ -196,15 +199,19 @@ def join_calls(takes):
             if best.get(name, (0,))[0] == 1:
                 break  # 已經有一段全對
             pcm = trim(loud(wav))
-            # 太短的錄音辨識會漏字或者亂寫，所以前面接一句已知讀得準的
-            joined = takes / f'pad-{wav.name}'
-            save_wav(lead + pcm + gap, joined)
-            segments, _ = asr.transcribe(str(joined), language='zh', word_timestamps=True, max_new_tokens=60, temperature=0)
-            start, stop = len(lead) / RATE, (len(lead) + len(pcm)) / RATE
-            words = [w for s in segments for w in s.words if re.search(r'\w', w.word) and w.end > start + 0.05 and w.start < stop]
-            joined.unlink()
-            heard = ''.join(w.word for w in words)
-            points = score(text, heard) if words else 0
+            words, heard = [], known.get(wav.name)
+            if heard is None or name in ('z', 'open'):
+                # 太短的錄音辨識會漏字或者亂寫，所以前面接一句已知讀得準的
+                joined = takes / f'pad-{wav.name}'
+                save_wav(lead + pcm + gap, joined)
+                segments, _ = asr.transcribe(str(joined), language='zh', word_timestamps=True, max_new_tokens=60, temperature=0)
+                start, stop = len(lead) / RATE, (len(lead) + len(pcm)) / RATE
+                words = [w for s in segments for w in s.words if re.search(r'\w', w.word) and w.end > start + 0.05 and w.start < stop]
+                joined.unlink()
+                heard = ''.join(w.word for w in words)
+                known[wav.name] = heard
+                memo.write_text(json.dumps(known, ensure_ascii=False))
+            points = score(text, heard) if heard else 0
             # 「齋」和「開」是整句的最後一個字，在附近最細聲的位置切出來。「劈」的起音太短，切開會聽不清，所以整句用
             if words and name in ('z', 'open'):
                 mid, end = (round((t - start) * 100) for t in (words[-1].start, words[-1].end))
