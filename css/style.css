@@ -2931,6 +2931,109 @@ header h1 {
   line-height: 22px;
   padding: 0 9px;
 }
+/* 頭像下面的小牌，和莊家的記號 */
+.iwh {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.iwh > b:not(.ibk) {
+  padding: 2px 12px;
+  border-radius: 10px;
+  background: #fffaf0;
+  color: #33070f;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.ibk {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #ffd23f;
+  color: #33070f;
+  font-size: 18px;
+  line-height: 28px;
+  text-align: center;
+}
+/* 四個人圍枱：頭像在枱邊，風牌放在各人面前 */
+.itb {
+  position: relative;
+  width: 330px;
+  height: 232px;
+}
+.itb .fel {
+  position: absolute;
+  inset: 32px 42px;
+  border: 6px solid #b98a4a;
+  border-radius: 22px;
+  background: #17614a;
+}
+.itb .st,
+.itb .wtl {
+  position: absolute;
+  translate: -50% -50%;
+}
+.itb .itk {
+  width: 62px !important;
+  height: 62px !important;
+}
+.itb .itk svg {
+  width: 44px !important;
+  height: 44px !important;
+}
+.itb .you2 {
+  bottom: -9px;
+  font-size: 15px;
+  line-height: 18px;
+}
+.itb .ibk {
+  top: 6px;
+  right: -20px;
+}
+.itb .wtl {
+  width: 34px;
+  height: 42px;
+  border-radius: 6px;
+  box-shadow: 0 3px 0 #0b3a2b;
+  font-size: 24px;
+}
+.itb .s0 {
+  left: 50%;
+  top: 201px;
+}
+.itb .s1 {
+  left: 294px;
+  top: 50%;
+}
+.itb .s2 {
+  left: 50%;
+  top: 31px;
+}
+.itb .s3 {
+  left: 36px;
+  top: 50%;
+}
+.itb .w0 {
+  left: 50%;
+  top: 145px;
+}
+.itb .w1 {
+  left: 238px;
+  top: 50%;
+}
+.itb .w2 {
+  left: 50%;
+  top: 87px;
+}
+.itb .w3 {
+  left: 92px;
+  top: 50%;
+}
 .isq {
   padding: 26px 34px 32px;
   background: #ffe9a8;
@@ -3007,6 +3110,9 @@ header h1 {
   }
   .ia > svg {
     width: 58px;
+  }
+  .itb {
+    zoom: 0.86;
   }
   .iaw {
     font-size: 22px;

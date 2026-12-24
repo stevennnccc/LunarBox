@@ -3,7 +3,13 @@
 const chip2 = (v, c) => `<i class="ic" style="--c:${c}">${v}</i>`,
   arw = '<i class="iaw">▶</i>',
   card2 = (svg, t, s = '') => `<span class="icd">${svg}<b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>`,
-  tk2 = (k, c, you) => `<span class="tkn big itk" style="border-color:${c}">${avp(k)}${you ? '<b class="you2">你</b>' : ''}</span>`;
+  tk2 = (k, c, you) => `<span class="tkn big itk" style="border-color:${c}">${avp(k)}${you ? '<b class="you2">你</b>' : ''}</span>`,
+  // 頭像和下面的一張小牌，例如各人的本金；莊家右上角有「莊」
+  who2 = (k, c, t) => `<span class="iwh">${tk2(k, c)}<b>${t}</b></span>`,
+  bank2 = '<b class="ibk">莊</b>',
+  // 四個人圍一張枱。自己在下面做東，右手邊是南，跟真的枱一樣逆時針
+  table2 = () =>
+    `<span class="itb"><span class="fel"></span>${['東', '南', '西', '北'].map((w, i) => `<span class="st s${i}">${tk2(i, COL[i], !i)}${i ? '' : bank2}</span><b class="wtl w${i}">${w}</b>`).join('')}</span>`;
 const INTRO = {
   home: [
     [
@@ -46,7 +52,7 @@ const INTRO = {
       '打完牌撳結算，邊個畀幾多錢邊個，一眼睇晒。',
     ],
     [
-      () => `<b class="wt">東</b><b class="wt">南</b><b class="wt">西</b><b class="wt">北</b>`,
+      table2,
       '想記風位和莊家',
       '每人在自己手機選座位，坐齊四個人就可以抽莊，中途可以換位。之後誰收錢就算誰贏，風位和連莊會自動更新，只有流局要自己按。',
       '想記風位，就每個人喺自己手機揀座位。坐齊四個人可以抽莊，中途都可以換位。之後邊個收錢就當邊個贏，連莊會自動計。流局先至要自己撳。',
@@ -54,7 +60,7 @@ const INTRO = {
   ],
   fish: [
     [
-      () => `${chip2(500, '#c9302b')}${chip2(800, '#17614a')}${chip2(2000, '#1c4fa0')}`,
+      () => [500, 800, 2000].map((v, i) => who2(i, COL[i], v)).join(''),
       '先填本金',
       '按自己的預算填本金，每人可以不同，中途也可以加。',
       '先填今晚帶幾多錢玩。每個人可以唔同，中途都可以加。',
@@ -72,7 +78,8 @@ const INTRO = {
       '開骰喇！三粒骰有幾多粒中你買嗰款，就賠幾多倍。一粒都冇，就輸咗。',
     ],
     [
-      () => `${tk2(1, COL[1])}<span class="icd"><b>枱面設定</b><small>莊家、籌碼、上限</small></span>`,
+      () =>
+        `<span class="iwh">${tk2(1, COL[1])}${bank2}</span>${arw}<span class="iwh">${tk2(2, COL[2])}</span><span class="icd"><b>枱面設定</b><small>莊家、籌碼、上限</small></span>`,
       '輪流做莊',
       '按枱面設定可以選誰做莊，也可以改籌碼面額和每局上限。',
       '想換人做莊，撳枱面設定。籌碼幾錢、每局上限，都喺嗰度改。',
@@ -80,7 +87,7 @@ const INTRO = {
   ],
   dice: [
     [
-      () => `${chip2(500, '#c9302b')}${chip2(800, '#17614a')}${chip2(2000, '#1c4fa0')}`,
+      () => [500, 800, 2000].map((v, i) => who2(i, COL[i], v)).join(''),
       '先填本金',
       '按自己的預算填本金，每人可以不同。這筆本金和魚蝦蟹共用。',
       '先填今晚帶幾多錢玩。呢筆錢同魚蝦蟹一齊用。',
@@ -132,14 +139,14 @@ const INTRO = {
       '同一隻色有兩間舖，就起得樓，每個回合起一層。最多三層，再起就變大酒樓，收租收到笑。',
     ],
     [
-      () => `${sv(IC[NEWS[1][3]])}${sv(IC[NEWS[0][3]])}${sv(IC[NEWS[4][3]])}`,
+      () => [1, 0, 4].map((i) => card2(sv(IC[NEWS[i][3]]), NEWS[i][0])).join(''),
       '每輪一件全城大事',
       '例如黃金周租金雙倍，八號風球全部停業。按看效果，就知道對你有什麼影響。',
       '每一輪都有件大事。好似黃金周，租金雙倍；八號風球，全部停業。撳入去睇，就知同你有咩關係。',
     ],
     [
       () =>
-        `${sv(IC[FINAL[0][3]])}${arw}${FINAL.map((e) => e[5].rent)
+        `${card2(sv(IC[FINAL[0][3]]), '租金')}${arw}${FINAL.map((e) => e[5].rent)
           .filter(Boolean)
           .map((x, k) => chip2('×' + x, ['#e0a01f', '#e07b1f', '#c9302b'][k]))
           .join('')}`,
