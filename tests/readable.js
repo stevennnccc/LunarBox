@@ -93,10 +93,16 @@ require('./room-server')(8804, async ({ ROOT, phone, party, go }) => {
       const still = await p.addStyleTag({
           content: '*,*::before,*::after{transition:none!important;animation:none!important}#fall{display:none!important}',
         }),
-        L = await p.evaluate(collect),
-        st = await p.addStyleTag({ content: HIDE }),
+        spots = (L) => JSON.stringify(L.map((x) => [x.t, x.r]));
+      let L, png;
+      // 房間可能在記下位置和截圖之間重畫，量到的就不是同一個地方，所以要前後一樣才算
+      for (let i = 0; i < 5; i++) {
+        L = await p.evaluate(collect);
+        const st = await p.addStyleTag({ content: HIDE });
         png = (await p.screenshot()).toString('base64');
-      await st.evaluate((e) => e.remove());
+        await st.evaluate((e) => e.remove());
+        if (spots(L) === spots(await p.evaluate(collect))) break;
+      }
       await still.evaluate((e) => e.remove());
       seen += L.length;
       const mode = own ? `手動${own}` : os;
