@@ -3,7 +3,8 @@
 // cam0：玩家自己拖到的位置（地圖座標）；沒有就自動跟着棋子
 // zf[1] 是全圖倍率，zf[0] 是近看倍率；電腦畫面大，近看會自動放大
 const zf = [1, 1];
-let pref = 1,
+let zoomK = '', // 上次畫的是哪一種看法和倍率
+  pref = 1,
   cam0 = null,
   vs = 1, // 現在的倍率
   live = 0; // 正在拖動或行走：不用過渡動畫，畫面緊貼手指或棋子
@@ -45,10 +46,16 @@ function view() {
   w.classList.toggle('ov', !!zoom);
   cam.classList.toggle('free', free);
   // 外層只移動，內層只放大。移動時瀏覽器搬的是已經用現在倍率畫好的圖，所以行走和拖動途中字都清楚
-  pan.style.transition = w.style.transition = live ? 'none' : '';
+  // 只有自己按放大、縮小才播縮放動畫。重畫、開關資產時大小變了就直接換，不會先糊一下再清楚
+  const k1 = `scale(${vs.toFixed(5)})`,
+    k0 = `${zoom}/${zf[zoom ? 1 : 0]}`,
+    same = Math.abs(parseFloat(w.style.transform.slice(6)) - vs) < 2e-5; // 瀏覽器會改寫小數，不可以直接比較文字
+  pan.style.transition = live || (!same && k0 === zoomK) ? 'none' : '';
+  w.style.transition = live || same || k0 === zoomK ? 'none' : '';
+  zoomK = k0;
   pan.style.willChange = live ? 'transform' : '';
   pan.style.transform = `translate(${r(W / 2 - X * vs) - W / 2}px,${r(H / 2 + dy - Y * vs) - H / 2}px)`;
-  w.style.transform = `scale(${vs})`;
+  w.style.transform = k1;
   // 卡片對準地圖中間的空位：訊息列佔了下面一截，要扣起
   const cb = cam.parentElement;
   cb.style.setProperty('--cb', `${Math.max(0, cb.clientHeight - cam.offsetTop - cam.offsetHeight) + (dy < 0 ? bar : 0)}px`);
@@ -317,12 +324,10 @@ const frame = () =>
       t = setTimeout(f, 100);
   });
 // 由一格行到下一格，棋子和鏡頭用同一個時鐘，所以不會一個快一個慢
-async function hopTo(i, a, b, ms) {
+// end：最後一步，直接停在自己的位置
+async function hopTo(i, a, b, ms, end) {
   const ov = () => (zoom ? 1 : 0),
-    at = (p) => {
-      const q = place(p);
-      return [q.x + q.ix, q.y + q.iy];
-    },
+    fin = end && pcLay().spots[i],
     B = S.board,
     t0 = performance.now();
   for (let k = 0; k < 1;) {
@@ -330,11 +335,11 @@ async function hopTo(i, a, b, ms) {
     if (S.board !== B) return;
     const e = document.getElementById('tk' + i);
     if (!e) continue;
-    const [o, p, q] = [at(a), at(a), at(b)],
+    const [o, p, q] = [track(a), track(a), fin ? [fin.x, fin.y] : track(b)],
       c = [ctr(a), ctr(b)];
     if (e.dataset.at !== String(a)) {
       e.dataset.at = a;
-      e.style.cssText = spotCss(place(a));
+      e.style.cssText = spotCss({ x: o[0], y: o[1], s: TRACK });
       e.classList.add('go2');
     }
     const lift = Math.sin(Math.PI * k) * (ov() ? 30 : 18);
