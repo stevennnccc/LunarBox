@@ -13,6 +13,7 @@
    用語音辨識聽寫，再比較粵拼，留下最準的一次，縮短停頓，寫入 audio/。
 
 語音辨識會把同音字寫錯，分數低過 0.95 的要自己聽一次。
+「骰」口語讀「色」，不讀「投」；「麻將」口語讀「麻雀」，講稿直接寫「麻雀」。
 """
 
 import array
@@ -42,6 +43,16 @@ def script():
     return {**json.loads(out), 'test': '而家係咁大聲，啱唔啱？'}  # test 是調音量時試聽
 
 
+# 合成聲音會讀錯的字，換成同音字才錄。畫面和講稿不變
+SOUND = {'骰': '色', '擲': '摘'}
+
+
+def spoken(text):
+    for char, same in SOUND.items():
+        text = text.replace(char, same)
+    return text
+
+
 def record(model, takes, names):
     import soundfile
     import torch
@@ -56,7 +67,7 @@ def record(model, takes, names):
             if target.exists():
                 continue
             torch.manual_seed(int(seed))
-            wav, rate = tts.generate_custom_voice(text=[lines[name]], speaker=[SPEAKER], language=['chinese'], max_new_tokens=260)
+            wav, rate = tts.generate_custom_voice(text=[spoken(lines[name])], speaker=[SPEAKER], language=['chinese'], max_new_tokens=260)
             soundfile.write(target, wav[0], rate)
             print(target, flush=True)
 
