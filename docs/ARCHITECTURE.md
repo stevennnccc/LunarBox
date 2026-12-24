@@ -17,7 +17,7 @@
 | `js/state.js` | 狀態 `S`、預設值 `FRESH()`、亂數 `R()`、跳脫 `E()` |
 | `data/lang.js`、`js/lang.js` | 粵語和國語的對照表、切換介面語言，見下面 |
 | `js/avatar.js`、`js/sound.js`、`js/intro.js`、`js/music.js` | 頭像、音效、開場介紹和語音、背景音樂和聲音設定 |
-| `js/dice.js` | 立體骰子，用 SVG 投影畫出 |
+| `js/dice.js` | 立體骰子，用 SVG 投影畫出；`faceOn()` 把停定的骰子轉到正面，接上平面骰面 |
 | `js/table.js` | 魚蝦蟹和賭大小的賭枱、擲骰大畫面 |
 | `js/board-rules.js` | 行大運的規則和模擬對手 |
 | `js/board-view.js` | 行大運的地圖、彈出卡 |
