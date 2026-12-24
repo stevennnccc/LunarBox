@@ -27,6 +27,7 @@ const JOBS = [
   ['people'],
   ['align'],
   ['mj-gaps'],
+  ['gaps'],
   ['bets'],
   ['board-states'],
   ['desktop'],

@@ -363,7 +363,9 @@ function notePlace() {
     used = 1;
     const q = toast?.height ? toast : { left: 8, width: innerWidth - 16, height: 66, top: end };
     const h = Math.max(q.height, 56),
-      top = q.top - (h - q.height) / 2;
+      // 卡片很長時會伸到這一行，通知要放在卡片下面，不蓋住卡片的按鈕
+      card = document.querySelector('.cbox > .crd')?.getBoundingClientRect(),
+      top = Math.max(q.top - (h - q.height) / 2, card && !bigScreen() ? card.bottom + 6 : 0);
     e.style.cssText = `left:${q.left + q.width / 2}px;width:${q.width}px;height:${h}px;top:${Math.max(6, Math.min(top, end - h - 1))}px`;
   });
 }
@@ -374,8 +376,11 @@ function noteSee() {
   const [c, t, d, b] = ['.cbox', '.ubar .toast', '.dockb', '.tbar'].map((q) => document.querySelector(q)?.getBoundingClientRect());
   if (!t?.height || c.top > innerHeight || c.bottom < 60) return;
   const low = Math.min(viewEnd(), d?.top ?? innerHeight) - 6,
-    high = (b?.bottom || 0) + 6;
-  if (t.bottom > low) scrollBy(0, t.bottom - low);
+    high = (b?.bottom || 0) + 6,
+    // 卡片伸到這一行時，通知在卡片下面，要捲多一點
+    card = document.querySelector('.cbox > .crd')?.getBoundingClientRect(),
+    foot = Math.max(t.bottom, card ? card.bottom + 6 + Math.max(t.height, 56) : 0);
+  if (foot > low) scrollBy(0, foot - low);
   else if (t.top < high) scrollBy(0, t.top - high);
   notePlace();
 }

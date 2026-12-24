@@ -4,7 +4,7 @@ const WIND = ['東', '南', '西', '北'],
   SIDE = ['', '右手邊', '對面', '左手邊'];
 // 只屬於這部手機：at 正在看哪個畫面（'' 平時、seat 座位、fix 更改），sel 想移動的人（人員編號），own 重新抽莊，err 未能做到的原因
 const MJ = { at: '', sel: null, own: 0, err: '' };
-const wtile = (w, c = '') => `<b class="wt ${c}">${WIND[w]}</b>`;
+const wtile = (w, c = '') => `<b class="wtl ${c}">${WIND[w]}</b>`;
 const mjSec = (h) => `<section class="card mjw">${MJ.err ? `<p class="hint win" role="alert">${E(MJ.err)}</p>` : ''}${h}</section>`;
 // 畫面用 0 號是自己的編號；房間用人員編號。單人試玩兩者一樣
 const mjIds = () => S.mjid || S.names.map((_, i) => i);

@@ -218,7 +218,7 @@ function bet(g, t) {
           ['odd', '單', '單數'],
           ['even', '雙', '雙數'],
         ]
-          .map(([k, x, y]) => cell(k, `<b class="d">${x}</b><small>${y}</small>`))
+          .map(([k, x, y]) => cell(k, `<b class="d fun">${x}</b><small>${y}</small>`))
           .join('')}</div>
 <h3>點數總和</h3><div class="g7">${Object.keys(SUM)
           .map((k) => cell('s' + k, `<b>${k}</b><small>賠${SUM[k]}</small>`))
@@ -254,7 +254,7 @@ ${room && !G.done && !invite && !shut ? `<div class="wait" role="status">${ps.ma
 const pc = (i) => (i && !inRoom() ? '<small class="pcs">電腦</small>' : '');
 const seats = () => {
   const n = net();
-  return `<div class="cash">${S.names.map((x, i) => (S.out?.[i] && S.buy[i] == null ? '' : `<div class="row">${av(i)}<div>${E(x)}${pc(i)}${i === S.bank && S.buy[i] != null ? '（莊）' : ''}<br>${S.buy[i] == null ? '<span class="sm">未入座</span>' : `<b class="num">${f(S.chips[i])}</b> <span class="num ${cl(n[i])}" style="font-size:14px">${n[i] ? sg(n[i]) : ''}</span>`}</div></div>`)).join('')}</div>`;
+  return `<div class="cash">${S.names.map((x, i) => (S.out?.[i] && S.buy[i] == null ? '' : `<div class="row">${av(i)}<div>${i === S.bank && S.buy[i] != null ? '<small class="pcs bk">莊</small>' : ''}${E(x)}${pc(i)}<br>${S.buy[i] == null ? '<span class="sm">未入座</span>' : `<b class="num">${f(S.chips[i])}</b> <span class="num ${cl(n[i])}" style="font-size:14px">${n[i] ? sg(n[i]) : ''}</span>`}</div></div>`)).join('')}</div>`;
 };
 /* ---------- 結算 ---------- */
 function bill(src) {

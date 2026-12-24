@@ -88,7 +88,7 @@ const LID = () => {
   return `<svg viewBox="0 0 400 412"><circle cx="200" cy="212" r="198" fill="#5d0513"/><circle cx="200" cy="200" r="198" fill="#d7362f"/><circle cx="200" cy="200" r="187" fill="none" stroke="#e0b43c" stroke-width="5"/><circle cx="200" cy="200" r="168" fill="#b3122a" stroke="#e0b43c" stroke-width="2.500"/>
 ${[45, 135, 225, 315].map(flower).join('')}${[0, 90, 180, 270].map(leaf).join('')}
 <path d="M58 142A153 153 0 0 1 142 58" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="9" stroke-linecap="round"/>
-<circle cx="200" cy="207" r="66" fill="#5d0513"/><circle cx="200" cy="200" r="66" fill="#e0b43c"/><circle cx="200" cy="200" r="57" fill="#c9302b"/><text class="d" x="200" y="229" text-anchor="middle" font-size="80" fill="#ffe08a">福</text></svg>`;
+<circle cx="200" cy="207" r="66" fill="#5d0513"/><circle cx="200" cy="200" r="66" fill="#e0b43c"/><circle cx="200" cy="200" r="57" fill="#c9302b"/><text class="d fun" x="200" y="229" text-anchor="middle" font-size="80" fill="#ffe08a">福</text></svg>`;
 };
 // 開蓋時彈出來的糖
 const SWEET = (c) =>
