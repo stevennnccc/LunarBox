@@ -1,7 +1,9 @@
 // 道具：說明什麼時候可以用、用之前會有什麼結果，用完之後全部手機見到對誰有什麼效果
 // 規則把每次使用記在 B.its，這裡負責顯示。名稱、價錢和說明在 data/cards.js 的 IT
 // 自動的道具不用按；其他要輪到自己、擲骰之前按
-const IAUTO = [1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+const IAUTO = [1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
+  // 要揀一個人的道具
+  IAIM = [9, 10, 11, 12, 18, 21],
   // 手機多過一件時用的短說明，最多五個字
   ISHORT = [
     '收雙倍租',
@@ -19,22 +21,32 @@ const IAUTO = [1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     '攞人道具',
     '停人收租',
     '位置調亂',
+    '彈返轉頭',
+    '踩中賠錢',
+    '碰運氣',
+    '兩個人收',
+    '免費起樓',
+    '全枱拍賣',
+    '鬥擲骰',
   ],
   IWHEN = {
     0: '自動用：下次有人停在你的舖位交租',
     1: '自動用：下次你要交租',
     5: '自動用：下次有人對你用道具',
+    15: '自動用：下次有人對你用道具',
   },
   itWhen = (k) => IWHEN[k] || `輪到你，擲骰之前撳${[2, 6, 7, 8, 11].includes(k) ? '（在差館用不到）' : ''}`,
   // 規則頁的分類
   IKIND = [
-    ['自動用，唔使撳', [0, 1, 5]],
+    ['自動用，唔使撳', [0, 1, 5, 15]],
     ['改走法', [2, 6, 7, 8]],
-    ['整蠱人', [4, 9, 10, 11, 12, 13]],
-    ['全部人都有份', [3, 14]],
+    ['碰運氣同起樓', [17, 19]],
+    ['整蠱人', [4, 9, 10, 11, 12, 13, 16]],
+    ['同人一齊玩', [18, 21]],
+    ['全部人都有份', [3, 14, 20]],
   ],
   // 正在地圖揀一格
-  itMap = (B) => ['place', 'taxi', 'shut'].includes(B.sub);
+  itMap = (B) => ['place', 'trap', 'taxi', 'shut'].includes(B.sub);
 let itOf = 0, // 正在看哪一盤
   itSeen = 0, // 已經顯示到第幾件
   itL = [];
@@ -65,9 +77,10 @@ const begWho = (i) => {
 const begSum = (j) => Math.min(150, S.board.cash[j]);
 // 走 n 步會停在哪一格，計算掘路牌
 function destOf(i, n) {
-  const B = S.board;
-  for (let k = 1; k <= n; k++) if (stepOf(B.pos[i], k) === B.block) return B.block;
-  return stepOf(B.pos[i], n);
+  const B = S.board,
+    d = B.fx === 'back' ? -1 : 1; // 倒後行
+  for (let k = 1; k <= n; k++) if (stepOf(B.pos[i], k * d) === B.block) return B.block;
+  return stepOf(B.pos[i], n * d);
 }
 // 停在那一格對自己有什麼結果，用幾個字說明
 function cellTip(c) {
@@ -122,12 +135,14 @@ const itHint = (B) =>
   B.items[0].length && !BD.spec
     ? `<div class="ith"><small>你的道具</small>${B.items[0].map((k) => `<span>${sv(IC[IT[k][1]])}<b>${IT[k][0]}</b>${IAUTO[k] ? '自動' : '輪到你可用'}</span>`).join('')}</div>`
     : '';
+// 對方有沒有東西擋
+const guardTip = (j) => (S.board.items[j].includes(15) ? '有反彈鏡，會彈返畀你' : S.board.items[j].includes(5) ? '有平安符，會擋咗' : '');
 // 用之前：先說明會怎樣
 function itSub(B, back) {
   if (B.sub === 'beg') {
     const j = begWho(0),
       x = begSum(j);
-    return `<div class="row ihd">${sv(IC[IT[4][1]])}<b class="x">${IT[4][0]}</b>${back}</div><div class="row">${tkn(j)}<p class="x">而家現金最多係<b>${E(S.names[j])}</b>，有 ${f(B.cash[j])}。${B.items[j].includes(5) ? '佢有平安符，會擋咗。' : ''}</p></div><button class="go" data-a="beg" ${x ? '' : 'disabled'}>向${E(S.names[j])}攞 ${x}</button>`;
+    return `<div class="row ihd">${sv(IC[IT[4][1]])}<b class="x">${IT[4][0]}</b>${back}</div><div class="row">${tkn(j)}<p class="x">而家現金最多係<b>${E(S.names[j])}</b>，有 ${f(B.cash[j])}。${guardTip(j) ? `佢${guardTip(j)}。` : ''}</p></div><button class="go" data-a="beg" ${x ? '' : 'disabled'}>向${E(S.names[j])}攞 ${x}</button>`;
   }
   if (B.sub === 'remote')
     return `<div class="row ihd">${sv(IC[IT[2][1]])}<b class="x">${IT[2][0]}：想去邊？</b>${back}</div><div class="rmt">${[
@@ -135,7 +150,7 @@ function itSub(B, back) {
     ]
       .map((n) => {
         const c = destOf(0, n);
-        return `<button data-a="remote" data-i="${n}"><small>${n} 步${c === stepOf(B.pos[0], n) ? '' : '，掘路停低'}</small><b>${C[c][0]}</b><small>${cellTip(c)}</small></button>`;
+        return `<button data-a="remote" data-i="${n}"><small>${n} 步${c === stepOf(B.pos[0], B.fx === 'back' ? -n : n) ? '' : '，掘路停低'}</small><b>${C[c][0]}</b><small>${cellTip(c)}</small></button>`;
       })
       .join('')}</div>`;
   const head = (k, t) => `<div class="row ihd">${sv(IC[IT[k][1]])}<b class="x">${t}</b>${back}</div>`,
@@ -149,31 +164,35 @@ function itSub(B, back) {
   if (B.sub === 'shut')
     return `${head(13, '圍邊間舖？')}<small>${B.msg || '揀下面一間，或者撳地圖。圍到你下個回合為止，嗰間舖冇租收。'}</small>${shutAt(0)
       .slice(0, 3)
-      .map((c) =>
-        row(c, `${E(S.names[own(c)[0]])}的，租 ${rent(c)}${B.items[own(c)[0]].includes(5) ? '。有平安符，會擋咗' : ''}`, '圍呢間'),
-      )
+      .map((c) => row(c, `${E(S.names[own(c)[0]])}的，租 ${rent(c)}${guardTip(own(c)[0]) ? `。${guardTip(own(c)[0])}` : ''}`, '圍呢間'))
       .join('')}`;
   if (B.sub.startsWith('aim')) {
     const k = +B.sub.slice(3),
       at = (c) => C[c][0],
       what = (j) =>
-        B.items[j].includes(5)
-          ? '有平安符，會擋咗'
-          : k === 9
-            ? `退到${at(stepOf(B.pos[j], -RULE.back))}`
-            : k === 10
-              ? '下次淨係一粒骰'
-              : k === 11
-                ? `你會去${at(B.pos[j])}`
-                : `有 ${B.items[j].length} 件，隨機攞一件`;
+        k === 18
+          ? `你哋各收 ${RULE.pal}`
+          : k === 21
+            ? `有 ${f(B.cash[j])}`
+            : guardTip(j)
+              ? guardTip(j)
+              : k === 9
+                ? `退到${at(stepOf(B.pos[j], -RULE.back))}`
+                : k === 10
+                  ? '下次淨係一粒骰'
+                  : k === 11
+                    ? `你會去${at(B.pos[j])}`
+                    : `有 ${B.items[j].length} 件，隨機攞一件`;
     return `${head(k, `${IT[k][0]}：揀邊個？`)}<div class="rmt aim">${aimAt(0, k)
       .map((j) => `<button data-a="aim" data-i="${j}">${tkn(j)}<b>${E(S.names[j])}</b><small>${what(j)}</small></button>`)
       .join('')}</div>${k === 9 || k === 11 ? '<small>淨係郁棋子，唔使交租，亦唔會抽籤。</small>' : ''}`;
   }
   if (B.sub.startsWith('use')) {
     const k = +B.sub.slice(3);
-    return `${head(k, IT[k][0])}<p>${IT[k][3]}。${k === 14 ? '在差館嘅人唔使郁。淨係郁棋子，唔使交租。' : ''}</p><button class="go" data-a="ituse" data-i="${k}">用${IT[k][0]}</button>`;
+    return `${head(k, IT[k][0])}<p>${IT[k][3]}。${k === 14 ? '在差館嘅人唔使郁。淨係郁棋子，唔使交租。' : k === 17 ? `可能開到：${RULE.scratch.join('、')}。` : k === 19 ? `今次會起${C[upBest(0)]?.[0]}，起到${lvName((own(upBest(0))?.[1] || 0) + 1)}。` : k === 20 ? '你自己都可以出價，拍完照樣輪到你擲骰。' : ''}</p><button class="go" data-a="ituse" data-i="${k}">用${IT[k][0]}</button>`;
   }
+  if (B.sub === 'trap')
+    return `${head(16, `撳地圖一格，放${IT[16][0]}`)}<small>下個停喺嗰格嘅人（唔包括你）賠 ${RULE.trap} 畀你。${B.trap ? `${C[B.trap.c][0]}嗰塊會收走。` : ''}</small>`;
   // 掘路牌：租金最貴的自己舖位最着數
   const m = mine(0)
     .filter((c) => rent(c) && c !== B.block)
@@ -184,11 +203,45 @@ function itSub(B, back) {
 
 /* ---------- 用完之後 ---------- */
 // 回傳 [標題, 說明, [[誰, 效果, 好或壞]]]
-function itText({ k, y, i, j, v, c, p }) {
+function itText(e) {
+  const { k, y, i, j, v, c, p } = e;
   const me = (x) => (x || BD.spec ? E(S.names[x]) : '你'),
     n = IT[k][0],
     at = C[c]?.[0];
   if (y === 'get') return [`你得到${n}！`, `${IT[k][3]}。${itWhen(k)}`, []];
+  if (y === 'card') return [`${me(i)}抽到「${e.t}」`, e.d, e.r];
+  if (y === 'slip')
+    return [
+      `${me(j)}踩中${n}！`,
+      `${me(i)}放喺${at}`,
+      [
+        [i, `+${f(v)}`, 1],
+        [j, `−${f(v)}`, 0],
+      ],
+    ];
+  if (k === 15) return [`${me(i)}嘅${n}開咗！`, `${me(j)}嘅${IT[v][0]}彈返轉頭`, [[i, '冇事', 1]]];
+  if (k === 16) return [`${me(i)}放咗${n}`, `喺${at}，下個停低嘅人賠 ${RULE.trap}`, []];
+  if (k === 17) return [`${me(i)}刮開${n}`, v ? '中咗！' : '今次冇中', [[i, v ? `+${f(v)}` : '冇中', +!!v]]];
+  if (k === 18)
+    return [
+      `${me(i)}派${n}！`,
+      `同${me(j)}一人一份`,
+      [
+        [i, `+${f(v)}`, 1],
+        [j, `+${f(v)}`, 1],
+      ],
+    ];
+  if (k === 19) return [`${me(i)}用咗${n}`, `${at}免費起到${lvName(v)}`, [[i, '+1 層', 1]]];
+  if (k === 20) return [`${me(i)}叫${n}！`, `而家拍賣${at}，人人可以出價`, []];
+  if (k === 21)
+    return [
+      `${me(i)}同${me(j)}${n}！`,
+      `${me(i)}擲 ${(c / 10) | 0}，${me(j)}擲 ${c % 10}`,
+      [
+        [i, v > 0 ? `贏 +${f(v)}` : `−${f(-v)}`, +(v > 0)],
+        [j, v > 0 ? `−${f(v)}` : `贏 +${f(-v)}`, +(v < 0)],
+      ],
+    ];
   if (y === 'ward') return [`${me(j)}嘅${IT[5][0]}擋咗${n}！`, `${me(i)}嘅${n}冇效`, [[j, '冇事', 1]]];
   if (y === 'hit')
     return [`${me(j)}撞到掘路牌！`, `${i < 0 ? '要停低' : `${me(i)}放嘅`}${v ? `，少行 ${v} 步` : ''}`, [[j, `停喺${at}`, 0]]];
@@ -439,7 +492,7 @@ function itShow(L, first) {
   e.innerHTML = itL
     .map((x) => {
       const [t, s, w] = itText(x);
-      return `<span class="ie"><span class="ih">${sv(IC[IT[x.k][1]])}<span class="x"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></span>${
+      return `<span class="ie"><span class="ih">${sv(IC[x.a || IT[x.k][1]] || IC.籤)}<span class="x"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></span>${
         w.length
           ? `<span class="iw">${w.map(([i, r, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${tkn(i)}<span>${i || BD.spec ? E(S.names[i]) : '你'}</span><strong>${r}</strong></span>`).join('')}</span>`
           : ''

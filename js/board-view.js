@@ -242,6 +242,14 @@ function showTime(h) {
   const end = 1.6 + gap * k + 0.5;
   return { at, end, all: end + 0.8 };
 }
+// 獎池怎樣分：最大 50%、第二 30%、第三 20%
+const potShare = (n = 9) => {
+  const P = (FINAL.find((e) => e[5].pot)?.[5].share || [100]).slice(0, n),
+    sum = sumOf(P);
+  return P.length < 2
+    ? '點數最大嗰個攞晒'
+    : P.map((p, k) => `${['最大', '第二', '第三', '第四', '第五'][k]} ${Math.round((p / sum) * 100)}%`).join('、');
+};
 // 首尾對決、全城搶獎池：全部手機一齊看每個人擲到幾多、誰贏、為什麼
 function showPop(B, x) {
   const h = B.sh,
@@ -252,12 +260,13 @@ function showPop(B, x) {
     last = (j) => sumOf(h.t[j].at(-1)),
     pot = h.y === 'pot',
     v = pot ? h.v + h.plus : duelSum(h),
+    cut = pot && potCut(h),
     L = h.t.map((_, j) => j).filter((j) => h.t[j].length),
     tie = L.filter((j) => h.t[j].length === h.t[w]?.length).length > 1 && h.t[w].length > 1;
   return x(
     `<small>收爐倒數　仲有 ${finLeft()} 輪</small><b class="d">${NW(B.news)[0]}</b><p class="shw">${
       pot
-        ? `獎池 <b>${f(h.v)}</b> ＋ 加碼 <b>${f(h.plus)}</b> ＝ <strong class="num">${f(v)}</strong>`
+        ? `獎池 <b>${f(h.v)}</b> ＋ 加碼 <b>${f(h.plus)}</b> ＝ <strong class="num">${f(v)}</strong><br>${potShare(L.length)}`
         : `最後一名<b>${me(h.z)}</b>挑戰第一名<b>${me(h.a)}</b>`
     }</p><ul class="shl ${L.length > 3 ? 'two' : ''}">${L.map(
       (j) =>
@@ -268,7 +277,9 @@ function showPop(B, x) {
       w < 0
         ? '<b>冇人贏</b>'
         : pot
-          ? `<b>${me(w)}擲到 ${last(w)} 點，${tie ? '再擲贏咗' : '最大'}！</b><strong class="up">贏走成個獎池 +${f(v)}</strong>`
+          ? `<b>${me(w)}擲到 ${last(w)} 點，${tie ? '再擲贏咗' : '最大'}！</b><strong class="cut">${showOrder(h)
+              .map((j) => (cut[j] ? `<i>${me(j)} <span class="up">+${f(cut[j])}</span></i>` : ''))
+              .join('')}</strong>`
           : w === h.z
             ? `<b>${me(w)}贏咗！兩個人嘅現金平分</b><strong>${me(h.z)} <span class="up">+${f(v)}</span>　${me(h.a)} <span class="dn">−${f(v)}</span></strong>`
             : `<b>${me(w)}贏咗，守住現金</b><strong>${me(h.z)}冇損失</strong>`
@@ -279,7 +290,7 @@ function showPop(B, x) {
 // 名單右欄：每行由同一條直線開始。--rw 是最長那句的闊度。受影響的突出，沒有變的淡一點
 const resCol = (d) =>
     `--rw:${Math.max(...d.filter(Boolean).map((t) => [...t.replace('租金不變', '租金 不變')].reduce((a, c) => a + (c > '⺀' ? 1 : c === ' ' ? 0.3 : 0.62), 0))).toFixed(1)}em`,
-  resCls = (t) => (/中獎|×|贏走|^得到|^貴人/.test(t) ? 'hit' : /不變|^沒有|^已|道具已滿/.test(t) ? 'same' : ''),
+  resCls = (t) => (/中獎|×|贏走|分到|^得到|^貴人/.test(t) ? 'hit' : /不變|^沒有|^已|道具已滿/.test(t) ? 'same' : ''),
   resTxt = (t) => t.replace(/^租金(?=不變)/, '租金 ');
 // 全城大事：每個人得到或失去什麼，全部人都見到
 const newsRows = (B) => {
@@ -327,7 +338,7 @@ function pop(B) {
     );
   if (B.ph === 'news') {
     const [t, d, , k] = NW(B.news),
-      end = B.news >= NEWS.length;
+      end = B.news >= FN;
     return x(
       `<small>${end ? `收爐倒數　仲有 ${finLeft()} 輪` : `第 ${B.round} 輪　全城大事`}</small><b class="d">${t}</b>${sv(IC[k])}<p>${d}</p>${newsRows(B)}${B.sale >= 0 ? `<strong class="fyi">今輪拍賣：${C[B.sale][0]}</strong>` : ''}<div class="row" style="align-self:stretch"><button class="x" data-a="ev" data-i="0">看效果</button>${goAll('news', B.sh ? '睇擲骰' : '知道')}</div>`,
       end ? 'news last' : 'news',
@@ -335,10 +346,9 @@ function pop(B) {
   }
   if (B.ph === 'card') {
     const [k] = B.card,
-      [t, d, e0] = cardOf(B.card),
-      e = e0.m > 0 && zo(i, '龍') ? { ...e0, m: e0.m + ZV.籤 } : e0;
+      [t, d, e] = cardOf(B.card);
     return x(
-      `${sv(IC[k === 'c' ? '籤' : '利是'])}<b class="d">${t}</b><p>${d}</p>${e.m ? `<strong class="num">${sg(e.m)}</strong>` : ''}${i || BD.spec ? `<small>${E(S.names[i])}抽到</small>` : '<button class="go" data-a="card">好</button>'}`,
+      `${sv(IC[k === 'c' ? '籤' : '利是'])}<b class="d">${t}</b><p>${d}</p>${e.m ? `<strong class="num">${sg(e.m)}</strong>` : ''}${zo(i, '龍') ? `<small>屬龍，抽咗就多收 ${ZV.籤}</small>` : ''}${i || BD.spec ? `<small>${E(S.names[i])}抽到</small>` : e.pick ? `<div class="pk2">${e.pick.map(([t], j) => `<button class="go" data-a="card" data-i="${j}">${t}</button>`).join('')}</div>` : '<button class="go" data-a="card">好</button>'}`,
       k,
     );
   }
@@ -537,7 +547,10 @@ function nowText(B) {
       `你到咗${at}：買唔買道具？`,
       B.sn ? '仲可以買 1 件，夠喇就撳最底「買夠喇，繼續」。' : '最多買兩件。撳一件就買，唔想買就撳最底「唔買，繼續」。',
     ];
-  if (B.jail[0]) return ['你喺差館：點樣離開？', '擲到孖寶可以走，或者畀錢即刻走。'];
+  if (B.jail[0])
+    return jailLeft(0)
+      ? ['你喺差館：想點走？', `擲到孖寶即刻走。擲唔到就留低，再等 ${jailLeft(0)} 個回合就免費離開。坐監期間收唔到租。`]
+      : ['等夠喇：今次免費離開差館', '撳擲骰，擲到咩都照行。'];
   return [B.dbl ? '孖寶！你可以再擲一次' : '輪到你：撳「擲骰」', '起樓、道具同交易，想做先做，唔做都得。'];
 }
 const nowLine = (B) => {
@@ -561,7 +574,7 @@ function dock(B) {
       )
       .join('')}</div><button data-a="shop" data-i="-1">${B.sn ? '買夠喇，繼續' : '唔買，繼續'}</button>`;
   const back = '<button data-a="unsub">返回</button>';
-  if (/^(remote|place|beg|taxi|shut|aim|use)/.test(B.sub)) return itSub(B, back);
+  if (/^(remote|place|trap|beg|taxi|shut|aim|use)/.test(B.sub)) return itSub(B, back);
   if (B.sub === 'man') {
     const m = mine(0).sort((a, b) => a - b);
     return `<div class="row"><b class="x">我的舖位，現金 ${f(B.cash[0])}</b>${back}</div>${
@@ -588,7 +601,7 @@ function dock(B) {
     }</div>
 <div class="row"><button data-a="tc" data-i="-50" aria-label="少補 50">−50</button><b class="x" style="text-align:center">${T.v ? `${T.v > 0 ? '我補' : '對方補'} ${f(T.v)}` : '不補錢'}</b><button data-a="tc" data-i="50" aria-label="多補 50">+50</button></div>${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<button class="go" data-a="deal" ${T.g.length + T.t.length ? '' : 'disabled'}>${T.g.length + T.t.length ? '提出交易' : '先揀上面嘅舖，先可以提出交易'}</button>`;
   }
-  return `${nowLine(B)}${B.jail[0] ? '' : upCard(B)}${itOn(B)}${itRow(B)}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<div class="acts"><button data-a="man"><span>起樓</span><i>／</i><span>按揭</span>${canBuildNow(0).length && !B.jail[0] ? `<em>${canBuildNow(0).length}</em>` : ''}</button><button data-a="trade">交易</button>${B.jail[0] ? `<div class="row"><button class="x" data-a="bail" ${B.cash[0] < RULE.jail ? 'disabled' : ''}>付 ${RULE.jail} 離開${B.cash[0] < RULE.jail ? '（唔夠錢）' : ''}</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}${rollBtn(B.jail[0] ? '擲孖寶離開差館' : B.dbl ? '孖寶，再擲' : '擲骰')}</div>`;
+  return `${nowLine(B)}${B.jail[0] ? '' : upCard(B)}${itOn(B)}${itRow(B)}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<div class="acts"><button data-a="man"><span>起樓</span><i>／</i><span>按揭</span>${canBuildNow(0).length && !B.jail[0] ? `<em>${canBuildNow(0).length}</em>` : ''}</button><button data-a="trade">交易</button>${B.jail[0] && jailLeft(0) ? `<div class="row"><button class="x" data-a="bail" ${B.cash[0] < RULE.jail ? 'disabled' : ''}>付 ${RULE.jail} 即刻離開${B.cash[0] < RULE.jail ? '（唔夠錢）' : ''}</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}${rollBtn(B.jail[0] ? (jailLeft(0) ? '擲孖寶離開差館' : '免費離開，擲骰') : B.dbl ? '孖寶，再擲' : '擲骰')}</div>`;
 }
 const finHint = (n) => `<p class="fh">最後 ${finLen(n)} 輪係「收爐倒數」：租金愈嚟愈貴，仲有清倉拍賣同搶獎池。</p>`;
 // 終局提示：還有幾輪，以及現在有什麼加碼
@@ -706,7 +719,7 @@ function evBody(k) {
     h = (B.hist || [])[k] || { r: B.round, n: B.news, d: [] },
     [t, , x, ico] = NW(h.n),
     live = x === B.fx && h.r === B.round,
-    rent3 = ['closed', 'gold', 'fire', 'food', 'small'].includes(x),
+    rent3 = ['closed', 'gold', 'fire', 'food', 'small', 'hot'].includes(x),
     pr = ['half', 'up'].includes(x);
   const cs = C.map((_, c) => c).filter(
     (c) =>
@@ -717,11 +730,13 @@ function evBody(k) {
           ? FOOD.includes(C[c][0])
           : x === 'small'
             ? behind(own(c)?.[0])
-            : rent3
-              ? own(c)
-              : pr
-                ? !own(c)
-                : 0),
+            : x === 'hot'
+              ? B.hot?.includes(c)
+              : rent3
+                ? own(c)
+                : pr
+                  ? !own(c)
+                  : 0),
   );
   const me =
     live && x !== 'one' && !BD.spec
@@ -887,10 +902,14 @@ const mark = (c) => {
   const n = C[c][0],
     x = S.board.fx;
   return [
-    (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n)) || (x === 'small' && behind(own(c)?.[0]))
+    (x === 'hot' && S.board.hot?.includes(c)) ||
+    (x === 'fire' && FIRE.includes(n)) ||
+    (x === 'food' && FOOD.includes(n)) ||
+    (x === 'small' && behind(own(c)?.[0]))
       ? '租×' + rentMul(c)
       : '',
     c === S.board.block ? '停低' : '',
+    c === S.board.trap?.c ? '蕉皮' : '',
     S.board.shut?.[c] ? '圍板' : '',
     upTurn() && canBuildNow(0).includes(c) ? '可起' : '',
   ].filter(Boolean);
@@ -985,6 +1004,7 @@ function boardView() {
   // 看資產時輪到自己擲骰，就回復整張地圖；在自己的回合打開的，就由自己關
   if (B?.who >= 0 && !B.turn && B.ph === 'roll' && whoAt !== `${B.round}/${B.turn}`) B.who = -1;
   if (!B || B.v !== 3) B = S.board = newBoard();
+  newsId(B);
   mapSet(B.big);
   mapTurn(B.ph === 'pick' ? 0 : B.big);
   app.style.setProperty('--ar', (mapW() / mapH()).toFixed(3)); // 電腦：地圖用不到的闊度分給右邊的玩家卡

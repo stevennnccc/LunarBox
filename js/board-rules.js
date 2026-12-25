@@ -29,7 +29,7 @@ mapSet(0);
 const stepOf = (c, n) => ROUTE[(AT[c] + (n % ROUTE.length) + ROUTE.length) % ROUTE.length];
 const all = (v) => S.names.map(() => v);
 // 規則頁（js/board-guide.js）和規則讀同一份，所以改了這裡，說明也會跟着變
-// jail 離開差館、tries 擲孖寶的次數、port 大橋口岸、broke 破產重新領多少、card 道具滿了或未有舖時改領多少
+// jail 提早離開差館、tries 第幾個回合一定免費離開、port 大橋口岸、broke 破產重新領多少、card 道具滿了或未有舖時改領多少
 // floor 拍賣底價、sell 拆賣一層、mort 按揭、redeem 贖回：都是舖價的比例。bill 搶埋單的最少和最多、half 起樓費
 const RULE = {
   jail: 100,
@@ -51,6 +51,11 @@ const RULE = {
   lot: 400,
   goods: 5, // 花市每次擺幾款道具
   back: 3, // 炮仗嚇退幾格
+  trap: 120, // 蕉皮賠多少
+  scratch: [0, 50, 150, 300], // 刮刮樂：每次由這幾個抽一個
+  pal: 130, // 孖份利是每人收多少
+  duel: [250, 100], // 猜枚：贏收多少、輸賠多少
+  refund: [0.1, 300], // 退稅日：退租金的幾成，最多多少
 };
 // 真人房間（js/board-net.js）：每個座位都是真人，0 號仍然是這部手機的人。測試模式只有 0 號是真人
 const RB = () => BD.on,
@@ -64,6 +69,7 @@ const shuf = (a) => {
 };
 const newBoard = () => ({
   v: 3,
+  nv: 1,
   gid: R(1e9) + 1,
   ph: 'pick',
   tok: S.names.map((_, i) => i),
@@ -105,11 +111,18 @@ const newBoard = () => ({
 const draw1 = (k, n) => {
   const D = S.board.decks;
   D[k] = D[k].filter((x) => x < n);
-  if (!D[k].length) D[k] = [...Array(n).keys()];
-  return D[k].splice(R(D[k].length), 1)[0];
+  const was = D[k + 'z']; // 上一張：整疊抽完重新洗過，不會即刻又抽到同一張
+  let L = D[k];
+  if (!L.length) {
+    D[k] = [...Array(n).keys()];
+    L = n > 1 ? D[k].filter((x) => x !== was) : D[k];
+  }
+  const x = L[R(L.length)];
+  D[k].splice(D[k].indexOf(x), 1);
+  return (D[k + 'z'] = x);
 };
 // 節日和生肖。沒有生肖的舊存檔會當作沒有能力
-const ZV = { 起點: 50, 籤: 50, 孖寶: 50, 三輪: 30, 食福: 60 };
+const ZV = { 起點: 70, 籤: 50, 孖寶: 60, 三輪: 20, 食福: 70, 收租: 15, 交租: 15, 買舖: 0.75, 起樓: 0.9, 十輪: 100, 遙控: 20 };
 const YMD = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
 const lny = (now = new Date()) => LNY.find(([t]) => YMD(now) < Date.parse(t) / 864e5 + 300) || LNY[LNY.length - 1];
 // 今日是哪個節日：由玩家指定，或者按裝置日期
@@ -122,9 +135,20 @@ const zo = (i, n) => S.board.zoo && S.board.zoo[i] >= 0 && ZOO[S.board.zoo[i]][0
 // 本命年：和今年生肖一樣的人，開局收平安利是和風車
 const benming = (i) => zo(i, lny()[1]);
 /* ---------- 終局 ---------- */
-// 大事編號：先是 NEWS，之後接着 FINAL
-const NW = (k) => NEWS[k] || FINAL[k - NEWS.length],
+// 大事編號：NEWS 由 0 數起，終局的 FINAL 由 100 數起，所以 NEWS 加了新的，舊局的編號也不會變
+const FN = 100,
+  NW = (k) => (k >= FN ? FINAL[k - FN] : NEWS[k]),
   evt = (x) => EVT[x] || FINAL.find((e) => e[2] === x)?.[4] || '';
+// 舊局：終局大事的編號接在當時的 15 款大事之後，換成新的編號
+const newsId = (B) => {
+  if (!B.nv) {
+    const x = (k) => (k >= 15 && k < FN ? k - 15 + FN : k);
+    B.news = x(B.news);
+    for (const h of B.hist || []) h.n = x(h.n);
+    B.nv = 1;
+  }
+  return B;
+};
 const finLen = (max) => ([...FINLEN].reverse().find(([m]) => m <= max) || [0, 5])[1],
   finLeft = () => S.board.max - S.board.round + 1,
   finAt = (e) => e[5][finLen(S.board.max) > 5 ? 'long' : 'short'];
@@ -149,14 +173,16 @@ const rentMul = (c) => {
     e =
       x === 'gold' || (x === 'small' && behind(own(c)?.[0]))
         ? 2
-        : (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n))
+        : (x === 'hot' && S.board.hot?.includes(c)) || (x === 'fire' && FIRE.includes(n)) || (x === 'food' && FOOD.includes(n))
           ? 3
           : 1;
   return Math.min(RENTCAP, e * fin().rent);
 };
 // 經過起點收多少
 const goPay = (i) =>
-  [MONEY.go, MONEY.goBig, MONEY.goMax][+S.board.big || 0] * fin().go + (zo(i, '鼠') ? ZV.起點 : 0) + (S.board.day === 'd1' ? 88 : 0);
+  [MONEY.go, MONEY.goBig, MONEY.goMax][+S.board.big || 0] * fin().go * (S.board.fx === 'go3' ? 3 : 1) +
+  (zo(i, '鼠') ? ZV.起點 : 0) +
+  (S.board.day === 'd1' ? 88 : 0);
 const passGo = (i) => {
   const x = goPay(i);
   inc(i, i, x, 'go', 0);
@@ -174,7 +200,7 @@ const grp = (g) => C.map((x, c) => c).filter((c) => C[c][3] === g),
   full = (i, g) => mine(i, g).length === grp(g).length;
 const mul = () => ({ half: 0.5, up: 1.3 })[S.board.fx] || 1,
   price = (c) => R10(C[c][2] * mul()),
-  bcost = (c) => R10(C[c][2] * RULE.build * mul() * (own(c) && zo(own(c)[0], '牛') ? 0.9 : 1));
+  bcost = (c) => R10(C[c][2] * RULE.build * mul() * (own(c) && zo(own(c)[0], '牛') ? ZV.起樓 : 1));
 const baseRent = (c, l) => R10((C[c][2] * RENT[l]) / 100);
 function rent(c) {
   const B = S.board,
@@ -185,9 +211,8 @@ function rent(c) {
       ? RIDE[C.filter((x, j) => x[1] === 't' && own(j) && own(j)[0] === o).length - 1]
       : baseRent(c, l) * (!l && full(o, C[c][3]) ? 2 : 1);
   r *= rentMul(c);
-  if (zo(o, '虎')) r *= 1.1;
   if (B.day === 'd3') r *= 0.8;
-  return R10(r);
+  return R10(r) + (r && zo(o, '虎') ? ZV.收租 : 0);
 }
 // 仍然在玩的座位
 const seatsIn = () => S.names.map((_, j) => j).filter((j) => !bdGone(j));
@@ -270,6 +295,10 @@ const each = (i, v) =>
     const x = v > 0 ? pay(j, v, i) : pay(i, -v, j);
     inc(j, i, v > 0 ? -x : x, 'gift');
   });
+// 還要等幾個回合就免費離開（0 是今個回合擲到什麼都可以走）
+const jailLeft = (i) => Math.max(0, RULE.tries - S.board.jail[i]);
+// 電腦玩家：自己每輪收得到租、又不是下一次就免費，才付錢早走；沒有舖又缺錢就慢慢等
+const jailGo = (i) => jailLeft(i) > 0 && S.board.cash[i] > 700 && (mine(i).some((c) => own(c)[1]) || unsold().length > C.length / 8);
 function toJail(i) {
   const B = S.board;
   B.pos[i] = 10;
@@ -299,19 +328,21 @@ function turn(n, pw = -1, v = null) {
   if (slow) B.slow[i] = 0;
   if (n) itLog(2, 'use', i, -1, n, destOf(i, n));
   const two = !n && !one && B.d[0] === B.d[1],
-    path = walk(i, two);
+    path = walk(i, two, n);
   B.mv = { k: (B.mv?.k || 0) + 1, i, d: B.d, two: +two, from, path, pw, rc: n || 0 };
   if (RB()) bdSync();
   return play(B.mv);
 }
-// 計算一次擲骰：回傳經過的格子
-function walk(i, two) {
+// 計算一次擲骰：回傳經過的格子。n 是用遙控骰揀的步數
+function walk(i, two, n) {
   const B = S.board,
     sum = B.d.reduce((a, b) => a + b),
-    s = B.fast && !B.jail[i] ? sum * 2 : sum,
+    s = (B.fast || (B.fx === 'twice' && !n)) && !B.jail[i] ? sum * 2 : sum,
+    dir = B.fx === 'back' ? -1 : 1,
     path = [];
   say(`${S.names[i]}擲出 ${sum}`);
-  if (s > sum) note(`，著住${IT[6][0]}行 ${s} 步`);
+  if (s > sum) note(B.fast ? `，著住${IT[6][0]}行 ${s} 步` : `，行雙倍，${s} 步`);
+  if (dir < 0) note('，向後行');
   B.fast = 0;
   B.again = 0;
   if (B.jail[i]) {
@@ -320,10 +351,9 @@ function walk(i, two) {
       note('，擲到孖寶，即時離開差館');
     } else if (++B.jail[i] > RULE.tries) {
       B.jail[i] = 0;
-      pay(i, RULE.jail, -1, '離開差館');
-      note(`，付 ${RULE.jail} 離開差館`);
+      note('，等夠喇，免費離開差館');
     } else {
-      note('，擲不到孖寶，留在差館');
+      note(`，擲不到孖寶，留在差館，再等 ${jailLeft(i)} 個回合就免費離開`);
       end();
       return path;
     }
@@ -342,9 +372,9 @@ function walk(i, two) {
     }
   }
   for (let k = 0; k < s; k++) {
-    const p = (B.pos[i] = stepOf(B.pos[i], 1));
+    const p = (B.pos[i] = stepOf(B.pos[i], dir));
     path.push(p);
-    if (!p) passGo(i);
+    if (!p && dir > 0) passGo(i);
     if (B.block === p) {
       B.block = -1;
       note('，遇上掘路要停低');
@@ -452,6 +482,7 @@ function land(i) {
   else eggAt(i, p);
   B.ph = 'roll';
   B.disc = 0;
+  slip(i, p);
   if (k === 'p' || k === 't') {
     if (!o) {
       if (B.cash[i] >= price(p)) {
@@ -469,7 +500,7 @@ function land(i) {
         note('，風車擋了租金');
         itLog(1, 'use', i, o[0], r, p);
       } else {
-        if (zo(i, '狗')) r = R10(r * 0.9);
+        if (zo(i, '狗')) r = Math.max(0, r - ZV.交租);
         const two = use(o[0], 0);
         if (two) {
           r *= 2;
@@ -536,14 +567,88 @@ function land(i) {
   }
   end();
 }
-function card() {
+// ch 是二選一時揀了哪一個。結果涉及其他人，或者要揀要抽的，全部手機都會彈出一張結果
+function card(ch = 0) {
   const B = S.board,
     i = B.turn,
-    [k, x] = B.card,
-    [, t, e] = cardOf([k, x]);
+    [h, t, e0] = cardOf(B.card),
+    was = [[...B.cash], B.items.map((a) => a.length), [...B.pos]],
+    pick = e0.pick?.[ch] || e0.pick?.[0],
+    e = pick ? pick[1] : e0,
+    ic = B.card[0] === 'c' ? '籤' : '利是';
   B.card = null;
   note(`，${t}`);
-  if (e.m > 0) B.cash[i] += e.m + (zo(i, '龍') ? ZV.籤 : 0);
+  if (pick) note(`，揀咗${pick[0]}`);
+  if (zo(i, '龍')) {
+    B.cash[i] += ZV.籤;
+    note(`，屬龍收 ${ZV.籤}`);
+  }
+  cardDo(i, e, t);
+  if (pick || ['rnd', 'all', 'last', 'lots', 'pot', 'swap', 'march', 'it', 'again', 'slow', 'each', 'low'].some((x) => x in e))
+    cardLog(i, h, pick ? pick[0] : t, ic, was);
+  cardGo(i, e);
+}
+// 比較抽卡前後，寫明每個人多了或少了什麼
+function cardLog(i, t, d, a, [cash, had, pos]) {
+  const B = S.board,
+    r = [];
+  seatsIn().forEach((j) => {
+    const v = B.cash[j] - cash[j];
+    if (v) r.push([j, v > 0 ? `+${v}` : `−${-v}`, +(v > 0)]);
+    if (B.items[j].length > had[j]) r.push([j, `+${IT[B.items[j].at(-1)][0]}`, 1]);
+    if (B.pos[j] !== pos[j]) r.push([j, `去${C[B.pos[j]][0]}`, 1]);
+  });
+  if (!r.length) r.push([i, B.twice ? '再擲一次' : B.slow?.[i] ? '下次一粒骰' : '今次冇中', +!!B.twice]);
+  itLog(0, 'card', i, -1, 0, -1);
+  Object.assign(B.its.at(-1), { t, d, a, r });
+}
+const upBest = (i) =>
+  mine(i)
+    .filter((c) => C[c][3] && own(c)[1] < 4 && !own(c)[2])
+    .sort((a, b) => C[b][2] - C[a][2])[0];
+function cardDo(i, e, t) {
+  const B = S.board,
+    get = (v, why) => {
+      B.cash[i] += v;
+      note(`${why}，收 ${v}`);
+    };
+  if (e.rnd) {
+    const v = e.rnd[R(e.rnd.length)];
+    if (v) get(v, '，中咗');
+    else note('，冇中');
+  }
+  if (e.all) seatsIn().forEach((j) => (B.cash[j] += e.all));
+  if (e.lots) {
+    const n = mine(i).length;
+    get(n ? n * e.lots : RULE.card, n ? `，${n} 間舖` : '，未有舖');
+  }
+  if (e.pot) {
+    const v = R10((B.pot * e.pot) / 100);
+    B.pot -= v;
+    potLog(i, -v, '求籤');
+    get(v, '，獎池');
+  }
+  if (e.last) {
+    const j = ranks().at(-1);
+    if (j === i) get(e.last, '，最低係自己');
+    else note(`，${S.names[j]}收 ${pay(i, e.last, j)}`);
+  }
+  if (e.swap) {
+    const j = ranks().find((j) => j !== i && !B.jail[j]);
+    if (j === undefined) get(RULE.card, '，冇人可以換');
+    else {
+      [B.pos[i], B.pos[j]] = [B.pos[j], B.pos[i]];
+      note(`，同${S.names[j]}交換咗位置`);
+    }
+  }
+  if (e.march) seatsIn().forEach((j) => !B.jail[j] && (B.pos[j] = stepOf(B.pos[j], e.march)));
+  if (e.again) B.twice = 1;
+  if (e.slow) (B.slow ||= all(0))[i] = 1;
+  if (e.it !== undefined) {
+    if (itGet(i, e.it)) note(`：${IT[e.it][0]}`);
+    else get(RULE.card, '，道具滿咗');
+  }
+  if (e.m > 0) B.cash[i] += e.m;
   else if (e.m) pay(i, -e.m, -1, t);
   if (e.each) each(i, e.each);
   if (e.fix) pay(i, e.fix * mine(i).reduce((a, c) => a + own(c)[1], 0), -1, t);
@@ -559,9 +664,7 @@ function card() {
     else B.cash[i] += RULE.card;
   }
   if (e.up) {
-    const c = mine(i)
-      .filter((c) => C[c][3] && own(c)[1] < 4 && !own(c)[2])
-      .sort((a, b) => C[b][2] - C[a][2])[0];
+    const c = upBest(i);
     if (c !== undefined) {
       own(c)[1]++;
       note(`，${C[c][0]}加建一層`);
@@ -579,6 +682,19 @@ function card() {
       own(c)[1]--;
       note(`，${S.names[r]}的${C[c][0]}拆了一層`);
     } else note('，沒有樓可以拆');
+  }
+}
+// 要去另一格的，最後才行
+function cardGo(i, e) {
+  const B = S.board;
+  if (e.home) {
+    const c = mine(i).sort((a, b) => C[b][2] - C[a][2])[0];
+    if (c !== undefined) {
+      gotoCell(i, c);
+      return land(i);
+    }
+    B.cash[i] += RULE.card;
+    note(`，未有舖，改領 ${RULE.card}`);
   }
   if (e.jail) {
     toJail(i);
@@ -615,7 +731,7 @@ function card() {
   }
   end();
 }
-const ask = (c) => R10((S.board.disc ? price(c) / 2 : price(c)) * (zo(S.board.turn, '蛇') ? 0.9 : 1));
+const ask = (c) => R10((S.board.disc ? price(c) / 2 : price(c)) * (zo(S.board.turn, '蛇') ? ZV.買舖 : 1));
 function buy(y) {
   const B = S.board,
     i = B.turn,
@@ -765,6 +881,10 @@ function dealOut() {
     for (let k = 0; k < 2; k++) S.board.own[D.pop()] = [i, 0, 0];
   });
 }
+const rabbit = (i) => {
+  S.board.free[i]++;
+  S.board.cash[i] += ZV.十輪;
+};
 // 開局：派生肖，發節日和本命年的禮物
 function festive(zoos = [S.zoo]) {
   const B = S.board,
@@ -774,7 +894,7 @@ function festive(zoos = [S.zoo]) {
   S.names.forEach((_, i) => {
     if (B.day === 'eve') B.cash[i] += 100;
     if (B.day === 'd2') B.items[i].push(R(IT.length));
-    if (zo(i, '兔')) B.free[i]++;
+    if (zo(i, '兔')) rabbit(i);
     if (zo(i, '猴')) B.items[i].push(2);
     if (benming(i)) {
       B.cash[i] += 100;
@@ -798,8 +918,11 @@ function shop(k) {
 }
 function beg(i) {
   const B = S.board,
-    t = begWho(i);
-  if (warded(4, i, t)) return;
+    t0 = begWho(i),
+    back = mirrored(4, i, t0);
+  if (!back && warded(4, i, t0)) return;
+  const t = back ? i : t0;
+  if (back) i = t0;
   const x = begSum(t);
   B.cash[t] -= x;
   B.cash[i] += x;
@@ -827,17 +950,35 @@ function warded(k, i, j) {
   itLog(k, 'ward', i, j, 0, -1);
   return 1;
 }
+// 對方有反彈鏡：效果掉轉，變成對方用在自己身上。兩件都用掉
+function mirrored(k, i, j) {
+  if (!use(j, 15)) return 0;
+  say(`${S.names[j]}的${IT[15][0]}把${S.names[i]}的${IT[k][0]}彈返轉頭`);
+  itLog(15, 'use', j, i, k, -1);
+  return 1;
+}
 // 這件道具可以對誰用。在差館的人不會被移動
 const aimAt = (i, k) => {
   const B = S.board;
   return seatsIn().filter(
-    (j) => j !== i && (k === 12 ? B.items[j].length : !B.jail[j] && (k !== 10 || !B.slow?.[j]) && (k !== 11 || B.pos[j] !== B.pos[i])),
+    (j) =>
+      j !== i &&
+      (k === 18 || k === 21
+        ? 1
+        : k === 12
+          ? B.items[j].length
+          : !B.jail[j] && (k !== 10 || !B.slow?.[j]) && (k !== 11 || B.pos[j] !== B.pos[i])),
   );
 };
 // 炮仗、塞車、換位符、順手牽羊。只是移動棋子，不當作停在那一格，所以不用交租也不會抽籤
 function prank(k, i, j) {
   const B = S.board;
-  if (warded(k, i, j)) return;
+  if (k === 18) return pals(i, j);
+  if (k === 21) return duel(i, j);
+  if (mirrored(k, i, j)) {
+    [i, j] = [j, i];
+    if (k === 11 || (k === 12 && !B.items[j].length)) return; // 換位彈返就等於冇郁
+  } else if (warded(k, i, j)) return;
   let v = 0,
     c = -1;
   if (k === 9) c = B.pos[j] = stepOf(B.pos[j], -RULE.back);
@@ -860,20 +1001,101 @@ const shutAt = (i) =>
     .filter((c) => own(c) && own(c)[0] !== i && rent(c))
     .sort((a, b) => rent(b) - rent(a));
 function shutUp(i, c) {
-  const B = S.board,
-    j = own(c)[0];
-  if (warded(13, i, j)) return;
+  const B = S.board;
+  let j = own(c)[0];
+  if (mirrored(13, i, j)) {
+    // 彈返：改為圍自己最貴那間
+    [i, j] = [j, i];
+    c = mine(j)
+      .filter((x) => rent(x))
+      .sort((a, b) => rent(b) - rent(a))[0];
+    if (c === undefined) return;
+  } else if (warded(13, i, j)) return;
   (B.shut ||= {})[c] = seatsIn().length;
   say(`${S.names[i]}圍了${C[c][0]}裝修`);
   itLog(13, 'use', i, j, 0, c);
 }
 // 大風吹：不在差館的人，每人都換到另一個人的位置
 const windAt = () => seatsIn().filter((j) => !S.board.jail[j]);
-function wind(i) {
+function windBlow() {
   const B = S.board,
     L = shuf(windAt()),
     was = L.map((j) => B.pos[j]);
   L.forEach((j, x) => (B.pos[j] = was[(x + 1) % L.length]));
+}
+// 交換禮物：全部道具洗勻再派，每人件數不變
+function itemMix() {
+  const B = S.board,
+    all = shuf(B.items.flat());
+  B.items = B.items.map((a) => all.splice(0, a.length));
+}
+const taxBack = (j) => (bdGone(j) ? 0 : Math.min(RULE.refund[1], R10(S.board.paid[j] * RULE.refund[0])));
+// 蕉皮：全場只有一塊。放的人自己踩到沒有事，皮仍然在
+function trap(i, c) {
+  const B = S.board;
+  B.trap = { c, i };
+  say(`${S.names[i]}在${C[c][0]}放了${IT[16][0]}`);
+  itLog(16, 'use', i, -1, 0, c);
+}
+function slip(i, c) {
+  const B = S.board,
+    x = B.trap;
+  if (!x || x.c !== c || x.i === i) return;
+  B.trap = null;
+  if (bdGone(x.i)) return;
+  const v = pay(i, RULE.trap, x.i);
+  note(`，踩中${S.names[x.i]}的${IT[16][0]}，賠 ${v}`);
+  itLog(16, 'slip', x.i, i, v, c);
+}
+function scratch(i) {
+  const v = RULE.scratch[R(RULE.scratch.length)];
+  S.board.cash[i] += v;
+  say(`${S.names[i]}刮${IT[17][0]}，${v ? `中 ${v}` : '冇中'}`);
+  itLog(17, 'use', i, -1, v, -1);
+}
+function pals(i, j) {
+  S.board.cash[i] += RULE.pal;
+  S.board.cash[j] += RULE.pal;
+  say(`${S.names[i]}同${S.names[j]}分${IT[18][0]}，各收 ${RULE.pal}`);
+  itLog(18, 'use', i, j, RULE.pal, -1);
+}
+function upFree(i) {
+  const c = upBest(i);
+  own(c)[1]++;
+  say(`${S.names[i]}用${IT[19][0]}，${C[c][0]}起到${lvName(own(c)[1])}`);
+  itLog(19, 'use', i, -1, own(c)[1], c);
+}
+const lvName = (l) => (l > 3 ? '大酒樓' : `${l} 層`);
+const unsold = () => C.map((_, c) => c).filter((c) => C[c][1] === 'p' && !own(c));
+// 即場拍賣：拍完照樣輪到自己擲骰
+function callSale(i) {
+  const L = unsold(),
+    c = L[R(L.length)];
+  say(`${S.names[i]}叫${IT[20][0]}：${C[c][0]}`);
+  itLog(20, 'use', i, -1, 0, c);
+  auction(c, 1);
+}
+// 猜枚：兩個人各擲一粒，打和就再擲。c 記住兩個點數
+function duel(i, j) {
+  let a, b;
+  do [a, b] = [R(6) + 1, R(6) + 1];
+  while (a === b);
+  const [w, l] = RULE.duel,
+    v = a > b ? pay(j, w, i) : -pay(i, l, j);
+  say(`${S.names[i]}同${S.names[j]}${IT[21][0]}，${a} 比 ${b}`);
+  itLog(21, 'use', i, j, v, a * 10 + b);
+}
+// 只影響自己或者全枱、不用揀人揀格的道具
+function selfItem(i, k) {
+  if (k === 14) wind(i);
+  else if (k === 17) scratch(i);
+  else if (k === 19) upFree(i);
+  else if (k === 20) callSale(i);
+  else boost(i, k);
+}
+function wind(i) {
+  const B = S.board;
+  windBlow();
   say(`${S.names[i]}用了${IT[14][0]}，大家換了位置`);
   itLog(14, 'use', i, -1, 0, -1);
   B.its[B.its.length - 1].p = [...B.pos];
@@ -902,20 +1124,37 @@ function itNo(i, k) {
   if (B.jail[i] && [2, 6, 7, 8, 11].includes(k)) return '在差館用不到';
   if (B.fast && [2, 6, 8].includes(k)) return `已經用咗${IT[6][0]}`;
   if (k === 7 && B.twice) return `已經用咗${IT[7][0]}`;
+  if (k === 6 && B.fx === 'twice') return '今輪已經行雙倍';
+  if (k === 19 && upBest(i) === undefined) return '未有舖可以起';
+  if (k === 20 && !unsold().length) return '全部賣晒';
   if (k === 8 && !taxiTo(i).length) return '未有舖可以去';
-  if (k > 8 && k < 13 && !aimAt(i, k).length) return k === 12 ? '冇人有道具' : '而家冇人用得';
+  if (IAIM.includes(k) && !aimAt(i, k).length) return k === 12 ? '冇人有道具' : '而家冇人用得';
   if (k === 13 && !shutAt(i).length) return '未有舖可以揀';
   if (k === 14 && new Set(windAt().map((j) => B.pos[j])).size < 2) return '而家冇人用得';
   return '';
 }
+// 蕉皮放哪裏最多人踩：其他人前面 7 步的格，掘路牌那格更好
+const trapAt = (i) => {
+  const B = S.board,
+    j = seatsIn().find((j) => j !== i && !B.jail[j]);
+  return B.block >= 0 ? B.block : stepOf(B.pos[j ?? i], 7);
+};
 // 電腦對手（和 tools/balance.js）用一件道具。遙控骰在擲骰時才用。回傳有沒有用到
 function botItem(i) {
   const B = S.board,
-    safe = (j) => !B.items[j].includes(5),
+    safe = (j) => !B.items[j].some((k) => k === 5 || k === 15),
     rich = (L) => L.filter(safe).sort((a, b) => worth(b) - worth(a))[0];
   for (const k of [...B.items[i]]) {
     if (IAUTO[k] || k === 2 || itNo(i, k)) continue;
-    const j = k > 8 && k < 13 ? rich(aimAt(i, k)) : -1,
+    // 孖份利是分給最窮的；其他的對付最有錢的
+    const j =
+        k === 18 || k === 21
+          ? ranks()
+              .filter((x) => x !== i)
+              .at(k === 18 ? -1 : 0)
+          : IAIM.includes(k)
+            ? rich(aimAt(i, k))
+            : -1,
       c = k === 13 ? shutAt(i).find((c) => safe(own(c)[0])) : -1;
     if (j === undefined || c === undefined || (k === 4 && !(begSum(begWho(i)) && safe(begWho(i))))) continue;
     use(i, k);
@@ -923,9 +1162,10 @@ function botItem(i) {
     else if (k === 4) beg(i);
     else if (k < 8) boost(i, k);
     else if (k === 8) taxi(i, taxiTo(i)[0]);
-    else if (k < 13) prank(k, i, j);
+    else if (IAIM.includes(k)) prank(k, i, j);
     else if (k === 13) shutUp(i, c);
-    else wind(i);
+    else if (k === 16) trap(i, trapAt(i));
+    else selfItem(i, k);
     return 1;
   }
   return 0;
@@ -994,7 +1234,7 @@ function end() {
   if (B.twice && !bdGone(B.turn)) {
     B.twice = B.dbl = 0;
     B.tea = (B.tea || 0) + 1;
-    note('，飲咗奶茶，再擲一次');
+    note('，再擲一次');
     return;
   }
   B.fast = B.twice = 0;
@@ -1032,10 +1272,12 @@ function newRound() {
     return;
   }
   if (B.round % 3 === 0) S.names.forEach((_, j) => (B.cash[j] += (zo(j, '羊') ? ZV.三輪 : 0) + (B.day === 'd7' ? 70 : 0)));
+  if (B.round % 10 === 1) S.names.forEach((_, j) => zo(j, '兔') && !bdGone(j) && rabbit(j));
+  if (B.round % ZV.遙控 === 1) S.names.forEach((_, j) => zo(j, '猴') && !bdGone(j) && itGet(j, 2));
   // 終局大事在指定的輪數出現，其餘照舊抽。終局不會抽到停收租和一粒骰，免得冷場
   const F = FINAL.findIndex((e) => finAt(e) === finLeft()),
     calmed = (k) => fin().on && ['closed', 'one'].includes(NEWS[k][2]);
-  if (F >= 0) B.news = NEWS.length + F;
+  if (F >= 0) B.news = FN + F;
   else
     for (let k = 0; k < 9; k++) {
       B.news = draw1('n', NEWS.length);
@@ -1055,6 +1297,16 @@ function newRound() {
   if (fx === 'give') S.names.forEach((_, j) => (B.cash[j] += 200));
   if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * mine(j).reduce((a, c) => a + own(c)[1], 0), -1, t));
   if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mine(j).filter((c) => own(c)[2]).length, -1, t));
+  if (fx === 'wind') windBlow();
+  if (fx === 'items') itemMix();
+  if (fx === 'refund') S.names.forEach((_, j) => (B.cash[j] += taxBack(j)));
+  if (fx === 'hot') B.hot = shuf(C.map((_, c) => c).filter((c) => C[c][1] === 'p' && own(c) && !own(c)[2])).slice(0, 3);
+  const jailed = [...B.jail];
+  if (fx === 'free')
+    S.names.forEach((_, j) => {
+      B.jail[j] = 0;
+      B.free[j]++;
+    });
   if (fx === 'item') S.names.forEach((_, j) => itGet(j, R(IT.length)));
   const fd = all('');
   if (fx === 'robin') {
@@ -1063,6 +1315,15 @@ function newRound() {
     fd[r[0]] = `−${v}`;
     fd[last] = `+${v}`;
   }
+  if (fx === 'wind') S.names.forEach((_, j) => (fd[j] = B.jail[j] ? '喺差館，唔使郁' : `去${C[B.pos[j]][0]}`));
+  if (fx === 'items') S.names.forEach((_, j) => (fd[j] = B.items[j].map((k) => IT[k][0]).join('、') || '冇道具'));
+  if (fx === 'refund') S.names.forEach((_, j) => (fd[j] = taxBack(j) ? `+${taxBack(j)}` : '未交過租'));
+  if (fx === 'free') S.names.forEach((_, j) => (fd[j] = jailed[j] ? '放監，+保釋紙' : '+保釋紙'));
+  if (fx === 'hot')
+    S.names.forEach((_, j) => {
+      const L = B.hot.filter((c) => own(c)[0] === j).map((c) => C[c][0]);
+      fd[j] = L.length ? `${L.join('、')} ×3` : '沒有影響';
+    });
   if (fx === 'small') S.names.forEach((_, j) => (fd[j] = behind(j) ? '租金 ×2' : '租金不變'));
   // 大抽獎：排第一的有一張籌，之後每個名次多一張
   if (fx === 'draw') {
@@ -1154,10 +1415,17 @@ function throwAll(L, n) {
 const duelShow = (a, z) => ({ y: 'duel', a, z, t: throwAll([a, z], () => 2) });
 function potShowdown(X) {
   const more = X.more ? lagging() : []; // 排在後面的人多擲一粒
-  return { y: 'pot', v: S.board.pot, plus: X.pot, t: throwAll(seatsIn(), (j) => (more.includes(j) ? 3 : 2)) };
+  const r = ranks(); // q 是總資產名次，同點時排後面的人先
+  return {
+    y: 'pot',
+    v: S.board.pot,
+    plus: X.pot,
+    q: S.names.map((_, j) => r.indexOf(j)),
+    t: throwAll(seatsIn(), (j) => (more.includes(j) ? 3 : 2)),
+  };
 }
-// 誰贏：先比第一次，打和就比下一次。擲完才離開的人不計
-function showWin(h) {
+// 由大至小排：先比第一次，打和就比下一次，再一樣就總資產少的人排前。擲完才離開的人不計
+function showOrder(h) {
   const L = h.t.map((_, j) => j).filter((j) => h.t[j].length && !bdGone(j)),
     beat = (p, q) => {
       for (let k = 0; k < Math.max(h.t[p].length, h.t[q].length); k++) {
@@ -1166,7 +1434,19 @@ function showWin(h) {
       }
       return 0;
     };
-  return L.reduce((w, j) => (w < 0 || beat(j, w) > 0 ? j : w), -1);
+  return L.sort((p, q) => beat(q, p) || (h.q ? h.q[q] - h.q[p] : 0));
+}
+const showWin = (h) => showOrder(h)[0] ?? -1;
+// 獎池按點數分：每人分到多少。人數少過份數就按比例分晒，零頭歸第一
+function potCut(h) {
+  const L = showOrder(h),
+    v = h.v + h.plus,
+    P = (FINAL.find((e) => e[5].pot)?.[5].share || [100]).slice(0, L.length),
+    sum = sumOf(P),
+    out = all(0);
+  P.forEach((p, k) => k && (out[L[k]] = R10((v * p) / sum)));
+  if (L.length) out[L[0]] = v - sumOf(out);
+  return out;
 }
 // 對決平分現金，要搬多少錢。守住或有人離開就是 0
 const duelSum = (h) => (showWin(h) === h.z && !bdGone(h.a) ? Math.max(0, Math.floor((S.board.cash[h.a] - S.board.cash[h.z]) / 2)) : 0);
@@ -1185,14 +1465,17 @@ function showEnd() {
     d[h.a] = `${said(h.a)}${won ? `，輸了，−${v}` : '，贏了，守住現金'}`;
     note(won ? `，${S.names[h.z]}贏了，平分現金` : `，${S.names[h.a]}守住現金`);
   } else {
-    const v = B.pot + h.plus;
     h.t.forEach((t, j) => t.length && (d[j] = said(j)));
     if (w >= 0) {
-      potLog(w, -v, NW(B.news)[0]);
+      const L = potCut(h);
       B.pot = 0;
-      B.cash[w] += v;
-      d[w] += `，贏走獎池 +${v}`;
-      note(`，${S.names[w]}贏走獎池 ${v}`);
+      showOrder(h).forEach((j) => {
+        if (!L[j]) return;
+        potLog(j, -L[j], NW(B.news)[0]);
+        B.cash[j] += L[j];
+        d[j] += `，分到 +${L[j]}`;
+        note(`，${S.names[j]}分到 ${L[j]}`);
+      });
     }
   }
   B.sh = null;
@@ -1323,7 +1606,7 @@ function bots() {
             B.free[i]--;
             B.jail[i] = 0;
             say(`${S.names[i]}用了保釋紙`);
-          } else if (B.cash[i] > 700) {
+          } else if (jailGo(i)) {
             pay(i, RULE.jail, -1, '離開差館');
             B.jail[i] = 0;
             say(`${S.names[i]}付 ${RULE.jail} 離開差館`);

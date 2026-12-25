@@ -4646,6 +4646,31 @@ div.itc {
   font-size: 13px;
   font-weight: 500;
 }
+/* 抽卡二選一：兩個掣一樣闊，字多就換行 */
+.pk2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-self: stretch;
+}
+.pk2 .go {
+  margin: 0;
+  padding: 8px 6px;
+  min-height: 52px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+/* 搶獎池各人分到多少 */
+.shr .cut {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 12px;
+}
+.shr .cut i {
+  font-style: normal;
+  white-space: nowrap;
+}
 /* 揀一個人：頭像、名字和會怎樣 */
 .rmt.aim {
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));

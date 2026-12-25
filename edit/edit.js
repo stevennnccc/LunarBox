@@ -71,10 +71,39 @@ const EFF = {
   item: ['得一件道具', 'item'],
   free: ['得保釋紙', 'free'],
   jail: ['去差館', 'jail'],
+  every: ['人人有份收', 'all', 1, '元'],
+  last: ['派給總資產最低的人（自己最低就自己收）', 'last', 1, '元'],
+  lots: ['自己每間舖收', 'lots', 1, '元'],
+  rnd: ['碰運氣，抽中多少收多少', 'rnd'],
+  pick: ['二選一', 'pick'],
+  pot: ['取走獎池的一部分', 'pot', 1, '%'],
+  swap: ['同第一名交換位置', 'swap'],
+  home: ['去自己最貴的舖', 'home'],
+  march: ['人人向前', 'march', 1, '格'],
+  again: ['再擲一次', 'again'],
+  slow: ['下次一粒骰', 'slow'],
+  it: ['得到指定道具', 'it'],
+};
+// 新選這些效果時用的內容
+const EFFNEW = {
+  rnd: [0, 80, 150, 400],
+  pick: [
+    ['收 120', { m: 120 }],
+    ['一半機會收 300', { rnd: [0, 300] }],
+  ],
+  it: 5,
+  pot: 20,
+  march: 3,
+  back: 3,
+  go: 0,
+  lots: 30,
 };
 const effOf = (e) => {
   const [k, v] = Object.entries(e)[0];
-  return [k === 'm' ? (v < 0 ? 'pay' : 'get') : k === 'each' ? (v < 0 ? 'treat' : 'all') : k, Math.abs(v)];
+  return [
+    k === 'm' ? (v < 0 ? 'pay' : 'get') : k === 'each' ? (v < 0 ? 'treat' : 'all') : k === 'all' ? 'every' : k,
+    typeof v === 'number' ? Math.abs(v) : v,
+  ];
 };
 const TRIPLE = { fire: 'FIRE', food: 'FOOD' },
   TRIPLES = Object.values(TRIPLE);
@@ -354,8 +383,14 @@ function card(p, kinds = Object.keys(EFF)) {
     e === 'go'
       ? `<label class="fd"><span>去哪裡</span><select data-go="${p}">${data.C.map((c, j) => `<option value="${j}" ${j === v ? 'selected' : ''}>${j + 1}．${E(c[0])}</option>`).join('')}</select><em></em></label>`
       : sign
-        ? `<label class="fd n"><span>${unit === '格' ? '步數' : '金額'}</span><i><input data-amt="${p}" data-min="1" data-max="${unit === '格' ? 12 : 2000}" data-step="1" inputmode="numeric" maxlength="4" value="${v}">${unit}</i><em></em></label>`
-        : ''
+        ? `<label class="fd n"><span>${{ 格: '步數', '%': '百分比' }[unit] || '金額'}</span><i><input data-amt="${p}" data-min="1" data-max="${{ 格: 12, '%': 100 }[unit] || 2000}" data-step="1" inputmode="numeric" maxlength="4" value="${v}">${unit}</i><em></em></label>`
+        : e === 'it'
+          ? `<label class="fd"><span>哪一件</span><select data-kind="${p}">${data.IT.map((x, j) => `<option value="${j}" ${j === v ? 'selected' : ''}>${E(x[0])}</option>`).join('')}</select><em></em></label>`
+          : e === 'rnd'
+            ? `<p class="note w">每次由 ${v.join('、')} 之中隨機抽一個。</p>`
+            : e === 'pick'
+              ? `<p class="note w">玩家二選一：${v.map(([t]) => `「${E(t)}」`).join('或')}。</p>`
+              : ''
   }`;
 }
 const deck = (k) =>
@@ -405,7 +440,17 @@ const cut = (v) => {
 const effText = (e) => {
   const [k, v] = effOf(e),
     [n, , sign, unit] = EFF[k] || [k];
-  return k === 'go' ? `去${data.C[v]?.[0]}` : sign ? `${n} ${v} ${unit}` : n;
+  return k === 'go'
+    ? `去${data.C[v]?.[0]}`
+    : k === 'it'
+      ? `得到${data.IT[v]?.[0]}`
+      : k === 'rnd'
+        ? `由 ${v.join('、')} 抽一個`
+        : k === 'pick'
+          ? `二選一：${v.map((x) => x[0]).join('／')}`
+          : sign
+            ? `${n} ${v} ${unit}`
+            : n;
 };
 function describe({ path, from, to }) {
   const [k, i, j] = path.split('.'),
@@ -639,16 +684,17 @@ $('form').addEventListener('input', (e) => !e.isComposing && onInput(e.target));
 $('form').addEventListener('compositionend', (e) => onInput(e.target));
 $('form').addEventListener('change', (e) => {
   const t = e.target,
-    c = t.dataset.eff || t.dataset.go;
+    c = t.dataset.eff || t.dataset.go || t.dataset.kind;
   if (c)
     edit(
       c,
       () => {
         const card = get(c);
         if (t.dataset.go) return setEff(card, { go: +t.value });
+        if (t.dataset.kind) return setEff(card, { it: +t.value });
         const [, key, sign] = EFF[t.value],
           was = effOf(card[2])[1];
-        setEff(card, { [key]: sign ? sign * (key === 'back' ? 3 : was > 9 ? was : 100) : key === 'go' ? 0 : 1 });
+        setEff(card, { [key]: structuredClone(EFFNEW[key]) ?? (sign ? sign * (was > 9 ? was : 100) : 1) });
       },
       1,
     );

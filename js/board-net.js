@@ -35,6 +35,7 @@ function bdTurn(st, k) {
   B.turn = ix(B.turn);
   B.z = ix(B.z);
   if (B.bby >= 0) B.bby = ix(B.bby);
+  if (B.trap) B.trap.i = ix(B.trap.i);
   for (const c in B.own) B.own[c][0] = ix(B.own[c][0]);
   if (B.mv) B.mv.i = ix(B.mv.i);
   if (B.bill) {
@@ -44,6 +45,7 @@ function bdTurn(st, k) {
   if (B.seen) B.seen.rd = arr(B.seen.rd);
   if (B.sh) {
     B.sh.t = arr(B.sh.t);
+    if (B.sh.q) B.sh.q = arr(B.sh.q);
     for (const x of ['a', 'z']) if (x in B.sh) B.sh[x] = ix(B.sh[x]);
   }
   if (B.auc) {
@@ -59,6 +61,7 @@ function bdTurn(st, k) {
   for (const e of [...(B.inc || []), ...(B.its || []), ...(B.potL || [])]) {
     e.i = ix(e.i);
     if ('j' in e) e.j = ix(e.j);
+    if (e.r) e.r = e.r.map(([j, ...x]) => [ix(j), ...x]); // 抽卡的結果
     if (e.p) e.p = arr(e.p); // 大風吹之後每人的位置
   }
   return B;
@@ -113,7 +116,7 @@ function bdLoad(bd) {
         my: old?.[f]?.my || (f === 'cas' ? [0, 0, 0, 0, 0, 0] : [0, 0, 0, 0]).map((_, k) => B[f].bt?.[0]?.[k] || 0),
         v: old?.[f]?.v ?? 100,
       });
-  S.board = B;
+  S.board = newsId(B);
   mapSet(B.big);
   bdNames();
   BD.last = JSON.stringify(bdOut());
