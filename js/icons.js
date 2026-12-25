@@ -26,8 +26,27 @@ function tile(x, y, r, t, c) {
 // 誰是臥底：戴帽和眼罩的人，32 × 32
 const SPYPIC =
   '<path d="M4 32q0-9 12-9t12 9Z" fill="#4a3b78"/><path d="M12 23h8l-4 6Z" fill="#fff"/><circle cx="16" cy="16" r="8.500" fill="#ffd9b8"/><path d="M7 14q9-3 18 0l-1 5q-4 2-6-1h-4q-2 3-6 1Z" fill="#33263f"/><circle cx="12" cy="16" r="1.500" fill="#fff"/><circle cx="20" cy="16" r="1.500" fill="#fff"/><path d="M13 21.500q3 1.800 6 0" stroke="#8a3b2c" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M8 10 10 2q6 2 12 0l2 8Z" fill="#4a3b78"/><path d="M8.500 7.500h15l.5 3H8Z" fill="#e0b43c"/><path d="M2 11q14-4 28 0-14 4-28 0Z" fill="#5d4b94"/>';
+// 撲克牌的花色，24 × 24。0 葵扇、1 紅心、2 梅花、3 階磚。自己畫，免得手機把符號換成表情圖
+const SUIT = [
+    'M12 2C8 7 3 10 3 15a4.500 4.500 0 0 0 8 2.800L9.500 22h5L13 17.800A4.500 4.500 0 0 0 21 15c0-5-5-8-9-13Z',
+    'M12 21.500C5 16 2 12.500 2 8.500a5.200 5.200 0 0 1 10-2 5.200 5.200 0 0 1 10 2c0 4-3 7.500-10 13Z',
+    'M12 2a4.600 4.600 0 0 0-4.200 6.500A4.600 4.600 0 1 0 11 16.200L9.500 22h5L13 16.200a4.600 4.600 0 1 0 3.200-7.700A4.600 4.600 0 0 0 12 2Z',
+    'M12 1.500 20 12l-8 10.500L4 12Z',
+  ],
+  SUITC = ['#1d1a26', '#d7192f'],
+  SUITN = ['葵扇', '紅心', '梅花', '階磚'];
+// 兩張牌：葵扇 A 和紅心 K，92 × 72
+const PKPIC = [
+  [0, 'A', -9, 26],
+  [1, 'K', 9, 62],
+]
+  .map(
+    ([s, r, a, x]) =>
+      `<g transform="translate(${x} 38) rotate(${a})"><rect x="-19" y="-27" width="42" height="58" rx="6" fill="#17614a"/><rect x="-22" y="-30" width="42" height="58" rx="6" fill="#fff"/><text x="-1" y="-4" text-anchor="middle" font-size="25" font-weight="900" fill="${SUITC[s % 2]}">${r}</text><path transform="translate(-12 0)" d="${SUIT[s]}" fill="${SUITC[s % 2]}"/></g>`,
+  )
+  .join('');
 // 糖果盒的格：n 格平分一圈，第 0 格在正上方，順時針數。中間留 14 的邊
-const CELLS = 6,
+const CELLS = 7,
   cellAt = (q) => ((q * 360) / CELLS - 90) * (Math.PI / 180);
 function sec(q) {
   const half = Math.PI / CELLS,
@@ -67,6 +86,7 @@ ${[
       dieG(42, 4, 14, 1).replace('rotate(14)', 'rotate(14) scale(.7)') +
       `<g transform="translate(-41 -36) scale(.34)">${CUP.replace(/<\/?svg[^>]*>/g, '')}</g>`,
   ],
+  ['poker', '德州撲克', '#fbd9ec', `<g transform="translate(-46 -46)">${PKPIC}</g>`],
   ['spy', '誰是臥底', '#cfe6f5', `<g transform="translate(-33 -50) scale(2.050)">${SPYPIC}</g>`],
   [
     'dice',
@@ -76,12 +96,10 @@ ${[
   ],
 ]
   .map(([h, n, c, a], q) => {
-    const x = (200 + 118 * Math.cos(cellAt(q))).toFixed(1),
-      y = 200 + 118 * Math.sin(cellAt(q)),
-      // 下面左右兩格愈低愈窄，四個字的名字要放高一點、靠中間一點，才不會壓到邊
-      long = n.length > 3,
-      side = y > 210 && Math.abs(x - 200) > 20 ? Math.sign(200 - x) : 0;
-    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${x} ${(y - (long && side ? 17 : 12)).toFixed(1)}) scale(.8)">${a}</g><text x="${long && side ? +x + side * 4 : x}" y="${(y + (long && side ? 29 : 36)).toFixed(1)}" text-anchor="middle" class="d" font-size="${long ? 18.5 : 21}" fill="#43050f">${n}</text></a>`;
+    // 七格都窄：圖和名字合起來要放得入格仔中間那個圓，才不會壓到邊
+    const x = (200 + 125 * Math.cos(cellAt(q))).toFixed(1),
+      y = 200 + 125 * Math.sin(cellAt(q));
+    return `<a href="#${h}" aria-label="${n}"><path class="cell" d="${sec(q)}" fill="${c}"/><g transform="translate(${x} ${(y - 9).toFixed(1)}) scale(${n.length > 3 ? 0.62 : 0.68})">${a}</g><text x="${x}" y="${(y + 32).toFixed(1)}" text-anchor="middle" class="d" font-size="${n.length > 3 ? 17 : 19.5}" fill="#43050f">${n}</text></a>`;
   })
   .join('')}
 <circle cx="200" cy="200" r="58" fill="#e0b43c"/><circle cx="200" cy="200" r="51" fill="#c9302b"/>

@@ -50,6 +50,9 @@
   #app[data-go] .box a:nth-of-type(6) {
     animation-delay: calc(470ms + var(--t, 0ms));
   }
+  #app[data-go] .box a:nth-of-type(7) {
+    animation-delay: calc(540ms + var(--t, 0ms));
+  }
 
   /* 結算：箭咀由付錢的人伸到收錢的人 */
   #app[data-go] .pay svg {
@@ -185,6 +188,9 @@
   }
   .lidgo #app .box a:nth-of-type(6) {
     animation-delay: calc(710ms + var(--lt, 0ms));
+  }
+  .lidgo #app .box a:nth-of-type(7) {
+    animation-delay: calc(780ms + var(--lt, 0ms));
   }
 }
 @keyframes lid-off {
@@ -647,6 +653,12 @@
   .lcd i {
     transform-origin: left;
     animation: li-left var(--w) var(--p) linear both;
+  }
+}
+/* 德州撲克：新開的公共牌翻出來。--s 是這一步過了多久，重畫時由中途接着播 */
+@media (prefers-reduced-motion: no-preference) {
+  .pbd .pcd.new {
+    animation: mj-face 0.28s var(--s) cubic-bezier(0.3, 1.5, 0.5, 1) both;
   }
 }
 @keyframes li-shake {
