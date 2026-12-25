@@ -187,7 +187,9 @@
       if (x.n !== D.n) return '這一筆已經結清，不能取消';
       D.pays = D.pays.filter((y) => y !== x);
       move(D, 'p', { [x.f]: -x.v, [x.t]: x.v });
-      D.plan = [...P, [x.f, x.t, x.v]];
+      // 同一對人已經有一筆就加在一起，否則兩筆一模一樣時分不出是哪一筆，會標記不到
+      const had = P.find(([a, b]) => a === x.f && b === x.t);
+      D.plan = [...P.filter((e) => e !== had), [x.f, x.t, x.v + (had?.[2] || 0)]];
       D.at = now;
       return '';
     }
