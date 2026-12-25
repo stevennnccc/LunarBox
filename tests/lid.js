@@ -56,14 +56,7 @@ const errs = [],
     is(name + '：重畫之後蓋仍在', await on(p), 1);
     await gone(p);
     is(name + '：沒有打橫捲動', await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-    is(name + '：完成後每格都看得見', await p.$$eval('.box a', (L) => L.map((e) => getComputedStyle(e).opacity)), [
-      '1',
-      '1',
-      '1',
-      '1',
-      '1',
-      '1',
-    ]);
+    is(name + '：完成後每格都看得見', await p.$$eval('.box a', (L) => L.map((e) => getComputedStyle(e).opacity)), Array(7).fill('1'));
     await p.evaluate(() => (location.hash = 'rules'));
     await p.waitForSelector('.pg-rules');
     await p.evaluate(() => (location.hash = 'home'));
@@ -119,7 +112,7 @@ const errs = [],
   await p.waitForSelector('.lidgo #lid');
   await p.evaluate(() => document.querySelector('.lcv').click());
   is('按蓋一下就跳過', [await on(p), await p.evaluate(() => location.hash)], [0, '']);
-  is('跳過後每格馬上看得見', await p.$$eval('.box a', (L) => L.map((e) => getComputedStyle(e).opacity)), ['1', '1', '1', '1', '1', '1']);
+  is('跳過後每格馬上看得見', await p.$$eval('.box a', (L) => L.map((e) => getComputedStyle(e).opacity)), Array(7).fill('1'));
   await p.click('.box a[href="#dice"]');
   await p.waitForSelector('.pg-dice');
   await p.context().close();

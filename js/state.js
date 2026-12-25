@@ -61,6 +61,7 @@ const FRESH = () => ({
   board: null,
   liar: null, // 測試模式的大話骰 {lr, sec}，格式見 js/liar-rules.js
   spy: null, // 測試模式的誰是臥底 {sp, sec, said}，格式見 js/spy-rules.js
+  poker: null, // 測試模式的德州撲克 {pk, sec}，格式見 js/poker-rules.js
   due: null, // 測試模式的總結算，格式見 js/due-rules.js
   lk: null, // 測試模式的今晚財神，格式見 js/luck-rules.js
 });

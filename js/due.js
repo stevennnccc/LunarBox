@@ -18,9 +18,15 @@ const dueView = (D, at) => {
   };
 };
 // 測試模式：帳在 S，人的編號就是座位
+// 測試模式的德州撲克，編號由 1 起
+const duePk = (pk) => {
+  const to0 = (o) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id - 1, v]));
+  return { buy: to0(pk.buy), chips: to0(pk.chips), put: to0(pk.put), last: pk.last };
+};
 const soloDue = () => ({
   tx: S.tx,
   tb: { buy: Object.fromEntries(S.buy.map((v, i) => [i, v]).filter((x) => x[1] != null)), chips: S.chips },
+  pk: S.poker ? duePk(S.poker.pk) : undefined,
   due: S.due || undefined,
 });
 const dueSolo = () => dueView(DueRules.view(soloDue()), (i) => i);
@@ -44,7 +50,7 @@ function duePage(D, table) {
     done = !n && D.pays.length,
     games = D.src.filter((x) => x.net.some((v) => v)),
     rows = S.names.map((_, i) => i).filter((i) => games.some((x) => x.net[i])),
-    from = table ? 'dice' : ['mahjong', 'fish', 'dice'].includes(dueFrom) ? dueFrom : 'home',
+    from = table ? 'dice' : ['mahjong', 'fish', 'dice', 'poker'].includes(dueFrom) ? dueFrom : 'home',
     sum = (i) => games.reduce((a, x) => a + (x.skip ? 0 : x.net[i] || 0), 0),
     cell = (v) => `<td class="num ${cl(v || 0)}">${v ? sg(v) : '0'}</td>`,
     msg = inRoom() ? NET.msg : S.msg;
@@ -52,7 +58,7 @@ function duePage(D, table) {
 <section class="card duel"><h2>${n ? `還有 ${n} 筆未付` : done ? '✓ 全部付清' : '暫時沒有要付的錢'}</h2>${
     n
       ? `<p class="duem">${mine.length ? dueSay(mine, S.names).join('<br>') : '你不用付，也不用收'}</p>`
-      : `<p>${done ? `${stamp(D.pays.at(-1).at)} 結清。之後再玩，會由零計起。` : '玩完麻雀、魚蝦蟹或者賭大小，這裡會列出誰付誰多少。'}</p>`
+      : `<p>${done ? `${stamp(D.pays.at(-1).at)} 結清。之後再玩，會由零計起。` : '玩完麻雀、魚蝦蟹、賭大小或者德州撲克，這裡會列出誰付誰多少。'}</p>`
   }${D.edges
     .map(
       ([a, b, v], i) =>
@@ -114,7 +120,7 @@ const dueBar = (D) => {
 const dueLink = (D) =>
   D.edges.length
     ? ''
-    : `<a class="solo" href="#settle"><b>全晚總結算</b><small>${D.pays.length ? '✓ 全部付清' : '麻雀、魚蝦蟹、賭大小一起算，誰付誰多少'}</small></a>`;
+    : `<a class="solo" href="#settle"><b>全晚總結算</b><small>${D.pays.length ? '✓ 全部付清' : '麻雀、賭枱、德州撲克一起算，誰付誰多少'}</small></a>`;
 
 /* ---------- 提醒 ---------- */
 // why 是 leave：正要離開房間；否則是很久沒有新的帳而未結算
@@ -147,13 +153,13 @@ function dueAsk(why) {
 // 同一批帳每日最多提醒一次。早上六時前仍然當作同一晚
 const dueNag = () => {
   if (!inRoom() || NET.st !== 'on' || busy || document.hidden) return;
-  if (['settle', 'tally', 'board', 'liar', 'spy'].includes(cur()) || S.to >= 0 || document.querySelector('dialog, .thr')) return;
+  if (['settle', 'tally', 'board', 'liar', 'spy', 'poker'].includes(cur()) || S.to >= 0 || document.querySelector('dialog, .thr')) return;
   if (/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) return;
   const D = look().due,
     now = Date.now() + (NET.skew || 0);
   if (!D.edges.length || now - D.last < DUEQUIET) return;
   // 其他遊戲正在玩，就等玩完
-  if (nowGames().some(([g, , , stop]) => ['board', 'liar', 'spy'].includes(g) && !stop)) return;
+  if (nowGames().some(([g, , , stop]) => ['board', 'liar', 'spy', 'poker'].includes(g) && !stop)) return;
   const mark = `${NET.code}:${D.last}:${new Date(now - 6 * 36e5).toDateString()}`;
   try {
     if (localStorage.getItem(DUEKEY) === mark) return;

@@ -42,7 +42,7 @@ const lkRules = () => `<section class="card"><h2>點樣計分</h2><ul>
 <li>行大運：睇完場嘅總資產，每盤計一次。中途結束或者離開嘅嗰盤唔計。</li>
 <li>同分就睇邊個攞得多第一名，再一樣就一齊做財神。</li>
 <li>遲咗嚟嘅人，由佢玩嘅第一場開始計。早走嘅人，攞咗嘅分照留。</li>
-<li>麻將、大話骰同誰是臥底唔計入，亦都唔會出現喺張圖。</li></ul></section>`;
+<li>麻將、大話骰、誰是臥底同德州撲克唔計入，亦都唔會出現喺張圖。</li></ul></section>`;
 function luckPage() {
   const L = LuckRules.total(lkRoom()),
     G = LuckRules.games(lkRoom()),
@@ -78,7 +78,7 @@ function luckTest() {
     G = LuckRules.games(lkRoom()),
     bar = NET.on ? testBar() : '',
     demo = LKT.demo,
-    games = `<div class="row wrap">${SOLOS.filter(([k]) => !['luck', 'liar', 'spy'].includes(k))
+    games = `<div class="row wrap">${SOLOS.filter(([k]) => !['luck', 'liar', 'spy', 'poker'].includes(k))
       .map(([k, n]) => `<a class="b x" href="#${k}">${n}</a>`)
       .join('')}</div>`;
   if (!L.length)

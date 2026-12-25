@@ -111,6 +111,14 @@
       },
       at: (room) => Math.max(room.tb?.fish?.at || 0, room.tb?.dice?.at || 0),
     },
+    {
+      k: 'k',
+      n: '德州撲克',
+      opt: 1,
+      // 玩到一半時，已放入底池的錢仍然算自己的，分了勝負才計
+      net: (room) => (room.pk ? PokerRules.nets(room.pk) : {}),
+      at: (room) => room.pk?.last?.at || 0,
+    },
   ];
   const src = (k) => SRC.find((x) => x.k === k),
     lastAt = (room) => Math.max(room.due?.at || 0, ...SRC.map((x) => x.at(room))),
@@ -179,7 +187,9 @@
       if (x.n !== D.n) return '這一筆已經結清，不能取消';
       D.pays = D.pays.filter((y) => y !== x);
       move(D, 'p', { [x.f]: -x.v, [x.t]: x.v });
-      D.plan = [...P, [x.f, x.t, x.v]];
+      // 同一對人已經有一筆就加在一起，否則兩筆一模一樣時分不出是哪一筆，會標記不到
+      const had = P.find(([a, b]) => a === x.f && b === x.t);
+      D.plan = [...P.filter((e) => e !== had), [x.f, x.t, x.v + (had?.[2] || 0)]];
       D.at = now;
       return '';
     }

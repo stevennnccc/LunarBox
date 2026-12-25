@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
       p.on('pageerror', (x) => e.push(t + x.message));
       await p.goto(ROOT + '/index.html');
       await p.waitForTimeout(700);
-      for (const g of ['home', 'mahjong', 'fish', 'dice', 'liar', 'spy', 'board']) {
+      for (const g of ['home', 'mahjong', 'fish', 'dice', 'liar', 'spy', 'poker', 'board']) {
         if (g !== 'home') {
           await p.evaluate((g) => (location.hash = g), g);
           await p.waitForTimeout(300);
