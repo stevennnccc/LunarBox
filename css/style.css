@@ -9210,6 +9210,10 @@ a.b,
   font-size: 13px;
   line-height: 16px;
 }
+/* 還沒有行動就只寫籌碼，不留一行空白 */
+.pch small:empty {
+  display: none;
+}
 .pch .all {
   color: #ffd23f;
   font-weight: 900;
