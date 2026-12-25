@@ -53,7 +53,7 @@ const RULE = {
   back: 3, // 炮仗嚇退幾格
   trap: 120, // 蕉皮賠多少
   scratch: [0, 50, 150, 300], // 刮刮樂：每次由這幾個抽一個
-  pal: 130, // 孖份利是每人收多少
+  pal: 130, // 雙份利是每人收多少
   duel: [250, 100], // 猜枚：贏收多少、輸賠多少
   refund: [0.1, 300], // 退稅日：退租金的幾成，最多多少
 };
@@ -1146,7 +1146,7 @@ function botItem(i) {
     rich = (L) => L.filter(safe).sort((a, b) => worth(b) - worth(a))[0];
   for (const k of [...B.items[i]]) {
     if (IAUTO[k] || k === 2 || itNo(i, k)) continue;
-    // 孖份利是分給最窮的；其他的對付最有錢的
+    // 雙份利是分給最窮的；其他的對付最有錢的
     const j =
         k === 18 || k === 21
           ? ranks()

@@ -10456,3 +10456,149 @@ a.b,
 .nowg.dueb > i {
   background: #ffd23f;
 }
+
+/* ---------- 規則的排版 ----------
+   全站的規則同一個樣：粗體小標題、一句說明、標籤。字級、行距、間隔只在這裡定 */
+.rls > h2 {
+  margin-bottom: 6px;
+}
+.rls > p,
+.gd1 p {
+  margin: 6px 0 10px;
+}
+.rls,
+.gd1 > div {
+  line-height: 1.6;
+}
+.rul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.rul > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.6;
+}
+.rul > li:first-child {
+  border-top: 0;
+}
+h3 + .rul > li:first-child {
+  padding-top: 4px;
+}
+.rul > li:last-child {
+  padding-bottom: 4px;
+}
+.rul > li > svg {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  margin-top: 4px;
+}
+.rul > li > div {
+  flex: 1;
+  min-width: 0;
+}
+.rul .ld {
+  display: block;
+  font-size: 1.0625em;
+}
+.rul .tx {
+  display: block;
+}
+.rul > li > .nw {
+  flex: none;
+  font-weight: 700;
+}
+.phr,
+.evr li .phr {
+  display: inline-block;
+  font-weight: inherit;
+  text-wrap: balance;
+}
+/* 「小標題　說明」分行寫 */
+.pt2 {
+  display: block;
+  margin-top: 4px;
+}
+.pt2 > b {
+  margin-right: 0.7em;
+}
+.rtgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 2px;
+}
+.rtg {
+  padding: 2px 10px;
+  border-radius: 8px;
+  background: var(--pink);
+  font-size: 0.9375em;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rul .rnb {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.9375em;
+}
+.rls .nt,
+.gd1 .nt {
+  margin: 12px 0 4px;
+  font-size: 0.9375em;
+}
+.rls td small {
+  display: block;
+  font-size: 0.9375em;
+}
+.gd1 .evr small {
+  font-size: 0.9375em;
+  line-height: 1.5;
+}
+.gd1 .rt {
+  font-size: 15px;
+}
+/* 生肖：手機一行一隻，字不會被夾到斷開幾行 */
+@media (max-width: 599px) {
+  .gz {
+    grid-template-columns: 1fr;
+  }
+}
+/* 電腦夠闊：小標題在左，說明在右 */
+@media (min-width: 1000px) {
+  .rls > .rul > li > div {
+    display: grid;
+    grid-template-columns: 7em 1fr;
+    column-gap: 16px;
+  }
+  .rls > .rul .tx:only-child {
+    grid-column: 1/-1;
+  }
+}
+/* 生肖十二格：一樣高，圖案、名稱、說明各自由同一條直線開始 */
+.gz {
+  grid-auto-rows: 1fr;
+}
+.gz > div {
+  display: grid;
+  grid-template-columns: 34px 24px 1fr;
+  gap: 12px;
+  min-height: 52px;
+  font-size: 1em;
+  line-height: 1.4;
+}
+.gz b {
+  line-height: 1;
+  text-align: center;
+}
+/* 視窗比頁面窄，一行一隻 */
+#evd .gz {
+  grid-template-columns: 1fr;
+}
