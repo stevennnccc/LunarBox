@@ -248,7 +248,7 @@ const { chromium } = require('playwright'),
   r = await to(15);
   is('最後一輪', r.t, '最後一輪');
   await p.click('.crd [data-a=ev]');
-  is('詳情列出終局', (await p.textContent('#evd')).includes('尾 10 輪：收爐倒數'));
+  is('詳情列出終局', (await p.textContent('#evd')).includes('最後 10 輪：收爐倒數'));
   await p.click('#evd [data-x]');
   is(
     '完場加收爐獎金',

@@ -232,7 +232,7 @@ function hub() {
     await p.fill('[data-p="FINAL.0.5.rent"]', '1.8');
     ok(
       '終局倍數和說明一起改',
-      await g.evaluate(() => FINAL[0][5].rent === 1.8 && /×1\.8/.test(FINAL[0][1]) && /乘 1\.8/.test(FINAL[0][4])),
+      await g.evaluate(() => FINAL[0][5].rent === 1.8 && /×1\.8/.test(FINAL[0][1]) && finTags(FINAL[0]).includes('×1.8')),
     );
     ok('預覽顯示終局大事', (await g.locator('.crd').textContent()).includes('×1.8'));
     await p.fill('[data-p="FINAL.0.5.rent"]', '9');
