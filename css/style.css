@@ -9,6 +9,10 @@
   --soft: #7a4a50;
   --pink: #ffdcd8;
   --line: #f0c9c6;
+  /* 可以按的東西：底、邊框、底邊 */
+  --btn: #ffe3df;
+  --btnl: #c0736d;
+  --dng: #b3122a;
   --gold: #e0b43c;
   --win: #b3122a;
   --lose: #5b4a50;
@@ -23,6 +27,9 @@
     --soft: #d9a9a6;
     --pink: #42141c;
     --line: #56212a;
+    --btn: #6a303a;
+    --btnl: #c08a8f;
+    --dng: #ff9d92;
     --win: #ff9d92;
     --lose: #c9bcc0;
   }
@@ -39,6 +46,9 @@
   --soft: #d9a9a6;
   --pink: #42141c;
   --line: #56212a;
+  --btn: #6a303a;
+  --btnl: #c08a8f;
+  --dng: #ff9d92;
   --win: #ff9d92;
   --lose: #c9bcc0;
 }
@@ -171,8 +181,12 @@ a.b {
   border: 0;
   border-radius: 12px;
   padding: 8px 16px;
-  background: var(--pink);
+  background: var(--btn);
   color: var(--ink);
+  /* 邊框和底邊畫在按鈕裡面，不會改變大小 */
+  box-shadow:
+    inset 0 0 0 1.5px var(--btnl),
+    inset 0 -3px 0 var(--btnl);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
@@ -191,6 +205,41 @@ a.go {
   /* 畫在按鈕裡面，和旁邊沒有陰影的按鈕一樣高 */
   box-shadow: inset 0 -3px 0 #a67c17;
 }
+/* 有自己樣子的按鈕（棋盤格、下注格、籌碼、選人、清單……）不用共用的邊框 */
+:where(
+    .flat,
+    .fo,
+    .chips,
+    .cmb,
+    .table,
+    .bets,
+    .g2:not(.dueg),
+    .g4,
+    .g5,
+    .g6,
+    .g7,
+    .ply,
+    .tbar,
+    .mtop,
+    .mid3,
+    .mjb,
+    .who,
+    .zmo,
+    .syv,
+    .zoo,
+    .avs,
+    .lbf,
+    .evr li,
+    .evs,
+    .egf,
+    .ering,
+    .mt,
+    .nowg
+  )
+  > button,
+button:where(.syc, .rxt, .rkb, .solo, .potm) {
+  box-shadow: none;
+}
 /* 主要按鈕旁邊的按鈕跟它一樣高 */
 .row:has(> .go) > :is(button, a.b) {
   align-self: stretch;
@@ -207,8 +256,11 @@ button:disabled {
 /* 金色按鈕是深色字，變淡之後在深色模式會看不到，所以改用另一組顏色 */
 button.go:disabled {
   opacity: 1;
-  background: var(--line);
+  background: none;
   color: var(--soft);
+  /* 虛線、沒有底邊：一看就知道是在等，不是壞了 */
+  outline: 2px dashed var(--btnl);
+  outline-offset: -2px;
 }
 ::placeholder {
   color: var(--soft);
@@ -10576,4 +10628,87 @@ h3 + .rul > li:first-child {
 /* 視窗比頁面窄，一行一隻 */
 #evd .gz {
   grid-template-columns: 1fr;
+}
+
+/* ---------- 可以按的東西 ----------
+   一般按鈕的底、邊框、底邊在最上面的 button。這裡是另外兩種：選項和會清走紀錄的 */
+/* 選項：未選的只有邊框；選中的有底色、金框和剔號 */
+:is(.quick, .row, .lgs) > [aria-pressed='false']:not(.ghost, .ck, .myl) {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--btnl);
+}
+:is(.quick, .row, .tabs, .lgs) > [aria-pressed='true'] {
+  position: relative;
+  box-shadow: none;
+}
+:is(.quick, .row, .lgs) > [aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #43050f;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 20px;
+  text-align: center;
+}
+/* 選人、選位、選生肖：本來沒有邊框，和底色分不開 */
+:is(.who, .zmo, .syv, .zoo, .mjb, .lbf) > button[aria-pressed='false'],
+.g4 > [data-a='mjdraw'] {
+  border-color: var(--btnl);
+  background: var(--pink);
+}
+/* 名字長過格就在中間斷開 */
+.g4 > [data-a='mjdraw'] {
+  overflow-wrap: anywhere;
+}
+/* 本身有透明邊框的按鈕，不要兩重框 */
+main :is(.mjl, .mjg, .mjw, .row) > :is(.mjf, [data-a^='mj']),
+.egadd {
+  border-color: var(--btnl);
+  box-shadow: inset 0 -2px 0 var(--btnl);
+}
+.row > [data-a='mjsel'][aria-pressed] {
+  box-shadow: none;
+}
+.lzs > [aria-pressed='true'] {
+  box-shadow: none;
+}
+.tbar > button:not(.ck, [aria-pressed='true']),
+.rkb {
+  box-shadow: inset 0 0 0 1.5px #ffffff73;
+}
+/* 會清走紀錄：紅色字和紅框，不填滿；再按一次就會清走的時候才填滿 */
+button.dng {
+  background: none !important;
+  color: var(--dng) !important;
+  box-shadow: inset 0 0 0 2px var(--dng);
+}
+button.dng.sure {
+  background: #b3122a !important;
+  color: #fff !important;
+  box-shadow: inset 0 -3px 0 #6d0717;
+}
+/* 紅色頁面上的按鈕 */
+header > :is(a.b, button),
+.ghost,
+.net > button {
+  box-shadow: inset 0 0 0 1.5px #ffffff73;
+}
+.foot > .ghost.dng {
+  background: var(--deep) !important;
+  color: #ffb3aa !important;
+  box-shadow: inset 0 0 0 1.5px #ff9d92;
+}
+.foot > .ghost.dng.sure {
+  background: #b3122a !important;
+  color: #fff !important;
+}
+/* 金底配深色字 */
+.tbar .myl[aria-pressed='true'] {
+  color: #43050f;
 }

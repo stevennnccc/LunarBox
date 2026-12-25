@@ -264,7 +264,7 @@ const syScore = ({ sp, me, p, on }) =>
       : '<p>還沒有人入座。</p>'
   }${
     sp.p.includes(me) && !SpyRules.active(sp)
-      ? `<div class="row wrap lact">${inRoom() ? '<button class="x" data-a="syup">離座</button>' : ''}${Object.values(sp.wins).some(Boolean) ? `<button class="x dng" data-a="syzero">${S.sure === 'syzero' ? '再按一次清零' : '由零開始'}</button>` : ''}</div>`
+      ? `<div class="row wrap lact">${inRoom() ? '<button class="x" data-a="syup">離座</button>' : ''}${Object.values(sp.wins).some(Boolean) ? `<button class="x dng ${S.sure === 'syzero' ? 'sure' : ''}" data-a="syzero">${S.sure === 'syzero' ? '再按一次清零' : '由零開始'}</button>` : ''}</div>`
       : ''
   }</section>`;
 function spyPage(bar) {
