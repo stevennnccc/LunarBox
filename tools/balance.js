@@ -63,7 +63,7 @@ const PLAY = `
     while (P.item !== 0 && botItem(i)) if (B.ph !== 'roll') return -1; // 坐了的士，不用擲骰
     if (B.jail[i]) {
       if (B.free[i]) B.free[i]--, (B.jail[i] = 0);
-      else if (B.round < B.max - 3 && B.cash[i] > 700) pay(i, 100), (B.jail[i] = 0);
+      else if (jailGo(i)) pay(i, RULE.jail), (B.jail[i] = 0);
     }
     if (!B.jail[i] && !B.fast && use(i, 2)) {
       const s = (n) => { const c = destOf(i, n), o = own(c); return o ? (o[0] === i ? 0 : -rent(c)) : C[c][1] === 'p' ? 200 : C[c][1] === 'y' ? B.pot : 0; };
@@ -72,6 +72,7 @@ const PLAY = `
     return 0;
   }
   let spent, rents;
+  const top2 = (a) => a.indexOf(Math.max(...a));
   function sim(n, max, Ps, sd) {
     seed = sd;
     S = { names: [...Array(n).keys()].map(String), zoo: -1, day: '', board: null };
@@ -95,9 +96,15 @@ const PLAY = `
       if (!out.broke1 && B.broke.some(Boolean)) out.broke1 = r;
       const i = B.turn, P = Ps[i], c = B.pos[i];
       if (B.ph === 'news') newsOk();
-      else if (B.ph === 'show') showEnd();
+      else if (B.ph === 'show') {
+        // 搶獎池前後，第一名有沒有換人
+        const was = S.names.map((_, i) => worth(i)), h = B.sh, v = B.pot;
+        showEnd();
+        const now = S.names.map((_, i) => worth(i));
+        if (h.y !== 'duel') out.pot = { v, rest: B.pot, top: Math.max(...was), flip: +(top2(was) !== top2(now)), got: now.map((x, i) => x - was[i]) };
+      }
       else if (B.ph === 'buy') buy(P.buy && B.cash[i] >= ask(c) + 100);
-      else if (B.ph === 'card') card();
+      else if (B.ph === 'card') card(R(2));
       else if (B.ph === 'shop') { const k = B.goods[R(B.goods.length)]; shop(B.cash[i] > shopv(k) + 400 ? k : -1); }
       else if (B.ph === 'land') end();
       else if (B.ph === 'bill') {
@@ -128,7 +135,7 @@ const PLAY = `
       } else throw new Error(B.ph);
     }
     const o = Object.entries(B.own);
-    return Object.assign(out, { fin: finLen(max), end: S.names.map((_, i) => worth(i)), cash: [...B.cash], broke: [...B.broke], earn: [...B.earn], spent,
+    return Object.assign(out, { zoo: [...B.zoo], fin: finLen(max), end: S.names.map((_, i) => worth(i)), cash: [...B.cash], broke: [...B.broke], earn: [...B.earn], spent,
       hotel: o.filter(([, x]) => x[1] > 3).length, flats: o.reduce((a, [, x]) => a + x[1], 0),
       lots: o.length, sets: S.names.reduce((a, _, i) => a + Object.keys(GC).filter((g) => full(i, g)).length, 0) });
   }
@@ -191,11 +198,82 @@ function report(sim, games, rounds = [10, 15, 25], people = [2, 3, 4]) {
     }
   return rows;
 }
-module.exports = { load, report, STD };
+// 逐個生肖比較：每盤各人隨機派不同生肖，先後次序也隨機。1.00 是平均，誤差是一個標準誤差
+function zodiac(sim, games, rounds, people) {
+  const Z = {},
+    P = [];
+  for (const n of people)
+    for (const max of rounds)
+      for (let k = 0; k < games; k++) {
+        const g = sim(n, max, Array(n).fill(STD), k * 6151 + n * 131 + max),
+          m = avg(g.end),
+          best = Math.max(...g.end);
+        g.zoo.forEach((z, i) => {
+          const q = (Z[z] ||= { c: 0, win: 0, var: 0, rank: 0, gain: 0 }),
+            w = +(g.end[i] === best) * n;
+          q.c++;
+          q.win += w;
+          q.var += w * w;
+          q.rank += g.end.filter((x) => x > g.end[i]).length / (n - 1);
+          q.gain += g.end[i] - m;
+        });
+        if (g.pot) P.push({ n, max, ...g.pot });
+      }
+  return { Z, P };
+}
+module.exports = { load, report, zodiac, STD };
 // 每種人數用一個 worker，同時計算
-if (!isMainThread && workerData.games)
+if (!isMainThread && workerData.zoo) {
+  const { games, rounds, n, big } = workerData;
+  parentPort.postMessage(zodiac(load(undefined, big), games, rounds, [n]));
+} else if (!isMainThread && workerData.games)
   parentPort.postMessage(report(load(undefined, workerData.big), workerData.games, workerData.rounds, [workerData.n]));
-else if (require.main === module) {
+else if (require.main === module && process.argv[2] === 'zoo') {
+  // node tools/balance.js zoo [盤數，預設 1000] [輪數，預設 10,25] [人數，預設 2,4,6] [big 或 max]
+  const [, , , g, r, p, m] = process.argv,
+    list = (s) => s.split(',').map(Number),
+    rounds = list(r || '10,25');
+  Promise.all(
+    list(p || '2,4,6').map(
+      (n) =>
+        new Promise((ok, no) =>
+          new Worker(__filename, { workerData: { zoo: 1, n, games: +g || 1000, rounds, big: ['', 'big', 'max'].indexOf(m || '') } })
+            .on('message', ok)
+            .on('error', no),
+        ),
+    ),
+  ).then((L) => {
+    const Z = {};
+    for (const { Z: z } of L) for (const k in z) for (const f in z[k]) (Z[k] ||= { c: 0, win: 0, var: 0, rank: 0, gain: 0 })[f] += z[k][f];
+    console.table(
+      Object.entries(Z).map(([k, q]) => ({
+        生肖: '鼠牛虎兔龍蛇馬羊猴雞狗豬'[k],
+        次數: q.c,
+        勝率: +(q.win / q.c).toFixed(3),
+        誤差: +Math.sqrt((q.var / q.c - (q.win / q.c) ** 2) / q.c).toFixed(3),
+        名次: +(q.rank / q.c).toFixed(3),
+        比平均多: Math.round(q.gain / q.c),
+      })),
+    );
+    const P = L.flatMap((x) => x.P),
+      rows = [];
+    for (const n of new Set(P.map((x) => x.n)))
+      for (const max of new Set(P.map((x) => x.max))) {
+        const q = P.filter((x) => x.n === n && x.max === max);
+        rows.push({
+          人: n,
+          輪: max,
+          獎池中位: med(q.map((x) => x.v)),
+          九成以下: [...q.map((x) => x.v)].sort((a, b) => a - b)[Math.floor(q.length * 0.9)],
+          最大: Math.max(...q.map((x) => x.v)),
+          佔第一名: pc(med(q.map((x) => x.v / x.top))),
+          最多一個收: med(q.map((x) => Math.max(...x.got))),
+          搶完換第一: pc(avg(q.map((x) => x.flip))),
+        });
+      }
+    console.table(rows);
+  });
+} else if (require.main === module) {
   const list = (s, or) => (s || or).split(',').map(Number),
     games = +process.argv[2] || 400,
     rounds = list(process.argv[3], '10,15,25');

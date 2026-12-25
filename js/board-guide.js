@@ -29,6 +29,7 @@ const finTags = ({ 5: x }) =>
     ...(x.help ? [`最後一名收差距 ${x.gap || 0}%`, `最少收 ${x.help}`] : []),
     ...(x.duel ? ['只限第一名同最後一名'] : []),
     ...(x.pot ? [`獎池加 ${x.pot}`] : []),
+    ...(x.share ? potShare().split('、') : []),
     ...(x.more ? [`後面半數人多擲 ${x.more} 粒`] : []),
   ]);
 const finRow = (e, short) =>
@@ -86,7 +87,7 @@ const potWin = () => {
           [
             F[3],
             `終局「${F[0]}」`,
-            `${S.board.ph === 'pick' ? '完場之前' : `最後 ${finAt(F)} 輪`}，每人擲骰鬥大，最大嗰個攞晒，仲加多 ${F[5].pot}。`,
+            `${S.board.ph === 'pick' ? '完場之前' : `最後 ${finAt(F)} 輪`}，獎池加 ${F[5].pot}，每人擲骰鬥大，按點數分：${potShare()}。`,
           ],
         ]
       : []),
@@ -158,33 +159,57 @@ const guideClock = () =>
     ['揀咗「不限時」', `唔會催。有人 ${NUDGE} 秒冇郁，其他人可以撳「幫佢行一步」。`],
   ])}`;
 const cardAmt = ([, , e]) =>
-  e.m
-    ? sg(e.m)
-    : e.low
-      ? `${sg(RULE.card)} 或 ${sg(e.low)}`
-      : e.each
-        ? `每人 ${sg(e.each)}`
-        : e.fix
-          ? `每層 −${e.fix}`
-          : e.go !== undefined
-            ? `去${C[e.go][0]}`
-            : e.back
-              ? `退 ${e.back} 格`
-              : e.jail
-                ? '去差館'
-                : e.free
-                  ? '保釋紙'
-                  : e.up
-                    ? '起一層'
-                    : e.down
-                      ? '拆一層'
-                      : e.near
-                        ? '去下個交通'
-                        : e.half
-                          ? '半價買舖'
-                          : e.item
-                            ? '道具'
-                            : '';
+  e.pick
+    ? '二選一'
+    : e.rnd
+      ? `${Math.min(...e.rnd)} 至 ${Math.max(...e.rnd)}`
+      : e.all
+        ? `人人 +${e.all}`
+        : e.last
+          ? `派 ${e.last}`
+          : e.lots
+            ? `每間 +${e.lots}`
+            : e.pot
+              ? `獎池 ${e.pot}%`
+              : e.swap
+                ? '換位置'
+                : e.home
+                  ? '返自己舖'
+                  : e.march
+                    ? `前 ${e.march} 格`
+                    : e.again
+                      ? '再擲'
+                      : e.slow
+                        ? '一粒骰'
+                        : e.it !== undefined
+                          ? IT[e.it][0]
+                          : e.m
+                            ? sg(e.m)
+                            : e.low
+                              ? `${sg(RULE.card)} 或 ${sg(e.low)}`
+                              : e.each
+                                ? `每人 ${sg(e.each)}`
+                                : e.fix
+                                  ? `每層 −${e.fix}`
+                                  : e.go !== undefined
+                                    ? `去${C[e.go][0]}`
+                                    : e.back
+                                      ? `退 ${e.back} 格`
+                                      : e.jail
+                                        ? '去差館'
+                                        : e.free
+                                          ? '保釋紙'
+                                          : e.up
+                                            ? '起一層'
+                                            : e.down
+                                              ? '拆一層'
+                                              : e.near
+                                                ? '去下個交通'
+                                                : e.half
+                                                  ? '半價買舖'
+                                                  : e.item
+                                                    ? '道具'
+                                                    : '';
 const cardList = (L) =>
   `<ul class="evr">${L.map((x) => `<li><span class="x"><b>${x[0]}</b><small>${ph(x[1])}</small></span><span class="nw">${cardAmt(x)}</span></li>`).join('')}</ul>`;
 function guideParts() {
@@ -285,8 +310,9 @@ function guideParts() {
       '差館',
       '差館點樣走？',
       `<p>${ph(`踩中「${spots('j').join('、')}」、連續三次孖寶，或者抽中壞籤，就要入差館。`)}</p>${icList([
-        ['骰', '擲到孖寶', `即刻走，照行嗰個點數，但唔會再擲多次。第 ${RULE.tries} 次都擲唔到，就要畀 ${RULE.jail} 再行。`],
-        ['利是', `畀 ${RULE.jail}`, '擲骰之前畀，錢會入獎池。'],
+        ['鐘樓', '唔畀錢，等', `最多等 ${RULE.tries - 1} 個回合。第 ${RULE.tries} 個回合擲到咩都免費離開，照點數行。`],
+        ['骰', '擲到孖寶', '即刻走，照行嗰個點數，但唔會再擲多次。'],
+        ['利是', `畀 ${RULE.jail}`, '擲骰之前畀，即刻走，錢會入獎池。'],
         ['籤', '用保釋紙', '唔使錢。'],
         ['菜籃', '坐監期間收唔到租', '人哋踩中你間舖都免租，走得出嚟就照收返。自己行到差館只係探班，唔受影響。'],
       ])}`,

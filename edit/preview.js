@@ -202,7 +202,7 @@ const SCENE = {
   },
   final(i) {
     const F = G.data.FINAL[i],
-      n = G.data.NEWS.length + +i;
+      n = 100 + +i;
     board({ ph: 'news', max: 15, round: 16 - F[5].long, news: n, fx: F[2], hist: [{ r: 16 - F[5].long, n, d: G.S.names.map(() => '') }] });
   },
   odds() {
@@ -239,9 +239,9 @@ export const forget = () => (now = '');
 
 // 遊戲的格子編號，40 起是大地圖多出的格
 const cellAt = (c) => (c > 47 ? `EXTRA.${c - 48}.0` : c > 39 ? `MORE.${c - 40}.0` : `C.${c}.0`);
-// 大事編號之中，終局大事接在 NEWS 後面
+// 大事編號之中，終局大事由 100 數起
 const newsAt = (n) => {
-  const k = n - G.data.NEWS.length;
+  const k = n - 100;
   return k < 0 ? { tab: 'news', focus: `NEWS.${n}.0` } : { tab: 'money', focus: `FINAL.${k}.0` };
 };
 // 點了遊戲畫面的哪一樣？回傳 { tab, focus }，focus 是左邊欄位的位置

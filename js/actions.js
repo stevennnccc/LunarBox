@@ -556,7 +556,7 @@ const A = {
     const B = S.board,
       k = +d.i;
     B.msg = '';
-    B.sub = { 2: 'remote', 3: 'place', 4: 'beg', 8: 'taxi', 13: 'shut' }[k] || (k > 8 && k < 13 ? 'aim' + k : 'use' + k);
+    B.sub = { 2: 'remote', 3: 'place', 4: 'beg', 8: 'taxi', 13: 'shut', 16: 'trap' }[k] || (IAIM.includes(k) ? 'aim' + k : 'use' + k);
     if (itMap(B)) {
       zoom = 1;
       camReset();
@@ -566,12 +566,12 @@ const A = {
     S.board.sub = '';
     if (use(0, 4)) beg(0);
   },
-  // 確認使用：飛天波鞋、提神奶茶、大風吹
+  // 確認使用：不用揀人揀格的道具
   ituse(d) {
     const k = +d.i;
     S.board.sub = '';
     if (itNo(0, k) || !use(0, k)) return;
-    k === 14 ? wind(0) : boost(0, k);
+    selfItem(0, k);
   },
   // 揀了一個人
   aim(d) {
@@ -598,8 +598,9 @@ const A = {
       camHome();
       return;
     }
-    if (B.sub === 'place') {
-      if (use(0, 3)) block(0, c);
+    if (['place', 'trap'].includes(B.sub)) {
+      if (B.sub === 'trap') use(0, 16) && trap(0, c);
+      else if (use(0, 3)) block(0, c);
       B.sub = '';
       camHome();
       return;
@@ -651,8 +652,8 @@ const A = {
   shop(d) {
     shop(+d.i);
   },
-  card() {
-    card();
+  card(d) {
+    card(+d.i || 0);
   },
   zoo(d) {
     S.zoo = S.zoo === +d.i ? -1 : +d.i;

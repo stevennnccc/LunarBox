@@ -129,20 +129,24 @@ async function potIn({ i, v }, was) {
   snd('coin');
   setTimeout(() => e.classList.remove('up'), 1600);
 }
-// 贏走獎池：全部手機都見到誰贏、贏多少，錢由獎池飛去那個人
-function potGone({ i, v, y }) {
+// 贏走獎池：全部手機都見到誰贏、贏多少，錢由獎池飛去那個人。終局搶獎池幾個人分，寫在同一張
+function potGone(L, was) {
+  const [{ i, v, y }, ...more] = L,
+    end = FINAL.some((x) => x[0] === y),
+    all = !end && y !== '求籤';
   potOff();
   const e = document.createElement('button'),
     n = -v,
     me = !i && !BD.spec;
   e.id = 'potwin';
   e.type = 'button';
+  if (more.length) e.className = 'many';
   e.setAttribute('role', 'status');
-  e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}贏走獎池！<small>${FINAL.some((x) => x[0] === y) ? '擲到最大' : `停喺${E(y)}`}</small></span><strong>+${f(n)}</strong>`;
+  e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}${all ? '贏走獎池！' : '分到獎池！'}<small>${more.length ? more.map((e) => `${e.i || BD.spec ? E(S.names[e.i]) : '你'} +${f(-e.v)}`).join('　') : end ? '擲到最大' : all ? `停喺${E(y)}` : '求籤抽中'}</small></span><strong>+${f(n)}</strong>`;
   e.onclick = potOff;
   noteAdd(e, 5000, potOff);
-  potText(n);
-  coinFly(potSpot(), document.querySelector(`#tk${i} .tkn`), 18);
+  potText(was);
+  L.forEach((e, k) => coinFly(potSpot(), document.querySelector(`#tk${e.i} .tkn`), k ? 8 : 18));
   setTimeout(
     () => {
       if (S.board) potText(S.board.pot);
@@ -164,12 +168,17 @@ async function potShow() {
   if (!L.length) return;
   potSeen = S.board.potN;
   let was = S.board.pot - L.reduce((a, e) => a + e.v, 0);
-  for (const e of L) {
-    if (e.v < 0) {
-      potGone(e);
+  while (L.length) {
+    const e = L.shift();
+    let v = e.v;
+    if (v < 0) {
+      const G = [e];
+      while (L[0]?.v < 0 && L[0].y === e.y) G.push(L.shift());
+      v = G.reduce((a, x) => a + x.v, 0);
+      potGone(G, was);
       if (!calm()) await wait(2600);
     } else await potIn(e, was);
-    was = Math.max(0, was + e.v);
+    was = Math.max(0, was + v);
   }
   potVal = null;
 }
