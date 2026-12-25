@@ -23,7 +23,16 @@
     <link rel="stylesheet" href="css/motion.css" />
   </head>
   <body>
-    <main id="app"></main>
+    <!-- 程式未下載完先見到招牌，不會一片空白；draw() 會換走它 -->
+    <main id="app">
+      <div class="brand">
+        <img src="logo.webp" width="400" height="507" alt="" />
+        <div>
+          <h1>LunarBox</h1>
+          <p>正在打開…</p>
+        </div>
+      </div>
+    </main>
     <!-- 墊住手機的狀態列，內容向上捲時不會和時間疊在一起 -->
     <div id="sbar"></div>
     <!-- 次序很重要：先資料，後程式 -->
