@@ -122,6 +122,7 @@ const site = () =>
         await p.evaluate(async () => (await (await caches.open('lunarbox:one')).keys()).some((q) => q.url.endsWith('.woff2'))),
         true,
       );
+      is('程式未到先見到招牌', /<main id="app">\s*<div class="brand">/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), true);
       is(
         '開啟時不用等其他網站',
         await p.evaluate(() => performance.getEntriesByType('resource').filter((r) => !r.name.startsWith(location.origin)).length),

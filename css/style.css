@@ -1242,9 +1242,11 @@ select {
   background: #c9302b;
   color: #fff;
 }
-.crd.g strong,
-.crd.g small {
+.crd.g strong {
   color: #ffe08a;
+}
+.crd.g small {
+  color: #fff1c4;
 }
 /* 有文字的東西出現時只移動和淡入，不縮放：縮放途中字會糊 */
 @keyframes pop {
