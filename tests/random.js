@@ -135,7 +135,8 @@ const { chromium } = require('playwright'),
               .match(/\d+/g)
               .map(Number),
           ),
-          w = S.board.cash.findIndex((x) => x > 0);
+          got = S.board.hist[0].d.map((x) => +(x.match(/\+(\d+)/) || [])[1] || 0), // 之後可能已經拍賣，不看現金
+          w = got.indexOf(Math.max(...got));
         for (let k = 0; k < d[w].length; k++) if (d.some((x, j) => j !== w && x[k] > d[w][k] && x.length > k)) return '有人點數更大';
         if (d.some((x, j) => j !== w && x.length === d[w].length && x.at(-1) >= d[w].at(-1))) return '最後一次不是最大';
         if (d[w].length > 1) ties++;

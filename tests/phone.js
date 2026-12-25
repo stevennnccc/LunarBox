@@ -228,7 +228,7 @@ const { chromium } = require('playwright');
     for (const who of [0, 1]) await look('物業', { who });
     for (const view of [0, 1, 4, 30]) await look('格子', { view });
     for (const tab of ['rank', 'shops', 'log']) await look(tab, { tab });
-    for (let k = 0; k < n[2]; k++) await look('大事' + k, { ph: 'news', news: k, round: k > 11 ? 10 : 4 });
+    for (let k = 0; k < n[2]; k++) await look('大事' + k, { ph: 'news', news: k < news ? k : 100 + k - news, round: k < news ? 4 : 10 });
     await look('求籤', { ph: 'card', card: ['c', 0] });
     await look('利是', { ph: 'card', card: ['g', 0] });
     await look('開局', { ph: 'deal' });
@@ -283,7 +283,7 @@ const { chromium } = require('playwright');
     });
     is(`字色清楚（${cs === 'dark' ? '深色' : '淺色'}）`, !low.length, [...new Set(low)].slice(0, 14).join('\n'));
     if (cs === 'dark') {
-      await look('大事', { ph: 'news', news: await p.evaluate(() => NEWS.length), round: 6 });
+      await look('大事', { ph: 'news', news: 100, round: 6 });
       const [a, c] = await p.evaluate(() =>
         [...document.querySelectorAll('.crd .row button')].map((e) => e.getBoundingClientRect()).map((q) => [q.top, q.height]),
       );
