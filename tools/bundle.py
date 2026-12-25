@@ -3,6 +3,7 @@
 用法：python3 tools/bundle.py [輸出檔]
 如果有 private/eggs.js，會用它代替 data/eggs.js（private/ 不會上傳到 GitHub）。
 """
+import base64
 import pathlib
 import re
 import sys
@@ -25,6 +26,10 @@ html = re.sub(
     lambda m: '<style>\n' + (root / m[1]).read_text(encoding='utf-8') + '</style>',
     html,
 )
+# 字體放進檔案內
+font = base64.b64encode((root / 'fonts/lubrifont-1.woff2').read_bytes()).decode()
+html = html.replace('../fonts/lubrifont-1.woff2', 'data:font/woff2;base64,' + font)
+html = re.sub(r'\s*<link rel="preload"[^>]*>', '', html)
 # 單一檔案不能安裝，拿走安裝用的檔案
 html = re.sub(r'\s*<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>', '', html)
 code = '\n'.join(source(n) for n in names)

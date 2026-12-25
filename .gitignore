@@ -6,3 +6,7 @@ tests/out/
 .wrangler/
 version.json
 __pycache__/
+
+# 測試截圖不可以放進 repo 或上網
+/*.png
+!/logo.png

@@ -69,7 +69,7 @@ async function save(v) {
   if ((await newest()) === name) return;
   const page = await get('/'),
     list = [...(await page.clone().text()).matchAll(/(?:src|href)="([^":]+)"/g)].map((m) => new URL(m[1], location.origin).pathname),
-    files = await Promise.all([...new Set([...list, '/logo.png'])].map(async (p) => [p, await get(p)]));
+    files = await Promise.all([...new Set([...list, '/logo.webp'])].map(async (p) => [p, await get(p)]));
   // 下載期間網站剛好更新，就不要留這一套
   const ver = await get('/version.json');
   if ((await ver.clone().json()).v !== v) return;

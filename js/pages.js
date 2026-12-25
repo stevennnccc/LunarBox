@@ -35,13 +35,13 @@ const payForm = (n) => {
 ${S.dup ? zh`<p class="hint win" role="alert">剛才已經記了${E(S.names[T])}自摸，三家都已計算。同一局就不用再記。</p>` : ''}<button class="go" id="give" data-a="give" ${payOk() ? '' : 'disabled'}>${S.dup ? '是新的一局，照記' : '記下'}</button>${S.zm ? `<button data-a="vary" class="mjf">${S.vs ? '每人一樣' : '各人金額不同'}</button>` : ''}`;
 };
 const V = {
-  home: () => `<div class="brand"><img src="logo.png" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${BOX()}
+  home: () => `<div class="brand"><img src="logo.webp" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${BOX()}
 <section class="card"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${S.code}</b></div><div class="qr">上線後這裡是加入用的 QR code</div></div>
 <div class="ps">${S.names.map((n, i) => `<div>${av(i)}${E(n)}</div>`).join('')}</div>
 <div class="row wrap"><a class="b x" href="#players">成員和頭像</a><a class="b x" href="#join">親友加入畫面</a></div></section>
 <p class="on-red">這是操作樣板：其他玩家由程式模擬，未連接真實房間。</p><p class="foot"><a class="b ghost" href="#rules">規則與賠率</a> ${muteB()}${themeB()}${langB()}</p>`,
   join: () =>
-    `${head('加入房間')}<img class="jl" src="logo.png" width="400" height="507" alt="LunarBox"><section class="card"><p>親友打開連結或掃 QR code 後，會看到這一頁。不用下載，也不用註冊。</p><p><label for="jc">房號</label><input id="jc" inputmode="numeric" maxlength="4" value="${S.code}"></p><p><label for="jn">你的名字</label><input id="jn" maxlength="6" placeholder="例如：Steven" value="${E(S.me)}"></p><h3>選一個頭像</h3>${avPick(-1, S.jav >= 0 && !S.av.includes(S.jav) ? S.jav : freeAv())}<p class="hint win" id="jm" role="status"></p><button class="go" data-a="join">加入</button></section>`,
+    `${head('加入房間')}<img class="jl" src="logo.webp" width="400" height="507" alt="LunarBox"><section class="card"><p>親友打開連結或掃 QR code 後，會看到這一頁。不用下載，也不用註冊。</p><p><label for="jc">房號</label><input id="jc" inputmode="numeric" maxlength="4" value="${S.code}"></p><p><label for="jn">你的名字</label><input id="jn" maxlength="6" placeholder="例如：Steven" value="${E(S.me)}"></p><h3>選一個頭像</h3>${avPick(-1, S.jav >= 0 && !S.av.includes(S.jav) ? S.jav : freeAv())}<p class="hint win" id="jm" role="status"></p><button class="go" data-a="join">加入</button></section>`,
   players: () =>
     `${head('房間成員')}<section class="card">${S.names
       .map((n, i) => {

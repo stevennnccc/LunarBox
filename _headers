@@ -4,3 +4,7 @@
   Content-Security-Policy: frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex
+
+# 字體檔名帶編號，改了就換名，所以可以長期留在手機
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

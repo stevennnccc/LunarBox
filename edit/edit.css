@@ -1,3 +1,10 @@
+/* 花字只留下用得着的字（工具：Google Fonts 的 text= 參數），放在自己網站。其他文字用手機本身的字體，不用等下載。
+   招牌加了新的字，要重新產生並改檔名（檔案會長期留在手機），沒有的字會變回一般黑體 */
+@font-face {
+  font-family: 'WDXL Lubrifont TC';
+  src: url('../fonts/lubrifont-1.woff2') format('woff2');
+  font-display: swap;
+}
 /* 編輯頁的樣式，不影響遊戲 */
 :root {
   color-scheme: light;
@@ -72,8 +79,10 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    15px/1.5 'Noto Sans TC',
-    'PingFang TC',
+    15px/1.5 'PingFang TC',
+    'PingFang HK',
+    'Noto Sans TC',
+    'Noto Sans CJK TC',
     'Microsoft JhengHei',
     sans-serif;
 }
@@ -159,7 +168,7 @@ input[type='checkbox'] {
 .top h1 {
   font:
     400 26px/1 'WDXL Lubrifont TC',
-    'Noto Sans TC',
+    'PingFang TC',
     sans-serif;
   white-space: nowrap;
 }

@@ -18,7 +18,7 @@ const chip2 = (v, c) => `<i class="ic" style="--c:${c}">${v}</i>`,
 const INTRO = {
   home: [
     [
-      () => '<img src="logo.png" alt="" class="ilg">',
+      () => '<img src="logo.webp" alt="" class="ilg">',
       '歡迎來到 LunarBox',
       '新年和親友一起玩的糖果盒。每人用自己的手機加入，選一個頭像就可以開始。',
       '歡迎嚟到 LunarBox！新年同親友一齊玩。每個人用自己部手機加入，揀個頭像就開始得。',

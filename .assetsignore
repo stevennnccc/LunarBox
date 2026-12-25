@@ -10,3 +10,7 @@ server
 package.json
 package-lock.json
 wrangler.jsonc
+
+# 測試截圖不可以放進 repo 或上網
+/*.png
+!/logo.png

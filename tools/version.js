@@ -14,7 +14,7 @@ const add = (p) => {
       .forEach((n) => add(p + '/' + n));
   else h.update(p).update(fs.readFileSync(f));
 };
-const GAME = ['index.html', 'manifest.webmanifest', 'sw.js', 'logo.png', 'css', 'data', 'icons', 'js'];
+const GAME = ['index.html', 'manifest.webmanifest', 'sw.js', 'logo.webp', 'css', 'data', 'fonts', 'icons', 'js'];
 GAME.forEach(add);
 const v = h.digest('hex').slice(0, 12);
 // 更新時間：最後一次改遊戲檔案的 commit。沒有 git 就用現在

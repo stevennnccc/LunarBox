@@ -62,6 +62,7 @@
 
 | `js/motion.js`、`css/motion.css` | 動畫，見下面 |
 | `js/pwa.js`、`sw.js`、`manifest.webmanifest`、`icons/` | 加到主畫面、離線開啟、自動更新，見下面 |
+| `fonts/` | 花字，只有用得着的字。加新字要重新產生並改檔名，見 `css/style.css` 開頭 |
 | `tools/version.js` | 上線前算出 `version.json`，不放進 repo |
 
 ## 運作方式

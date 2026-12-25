@@ -9,6 +9,8 @@ const root = path.join(__dirname, '..'),
     '.js': 'text/javascript',
     '.css': 'text/css',
     '.png': 'image/png',
+    '.webp': 'image/webp',
+    '.woff2': 'font/woff2',
     '.webmanifest': 'application/manifest+json',
   };
 const errs = [],
@@ -115,7 +117,17 @@ const site = () =>
         }),
         [],
       );
-      is('留低 Logo', await p.evaluate(async () => !!(await (await caches.open('lunarbox:one')).match('/logo.png'))), true);
+      is(
+        '留低花字',
+        await p.evaluate(async () => (await (await caches.open('lunarbox:one')).keys()).some((q) => q.url.endsWith('.woff2'))),
+        true,
+      );
+      is(
+        '開啟時不用等其他網站',
+        await p.evaluate(() => performance.getEntriesByType('resource').filter((r) => !r.name.startsWith(location.origin)).length),
+        0,
+      );
+      is('留低 Logo', await p.evaluate(async () => !!(await (await caches.open('lunarbox:one')).match('/logo.webp'))), true);
       // 當作已經在一個房間裡
       await p.evaluate(() => {
         const room = RoomRules.newRoom('123456', Date.now());

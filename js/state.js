@@ -76,7 +76,8 @@ const R = (n) => {
 };
 const { zh } = MjRules;
 const E = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-const f = (n) => Math.abs(n).toLocaleString('en-US'),
+// 自己加逗號：第一次用 toLocaleString 要載入語言資料，慢的手機會停約 0.1 秒
+const f = (n) => ((v) => (Number.isSafeInteger(v) ? String(v).replace(/\B(?=(\d{3})+$)/g, ',') : v.toLocaleString('en-US')))(Math.abs(n)),
   sg = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + f(n),
   cl = (n) => (n > 0 ? 'win' : n < 0 ? 'lose' : '');
 const av = (i) => `<span class="av" style="border-color:${COL[i]}" aria-hidden="true">${avp(S.av[i])}</span>`;

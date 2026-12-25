@@ -848,7 +848,12 @@ app.addEventListener('click', (e) => {
     const a = b.dataset.a;
     if (['put', 'chip', 'bid', 'unbet', 'less', 'cface', 'cless', 'cdel', 'follow', 'cfollow'].includes(a)) snd('chip');
     else if (['give', 'buyin', 'topup'].includes(a)) snd('coin');
-    if (!action(a)(b.dataset)) draw();
+    const run = () => action(a)(b.dataset) || draw();
+    if (a !== 'bstart') return run();
+    // 第一次畫整張地圖，慢的手機要等一等，所以先給人見到按中了
+    b.disabled = true;
+    b.textContent = '開局中…';
+    requestAnimationFrame(() => setTimeout(run));
   }
 });
 // 電腦：在下注的格子按右鍵，減一個籌碼。手機用「－」，長按照舊不理會
