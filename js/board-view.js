@@ -348,7 +348,21 @@ function pop(B) {
     const [k] = B.card,
       [t, d, e] = cardOf(B.card);
     return x(
-      `${sv(IC[k === 'c' ? '籤' : '利是'])}<b class="d">${t}</b><p>${d}</p>${e.m ? `<strong class="num">${sg(e.m)}</strong>` : ''}${zo(i, '龍') ? `<small>屬龍，抽咗就多收 ${ZV.籤}</small>` : ''}${i || BD.spec ? `<small>${E(S.names[i])}抽到</small>` : e.pick ? `<div class="pk2">${e.pick.map(([t], j) => `<button class="go" data-a="card" data-i="${j}">${t}</button>`).join('')}</div>` : '<button class="go" data-a="card">好</button>'}`,
+      `${sv(IC[k === 'c' ? '籤' : '利是'])}<b class="d">${t}</b><p>${d}</p>${e.m ? `<strong class="num">${sg(e.m)}</strong>` : ''}${zo(i, '龍') ? `<small>屬龍，抽咗就多收 ${ZV.籤}</small>` : ''}${
+        i || BD.spec
+          ? `<small>${E(S.names[i])}抽到</small>`
+          : e.pick
+            ? `<div class="pk2">${e.pick
+                .map(
+                  ([t], j) =>
+                    `<button class="go" data-a="card" data-i="${j}">${t
+                      .split('：')
+                      .map((x, k) => (k ? `<small>${x}</small>` : x))
+                      .join('')}</button>`,
+                )
+                .join('')}</div>`
+            : '<button class="go" data-a="card">好</button>'
+      }`,
       k,
     );
   }
@@ -531,7 +545,8 @@ function nowText(B) {
     return B.offer.j || BD.spec
       ? [`等${E(S.names[B.offer.j])}決定交易`, '']
       : [`${E(S.names[B.offer.i])}想同你交易`, '睇清楚換啲咩，再撳「成交」或者「拒絕」。'];
-  if (B.ph === 'card') return me ? ['你抽到一張卡', '睇完撳「好」繼續。'] : [`${who}抽咗一張卡`, ''];
+  if (B.ph === 'card')
+    return me ? ['你抽到一張卡', cardOf(B.card)[2].pick ? '兩樣揀一樣。' : '睇完撳「好」繼續。'] : [`${who}抽咗一張卡`, ''];
   if (!me)
     return [
       `等${who}${RB() && !bdLive(i) ? '返嚟' : { roll: '擲骰', buy: `決定買唔買${at}`, land: '睇完呢格', shop: '揀道具' }[B.ph] || '行動'}`,
@@ -549,7 +564,7 @@ function nowText(B) {
     ];
   if (B.jail[0])
     return jailLeft(0)
-      ? ['你喺差館：想點走？', `擲到孖寶即刻走。擲唔到就留低，再等 ${jailLeft(0)} 個回合就免費離開。坐監期間收唔到租。`]
+      ? [`喺差館：再等 ${jailLeft(0)} 個回合就免費離開`, '擲到孖寶、畀錢或者用保釋紙，可以早啲走。坐監期間收唔到租。']
       : ['等夠喇：今次免費離開差館', '撳擲骰，擲到咩都照行。'];
   return [B.dbl ? '孖寶！你可以再擲一次' : '輪到你：撳「擲骰」', '起樓、道具同交易，想做先做，唔做都得。'];
 }
@@ -601,7 +616,7 @@ function dock(B) {
     }</div>
 <div class="row"><button data-a="tc" data-i="-50" aria-label="少補 50">−50</button><b class="x" style="text-align:center">${T.v ? `${T.v > 0 ? '我補' : '對方補'} ${f(T.v)}` : '不補錢'}</b><button data-a="tc" data-i="50" aria-label="多補 50">+50</button></div>${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<button class="go" data-a="deal" ${T.g.length + T.t.length ? '' : 'disabled'}>${T.g.length + T.t.length ? '提出交易' : '先揀上面嘅舖，先可以提出交易'}</button>`;
   }
-  return `${nowLine(B)}${B.jail[0] ? '' : upCard(B)}${itOn(B)}${itRow(B)}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}<div class="acts"><button data-a="man"><span>起樓</span><i>／</i><span>按揭</span>${canBuildNow(0).length && !B.jail[0] ? `<em>${canBuildNow(0).length}</em>` : ''}</button><button data-a="trade">交易</button>${B.jail[0] && jailLeft(0) ? `<div class="row"><button class="x" data-a="bail" ${B.cash[0] < RULE.jail ? 'disabled' : ''}>付 ${RULE.jail} 即刻離開${B.cash[0] < RULE.jail ? '（唔夠錢）' : ''}</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}${rollBtn(B.jail[0] ? (jailLeft(0) ? '擲孖寶離開差館' : '免費離開，擲骰') : B.dbl ? '孖寶，再擲' : '擲骰')}</div>`;
+  return `${nowLine(B)}${B.jail[0] ? '' : upCard(B)}${itOn(B)}${itRow(B)}${B.msg ? `<p role="status"><b>${E(B.msg)}</b></p>` : ''}${B.jail[0] && jailLeft(0) ? `<div class="row jlr"><button class="x" data-a="bail" ${B.cash[0] < RULE.jail ? 'disabled' : ''}>付 ${RULE.jail} 即刻離開${B.cash[0] < RULE.jail ? '（唔夠錢）' : ''}</button>${B.free[0] ? '<button class="x" data-a="usefree">用保釋紙</button>' : ''}</div>` : ''}<div class="acts"><button data-a="man"><span>起樓</span><i>／</i><span>按揭</span>${canBuildNow(0).length && !B.jail[0] ? `<em>${canBuildNow(0).length}</em>` : ''}</button><button data-a="trade">交易</button>${rollBtn(B.jail[0] ? (jailLeft(0) ? '擲孖寶離開差館' : '免費離開，擲骰') : B.dbl ? '孖寶，再擲' : '擲骰')}</div>`;
 }
 const finHint = (n) => `<p class="fh">最後 ${finLen(n)} 輪係「收爐倒數」：租金愈嚟愈貴，仲有清倉拍賣同搶獎池。</p>`;
 // 終局提示：還有幾輪，以及現在有什麼加碼

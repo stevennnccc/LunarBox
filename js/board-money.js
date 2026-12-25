@@ -140,6 +140,7 @@ function potGone(L, was) {
     me = !i && !BD.spec;
   e.id = 'potwin';
   e.type = 'button';
+  if (more.length) e.className = 'many';
   e.setAttribute('role', 'status');
   e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}${all ? '贏走獎池！' : '分到獎池！'}<small>${more.length ? more.map((e) => `${e.i || BD.spec ? E(S.names[e.i]) : '你'} +${f(-e.v)}`).join('　') : end ? '擲到最大' : all ? `停喺${E(y)}` : '求籤抽中'}</small></span><strong>+${f(n)}</strong>`;
   e.onclick = potOff;

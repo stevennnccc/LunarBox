@@ -183,10 +183,13 @@
 - 加新道具：在 `IT` 最後加一行（編號會存在棋局內，不可以改次序），再加 `js/board-item.js` 的 `IAUTO`、`ISHORT`、`IKIND`、`itText()`，和 `js/board-rules.js` 的效果、`itNo()`（用不到的原因）、`botItem()`（電腦對手和 `tools/balance.js` 共用）。對人用的要先問 `warded()`。
 - 道具的狀態：`B.fast`、`B.twice` 只影響這次擲骰；`B.slow[座位]` 是塞車；`B.shut[格]` 是圍板還剩幾多個回合；`B.goods` 是花市今次擺的款；`B.tea` 令計時知道奶茶那次是新的擲骰。新加按座位排的陣列，要放進 `js/board-net.js` 的 `ROT`。
 - `js/board-throw.js`：按住蓄力，賭枱也共用，按鈕加 class `thw` 就可以。賭枱的力度放在 `last.pw` 和 `demo.pw`。力度 `pw` 放在 `mv`，所以其他手機播同一段動畫。
+- 求籤和利是的效果：說明在 `data/cards.js` 開頭，規則在 `cardDo()`（錢和道具）和 `cardGo()`（要去另一格）。涉及其他人、要揀或要抽的，`cardLog()` 比較抽卡前後，用道具的提示告訴全部手機。加新效果，要同時加 `js/board-guide.js` 的 `cardAmt()` 和 `edit/edit.js` 的 `EFF`。
+- `B.hot` 是熱門打卡位的三格，`B.trap` 是蕉皮 `{c 格, i 放的人}`。終局獎池用 `showOrder()` 排名、`potCut()` 計每人分多少，比例在 `FINAL` 的 `share`。
+- 生肖的數值在 `ZV`，說明在 `data/festival.js`。改完用 `node tools/balance.js zoo 4000 15,25 2,4,6 [big 或 max]` 看每個生肖的勝率、獎池大小和搶完換第一的比率。
 - `js/board-guide.js`：規則的文字。金額一律讀 `MONEY`、`RENT`、`RIDE`、`RULE`、`FINAL`、`C`，不要寫死；加了新的格類型，要在 `ABOUT` 加說明（`tests/guide.js` 會檢查）。
 - 獎池：`pay()` 沒有收款人就放入獎池，第四個參數是原因，記在 `B.potL`，寫在規則的「獎池」。
 - 對話框用 `sheet(h, name, 1)`，別人行動時就不會被關上。
-- 規則的排版：清單用 `rl()`，長句用 `ph()` 按標點換行，數字用 `tags()`。終局：`data/final.js` 的 `FINAL` 接在 `NEWS` 後面編號，讀大事一律用 `NW()` 和 `evt()`。`fin()` 回傳現在的租金、起點和起樓上限。`B.bn` 是今回合起了幾層，`B.sale` 是看完大事後要拍賣的格。`short` 是 0 的終局大事在短終局不會出現。
+- 規則的排版：清單用 `rl()`，長句用 `ph()` 按標點換行，數字用 `tags()`。終局：`data/final.js` 的 `FINAL` 由 100 起編號（`FN`），所以 `NEWS` 可以在最後加新的；舊局的編號由 `newsId()` 轉換，讀大事一律用 `NW()` 和 `evt()`。`fin()` 回傳現在的租金、起點和起樓上限。`B.bn` 是今回合起了幾層，`B.sale` 是看完大事後要拍賣的格。`short` 是 0 的終局大事在短終局不會出現。
 - 逆轉：`lagging()` 是現時總資產排在後面的一半人；`B.low` 是「撐小店」那一輪開始時的名單（每個座位 0 或 1），轉座位時要跟着轉。改了大事、卡或終局的金額，用 `node tools/balance.js 1000 <輪數> 4 [big]` 看：中途領先者贏要比平均（25%）高但不超過四成，中途尾名贏 15 輪接近兩成，尾三輪領先者贏約六成或以下，有人破產的比率不可以增加。
 
 ## 全晚總結算（`js/due-rules.js`、`js/due.js`）

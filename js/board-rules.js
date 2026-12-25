@@ -623,7 +623,7 @@ function cardDo(i, e, t) {
     get(n ? n * e.lots : RULE.card, n ? `，${n} 間舖` : '，未有舖');
   }
   if (e.pot) {
-    const v = R10((B.pot * e.pot) / 100);
+    const v = Math.min(B.pot, R10((B.pot * e.pot) / 100));
     B.pot -= v;
     potLog(i, -v, '求籤');
     get(v, '，獎池');
@@ -1029,7 +1029,7 @@ function itemMix() {
     all = shuf(B.items.flat());
   B.items = B.items.map((a) => all.splice(0, a.length));
 }
-const taxBack = (j) => (bdGone(j) ? 0 : Math.min(RULE.refund[1], R10(S.board.paid[j] * RULE.refund[0])));
+const taxBack = (j) => (bdGone(j) || !S.board.paid[j] ? 0 : Math.min(RULE.refund[1], R10(S.board.paid[j] * RULE.refund[0])));
 // 蕉皮：全場只有一塊。放的人自己踩到沒有事，皮仍然在
 function trap(i, c) {
   const B = S.board;

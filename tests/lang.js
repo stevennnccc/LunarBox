@@ -153,7 +153,25 @@ function texts(src) {
     clearTimeout(tm);
     Object.assign(B, { ph: 'roll', turn: 0, jail: [0, 0, 0, 0], pos: [8, 13, 15, 18], own: { 1: [0, 0, 0], 6: [1, 1, 0] } });
     Object.assign(B, { items: [[0], [5], [1], []], fast: 1, twice: 1, slow: [1, 0, 0, 0] });
-    for (const sub of ['', 'beg', 'taxi', 'shut', 'aim9', 'aim10', 'aim11', 'aim12', 'use6', 'use7', 'use14', 'use17', 'use19', 'use20', 'aim18', 'aim21', 'trap']) {
+    for (const sub of [
+      '',
+      'beg',
+      'taxi',
+      'shut',
+      'aim9',
+      'aim10',
+      'aim11',
+      'aim12',
+      'use6',
+      'use7',
+      'use14',
+      'use17',
+      'use19',
+      'use20',
+      'aim18',
+      'aim21',
+      'trap',
+    ]) {
       B.sub = sub;
       out.push(dock(B));
     }

@@ -159,7 +159,7 @@ const { chromium } = require('playwright'),
   is('首尾對決：贏了平分現金，輸了沒有損失', [...won].sort(), [false, true]);
   is('短終局沒有首尾對決', (await to(8, { max: 10 })).t, '終局加碼');
   r = await to(14, { pot: 120 });
-  is('搶獎池：一個人贏晒', r.t === '全城搶獎池' && r.cash.reduce((a, x) => a + x) === 3000 + 620);
+  is('搶獎池：三個人分晒', r.t === '全城搶獎池' && r.cash.reduce((a, x) => a + x) === 3000 + 620);
   const dice = r.d.map((x) => +x.match(/擲出 (\d+)/)[1]);
   is(
     '搶獎池：前兩名擲兩粒，後兩名擲三粒',
@@ -175,7 +175,13 @@ const { chromium } = require('playwright'),
   await p.waitForSelector('[data-a=showok]', { timeout: 20000 });
   await p.screenshot({ path: 'fin_show.png' });
   const txt = await p.textContent('.crd.show');
-  is('寫明獎池、誰贏和為什麼', /獎池 120 ＋ 加碼 500 ＝ 620/.test(txt) && /擲到 \d+ 點，(最大|再擲贏咗)/.test(txt) && txt.includes('+620'));
+  is(
+    '寫明獎池、誰贏和為什麼',
+    /獎池 120 ＋ 加碼 500 ＝ 620/.test(txt) &&
+      /擲到 \d+ 點，(最大|再擲贏咗)/.test(txt) &&
+      txt.includes('最大 50%、第二 30%、第三 20%') &&
+      ['+310', '+190', '+120'].every((x) => txt.includes(x)),
+  );
   await p.click('[data-a=showok]');
   is('看完就派錢', await p.evaluate(() => [S.board.pot, S.board.cash.reduce((a, x) => a + x)]), [0, 3620]);
 

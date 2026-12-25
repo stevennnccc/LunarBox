@@ -16,6 +16,7 @@ const TYPE = {
 const JOBS = [
   ['games', 'logic'],
   ['random'],
+  ['events'],
   ['games', 'table'],
   ['games', 'board'],
   ['games', 'width'],
