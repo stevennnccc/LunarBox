@@ -404,7 +404,7 @@ const liScore = ({ lr, me, p, on }) =>
       : ''
   }${
     lr.p.includes(me) && lr.ph !== 'play'
-      ? `<div class="row wrap lact">${inRoom() ? '<button class="x" data-a="lup">離座</button>' : ''}${Object.values(lr.lost).some(Boolean) ? `<button class="x dng" data-a="lzero">${S.sure === 'lzero' ? '再按一次清零' : '由零開始'}</button>` : ''}</div>`
+      ? `<div class="row wrap lact">${inRoom() ? '<button class="x" data-a="lup">離座</button>' : ''}${Object.values(lr.lost).some(Boolean) ? `<button class="x dng ${S.sure === 'lzero' ? 'sure' : ''}" data-a="lzero">${S.sure === 'lzero' ? '再按一次清零' : '由零開始'}</button>` : ''}</div>`
       : ''
   }</section>`;
 function liarPage(bar) {

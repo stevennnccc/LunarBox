@@ -88,7 +88,7 @@ function duePage(D, table) {
     .join('')}
 <p class="on-red">行大運用遊戲錢，不計入。這裡只計算金額，付款請用你們平常的方式。</p>${
     table
-      ? `<p class="foot"><button class="ghost" data-a="closeTable">${S.sure ? '再按一次，清走全部本金' : inRoom() ? '收檔，大家重新入座' : '收檔，重新入座'}</button></p>${n ? '<p class="on-red">收檔之後，未付的錢仍然留在總結算。</p>' : ''}`
+      ? `<p class="foot"><button class="ghost dng ${S.sure ? 'sure' : ''}" data-a="closeTable">${S.sure ? '再按一次，清走全部本金' : inRoom() ? '收檔，大家重新入座' : '收檔，重新入座'}</button></p>${n ? '<p class="on-red">收檔之後，未付的錢仍然留在總結算。</p>' : ''}`
       : ''
   }</div>`;
 }

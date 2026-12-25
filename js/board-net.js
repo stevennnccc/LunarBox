@@ -337,7 +337,7 @@ function bdPage() {
       // 觀戰的人只在玩的人全部離線時，才可以結束這盤
       BD.spec && S.board.ids.some((_, j) => bdLive(j))
         ? ''
-        : `<button class="ghost" data-a="hold">${S.board.hold ? '繼續倒數' : '暫停倒數'}</button> <button class="ghost" data-a="again">${S.sure === 'again' ? '再按一次，結束這盤' : '結束這盤'}</button>`,
+        : `<button class="ghost" data-a="hold">${S.board.hold ? '繼續倒數' : '暫停倒數'}</button> <button class="ghost dng ${S.sure === 'again' ? 'sure' : ''}" data-a="again">${S.sure === 'again' ? '再按一次，結束這盤' : '結束這盤'}</button>`,
     );
 }
 

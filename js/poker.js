@@ -370,7 +370,7 @@ const pkScore = ({ pk, me, p, on }) => {
       : '<p>還沒有人入座。</p>'
   }${
     sat
-      ? `<div class="row wrap">${PK.add ? '' : `<button class="x" data-a="pkadd" ${pkIn({ pk, me }) ? 'disabled' : ''}>加本金</button>`}${pk.rest.includes(me) ? '' : `<button class="x" data-a="pkrest" data-i="1">${free ? '休息一下' : '下一鋪休息'}</button>`}${inRoom() ? `<button class="x" data-a="pkup" ${pkIn({ pk, me }) ? 'disabled' : ''}>離座</button>` : ''}</div>`
+      ? `<div class="row wrap">${PK.add ? '' : `<button class="x" data-a="pkadd" ${pkIn({ pk, me }) ? 'disabled' : ''}>加本金</button>`}${pk.rest.includes(me) ? '' : `<button class="x" data-a="pkrest" data-i="1">${free ? '休息一下' : '<span class="nw">下一鋪</span><span class="nw">休息</span>'}</button>`}${inRoom() ? `<button class="x" data-a="pkup" ${pkIn({ pk, me }) ? 'disabled' : ''}>離座</button>` : ''}</div>`
       : ''
   }${pkIn({ pk, me }) ? '<p class="sm">玩完這一鋪才可以加本金或離座。</p>' : ''}${
     sat && free
@@ -381,7 +381,7 @@ const pkScore = ({ pk, me, p, on }) => {
 // 收枱：清走全部籌碼，未付的錢仍然留在全晚總結算
 const pkEnd = ({ pk, free, sat }) =>
   sat && free && Object.keys(pk.buy).length
-    ? `<button class="ghost pcl" data-a="pkclose">${S.sure === 'pkclose' ? '再按一次，清走全部籌碼' : inRoom() ? '收枱，大家重新入座' : '收枱，重新入座'}</button>`
+    ? `<button class="ghost pcl dng ${S.sure === 'pkclose' ? 'sure' : ''}" data-a="pkclose">${S.sure === 'pkclose' ? '再按一次，清走全部籌碼' : inRoom() ? '收枱，大家重新入座' : '收枱，重新入座'}</button>`
     : '';
 function pokerPage(bar) {
   const G = pkNow();

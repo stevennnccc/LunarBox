@@ -571,7 +571,7 @@ const RV = {
           : ''
     }</p><button class="go" data-a="add" ${L.act.length >= RoomRules.MAX_PEOPLE ? 'disabled' : ''}>加一位</button></section>${
       maker.id === NET.me
-        ? `<section class="card"><h2>清空房間</h2><p class="sm">清走所有遊戲、紀錄和其他人，用同一個房號重新開始。</p><button data-a="wipeask" style="width:100%" ${NET.st === 'on' ? '' : 'disabled'}>清空房間…</button></section>`
+        ? `<section class="card"><h2>清空房間</h2><p class="sm">清走所有遊戲、紀錄和其他人，用同一個房號重新開始。</p><button class="dng" data-a="wipeask" style="width:100%" ${NET.st === 'on' ? '' : 'disabled'}>清空房間…</button></section>`
         : ''
     }`;
   },

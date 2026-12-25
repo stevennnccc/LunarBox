@@ -71,7 +71,7 @@ ${T < 0 ? '' : payForm(n)}
         .reverse()
         .join('') || '<p>還沒有紀錄。</p>'
     }</section>
-<p class="foot"><button class="ghost" data-a="clear" ${S.tx.length ? '' : 'disabled'}>${S.sure ? '再按一次，清空全部紀錄' : '開新的一場'}</button></p>`;
+<p class="foot"><button class="ghost dng ${S.sure ? 'sure' : ''}" data-a="clear" ${S.tx.length ? '' : 'disabled'}>${S.sure ? '再按一次，清空全部紀錄' : '開新的一場'}</button></p>`;
   },
   settle: () => duePage(dueSolo()),
   tally: () => duePage(dueSolo(), 1),
