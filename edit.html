@@ -9,19 +9,15 @@
     <!-- 只可以執行自己網站的程式，只可以連去 GitHub，減少權杖外洩的機會。右邊的預覽是另一頁，不受這裡限制 -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'self'; base-uri 'none'; form-action 'none'"
     />
-    <link rel="icon" href="logo.png" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=WDXL+Lubrifont+TC&display=swap"
-    />
+    <link rel="icon" href="icons/icon-192.png" />
     <link rel="stylesheet" href="edit/edit.css" />
     <script src="edit/theme.js"></script>
   </head>
   <body class="locked">
     <header class="top">
-      <img src="logo.png" width="34" height="43" alt="" />
+      <img src="logo.webp" width="34" height="43" alt="" />
       <h1><span>LunarBox </span>編輯頁</h1>
       <span class="state" id="state" role="status">正在讀取最新內容…</span>
       <button id="undo" disabled>復原</button>

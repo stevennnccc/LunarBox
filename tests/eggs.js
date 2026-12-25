@@ -159,6 +159,7 @@ const ok = (n, x, more = '') => {
       await s('form');
       // 6. 開局：補夠，停低就打開，按「多謝」才加錢，之後原本的卡照舊出現
       await p.click('[data-a=bstart]');
+      await p.waitForSelector('.sq');
       ok(t + ' 系統補夠四個', (await p.evaluate(() => S.board.eggs.length)) === 4);
       await p.click('.crd [data-a=news]');
       await p.evaluate(() => {

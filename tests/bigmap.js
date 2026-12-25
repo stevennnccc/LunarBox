@@ -58,6 +58,7 @@ const { chromium } = require('playwright');
     const t = big > 1 ? '特大地圖：' : '大地圖：';
     await p.click(`[data-a=big][data-i="${big}"]`);
     await p.click('[data-a=bstart]');
+    await p.waitForSelector('.sq');
     const r = await p.evaluate(() => {
       clearTimeout(tm);
       const B = S.board,
@@ -145,6 +146,7 @@ const { chromium } = require('playwright');
   is('再玩一盤，仍然選了大地圖', (await p.locator('[data-a=big][data-i="1"]').getAttribute('aria-pressed')) === 'true');
   await p.click('[data-a=big][data-i="0"]');
   await p.click('[data-a=bstart]');
+  await p.waitForSelector('.sq');
   is('轉回標準，返回 40 格', (await p.locator('.sq').count()) === 40);
   await b.close();
   console.log('errs', errs);

@@ -1,3 +1,10 @@
+/* 花字只留下用得着的字（工具：Google Fonts 的 text= 參數），放在自己網站。其他文字用手機本身的字體，不用等下載。
+   招牌加了新的字，要重新產生並改檔名（檔案會長期留在手機），沒有的字會變回一般黑體 */
+@font-face {
+  font-family: 'WDXL Lubrifont TC';
+  src: url('../fonts/lubrifont-1.woff2') format('woff2');
+  font-display: swap;
+}
 :root {
   /* 頂部狀態列底下那條底色的高度，貼頂的東西要讓開它 */
   --sbar: env(safe-area-inset-top, 0px);
@@ -62,8 +69,10 @@ body {
   background: radial-gradient(130% 260px at 50% 260px, #ffffff2e, #fff0) no-repeat var(--red);
   color: var(--ink);
   font:
-    16px/1.55 'Noto Sans TC',
-    'PingFang TC',
+    16px/1.55 'PingFang TC',
+    'PingFang HK',
+    'Noto Sans TC',
+    'Noto Sans CJK TC',
     'Microsoft JhengHei',
     sans-serif;
   overflow-x: clip;
@@ -126,7 +135,7 @@ select,
 }
 h1,
 .d.fun {
-  font-family: 'WDXL Lubrifont TC', 'Noto Sans TC', sans-serif;
+  font-family: 'WDXL Lubrifont TC', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
   font-weight: 400;
   line-height: 1.1;
   margin: 0;
@@ -171,7 +180,7 @@ header h1 {
   font-family: inherit;
   font-size: 25px;
   font-weight: 900;
-  flex: 1;
+  flex: 1 1 auto; /* 字放大了、一行放不下時，按鈕自動落下一行，不會蓋住頁名 */
 }
 button,
 a.b {
@@ -4973,8 +4982,10 @@ div.itc {
   .pg-board .ply .cs small {
     display: block;
     font-size: 13px;
-    text-align: center;
-    white-space: nowrap;
+    text-align: center; /* 字放大了，銀碼會落下一行，不會被切 */
+  }
+  .pg-board .ply .cs .num {
+    display: inline-block;
   }
   .evw {
     display: flex;
@@ -10179,7 +10190,7 @@ a.b,
   }
   .nowl ~ .acts :is(button, .go) {
     min-height: 49px;
-    height: 49px;
+    height: auto; /* 字放大了，按鈕要長高 */
     padding-block: 2px;
     line-height: 1.2;
   }
@@ -11461,4 +11472,21 @@ header > :is(a.b, button),
 /* 金底配深色字 */
 .tbar .myl[aria-pressed='true'] {
   color: #43050f;
+}
+
+/* ---------- 手機或 WeChat 把字調大 ----------
+   地圖、圓枱和糖果盒的位置是畫好的，字再放大就會互相疊住，所以保持原本大小（地圖另外有「放大」）。
+   其他地方的字照樣放大：按鈕自動落下一行或長高，不可以被切或蓋住 */
+.world,
+.bb,
+.lfe,
+.box {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+header > :last-child:not(h1) {
+  margin-left: auto;
+}
+.acts > button:not(.go) {
+  min-width: max-content;
 }

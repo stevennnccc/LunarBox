@@ -43,24 +43,53 @@ const { chromium } = require('playwright'),
       });
 
       // 頁名和右邊的按鈕
-      for (const h of ['board', 'mahjong', 'fish', 'dice', 'liar', 'spy', 'poker']) {
-        await go(h, 'header h1');
-        const bad = await p.evaluate(() => {
-          const h = document.querySelector('header h1'),
-            r = document.createRange();
-          r.selectNodeContents(h);
-          const t = r.getBoundingClientRect();
-          return [...h.parentElement.children]
-            .filter((e) => e !== h && e.offsetWidth)
-            .map((e) => e.getBoundingClientRect())
-            .find((e) => e.left < t.right + 3 && e.right > t.left - 3 && e.top < t.bottom && e.bottom > t.top);
-        });
-        is(`${width} ${h} 頁名沒有疊住按鈕`, !bad, JSON.stringify(bad));
+      // 再把字放大到 140%（模擬手機或 WeChat 調大字），頁名一樣不可以被蓋住
+      for (const big of [100, 140]) {
+        const tag = await p.addStyleTag({ content: `html{-webkit-text-size-adjust:${big}%}` });
+        for (const h of ['board', 'mahjong', 'fish', 'dice', 'liar', 'spy', 'poker']) {
+          await go(h, 'header h1');
+          const bad = await p.evaluate(() => {
+            const h = document.querySelector('header h1'),
+              r = document.createRange();
+            r.selectNodeContents(h);
+            const t = r.getBoundingClientRect();
+            return [...h.parentElement.children]
+              .filter((e) => e !== h && e.offsetWidth)
+              .map((e) => e.getBoundingClientRect())
+              .find((e) => e.left < t.right + 3 && e.right > t.left - 3 && e.top < t.bottom && e.bottom > t.top);
+          });
+          is(`${width} 字${big}% ${h} 頁名沒有疊住按鈕`, !bad, JSON.stringify(bad));
+        }
+        if (big > 100) {
+          // 行大運：玩家卡的現金和下面的按鈕都要看得齊
+          await go('board', '[data-a=bstart]');
+          await p.click('[data-a=bstart]');
+          await p.waitForSelector('.ply .cs .num');
+          const cut = await p.evaluate(() =>
+            [...document.querySelectorAll('.ply .cs .num, .acts > button')]
+              .filter((e) => {
+                const b = e.closest('button'),
+                  r = document.createRange();
+                r.selectNodeContents(e);
+                const t = r.getBoundingClientRect(),
+                  o = b.getBoundingClientRect();
+                return t.left < o.left - 1 || t.right > o.right + 1 || t.top < o.top - 1 || t.bottom > o.bottom + 1;
+              })
+              .map((e) => e.textContent),
+          );
+          is(`${width} 字${big}% 行大運的現金和按鈕沒有被切`, !cut.length, cut.join());
+          await p.evaluate(() => {
+            S.board = null;
+            draw();
+          });
+        }
+        await tag.evaluate((e) => e.remove());
       }
 
       // 行大運：等人的字不可以變成麻將牌的樣子；「輪到你」要一行；起樓數目不蓋住字
       await go('board', '[data-a=bstart]');
       await p.click('[data-a=bstart]');
+      await p.waitForSelector('.sq');
       const s = await p.evaluate(() => {
         app.insertAdjacentHTML('beforeend', '<div class="crd" id="zz"><small class="wt">等阿明按「開始擲骰」</small></div>');
         const e = document.querySelector('#zz .wt'),
@@ -143,6 +172,7 @@ const { chromium } = require('playwright'),
     // 六個人：生肖不蓋住名字和金額
     await go('board', '[data-a=bstart]');
     await p.click('[data-a=bstart]');
+    await p.waitForSelector('.sq');
     const zoo = await p.evaluate(() => {
       const P = document.querySelector('.ply'),
         text = (e) => {
