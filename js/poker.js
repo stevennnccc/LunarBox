@@ -400,11 +400,11 @@ const PKLIST = [
   [7, 'Qs Qh Qc Qd 7h', 4, '四張一樣'],
   [6, 'Ks Kh Kd 8c 8h', 5, '三張一樣，加一對'],
   [5, 'Ad Jd 8d 6d 2d', 5, '五張同一種花色'],
-  [4, 'Ts 9h 8c 7d 6s', 5, '五張連續，花色不同也可以'],
+  [4, 'Ts 9h 8c 7d 6s', 5, '五張連續，不用同花色'],
   [3, '7s 7h 7d Kc 4h', 3, '三張一樣'],
   [2, 'Js Jh 5c 5d Ah', 4, '兩個對子'],
   [1, 'Ks Kd 9h 6c 3s', 2, '兩張一樣'],
-  [0, 'Ah Js 8c 5d 2s', 1, '什麼都沒有，比最大那張'],
+  [0, 'Ah Js 8c 5d 2s', 1, '沒有組合，比最大那張'],
 ];
 const PKPICK = (t) => t.split(' ').map((x) => ('23456789TJQKA'.indexOf(x[0]) << 2) | 'shcd'.indexOf(x[1]));
 const pkRanks = (now = -1) =>
