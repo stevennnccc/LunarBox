@@ -9533,11 +9533,6 @@ a.b,
   width: 100%;
   margin-top: 12px;
 }
-.pg-poker .card .pcl {
-  border: 2px solid var(--line);
-  background: none;
-  color: var(--ink);
-}
 /* 牌型大小表 */
 .prk {
   display: grid;
