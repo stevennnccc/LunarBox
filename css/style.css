@@ -9190,12 +9190,14 @@ a.b,
   width: var(--w);
   height: calc(var(--w) * 1.36);
   padding: calc(var(--w) * 0.05) 0 calc(var(--w) * 0.1);
-  border-radius: calc(var(--w) * 0.15);
-  background: #fff;
+  border-radius: calc(var(--w) * 0.16);
+  background: linear-gradient(180deg, #fff 0%, #f5eff1 100%);
   color: #1d1a26;
   font-style: normal;
   line-height: 1;
-  box-shadow: 0 1px 3px #0006;
+  box-shadow:
+    0 2px 0 #c5bcc2,
+    0 3px 6px #0005;
 }
 .pcd b {
   font-size: calc(var(--w) * 0.62);
@@ -9212,17 +9214,32 @@ a.b,
 .pcd.bk {
   border: 2px solid #fff;
   background: repeating-linear-gradient(45deg, #b3122a 0 4px, #8e0a20 4px 8px);
+  box-shadow:
+    inset 0 0 0 1px #ffd23f66,
+    0 2px 0 #6e0819,
+    0 3px 6px #0005;
 }
 .pcd.no {
-  border: 2px dashed #ffffff59;
-  background: #0002;
-  box-shadow: none;
+  border: 1.5px dashed #ffffff4a;
+  background: #00000024;
+  box-shadow: inset 0 1px 3px #0004;
+}
+.pcd.hit {
+  outline: 2.5px solid #ffd23f;
+  outline-offset: -1px;
+  box-shadow:
+    0 2px 0 #c5bcc2,
+    0 0 8px #ffd23f88;
 }
 .pcd.use {
   outline: 3px solid #ffd23f;
+  box-shadow:
+    0 2px 0 #d4a61e,
+    0 0 10px #ffd23f99;
 }
 .pcd.dim {
   background: #bdb7c0;
+  box-shadow: 0 1px 2px #0004;
 }
 .pcd.red.dim {
   color: #860a1a;
@@ -9234,17 +9251,81 @@ a.b,
   display: flex;
   gap: 4px;
 }
+/* 枱容器與頂部資訊列：第幾鋪、哪一輪、盲注 */
+.pg-poker .ltb {
+  padding: 10px 10px 8px;
+  margin-bottom: 10px;
+}
+.ptop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 auto 2px;
+  padding: 0 4px;
+  color: #ffe9d8;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.ptop .pst-w {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ptop .pst {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #0f4738;
+  border: 1px solid #ffd23f66;
+  color: #ffd95e;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.ptop .pst.end {
+  background: #ffd23f;
+  border-color: #ffd23f;
+  color: #33070f;
+}
+.pdots {
+  display: inline-flex;
+  gap: 3px;
+}
+.pdots b {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff38;
+}
+.pdots b.on {
+  background: #ffd23f;
+}
+.ptop .pbl,
+.ptop .plm,
+.ptop .pnd {
+  color: #f4d8d4;
+  font-weight: 500;
+}
 /* 圍枱：四行，第三行是公共牌。--h 是每行座位的高度 */
 .pg-poker .pkt {
   --v: 32px;
-  --h: 60px;
-  --b: 94px;
+  --h: 62px;
+  --b: 96px;
   max-width: 480px;
+  margin-top: 4px;
 }
 .pg-poker .pkt::before {
   inset: 12px 6px 10px;
   border-width: 6px;
   border-radius: 60px;
+  background: radial-gradient(ellipse at 50% 42%, #248a68, #145744 72%, #0e3d30);
+  box-shadow:
+    0 4px 0 #6f4d22,
+    inset 0 0 0 1px #ffffff26,
+    inset 0 0 22px #0008;
 }
 .pg-poker .pkt .lrg {
   grid-template: var(--h) var(--h) var(--b) var(--h) / repeat(3, minmax(0, 1fr));
@@ -9255,7 +9336,7 @@ a.b,
   grid-template: none;
   justify-items: center;
   align-content: center;
-  gap: 4px;
+  gap: 2px;
 }
 .pg-poker .pkt .ltg {
   position: relative;
@@ -9268,20 +9349,21 @@ a.b,
   bottom: -5px;
   width: 18px;
   height: 18px;
-  border: 1px solid #33070f;
+  border: 1.5px solid #d4a61e;
   border-radius: 50%;
   background: #fff;
-  color: #33070f;
-  font-size: 12px;
+  color: #7d1315;
+  font-size: 11px;
   font-style: normal;
   font-weight: 900;
-  line-height: 16px;
+  line-height: 15px;
   text-align: center;
+  box-shadow: 0 1px 3px #0006;
 }
 .pks {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   max-width: 100%;
 }
 .pkt .lhx {
@@ -9295,32 +9377,65 @@ a.b,
 }
 .pch {
   display: grid;
-  border-radius: 5px;
-  background: #0c3b2a;
-  box-shadow: 0 0 0 3px #0c3b2a;
+  justify-items: start;
+  gap: 0;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: #0a2e22e6;
+  box-shadow: inset 0 0 0 1px #ffffff24;
   color: #fff;
-  font-size: 15px;
-  line-height: 17px;
+  font-size: 14px;
+  line-height: 15px;
   white-space: nowrap;
 }
 .pch:has(.phd) {
+  padding: 0;
   background: none;
   box-shadow: none;
 }
 .pch small {
-  min-height: 16px;
+  min-height: 14px;
   margin: 0;
   color: #ffe9b0;
-  font-size: 13px;
-  line-height: 16px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 14px;
+}
+.pch small.pac {
+  padding: 0 4px;
+  border-radius: 999px;
+  letter-spacing: 0.01em;
+}
+.pch small.act-fold {
+  background: #3b333a;
+  color: #e2dade;
+}
+.pch small.act-check {
+  background: #135d6e;
+  color: #e6f9ff;
+}
+.pch small.act-call {
+  background: #146338;
+  color: #e6ffef;
+}
+.pch small.act-bet,
+.pch small.act-raise {
+  background: #b45309;
+  color: #fff7ed;
+}
+.pch small.act-all {
+  background: #ffd23f;
+  color: #33070f;
+  font-weight: 900;
+}
+.pch small.act-sb,
+.pch small.act-bb {
+  background: #1f2d3d;
+  color: #edf2f7;
 }
 /* 還沒有行動就只寫籌碼，不留一行空白 */
 .pch small:empty {
   display: none;
-}
-.pch .all {
-  color: #ffd23f;
-  font-weight: 900;
 }
 .pkt .out .lhd,
 .pkt .out .pch b {
@@ -9330,8 +9445,8 @@ a.b,
   background: #46343a;
   color: #e6dadd;
 }
-.pkt .out .pch small {
-  color: #fff;
+.pkt .out .pch {
+  background: #1b2421cc;
 }
 .pg-poker .pkt .won .ltg {
   border-color: #ffd23f;
@@ -9350,22 +9465,33 @@ a.b,
   align-content: center;
   color: #fff;
   text-align: center;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .pmd small {
   margin: 0;
-  font-size: 14px;
+  color: #d6efe6;
+  font-size: 13px;
 }
 .pg-poker .pmd .lfi {
   font-size: 17px;
-  line-height: 1.25;
+  line-height: 1.15;
 }
 .pg-poker .pmd .lfi.me {
-  font-size: 27px;
+  font-size: 25px;
+  text-shadow: 0 1px 8px #ffd23f66;
 }
 .pg-poker .pmd .lsec:not(:empty) {
-  margin: 0;
-  font-size: 15px;
+  margin: 1px 0 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #0a2e2299;
+  font-size: 12px;
+  line-height: 15px;
+}
+.hot .pmd .lsec:not(:empty) {
+  background: #c9302b;
+  color: #fff;
+  font-weight: 900;
 }
 /* 公共牌和底池 */
 .pbd {
@@ -9377,29 +9503,39 @@ a.b,
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 4px;
+  gap: 3px;
 }
 .pcs5 {
   display: flex;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
+}
+/* 翻牌 3、轉牌 1、河牌 1 分開少少，一看就懂 */
+.pcs5 .pcd:nth-child(4),
+.pcs5 .pcd:nth-child(5) {
+  margin-left: 3px;
 }
 .ppt {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid #ffd23f59;
+  border-radius: 999px;
+  background: #092c21cc;
   color: #ffd95e;
-  font-size: 21px;
-  line-height: 24px;
+  font-size: 17px;
+  line-height: 19px;
 }
 .ppt small {
   margin: 0;
-  color: #fff;
-  font-size: 15px;
+  color: #e6f5ef;
+  font-size: 13px;
 }
 /* 開了底牌：頭像換成兩張牌，下面寫牌型或者收回幾多 */
 .pg-poker .pks2 .pkt {
   --h: 82px;
+  --b: 102px;
 }
 .pks2 .sh .lhx {
   display: none;
@@ -9415,7 +9551,7 @@ a.b,
   margin: 0;
   padding: 0 6px;
   border-radius: 7px;
-  background: #3a0a14cc;
+  background: #3a0a14d9;
   color: #fff;
   font-size: 13px;
   line-height: 17px;
@@ -9425,7 +9561,8 @@ a.b,
   background: none;
 }
 .pnm.got {
-  color: #ffd23f;
+  background: #ffd23f;
+  color: #33070f;
   font-weight: 900;
 }
 /* 自己的底牌和牌型 */
@@ -9434,13 +9571,22 @@ a.b,
   align-items: center;
   gap: 10px;
 }
+.pmy .phd {
+  cursor: pointer;
+}
+.pmy .phd:focus-visible {
+  outline: 2px solid #ffd23f;
+  outline-offset: 3px;
+  border-radius: 8px;
+}
 .pmy .pcd {
   --w: 48px;
 }
 .pmy .x {
   flex: 1;
   display: grid;
-  line-height: 1.25;
+  gap: 1px;
+  line-height: 1.2;
 }
 .pmy .x b {
   font-size: 20px;
@@ -9448,16 +9594,22 @@ a.b,
 }
 .pmy .x small {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
+}
+.pmy .x .pmh {
+  color: var(--soft);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .pbt {
   display: grid;
-  gap: 6px;
+  gap: 5px;
 }
 .pbt button {
-  min-height: 32px;
+  min-height: 30px;
   padding: 2px 10px;
-  font-size: 14px;
+  border-radius: 999px;
+  font-size: 13px;
   white-space: nowrap;
 }
 .ldk .pfd,
@@ -9466,44 +9618,111 @@ a.b,
   font-size: 18px;
   white-space: nowrap;
 }
+.ldk .pfd {
+  background: var(--paper);
+  color: var(--soft);
+  border: 2px solid var(--btnl);
+}
 .ldk .prs {
   flex: 1;
   flex-direction: column;
   gap: 0;
   background: #c9302b;
   color: #fff;
-  line-height: 1.2;
+  border: 0;
+  box-shadow: 0 3px 0 #8a1d19;
+  line-height: 1.15;
+}
+.ldk .prs small {
+  opacity: 0.9;
+}
+#pkgo.sure {
+  background: #c9302b;
+  color: #fff;
+  box-shadow: 0 3px 0 #8a1d19;
 }
 .pqk button {
   flex-direction: column;
   gap: 0;
-  min-height: 48px;
+  min-height: 46px;
   padding: 3px;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .pqk button[aria-pressed='true'],
 .pg-poker .quick button[aria-pressed='true'] {
   background: #ffd23f;
   color: #33070f;
 }
+/* 拖動滑桿：覆蓋全域 input 高度和內距，避免變粗 */
+.prg {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 4px;
+}
+.prg #pkrg {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+  box-shadow: inset 0 1px 2px #0003;
+  cursor: pointer;
+}
+.prg #pkrg::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.prg #pkrg::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border: 2.5px solid #33070f;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 2px 5px #0005;
+}
+.prg #pkrg::-moz-range-track {
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line);
+}
+.prg #pkrg::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid #33070f;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 2px 5px #0005;
+}
 .pvl {
   display: grid;
-  grid-template-columns: 58px 1fr 58px;
+  grid-template-columns: 56px 1fr 56px;
   gap: 8px;
 }
 .pvl button {
-  min-height: 48px;
+  min-height: 46px;
   padding: 0;
   font-size: 24px;
 }
 .pvl input {
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 700;
   text-align: center;
 }
 .pby {
   display: grid;
   gap: 8px;
+  grid-template-columns: 1fr 1fr;
 }
 .pby h2 {
   margin: 0;
@@ -9516,9 +9735,6 @@ a.b,
   min-height: 44px;
 }
 /* 金額和入座放在同一行，不用遮住張枱 */
-.pby {
-  grid-template-columns: 1fr 1fr;
-}
 .pby > * {
   grid-column: 1 / -1;
 }
@@ -9539,6 +9755,27 @@ a.b,
 .pg-poker .lsc {
   grid-template-columns: 1fr;
 }
+.pg-poker .lsc > div.me {
+  background: var(--pink);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  padding-inline: 8px;
+  margin-inline: -8px;
+}
+.pdls {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid #d4a61e;
+  border-radius: 999px;
+  background: #fff;
+  color: #7d1315;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 16px;
+  vertical-align: middle;
+}
 .pg-poker .card .quick button {
   padding-inline: 4px;
   font-size: 16px;
@@ -9551,10 +9788,26 @@ a.b,
   width: 90px;
 }
 .ldk .pme {
-  font-size: 18px;
+  display: inline-flex;
+  align-items: baseline;
+  justify-self: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 16px;
+}
+.ldk .pme.up {
+  background: var(--pink);
+  border: 1px solid var(--win);
+  color: var(--win);
+}
+.ldk .pme.dn {
+  background: var(--pink);
+  color: var(--lose);
 }
 .pme b {
-  font-size: 24px;
+  font-size: 22px;
 }
 .ldk .lres .pme b {
   font-size: 22px;
@@ -9685,27 +9938,37 @@ a.b,
   font-weight: 500;
 }
 /* 地方不夠高：座位和牌再縮細 */
+.pg-poker .ltb.sm {
+  padding: 6px 8px 6px;
+  margin-bottom: 8px;
+}
+.pg-poker .ltb.sm .ptop {
+  font-size: 12px;
+  line-height: 18px;
+}
 .pg-poker .ltb.sm .pkt {
-  --v: 27px;
-  --h: 54px;
-  --b: 78px;
+  --v: 26px;
+  --h: 56px;
+  --b: 82px;
 }
 .pg-poker .ltb.sm .pkt .lrg li {
   gap: 2px;
 }
 .ltb.sm .pkt .ltg {
+  border-width: 1px;
   line-height: 16px;
 }
 .ltb.sm .pch {
-  line-height: 16px;
+  padding: 1px 3px;
+  line-height: 15px;
 }
 .ltb.sm .pch small {
-  min-height: 14px;
-  line-height: 14px;
+  min-height: 13px;
+  line-height: 13px;
 }
 .pg-poker .ltb.sm.pks2 .pkt {
-  --h: 74px;
-  --b: 84px;
+  --h: 76px;
+  --b: 88px;
 }
 .ltb.sm .pbd .pcd {
   --w: 36px;
@@ -9714,22 +9977,38 @@ a.b,
   --w: 24px;
 }
 .ltb.sm .ppt {
-  line-height: 20px;
+  font-size: 16px;
+  line-height: 18px;
 }
 .ltb.sm ~ .ldk .pmy .pcd {
   --w: 42px;
 }
 /* 更矮的手機 */
 .pg-poker .ltb.xs {
-  padding-block: 2px;
+  padding: 3px 6px;
+  margin-bottom: 6px;
+}
+.pg-poker .ltb.xs .ptop {
+  margin-bottom: 1px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.pg-poker .ltb.xs .ptop .pst {
+  padding: 0 6px;
+  font-size: 11.5px;
+  line-height: 16px;
 }
 .pg-poker .ltb.xs .pkt {
   --h: 52px;
-  --b: 70px;
+  --b: 72px;
+  margin-top: 2px;
+}
+.pg-poker .ltb.xs .pkt .ltg {
+  line-height: 15px;
 }
 .pg-poker .ltb.xs.pks2 .pkt {
-  --h: 68px;
-  --b: 76px;
+  --h: 70px;
+  --b: 80px;
 }
 .ltb.xs .pbd .pcd {
   --w: 32px;
@@ -9737,9 +10016,16 @@ a.b,
 .ltb.xs.pks2 .pkt .lrg .pcd {
   --w: 21px;
 }
+.ltb.xs .ppt {
+  font-size: 15px;
+  line-height: 17px;
+}
+.ltb.xs .ppt small {
+  font-size: 12px;
+}
 .ltb.xs ~ .ldk {
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 5px;
+  padding: 6px 8px;
 }
 .ltb.xs ~ .ldk .pmy .pcd {
   --w: 36px;
@@ -9748,20 +10034,40 @@ a.b,
   gap: 4px;
 }
 .ltb.xs ~ .ldk .pbt button {
-  min-height: 26px;
-  padding: 0 10px;
+  min-height: 25px;
+  padding: 0 9px;
+  font-size: 12px;
 }
-.ltb.xs ~ .ldk .pqk button,
+.ltb.xs ~ .ldk .pqk button {
+  min-height: 36px;
+  padding-block: 1px;
+}
+.ltb.xs ~ .ldk .prg {
+  height: 20px;
+}
 .ltb.xs ~ .ldk .pvl button,
 .ltb.xs ~ .ldk .pvl input {
-  min-height: 42px;
+  min-height: 36px;
   padding-block: 0;
 }
 .ltb.xs ~ .ldk .go,
 .ltb.xs ~ .ldk .pfd,
 .ltb.xs ~ .ldk .prs,
 .ltb.xs ~ .ldk .lgo button {
-  min-height: 48px;
+  min-height: 42px;
+}
+.ltb.xs ~ .ldk .pby {
+  gap: 5px;
+}
+.ltb.xs ~ .ldk .pby h2 {
+  font-size: 18px;
+}
+.ltb.xs ~ .ldk .pby .quick button {
+  min-height: 36px;
+}
+.ltb.xs ~ .ldk .pby .amt {
+  min-height: 44px;
+  font-size: 22px;
 }
 
 @media (max-width: 380px) {
@@ -9773,25 +10079,31 @@ a.b,
     font-size: 12px;
   }
   .pks {
-    gap: 4px;
+    gap: 2px;
   }
   .pch {
-    font-size: 14px;
+    padding: 1px 2px;
+    font-size: 13px;
+    line-height: 14px;
   }
   .pch small {
-    font-size: 12px;
+    font-size: 10.5px;
+    line-height: 13px;
+  }
+  .pch small.pac {
+    padding: 0 3px;
   }
   .pg-poker .pkt {
-    --v: 27px;
+    --v: 24px;
   }
   .pg-poker .pmd .lfi {
     font-size: 14.5px;
   }
   .pg-poker .pmd .lfi.me {
-    font-size: 24px;
+    font-size: 22px;
   }
   .pnm {
-    padding: 0;
+    padding: 0 2px;
     font-size: 12px;
   }
   .pmy {
@@ -9811,6 +10123,21 @@ a.b,
   }
 }
 @media (min-width: 1000px) {
+  .ptop {
+    max-width: 700px;
+    font-size: 16px;
+    line-height: 26px;
+    margin-bottom: 6px;
+  }
+  .ptop .pst {
+    padding: 1px 12px;
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .pdots b {
+    width: 8px;
+    height: 8px;
+  }
   .pg-poker .pkt {
     --v: 54px;
     --h: 100px;
@@ -9825,11 +10152,15 @@ a.b,
   .pdl {
     width: 26px;
     height: 26px;
-    font-size: 17px;
-    line-height: 24px;
+    font-size: 16px;
+    line-height: 23px;
   }
   .pg-poker .pks2 .pkt {
     --h: 118px;
+    --b: 160px;
+  }
+  .pbd {
+    gap: 6px;
   }
   .pbd .pcd,
   .pks2 .pbd .pcd {
@@ -9841,28 +10172,37 @@ a.b,
   .pcs5 {
     gap: 9px;
   }
+  .pcs5 .pcd:nth-child(4),
+  .pcs5 .pcd:nth-child(5) {
+    margin-left: 6px;
+  }
   .ppt {
-    font-size: 32px;
-    line-height: 36px;
+    padding: 3px 16px;
+    font-size: 30px;
+    line-height: 34px;
   }
   .ppt small {
-    font-size: 20px;
+    font-size: 19px;
   }
   .pch {
-    font-size: 22px;
-    line-height: 25px;
+    padding: 3px 8px 4px;
+    font-size: 21px;
+    line-height: 24px;
   }
   .pch small {
-    min-height: 22px;
-    font-size: 17px;
-    line-height: 22px;
+    min-height: 21px;
+    font-size: 15.5px;
+    line-height: 21px;
+  }
+  .pch small.pac {
+    padding: 0 8px;
   }
   .pnm {
     font-size: 16px;
     line-height: 22px;
   }
   .pmd small {
-    font-size: 18px;
+    font-size: 17px;
   }
   .pg-poker .pmd .lfi {
     font-size: 26px;
@@ -9871,13 +10211,18 @@ a.b,
     font-size: 46px;
   }
   .pg-poker .pmd .lsec:not(:empty) {
-    font-size: 20px;
+    font-size: 18px;
+    line-height: 24px;
+    padding: 1px 10px;
   }
   .pmy .pcd {
     --w: 68px;
   }
   .pmy .x b {
     font-size: 25px;
+  }
+  .pmy .x .pmh {
+    font-size: 15px;
   }
 }
 

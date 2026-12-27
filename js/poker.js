@@ -100,11 +100,20 @@ const pkLeft = ({ pk, on }) => {
 };
 // 平時只是細字，最後五秒才變大變紅。時間到，任何一部手機都可以叫伺服器代行
 const pkTick = () => {
-  const e = document.querySelector('.pg-poker .lsec');
-  if (!e || document.hidden) return;
+  if (!document.querySelector('.pg-poker') || document.hidden) return;
   const G = pkNow(),
     { pk, me, on } = G;
-  if (pk.ph !== 'play') return;
+  if (pk.ph === 'show') {
+    const b = document.querySelector('.pg-poker .ldk [data-a=pkdeal]');
+    if (b && b.disabled && pkReel(pk).done && PKR.ready(pk, (id) => !on(id)).length >= PKR.MIN && G.live) {
+      const soon = pk.at + PKR.look(pk.last) - Date.now() - (inRoom() ? NET.skew || 0 : 0);
+      const t = soon > 0 ? zh`下一鋪（${Math.ceil(soon / 1000)}）` : '下一鋪';
+      if (b.textContent !== t) b.textContent = t;
+    }
+    return;
+  }
+  const e = document.querySelector('.pg-poker .lsec');
+  if (!e || pk.ph !== 'play') return;
   // 測試模式：看玩法、牌型表或設定的時候停錶
   if (!inRoom() && document.querySelector('dialog, #intro')) return void (pk.at += 250);
   const left = pkLeft(G),
@@ -119,7 +128,7 @@ const pkTick = () => {
     e.textContent = t;
     if (hot && sec && pk.turn === me) snd('tick');
   }
-  document.querySelector('.lfe').classList.toggle('hot', hot);
+  document.querySelector('.lfe')?.classList.toggle('hot', hot);
   // 自己先報，其他人遲一點，免得幾部手機一齊送
   const mine = pk.turn === me;
   if (left > (mine ? 0 : -900) || !pk.in.includes(me) || Date.now() - PK.late < 2000) return;
@@ -145,6 +154,16 @@ const PKSEAT = {
   7: ['4/1', '2/1', '1/1', '1/2', '1/3', '2/3', '4/3'],
 };
 const PKACT = { sb: '小盲', bb: '大盲', check: '過牌', call: '跟注', bet: '下注', raise: '加到', all: '全下', fold: '棄牌' };
+const PKST = ['翻牌前', '翻牌', '轉牌', '河牌'];
+// 找出真正組成現在牌型的牌，方便一眼看出中了什麼；高牌就不亮
+const pkHits = (cards, e) => {
+  const k = e.v[0];
+  if (!k) return new Set();
+  if (k === 1) return new Set(cards.filter((c) => c >> 2 === e.v[1]));
+  if (k === 2) return new Set(cards.filter((c) => c >> 2 === e.v[1] || c >> 2 === e.v[2]));
+  if (k === 3 || k === 7) return new Set(cards.filter((c) => c >> 2 === e.v[1]));
+  return new Set(e.five);
+};
 // 座位很窄，過萬就寫成 8.9萬
 const pkShort = (n) => (n < 10000 ? f(n) : `${Math.round(n / 1000) / 10}萬`);
 const pkAct = (a) => (a ? `${a[2] ? '夠鐘' : ''}${PKACT[a[0]]}${a[1] ? ` ${pkShort(a[1])}` : ''}` : '');
@@ -153,6 +172,14 @@ const pkMoney = (n) => `<b class="num">${f(n)}</b>`;
 const pkSmall = () => {
   const h = innerWidth < 1000 ? innerHeight - (inRoom() ? 80 : 0) : 1e4;
   return h < 640 ? 'sm xs' : h < 720 ? 'sm' : '';
+};
+// 枱頂資訊列：第幾鋪、現在哪一輪、盲注
+const pkTop = ({ pk }) => {
+  const bl = `<span class="pbl">盲注 ${f(pk.sb)}／${f(pk.sb * 2)}</span>`;
+  if (pk.ph === 'play')
+    return `<div class="ptop"><span class="pnd">第 ${pk.n} 鋪</span><span class="pst-w"><em class="pst">${PKST[pk.st]}</em><i class="pdots" aria-hidden="true">${[0, 1, 2, 3].map((i) => `<b class="${i <= pk.st ? 'on' : ''}"></b>`).join('')}</i></span>${bl}</div>`;
+  if (pk.ph === 'show') return `<div class="ptop"><span class="pnd">第 ${pk.n} 鋪</span><em class="pst end">分勝負</em>${bl}</div>`;
+  return `<div class="ptop"><em class="pst">準備開局</em>${bl}<span class="plm">${pk.s ? `${pk.s} 秒` : '不限時'}</span></div>`;
 };
 // 一張枱：ids 圍枱的人，seat 每個人面前的東西，mid 枱中間，deck 公共牌那一行
 const pkTable = ({ pk, me, p, on }, ids, seat, mid, deck, cls = () => '', under = () => '') => {
@@ -173,10 +200,24 @@ const pkDeck = (L, pot, mark = () => '') => {
     fresh = (i) => (i >= PK.old && ms < 400 ? 'new' : '');
   return `<div class="pbd">${pot}<div class="pcs5" role="group" aria-label="公共牌" style="--s:-${ms}ms">${[0, 1, 2, 3, 4].map((i) => (i < L.length ? pkCard(L[i], `${mark(L[i])} ${fresh(i)}`) : pkCard(-1))).join('')}</div></div>`;
 };
+// 自己現在要做的提示：一句看懂目前要跟多少
+const pkHint = ({ pk, me }) => {
+  if (PK.hide) return '按牌面打開';
+  if (pk.turn === me) {
+    const o = PKR.can(pk, me),
+      put = pk.bet[me] || 0;
+    if (!o.call) return put ? zh`已放 ${f(put)}，可過牌` : '無人下注，可過牌';
+    return put ? zh`已放 ${f(put)}，需再跟 ${f(o.call)}` : zh`目前要跟 ${f(o.call)}`;
+  }
+  if (!pk.chips[me]) return '已全下，等開牌';
+  return pk.bet[me] ? zh`本輪已放 ${f(pk.bet[me])}` : '';
+};
 // 自己的底牌和現在的牌型，一直在操作面板最上面
-const pkMine = ({ pk, d }) => {
-  const e = PKR.best([...d, ...pk.board]);
-  return `<div class="pmy"><div class="phd">${d.map((c) => (PK.hide ? pkCard() : pkCard(c))).join('')}</div><div class="x"><small>你現在有</small><b>${PK.hide ? '已蓋住' : PKR.nameOf(e.v)}</b></div><div class="pbt"><button data-a="pkhide">${PK.hide ? '打開看' : '蓋住'}</button><button data-a="pkrank">牌型大小</button></div></div>`;
+const pkMine = (G, hits = new Set()) => {
+  const { pk, d } = G,
+    e = PKR.best([...d, ...pk.board]),
+    hint = pkHint(G);
+  return `<div class="pmy"><div class="phd" data-a="pkhide" role="button" tabindex="0" aria-label="${PK.hide ? '打開看底牌' : '蓋住底牌'}">${d.map((c) => (PK.hide ? pkCard() : pkCard(c, hits.has(c) ? 'hit' : ''))).join('')}</div><div class="x"><small>你現在有</small><b>${PK.hide ? '已蓋住' : PKR.nameOf(e.v)}</b>${hint ? `<small class="pmh">${hint}</small>` : ''}</div><div class="pbt"><button data-a="pkhide">${PK.hide ? '打開看' : '蓋住'}</button><button data-a="pkrank">牌型大小</button></div></div>`;
 };
 const pkErr = () => (PK.err ? `<p class="lerr" role="alert">${E(PK.err)}</p>` : '');
 // 填本金：和魚蝦蟹、賭大小同一個做法，但籌碼分開計
@@ -206,18 +247,21 @@ const pkPlay = (G) => {
       ? '<b class="lfi me">輪到你</b><span class="lsec num"></span>'
       : `<small>輪到</small><b class="lfi">${E(who.name)}</b><span class="lsec num"></span>`,
     pot = `<div class="ppt"><small>底池</small>${pkMoney(PKR.total(pk.put))}</div>`,
-    fold = pk.fold.includes(me);
-  return `<section class="table ltb ${pkSmall()}">${pkTable(
+    fold = pk.fold.includes(me),
+    inHand = pkIn(G) && d,
+    hits = inHand && !PK.hide ? pkHits([...d, ...pk.board], PKR.best([...d, ...pk.board])) : new Set();
+  return `<section class="table ltb ${pkSmall()}">${pkTop(G)}${pkTable(
     G,
     pk.in,
-    (id) => `<span class="pch">${pkMoney(pk.chips[id])}<small class="${pk.act[id]?.[0] || ''}">${pkAct(pk.act[id])}</small></span>`,
+    (id) =>
+      `<span class="pch">${pkMoney(pk.chips[id])}${pk.act[id] ? `<small class="pac act-${pk.act[id][0]}">${pkAct(pk.act[id])}</small>` : ''}</span>`,
     mid,
-    pkDeck(pk.board, pot),
+    pkDeck(pk.board, pot, (c) => (hits.has(c) ? 'hit' : '')),
     (id) => `${pk.turn === id ? 'now' : ''} ${pk.fold.includes(id) ? 'out' : ''}`,
   )}</section>
 <div class="dock ldk ${mine ? 'my' : ''}">${
-    pkIn(G) && d
-      ? `${pkMine(G)}${pkErr()}${mine ? pkBid(G) : `<p class="lw" role="status">${pk.chips[me] ? zh`等${E(who.name)}決定` : '你已經全下，等開牌'}${on(pk.turn) ? '' : '（離線，等一會會代他行動）'}</p>${pkNudge(G)}`}`
+    inHand
+      ? `${pkMine(G, hits)}${pkErr()}${mine ? pkBid(G) : `<p class="lw" role="status">${pk.chips[me] ? zh`等${E(who.name)}決定` : '你已經全下，等開牌'}${on(pk.turn) ? '' : '（離線，等一會會代他行動）'}</p>${pkNudge(G)}`}`
       : `${pkErr()}${pkOut(G) || `<p class="lw">${fold ? '你棄了牌，等下一鋪。' : '這一鋪已經開始，下一鋪就有你。'}</p>${fold ? pkNudge(G) : ''}`}`
   }</div>`;
 };
@@ -239,6 +283,7 @@ const pkBid = (G) => {
     // 滿池：先當跟注，再加底池那麼多，和一般的撲克 app 一樣
     const pot = PKR.total(pk.put) + o.call,
       to = (x) => Math.min(o.hi, Math.max(o.lo, Math.round(pk.cur + pot * x))),
+      val = Math.min(o.hi, Math.max(o.lo, PK.v || o.lo)),
       L = [
         ['最少', o.lo],
         ['半池', to(0.5)],
@@ -246,6 +291,7 @@ const pkBid = (G) => {
         ['全下', o.hi],
       ];
     return `<div class="g4 pqk">${L.map(([n, v]) => `<button data-a="pkset" data-i="${v}" aria-pressed="${PK.v === v}">${n}<small>${f(v)}</small></button>`).join('')}</div>
+${o.hi > o.lo ? `<div class="prg"><input id="pkrg" type="range" min="${o.lo}" max="${o.hi}" step="1" value="${val}" aria-label="拖動調整${word}金額"></div>` : ''}
 <div class="pvl"><button data-a="pkstep" data-i="-1" aria-label="減少">−</button><input id="pkv" inputmode="numeric" enterkeyhint="done" maxlength="7" aria-label="${word}到幾多" value="${PK.v || ''}"><button data-a="pkstep" data-i="1" aria-label="增加">＋</button></div>
 <div class="row lgo"><button data-a="pkopen">返回</button>${pkGo(G)}</div>`;
   }
@@ -255,24 +301,27 @@ const pkBid = (G) => {
       : o.call
         ? `跟注 ${f(o.call)}`
         : '過牌<small>不用放錢</small>'
-  }</button>${o.raise ? (o.lo === o.hi ? `<button data-a="pkset" data-i="${o.hi}" data-go="1" class="prs" ${off}>全下 ${f(o.hi - (pk.bet[me] || 0))}${S.sure === 'pkall2' ? '<small>再按一次</small>' : ''}</button>` : `<button data-a="pkopen" class="prs" ${off}>${word}</button>`) : ''}</div>`;
+  }</button>${o.raise ? (o.lo === o.hi ? `<button data-a="pkset" data-i="${o.hi}" data-go="1" class="prs" ${off}>${pk.bet[me] ? `全下到 ${f(o.hi)}<small>${S.sure === 'pkall2' ? '再按一次確定' : `再放 ${f(o.hi - (pk.bet[me] || 0))}`}</small>` : `全下 ${f(o.hi)}${S.sure === 'pkall2' ? '<small>再按一次</small>' : ''}`}</button>` : `<button data-a="pkopen" class="prs" ${off}>${word}<small>最少 ${f(o.lo)}</small></button>`) : ''}</div>`;
 };
-// 確定加注的按鈕。自己填數目時只換這個按鈕，不重畫整頁
+// 確定加注的按鈕。自己填數目或拉滑桿時只換這個按鈕，不重畫整頁
 const pkGo = ({ pk, me }) => {
   const o = PKR.can(pk, me),
     ok = Number.isInteger(PK.v) && PK.v >= o.lo && PK.v <= o.hi,
-    put = PK.v - (pk.bet[me] || 0);
-  return `<button id="pkgo" class="go x two" data-a="pkraise" ${ok && PK.wait !== pk.t ? '' : 'disabled'}>${
+    bet = pk.bet[me] || 0,
+    put = PK.v - bet;
+  return `<button id="pkgo" class="go x two ${ok && PK.v === o.hi && S.sure === 'pkall' ? 'sure' : ''}" data-a="pkraise" ${ok && PK.wait !== pk.t ? '' : 'disabled'}>${
     !ok
       ? `要 ${f(o.lo)} 至 ${f(o.hi)}`
       : PK.v === o.hi
-        ? `全下 ${f(put)}<small>${S.sure === 'pkall' ? '再按一次確定' : '用全部籌碼'}</small>`
-        : `${pk.cur ? '加注到' : '下注'} ${f(PK.v)}${pk.bet[me] ? `<small>再放 ${f(put)}</small>` : ''}`
+        ? bet
+          ? `全下到 ${f(PK.v)}<small>${S.sure === 'pkall' ? `再按一次，再放 ${f(put)}` : `再放 ${f(put)}`}</small>`
+          : `全下 ${f(put)}<small>${S.sure === 'pkall' ? '再按一次確定' : '用全部籌碼'}</small>`
+        : `${pk.cur ? '加注到' : '下注'} ${f(PK.v)}${bet ? `<small>再放 ${f(put)}</small>` : ''}`
   }</button>`;
 };
 // 分了勝負：先開各人的底牌，公共牌未開完就逐張開，最後才寫輸贏
 const pkShow = (G) => {
-  const { pk, me, p } = G,
+  const { pk, me } = G,
     L = pk.last,
     R0 = pkReel(pk),
     { done } = R0,
@@ -307,15 +356,16 @@ const pkShow = (G) => {
   const ready = PKR.ready(pk, (id) => !G.on(id)).length >= PKR.MIN,
     out = done && pkOut(G),
     // 留時間給大家看清楚，伺服器也是這樣計
-    soon = pk.at + PKR.look(L) - Date.now() - (inRoom() ? NET.skew || 0 : 0);
+    soon = pk.at + PKR.look(L) - Date.now() - (inRoom() ? NET.skew || 0 : 0),
+    waitLbl = done && ready && G.live && soon > 0 ? zh`下一鋪（${Math.ceil(soon / 1000)}）` : !done || ready ? '下一鋪' : '等其他人回來';
   if (soon > 0) pkLater(soon + 30);
-  return `<section class="table ltb pks2 ${pkSmall()}">${pkTable(
+  return `<section class="table ltb pks2 ${pkSmall()}">${pkTop(G)}${pkTable(
     G,
     pk.in,
     (id) =>
       L.h[id]
         ? `<span class="pch"><span class="phd">${L.h[id].map((c) => pkCard(c, mark(c))).join('')}</span></span>`
-        : `<span class="pch">${pkMoney(pk.chips[id])}<small>${pk.fold.includes(id) ? '棄牌' : ''}</small></span>`,
+        : `<span class="pch">${pkMoney(pk.chips[id])}${pk.fold.includes(id) ? '<small class="pac act-fold">棄牌</small>' : ''}</span>`,
     done && wins.length === 1
       ? `<b class="lfi ${wins[0] === me ? 'me' : ''}">${names(wins)}</b><small>贏了</small>`
       : done
@@ -329,19 +379,18 @@ const pkShow = (G) => {
     },
   )}</section>
 <div class="dock ldk"><div class="lres" role="status">${said}${done && w !== undefined ? `<p class="pme ${w > 0 ? 'up' : w < 0 ? 'dn' : ''}">你這一鋪 <b class="num">${w ? sg(w) : '不輸不贏'}</b></p>` : ''}</div>${pkErr()}${
-    out ||
-    `<button class="go" data-a="pkdeal" ${done && ready && G.live && soon <= 0 ? '' : 'disabled'}>${!done || ready ? '下一鋪' : '等其他人回來'}</button>`
+    out || `<button class="go" data-a="pkdeal" ${done && ready && G.live && soon <= 0 ? '' : 'disabled'}>${waitLbl}</button>`
   }</div>`;
 };
 const pkStart = (G) => {
   const { pk, live, on } = G,
     ready = PKR.ready(pk, (id) => !on(id)).length >= PKR.MIN,
     out = pkOut({ ...G });
-  return `<section class="table ltb lidle ${pkSmall()}">${pkTable(
+  return `<section class="table ltb lidle ${pkSmall()}">${pkTop(G)}${pkTable(
     G,
     pk.p,
     (id) =>
-      `<span class="pch">${pkMoney(pk.chips[id])}<small>${pk.rest.includes(id) ? '休息' : pk.chips[id] ? '已入座' : '要加本金'}</small></span>`,
+      `<span class="pch">${pkMoney(pk.chips[id])}<small class="pac ${pk.rest.includes(id) ? 'act-fold' : pk.chips[id] ? 'act-check' : 'act-raise'}">${pk.rest.includes(id) ? '休息' : pk.chips[id] ? '已入座' : '要加本金'}</small></span>`,
     `<b class="lfi">${pk.p.length ? `${pk.p.length} 人入座` : '未有人入座'}</b>`,
     pkDeck([], `<div class="ppt"><small>小盲 ${f(pk.sb)}，大盲 ${f(pk.sb * 2)}</small></div>`),
   )}</section><div class="dock ldk">${pk.off ? `<p>${E(pk.off)}</p>` : ''}${pkErr()}${
@@ -366,7 +415,7 @@ const pkScore = ({ pk, me, p, on }) => {
     hold = pk.ph === 'show' && !pkReel(pk).done; // 未開完牌，先不要洩漏結果
   return `<section class="card"><h2>各人籌碼和輸贏</h2>${
     ids.length
-      ? `<div class="lsc">${ids.map((id) => `<div>${liAv(p(id))}<span class="x"><b>${id === me ? '我' : E(p(id).name || '')}</b>${id !== 1 && !inRoom() ? '<small class="pcs">電腦</small>' : ''}${!pk.p.includes(id) ? '<small>已離座</small>' : on(id) ? '' : '<small class="lof">離線</small>'}<small class="pbi">本金 ${f(pk.buy[id])}</small></span><span class="pnt">${hold ? '…' : `${pkMoney(pk.chips[id])}<small class="num ${cl(n[id])}">${n[id] ? sg(n[id]) : '打和'}</small>`}</span></div>`).join('')}</div>`
+      ? `<div class="lsc">${ids.map((id) => `<div class="${id === me ? 'me' : ''}">${liAv(p(id))}<span class="x"><b>${id === me ? '我' : E(p(id).name || '')}</b>${pk.ph !== 'idle' && pk.btn === id ? '<em class="pdls">莊</em>' : ''}${id !== 1 && !inRoom() ? '<small class="pcs">電腦</small>' : ''}${!pk.p.includes(id) ? '<small>已離座</small>' : on(id) ? '' : '<small class="lof">離線</small>'}<small class="pbi">本金 ${f(pk.buy[id])}</small></span><span class="pnt">${hold ? '…' : `${pkMoney(pk.chips[id])}<small class="num ${cl(n[id])}">${n[id] ? sg(n[id]) : '打和'}</small>`}</span></div>`).join('')}</div>`
       : '<p>還沒有人入座。</p>'
   }${
     sat
@@ -456,10 +505,13 @@ const pkSend = (op) => {
   }
   PK.err = PKR.step(pk, { t: pk.t, ...op }, 1, { rnd: R, sec: pkSolo().sec, now: Date.now() });
 };
-// 自己填數目
+// 自己填數目或拖動滑桿
 const pkType = (t) => {
   if (t.id === 'pksb') return void (PK.sb = t.value);
   PK.v = +t.value;
+  S.sure = 0;
+  const o = t.id === 'pkrg' ? document.getElementById('pkv') : document.getElementById('pkrg');
+  if (o) o.value = t.id === 'pkrg' ? String(PK.v) : Math.min(+o.max, Math.max(+o.min, PK.v || +o.min));
   const b = document.getElementById('pkgo');
   if (b) b.outerHTML = pkGo(pkNow());
   app.querySelectorAll('.pqk button').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.i === PK.v));
@@ -506,11 +558,14 @@ const PKA = {
   },
   pkset(d) {
     PK.v = +d.i;
-    if (d.go && sure2('pkall2')) pkSend({ a: 'raise', v: PK.v });
+    if (d.go) {
+      if (sure2('pkall2')) pkSend({ a: 'raise', v: PK.v });
+    } else S.sure = 0;
   },
   pkstep(d) {
     const { pk, me } = pkNow(),
       o = PKR.can(pk, me);
+    S.sure = 0;
     PK.v = Math.min(o.hi, Math.max(o.lo, PK.v + +d.i * pk.sb * 2));
   },
   pkraise() {

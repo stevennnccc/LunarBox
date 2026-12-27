@@ -894,6 +894,8 @@ app.addEventListener('input', (e) => {
   } else if (t.id === 'pkv' || t.id === 'pksb') {
     t.value = t.value.replace(/\D/g, '');
     pkType(t);
+  } else if (t.id === 'pkrg') {
+    pkType(t);
   } else if (t.id === 'chip') {
     t.value = t.value.replace(/\D/g, '');
     S.chip = +t.value;
