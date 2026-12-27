@@ -2,6 +2,14 @@
 
 最新的放最上面。每次做完一件事就加一條。更早的在 [CHANGELOG-OLD.md](CHANGELOG-OLD.md)。
 
+## 2026-12-27
+
+**記下新分支規則與粵語語音重錄流程**
+
+- `AGENTS.md` 新增第 10 條工作規則：每次改動都開新分支並開 PR，不直接 commit 或 push 到 `main`。
+- 新增 `.agents/skills/lunarbox-voice/SKILL.md`，記下在 CPU 環境用 `jmtl/hk-cantonese-cc0-qwen3-tts` 重錄 `audio/*.mp3` 時的相依版本、多 seed 防截斷、靜音與音高檢查步驟。
+- 檢查：只改文件與 AI 設定檔，沒有改遊戲檔案，未跑瀏覽器測試；已跑 `git diff --check` 確認格式正常。
+
 ## 2026-12-25
 
 **文件整理：AI 每次少讀一些**
