@@ -32,7 +32,7 @@
 7. 不要放密碼、API key 或 token。
 8. 只用原創或自己畫的圖。不要用 Monopoly 的名稱、版面、卡片文字或圖案，也不要用品牌標誌。
 9. Commit 訊息用英文，寫清楚改了什麼。文件和介面仍然用繁體中文。
-10. **每次改動都開新分支並開 PR，不要直接 commit 或 push 到 `main`**（`main` 會自動部署；非 `main` 分支的 `Workers Builds` 預覽檢查預期會失敗，詳見 `docs/DEPLOY.md`）。
+10. **功能或較大的改動開新分支並開 PR，測試確認沒問題後可以 merge 到 `main`**；很小的文件或文字修正可以直接改 `main`（`main` 會自動部署；非 `main` 分支的 `Workers Builds` 預覽檢查預期會失敗，詳見 `docs/DEPLOY.md`）。
 
 ## 介面要求（專案主人多次強調）
 

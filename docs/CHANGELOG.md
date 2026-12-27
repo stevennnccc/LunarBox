@@ -6,7 +6,7 @@
 
 **記下新分支規則與粵語語音重錄流程**
 
-- `AGENTS.md` 新增第 10 條工作規則：每次改動都開新分支並開 PR，不直接 commit 或 push 到 `main`。
+- `AGENTS.md` 新增第 10 條工作規則：功能或較大的改動開新分支並開 PR，測試確認沒問題後可以 merge 到 `main`；很小的文件或文字修正可以直接改 `main`。
 - 新增 `.agents/skills/lunarbox-voice/SKILL.md`，記下在 CPU 環境用 `jmtl/hk-cantonese-cc0-qwen3-tts` 重錄 `audio/*.mp3` 時的相依版本、多 seed 防截斷、靜音與音高檢查步驟。
 - 檢查：只改文件與 AI 設定檔，沒有改遊戲檔案，未跑瀏覽器測試；已跑 `git diff --check` 確認格式正常。
 
