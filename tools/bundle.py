@@ -27,8 +27,11 @@ html = re.sub(
     html,
 )
 # 字體放進檔案內
-font = base64.b64encode((root / 'fonts/lubrifont-1.woff2').read_bytes()).decode()
-html = html.replace('../fonts/lubrifont-1.woff2', 'data:font/woff2;base64,' + font)
+html = re.sub(
+    r'\.\./fonts/([a-z0-9.-]+\.woff2)',
+    lambda m: 'data:font/woff2;base64,' + base64.b64encode((root / 'fonts' / m[1]).read_bytes()).decode(),
+    html,
+)
 html = re.sub(r'\s*<link rel="preload"[^>]*>', '', html)
 # 單一檔案不能安裝，拿走安裝用的檔案
 html = re.sub(r'\s*<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>', '', html)

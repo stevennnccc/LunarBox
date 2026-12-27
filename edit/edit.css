@@ -1,8 +1,26 @@
-/* 花字只留下用得着的字（工具：Google Fonts 的 text= 參數），放在自己網站。其他文字用手機本身的字體，不用等下載。
-   招牌加了新的字，要重新產生並改檔名（檔案會長期留在手機），沒有的字會變回一般黑體 */
+/* 字體已自架在 fonts/（只留用得着的字 + 數字拉丁字母），不用連外部網站 */
 @font-face {
-  font-family: 'WDXL Lubrifont TC';
-  src: url('../fonts/lubrifont-1.woff2') format('woff2');
+  font-family: 'LB Num';
+  src: url('../fonts/nunito-1.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LB Round';
+  src: url('../fonts/chiron-r-500-1.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LB Round';
+  src: url('../fonts/chiron-r-700-1.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LB Display';
+  src: url('../fonts/chiron-r-800-1.woff2') format('woff2');
+  font-weight: 400 900;
   font-display: swap;
 }
 /* 編輯頁的樣式，不影響遊戲 */
@@ -79,7 +97,9 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    15px/1.5 'PingFang TC',
+    15px/1.5 'LB Num',
+    'LB Round',
+    'PingFang TC',
     'PingFang HK',
     'Noto Sans TC',
     'Noto Sans CJK TC',
@@ -167,7 +187,9 @@ input[type='checkbox'] {
 }
 .top h1 {
   font:
-    400 26px/1 'WDXL Lubrifont TC',
+    800 24px/1.1 'LB Num',
+    'LB Display',
+    'LB Round',
     'PingFang TC',
     sans-serif;
   white-space: nowrap;
