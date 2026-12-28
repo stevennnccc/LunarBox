@@ -1,44 +1,63 @@
-/* 花字只留下用得着的字（工具：Google Fonts 的 text= 參數），放在自己網站。其他文字用手機本身的字體，不用等下載。
-   招牌加了新的字，要重新產生並改檔名（檔案會長期留在手機），沒有的字會變回一般黑體 */
+/* 字體自架在 fonts/：Nunito（拉丁與等寬數字）＋昭源圓體 Chiron GoRound TC（精簡全站字集，500／700／800 三個字重）。
+   其他罕見字（例如玩家自訂名字）自動落回系統字體。更新字體檔時要改檔名，因為 _headers 會讓手機長期快取。 */
 @font-face {
-  font-family: 'WDXL Lubrifont TC';
-  src: url('../fonts/lubrifont-1.woff2') format('woff2');
+  font-family: 'LB Num';
+  src: url('../fonts/nunito-1.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LB Round';
+  src: url('../fonts/chiron-r-500-1.woff2') format('woff2');
+  font-weight: 400 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LB Round';
+  src: url('../fonts/chiron-r-700-1.woff2') format('woff2');
+  font-weight: 600 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LB Display';
+  src: url('../fonts/chiron-r-800-1.woff2') format('woff2');
+  font-weight: 400 900;
   font-display: swap;
 }
 :root {
   /* 頂部狀態列底下那條底色的高度，貼頂的東西要讓開它 */
   --sbar: env(safe-area-inset-top, 0px);
   color-scheme: light dark;
-  --red: #b0211f;
-  --deep: #7d1315;
-  --paper: #fff;
-  --ink: #33070f;
-  --soft: #7a4a50;
-  --pink: #ffdcd8;
-  --line: #f0c9c6;
+  --red: #b82522;
+  --deep: #7c1418;
+  --paper: #fffaf4;
+  --ink: #340a10;
+  --soft: #7b4c50;
+  --pink: #ffe6e0;
+  --line: #edd0c8;
   /* 可以按的東西：底、邊框、底邊 */
-  --btn: #ffe3df;
-  --btnl: #c0736d;
+  --btn: #ffebe5;
+  --btnl: #c8837b;
   --dng: #b3122a;
-  --gold: #e0b43c;
+  --gold: #e5b73e;
   --win: #b3122a;
-  --lose: #5b4a50;
+  --lose: #5d4b50;
 }
 /* 不用 light-dark()：舊一點的手機和 WeChat 內置瀏覽器未必支援 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --red: #35090d;
-    --deep: #1e0507;
-    --paper: #1c090c;
-    --ink: #ffe9e4;
-    --soft: #d9a9a6;
-    --pink: #42141c;
-    --line: #56212a;
-    --btn: #6a303a;
-    --btnl: #c08a8f;
+    --red: #340a0f;
+    --deep: #1d0609;
+    --paper: #200a0e;
+    --ink: #ffece6;
+    --soft: #dbaeaa;
+    --pink: #44161e;
+    --line: #5b252e;
+    --btn: #662e38;
+    --btnl: #c28e92;
     --dng: #ff9d92;
     --win: #ff9d92;
-    --lose: #c9bcc0;
+    --lose: #cbbec2;
   }
 }
 :root[data-theme='light'] {
@@ -46,18 +65,18 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --red: #35090d;
-  --deep: #1e0507;
-  --paper: #1c090c;
-  --ink: #ffe9e4;
-  --soft: #d9a9a6;
-  --pink: #42141c;
-  --line: #56212a;
-  --btn: #6a303a;
-  --btnl: #c08a8f;
+  --red: #340a0f;
+  --deep: #1d0609;
+  --paper: #200a0e;
+  --ink: #ffece6;
+  --soft: #dbaeaa;
+  --pink: #44161e;
+  --line: #5b252e;
+  --btn: #662e38;
+  --btnl: #c28e92;
   --dng: #ff9d92;
   --win: #ff9d92;
-  --lose: #c9bcc0;
+  --lose: #cbbec2;
 }
 * {
   box-sizing: border-box;
@@ -65,16 +84,20 @@
 }
 body {
   margin: 0;
-  /* 頂邊一定是 --red，和狀態列、#sbar 同色，不會見到一條線 */
-  background: radial-gradient(130% 260px at 50% 260px, #ffffff2e, #fff0) no-repeat var(--red);
+  /* 頂邊一定是 --red，和狀態列、#sbar 同色，不會見到一條線；中間帶柔暖金紅燈籠光澤 */
+  background: radial-gradient(115% 340px at 50% 210px, rgba(255, 212, 128, 0.22), rgba(255, 212, 128, 0)) no-repeat var(--red);
   color: var(--ink);
   font:
-    16px/1.55 'PingFang TC',
+    16px/1.55 'LB Num',
+    'LB Round',
+    'PingFang TC',
     'PingFang HK',
     'Noto Sans TC',
     'Noto Sans CJK TC',
     'Microsoft JhengHei',
     sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
 }
 main {
@@ -127,28 +150,30 @@ select,
   -webkit-user-drag: auto;
   -webkit-touch-callout: default;
 }
-/* 花字只用在招牌、遊戲名、福字和骰寶的大小單雙。房號、銀碼、舖名、標題都用一般黑體：花字的「口」像「冂」，7 像 1 */
+/* 招牌、福字、遊戲名、骰寶大小單雙用 ExtraBold 圓體；房號、銀碼、內文用圓體＋Nunito 等寬數字 */
 .d {
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1.2;
   margin: 0;
 }
 h1,
 .d.fun {
-  font-family: 'WDXL Lubrifont TC', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-  font-weight: 400;
-  line-height: 1.1;
+  font-family: 'LB Num', 'LB Display', 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
   margin: 0;
 }
 h1 {
-  font-size: 44px;
+  font-size: 42px;
   color: #fff;
 }
-/* 頁名和標題用一般黑體，較易讀 */
+/* 頁名和標題用清楚飽滿的圓體粗體 */
 h2 {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   line-height: 1.3;
+  letter-spacing: 0.02em;
   margin: 0 0 10px;
 }
 p {
@@ -177,10 +202,12 @@ header {
   color: #fff;
 }
 header h1 {
-  font-family: inherit;
-  font-size: 25px;
-  font-weight: 900;
+  font-family: 'LB Num', 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   flex: 1 1 auto; /* 字放大了、一行放不下時，按鈕自動落下一行，不會蓋住頁名 */
+  text-shadow: 0 1px 4px rgba(45, 5, 10, 0.25);
 }
 button,
 a.b {
@@ -188,31 +215,38 @@ a.b {
   font-weight: 700;
   min-height: 46px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 13px;
   padding: 8px 16px;
   background: var(--btn);
   color: var(--ink);
-  /* 邊框和底邊畫在按鈕裡面，不會改變大小 */
+  /* 邊框、高光和底邊畫在按鈕裡面，不會改變大小，並帶細緻層次 */
   box-shadow:
-    inset 0 0 0 1.5px var(--btnl),
-    inset 0 -3px 0 var(--btnl);
+    inset 0 0 0 1.2px var(--btnl),
+    inset 0 -2.5px 0 var(--btnl),
+    0 1px 2px rgba(52, 10, 16, 0.08);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  letter-spacing: 0.01em;
   touch-action: manipulation;
 }
 button.go,
 a.go {
-  background: var(--gold);
-  color: #43050f;
+  background: linear-gradient(180deg, #f3cd59 0%, var(--gold) 100%);
+  color: #3c0c0d;
   width: 100%;
   font-size: 18px;
+  font-weight: 800;
   min-height: 54px;
-  /* 畫在按鈕裡面，和旁邊沒有陰影的按鈕一樣高 */
-  box-shadow: inset 0 -3px 0 #a67c17;
+  letter-spacing: 0.02em;
+  /* 畫在按鈕裡面，和旁邊沒有陰影的按鈕一樣高；上方留柔亮高光，下方為古金厚邊 */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 0 #b18116,
+    0 4px 12px rgba(58, 8, 12, 0.18);
 }
 /* 有自己樣子的按鈕（棋盤格、下注格、籌碼、選人、清單……）不用共用的邊框 */
 :where(
@@ -270,6 +304,7 @@ button.go:disabled {
   /* 虛線、沒有底邊：一看就知道是在等，不是壞了 */
   outline: 2px dashed var(--btnl);
   outline-offset: -2px;
+  box-shadow: none;
 }
 ::placeholder {
   color: var(--soft);
@@ -299,21 +334,25 @@ input {
   font: inherit;
   width: 100%;
   min-height: 46px;
-  border: 2px solid var(--line);
-  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
   background: var(--paper);
   color: var(--ink);
   padding: 6px 12px;
+  box-shadow: inset 0 1px 2px rgba(52, 10, 16, 0.05);
 }
 label + input {
   margin-top: 6px;
 }
 .card {
   background: var(--paper);
-  border-radius: 20px;
+  border-radius: 22px;
   padding: 18px 16px;
   margin-bottom: 14px;
-  box-shadow: 0 6px 20px #2a040738;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 10px 26px rgba(46, 6, 10, 0.2),
+    0 2px 6px rgba(46, 6, 10, 0.1);
 }
 .card > :last-child {
   margin-bottom: 0;
@@ -379,14 +418,26 @@ label + input {
   justify-content: center;
   gap: 16px;
   color: #fff;
-  margin: 6px 0 10px;
+  margin: 6px 0 12px;
 }
 .brand img {
-  width: 104px;
+  width: 102px;
   height: auto;
+  filter: drop-shadow(0 8px 14px rgba(52, 6, 10, 0.3));
+}
+.brand h1 {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 10px rgba(52, 6, 10, 0.32);
 }
 .brand p {
   margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  opacity: 0.94;
+  text-shadow: 0 1px 4px rgba(52, 6, 10, 0.25);
 }
 .jl {
   display: block;
@@ -398,7 +449,13 @@ label + input {
   display: block;
   width: 100%;
   max-width: 470px;
-  margin: 6px auto 10px;
+  margin: 6px auto 12px;
+  filter: drop-shadow(0 12px 22px rgba(46, 4, 9, 0.34));
+}
+.box text {
+  font-family: 'LB Num', 'LB Display', 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 .box a {
   cursor: pointer;
@@ -416,8 +473,11 @@ label + input {
   outline: none;
 }
 .code {
-  font-size: 38px;
-  letter-spacing: 3px;
+  font-family: 'LB Num', 'LB Round', sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
 }
 .who {
   display: grid;
@@ -438,31 +498,33 @@ label + input {
 }
 .who button[aria-pressed='true'] {
   border-color: var(--gold);
-  background: #ffe9a8;
-  color: #43050f;
+  background: #ffebb0;
+  color: #3c0c0d;
 }
 .who [aria-pressed='true'] .win {
   color: #b3122a;
 }
 .who [aria-pressed='true'] .lose {
-  color: #5b4a50;
+  color: #5d4b50;
 }
 select {
   font: inherit;
   font-weight: 700;
   min-height: 46px;
   max-width: 60%;
-  border: 2px solid var(--line);
-  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 13px;
   background: var(--paper);
   color: var(--ink);
   padding: 6px 12px;
 }
 .amt {
+  font-family: 'LB Num', 'LB Round', sans-serif;
   font-size: 32px;
-  font-weight: 700;
+  font-weight: 800;
   text-align: center;
   margin: 6px 0 10px;
+  font-variant-numeric: tabular-nums;
 }
 .quick {
   display: grid;
@@ -485,6 +547,7 @@ select {
   color: var(--lose);
 }
 .num {
+  font-family: 'LB Num', 'LB Round', sans-serif;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
@@ -535,10 +598,13 @@ select {
   font-size: 21px;
 }
 .pay b.d {
+  font-family: 'LB Num', 'LB Round', sans-serif;
   font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
   display: block;
 }
-.pay svg {
+.pay > div > svg {
   width: 96px;
   height: 14px;
   display: block;
@@ -3893,6 +3959,12 @@ td:last-child {
     opacity: 0.16;
     pointer-events: none;
   }
+  :root:not([data-theme='light']) .card {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 224, 214, 0.1),
+      0 10px 28px rgba(0, 0, 0, 0.42),
+      0 2px 6px rgba(0, 0, 0, 0.25);
+  }
 }
 :root[data-theme='dark'] .avs button,
 :root[data-theme='dark'] .zoo button {
@@ -3914,6 +3986,12 @@ td:last-child {
   background: #1c090c;
   opacity: 0.16;
   pointer-events: none;
+}
+:root[data-theme='dark'] .card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 214, 0.1),
+    0 10px 28px rgba(0, 0, 0, 0.42),
+    0 2px 6px rgba(0, 0, 0, 0.25);
 }
 
 /* 空白的提示不佔位置；小按鈕的字不拆行 */
@@ -8137,6 +8215,7 @@ a.b,
   white-space: nowrap;
 }
 .lnm {
+  font-family: 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
   letter-spacing: -0.01em;
 }
 .lrg .now .ltg {
@@ -8674,6 +8753,7 @@ a.b,
 .lsc .x {
   flex: 1;
   min-width: 0;
+  font-family: 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -9469,7 +9549,7 @@ a.b,
 }
 .pmd small {
   margin: 0;
-  color: #d6efe6;
+  color: #fff;
   font-size: 13px;
 }
 .pg-poker .pmd .lfi {
@@ -11751,11 +11831,12 @@ h3 + .rul > li:first-child {
   height: 20px;
   border-radius: 50%;
   background: var(--gold);
-  color: #43050f;
+  color: #3c0c0d;
   font-size: 13px;
   font-weight: 900;
   line-height: 20px;
   text-align: center;
+  box-shadow: 0 2px 5px rgba(52, 6, 10, 0.25);
 }
 /* 選人、選位、選生肖：本來沒有邊框，和底色分不開 */
 :is(.who, .zmo, .syv, .zoo, .mjb, .lbf) > button[aria-pressed='false'],
@@ -11781,7 +11862,7 @@ main :is(.mjl, .mjg, .mjw, .row) > :is(.mjf, [data-a^='mj']),
 }
 .tbar > button:not(.ck, [aria-pressed='true']),
 .rkb {
-  box-shadow: inset 0 0 0 1.5px #ffffff73;
+  box-shadow: inset 0 0 0 1.2px #ffffff66;
 }
 /* 會清走紀錄：紅色字和紅框，不填滿；再按一次就會清走的時候才填滿 */
 button.dng {
@@ -11802,7 +11883,10 @@ button.dng.sure {
 header > :is(a.b, button),
 .ghost,
 .net > button {
-  box-shadow: inset 0 0 0 1.5px #ffffff73;
+  box-shadow:
+    inset 0 0 0 1.2px rgba(255, 240, 232, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 6px rgba(45, 5, 10, 0.22);
 }
 .foot > .ghost.dng {
   background: var(--deep) !important;

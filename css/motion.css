@@ -54,8 +54,8 @@
     animation-delay: calc(540ms + var(--t, 0ms));
   }
 
-  /* 結算：箭咀由付錢的人伸到收錢的人 */
-  #app[data-go] .pay svg {
+  /* 結算：箭咀由付錢的人伸到收錢的人（不包括頭像 SVG） */
+  #app[data-go] .pay > div > svg {
     animation: m-reach 0.5s ease-out backwards;
     animation-delay: calc(260ms + var(--t, 0ms));
   }
