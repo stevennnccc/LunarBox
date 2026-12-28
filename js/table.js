@@ -395,7 +395,7 @@ ${[...new Set([G.b, ...G.o].flatMap((b) => Object.keys(b || {})))]
   .filter((k) => k[0] === 'c')
   .map((k) => `<p class="tag ${hit(k) ? 'hit' : ''}">${nm(g, k)}${mineOn(k)}${theirs(k)}</p>`)
   .join('')}</div>`;
-  return `${head(t)}<section class="table"><div class="row bk"><span class="x">莊家：<b>${E(S.names[S.bank])}</b>${pc(S.bank)} 有 ${f(bk)}<br><small>${S.cap ? `每人每局上限 ${f(S.cap)}` : '每局不設上限'}${(S.bsec ?? RoomRules.SEC) ? '，下注限時 ' : '，下注'}${secWord(S.bsec ?? RoomRules.SEC)}</small></span>${S.pick ? '' : '<button data-a="bankers">枱面設定</button>'}</div>${
+  return `${head(t)}<section class="table"><div class="row bk"><span class="x">莊家：<b>${E(S.names[S.bank])}</b>${pc(S.bank)} 有 ${f(bk)}<br><small><span class="nw">${S.cap ? `每人每局上限 ${f(S.cap)}` : '每局不設上限'}</span> · <span class="nw">${(S.bsec ?? RoomRules.SEC) ? '下注限時 ' : '下注'}${secWord(S.bsec ?? RoomRules.SEC)}</span></small></span>${S.pick ? '' : '<button data-a="bankers">枱面設定</button>'}</div>${
     S.pick
       ? `<div class="set"><b>誰做莊？</b><div class="row wrap">${onTable()
           .map((i) => `<button data-a="bank" data-i="${i}" ${i === S.bank ? 'disabled' : ''}>${av(i)}${E(S.names[i])}${pc(i)}</button>`)

@@ -1,26 +1,20 @@
-/* 字體自架在 fonts/：Nunito（拉丁與等寬數字）＋昭源圓體 Chiron GoRound TC（精簡全站字集，500／700／800 三個字重）。
-   其他罕見字（例如玩家自訂名字）自動落回系統字體。更新字體檔時要改檔名，因為 _headers 會讓手機長期快取。 */
+/* 字體自架在 fonts/：霞鶩文楷 LXGW WenKai TC（精簡全站 1,544 字集，400／700）＋ Noto Serif TC（900 粗體數字）。
+   罕見字（例如玩家自訂名字）自動落回系統字體。更新字體檔時要改檔名，因為 _headers 會讓手機長期快取。 */
 @font-face {
-  font-family: 'LB Num';
-  src: url('../fonts/nunito-1.woff2') format('woff2');
-  font-weight: 200 1000;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'LB Round';
-  src: url('../fonts/chiron-r-500-1.woff2') format('woff2');
+  font-family: 'LB Kai';
+  src: url('../fonts/wenkai-400-1.woff2') format('woff2');
   font-weight: 400 500;
   font-display: swap;
 }
 @font-face {
-  font-family: 'LB Round';
-  src: url('../fonts/chiron-r-700-1.woff2') format('woff2');
+  font-family: 'LB Kai';
+  src: url('../fonts/wenkai-700-1.woff2') format('woff2');
   font-weight: 600 900;
   font-display: swap;
 }
 @font-face {
-  font-family: 'LB Display';
-  src: url('../fonts/chiron-r-800-1.woff2') format('woff2');
+  font-family: 'LB Serif';
+  src: url('../fonts/serif-num-1.woff2') format('woff2');
   font-weight: 400 900;
   font-display: swap;
 }
@@ -28,36 +22,36 @@
   /* 頂部狀態列底下那條底色的高度，貼頂的東西要讓開它 */
   --sbar: env(safe-area-inset-top, 0px);
   color-scheme: light dark;
-  --red: #b82522;
-  --deep: #7c1418;
-  --paper: #fffaf4;
-  --ink: #340a10;
-  --soft: #7b4c50;
-  --pink: #ffe6e0;
-  --line: #edd0c8;
+  --red: #9b1d1c;
+  --deep: #6b1114;
+  --paper: #fcf4e3;
+  --ink: #38130f;
+  --soft: #704632;
+  --pink: #f4e5c8;
+  --line: #dcc090;
   /* 可以按的東西：底、邊框、底邊 */
-  --btn: #ffebe5;
-  --btnl: #c8837b;
-  --dng: #b3122a;
-  --gold: #e5b73e;
-  --win: #b3122a;
-  --lose: #5d4b50;
+  --btn: #f6e7c9;
+  --btnl: #b68a48;
+  --dng: #a31820;
+  --gold: #e6b84c;
+  --win: #a81c22;
+  --lose: #5a4842;
 }
 /* 不用 light-dark()：舊一點的手機和 WeChat 內置瀏覽器未必支援 */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --red: #340a0f;
-    --deep: #1d0609;
-    --paper: #200a0e;
-    --ink: #ffece6;
-    --soft: #dbaeaa;
-    --pink: #44161e;
-    --line: #5b252e;
-    --btn: #662e38;
-    --btnl: #c28e92;
-    --dng: #ff9d92;
-    --win: #ff9d92;
-    --lose: #cbbec2;
+    --red: #2f090c;
+    --deep: #1b0507;
+    --paper: #230d0f;
+    --ink: #faecd2;
+    --soft: #d9be92;
+    --pink: #3f1819;
+    --line: #613d2e;
+    --btn: #52201f;
+    --btnl: #c29b58;
+    --dng: #ff9f8f;
+    --win: #ff9f8f;
+    --lose: #cbb9ae;
   }
 }
 :root[data-theme='light'] {
@@ -65,18 +59,18 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --red: #340a0f;
-  --deep: #1d0609;
-  --paper: #200a0e;
-  --ink: #ffece6;
-  --soft: #dbaeaa;
-  --pink: #44161e;
-  --line: #5b252e;
-  --btn: #662e38;
-  --btnl: #c28e92;
-  --dng: #ff9d92;
-  --win: #ff9d92;
-  --lose: #cbbec2;
+  --red: #2f090c;
+  --deep: #1b0507;
+  --paper: #230d0f;
+  --ink: #faecd2;
+  --soft: #d9be92;
+  --pink: #3f1819;
+  --line: #613d2e;
+  --btn: #52201f;
+  --btnl: #c29b58;
+  --dng: #ff9f8f;
+  --win: #ff9f8f;
+  --lose: #cbb9ae;
 }
 * {
   box-sizing: border-box;
@@ -84,18 +78,22 @@
 }
 body {
   margin: 0;
-  /* 頂邊一定是 --red，和狀態列、#sbar 同色，不會見到一條線；中間帶柔暖金紅燈籠光澤 */
-  background: radial-gradient(115% 340px at 50% 210px, rgba(255, 212, 128, 0.22), rgba(255, 212, 128, 0)) no-repeat var(--red);
+  /* 頂邊一定是 --red，和狀態列、#sbar 同色；下層帶暖金燈籠光暈與淡雅同心波紋 */
+  background:
+    radial-gradient(circle at 50% 220px, rgba(255, 215, 130, 0.22) 0%, rgba(255, 215, 130, 0) 58%),
+    repeating-radial-gradient(circle at 0 0, rgba(245, 204, 112, 0.06) 0 1px, transparent 1px 28px),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 14px, rgba(20, 2, 5, 0.42) 100%) var(--red);
+  background-attachment: scroll;
+  min-height: 100dvh;
   color: var(--ink);
   font:
-    16px/1.55 'LB Num',
-    'LB Round',
+    16px/1.55 'LB Kai',
     'PingFang TC',
     'PingFang HK',
     'Noto Sans TC',
     'Noto Sans CJK TC',
     'Microsoft JhengHei',
-    sans-serif;
+    serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -150,30 +148,30 @@ select,
   -webkit-user-drag: auto;
   -webkit-touch-callout: default;
 }
-/* 招牌、福字、遊戲名、骰寶大小單雙用 ExtraBold 圓體；房號、銀碼、內文用圓體＋Nunito 等寬數字 */
+/* 招牌、福字、遊戲名、骰寶大小單雙用霞鶩文楷粗體，房號與金額用 Noto Serif TC 粗體襯線數字 */
 .d {
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   margin: 0;
 }
 h1,
 .d.fun {
-  font-family: 'LB Num', 'LB Display', 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: 0.01em;
+  font-family: 'LB Kai', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', serif;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
   margin: 0;
 }
 h1 {
-  font-size: 42px;
-  color: #fff;
+  font-size: 44px;
+  color: #fff4d2;
 }
-/* 頁名和標題用清楚飽滿的圓體粗體 */
+/* 頁名和標題用溫潤有力的霞鶩文楷粗體 */
 h2 {
   font-size: 21px;
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.05em;
   margin: 0 0 10px;
 }
 p {
@@ -199,15 +197,16 @@ header {
   align-items: center;
   gap: 12px;
   margin-bottom: 14px;
-  color: #fff;
+  color: #fff4d2;
 }
 header h1 {
-  font-family: 'LB Num', 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-  font-size: 24px;
+  font-family: 'LB Kai', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', serif;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: 0.02em;
+  color: #fff4d2;
   flex: 1 1 auto; /* 字放大了、一行放不下時，按鈕自動落下一行，不會蓋住頁名 */
-  text-shadow: 0 1px 4px rgba(45, 5, 10, 0.25);
+  text-shadow: 0 2px 6px rgba(40, 4, 8, 0.38);
 }
 button,
 a.b {
@@ -215,38 +214,38 @@ a.b {
   font-weight: 700;
   min-height: 46px;
   border: 0;
-  border-radius: 13px;
+  border-radius: 14px;
   padding: 8px 16px;
   background: var(--btn);
   color: var(--ink);
-  /* 邊框、高光和底邊畫在按鈕裡面，不會改變大小，並帶細緻層次 */
+  /* 細緻古金銅邊與微厚底邊 */
   box-shadow:
     inset 0 0 0 1.2px var(--btnl),
-    inset 0 -2.5px 0 var(--btnl),
-    0 1px 2px rgba(52, 10, 16, 0.08);
+    inset 0 -2px 0 var(--btnl),
+    0 2px 5px rgba(56, 19, 15, 0.08);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   touch-action: manipulation;
 }
 button.go,
 a.go {
-  background: linear-gradient(180deg, #f3cd59 0%, var(--gold) 100%);
-  color: #3c0c0d;
+  background: linear-gradient(180deg, #f6d573 0%, var(--gold) 55%, #d6a22e 100%);
+  color: #38100c;
   width: 100%;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 19px;
+  font-weight: 700;
   min-height: 54px;
-  letter-spacing: 0.02em;
-  /* 畫在按鈕裡面，和旁邊沒有陰影的按鈕一樣高；上方留柔亮高光，下方為古金厚邊 */
+  border-radius: 999px;
+  letter-spacing: 0.06em;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -3px 0 #b18116,
-    0 4px 12px rgba(58, 8, 12, 0.18);
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -3px 0 #a87714,
+    0 6px 16px rgba(48, 6, 10, 0.24);
 }
 /* 有自己樣子的按鈕（棋盤格、下注格、籌碼、選人、清單……）不用共用的邊框 */
 :where(
@@ -335,24 +334,28 @@ input {
   width: 100%;
   min-height: 46px;
   border: 1.5px solid var(--line);
-  border-radius: 13px;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
   padding: 6px 12px;
-  box-shadow: inset 0 1px 2px rgba(52, 10, 16, 0.05);
+  box-shadow: inset 0 1px 3px rgba(56, 19, 15, 0.08);
 }
 label + input {
   margin-top: 6px;
 }
 .card {
-  background: var(--paper);
-  border-radius: 22px;
+  background: linear-gradient(180deg, #fdf6e7 0%, #f6ead2 100%);
+  border: 1.5px solid #d6b26f;
+  border-radius: 20px;
   padding: 18px 16px;
   margin-bottom: 14px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 10px 26px rgba(46, 6, 10, 0.2),
-    0 2px 6px rgba(46, 6, 10, 0.1);
+    inset 0 0 0 4px rgba(255, 252, 244, 0.8),
+    inset 0 0 0 5px rgba(202, 158, 76, 0.28),
+    0 14px 30px rgba(36, 4, 8, 0.34);
+}
+.card > h2 {
+  color: #7b1815;
 }
 .card > :last-child {
   margin-bottom: 0;
@@ -379,7 +382,7 @@ label + input {
   color: var(--soft);
 }
 .on-red {
-  color: #fff;
+  color: #fff0d1;
   font-size: 15px;
   text-align: center;
   text-wrap: balance;
@@ -417,27 +420,28 @@ label + input {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  color: #fff;
+  color: #fff4d2;
   margin: 6px 0 12px;
 }
 .brand img {
   width: 102px;
   height: auto;
-  filter: drop-shadow(0 8px 14px rgba(52, 6, 10, 0.3));
+  filter: drop-shadow(0 10px 18px rgba(40, 4, 8, 0.45));
 }
 .brand h1 {
-  font-size: 40px;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  text-shadow: 0 2px 10px rgba(52, 6, 10, 0.32);
+  font-size: 44px;
+  font-weight: 700;
+  color: #fff4d2;
+  letter-spacing: 0.04em;
+  text-shadow: 0 3px 12px rgba(45, 4, 8, 0.5);
 }
 .brand p {
   margin: 4px 0 0;
   font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  opacity: 0.94;
-  text-shadow: 0 1px 4px rgba(52, 6, 10, 0.25);
+  font-weight: 400;
+  color: #fff0d1;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 4px rgba(45, 4, 8, 0.35);
 }
 .jl {
   display: block;
@@ -450,12 +454,12 @@ label + input {
   width: 100%;
   max-width: 470px;
   margin: 6px auto 12px;
-  filter: drop-shadow(0 12px 22px rgba(46, 4, 9, 0.34));
+  filter: drop-shadow(0 16px 26px rgba(32, 3, 6, 0.48));
 }
 .box text {
-  font-family: 'LB Num', 'LB Display', 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-family: 'LB Kai', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
 .box a {
   cursor: pointer;
@@ -473,10 +477,11 @@ label + input {
   outline: none;
 }
 .code {
-  font-family: 'LB Num', 'LB Round', sans-serif;
-  font-size: 40px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-family: 'LB Serif', 'LB Kai', serif;
+  font-size: 42px;
+  font-weight: 900;
+  color: #7b1815;
+  letter-spacing: 0.14em;
   font-variant-numeric: tabular-nums;
 }
 .who {
@@ -499,13 +504,13 @@ label + input {
 .who button[aria-pressed='true'] {
   border-color: var(--gold);
   background: #ffebb0;
-  color: #3c0c0d;
+  color: #38100c;
 }
 .who [aria-pressed='true'] .win {
-  color: #b3122a;
+  color: #a81c22;
 }
 .who [aria-pressed='true'] .lose {
-  color: #5d4b50;
+  color: #5a4842;
 }
 select {
   font: inherit;
@@ -513,15 +518,15 @@ select {
   min-height: 46px;
   max-width: 60%;
   border: 1.5px solid var(--line);
-  border-radius: 13px;
+  border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
   padding: 6px 12px;
 }
 .amt {
-  font-family: 'LB Num', 'LB Round', sans-serif;
+  font-family: 'LB Serif', 'LB Kai', serif;
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 900;
   text-align: center;
   margin: 6px 0 10px;
   font-variant-numeric: tabular-nums;
@@ -547,9 +552,9 @@ select {
   color: var(--lose);
 }
 .num {
-  font-family: 'LB Num', 'LB Round', sans-serif;
+  font-family: 'LB Serif', 'LB Kai', serif;
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
+  font-weight: 900;
 }
 .tot {
   display: grid;
@@ -598,9 +603,9 @@ select {
   font-size: 21px;
 }
 .pay b.d {
-  font-family: 'LB Num', 'LB Round', sans-serif;
+  font-family: 'LB Serif', 'LB Kai', serif;
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 900;
   font-variant-numeric: tabular-nums;
   display: block;
 }
@@ -1994,7 +1999,7 @@ select {
 }
 #evd {
   width: min(440px, 100% - 24px);
-  max-height: 86vh;
+  max-height: 92vh;
   overflow-y: auto;
   border: 4px solid #e0b43c;
   border-radius: 20px;
@@ -2900,20 +2905,24 @@ header h1 {
   width: min(520px, 100% - 20px);
   max-height: 92vh;
   overflow-y: auto;
-  border: 5px solid #e0b43c;
+  border: 2.5px solid #d6b26f;
   border-radius: 24px;
-  background: #fffaf0;
-  color: #33070f;
+  background: linear-gradient(180deg, #fdf6e7 0%, #f6ead2 100%);
+  color: #38130f;
   padding: 16px;
   font: inherit;
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 252, 244, 0.72),
+    0 18px 44px rgba(20, 3, 6, 0.55);
 }
 #intro::backdrop {
-  background: #2a0407d9;
+  background: rgba(28, 4, 7, 0.78);
 }
 .ia {
   min-height: 210px;
   border-radius: 16px;
-  background: #8e1a1c;
+  background: linear-gradient(180deg, #8e1a1c 0%, #6b1114 100%);
+  border: 1px solid rgba(230, 184, 76, 0.35);
   color: #fff;
   display: flex;
   flex-wrap: wrap;
@@ -2921,6 +2930,29 @@ header h1 {
   justify-content: center;
   gap: 14px;
   padding: 16px;
+}
+.ig7 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.ig7 .icd {
+  width: calc((100% - 30px) / 4);
+  min-width: 0;
+  padding: 10px 4px 8px;
+  font-size: 15px;
+  border: 1px solid rgba(214, 178, 111, 0.5);
+  box-shadow: 0 3px 8px rgba(42, 4, 8, 0.22);
+}
+.ig7 .icd svg {
+  width: 48px;
+  height: 48px;
+}
+.ig7 .icd b {
+  white-space: nowrap;
+  font-size: 14.5px;
 }
 .ia > svg {
   width: 76px;
@@ -2940,7 +2972,7 @@ header h1 {
   align-content: center;
   gap: 4px;
   background: #fffaf0;
-  color: #33070f;
+  color: #38130f;
   border-radius: 14px;
   padding: 10px 12px;
   min-width: 84px;
@@ -3152,13 +3184,18 @@ header h1 {
   margin-bottom: 18px;
 }
 #intro button:not(.go) {
-  background: #ffdcd8;
-  color: #33070f;
+  background: #f6e7c9;
+  color: #38130f;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 1.2px #b68a48,
+    inset 0 -2px 0 #b68a48;
 }
 #intro .ivo [aria-pressed='true'] {
-  background: #17614a;
-  color: #fff;
+  background: linear-gradient(180deg, #1d6c53 0%, #144d3b 100%);
+  color: #fff4dc;
   outline: 0;
+  box-shadow: inset 0 0 0 1px rgba(230, 184, 76, 0.55);
 }
 /* 地圖用平面縮放，瀏覽器會按實際大小重畫文字，不會糊 */
 @media (max-width: 599px) {
@@ -3166,6 +3203,20 @@ header h1 {
     gap: 8px;
     padding: 12px;
     min-height: 170px;
+  }
+  .ig7 {
+    gap: 7px;
+  }
+  .ig7 .icd {
+    width: calc((100% - 21px) / 4);
+    padding: 8px 2px 7px;
+  }
+  .ig7 .icd svg {
+    width: 40px;
+    height: 40px;
+  }
+  .ig7 .icd b {
+    font-size: 13px;
   }
   .itk {
     width: 58px !important;
@@ -3479,8 +3530,8 @@ header h1 {
 .qr {
   width: 104px;
   height: 104px;
-  border: 2px dashed var(--soft);
-  border-radius: 12px;
+  border: 1.5px dashed #b98c44;
+  border-radius: 14px;
   display: grid;
   place-items: center;
   text-align: center;
@@ -3716,7 +3767,7 @@ td:last-child {
   min-height: 44px;
   margin: 6px auto 0;
   padding: 0 16px;
-  color: #ffe9e4;
+  color: #f0d394;
   font-size: 14px;
   text-underline-offset: 3px;
 }
@@ -3727,7 +3778,7 @@ td:last-child {
 }
 .upd > li {
   margin: 0;
-  padding: 12px 0;
+  padding: 10px 0;
   border-top: 1px solid #e6cfae;
 }
 .upd > li > b,
@@ -3960,10 +4011,18 @@ td:last-child {
     pointer-events: none;
   }
   :root:not([data-theme='light']) .card {
+    background: linear-gradient(180deg, #2b1012 0%, #1e0a0c 100%);
+    border-color: #8c6a36;
     box-shadow:
-      inset 0 1px 0 rgba(255, 224, 214, 0.1),
-      0 10px 28px rgba(0, 0, 0, 0.42),
-      0 2px 6px rgba(0, 0, 0, 0.25);
+      inset 0 0 0 4px rgba(255, 226, 168, 0.04),
+      inset 0 0 0 5px rgba(214, 178, 111, 0.14),
+      0 14px 32px rgba(0, 0, 0, 0.5);
+  }
+  :root:not([data-theme='light']) .card > h2 {
+    color: #ecc97a;
+  }
+  :root:not([data-theme='light']) .code {
+    color: #ffebb8;
   }
 }
 :root[data-theme='dark'] .avs button,
@@ -3988,10 +4047,18 @@ td:last-child {
   pointer-events: none;
 }
 :root[data-theme='dark'] .card {
+  background: linear-gradient(180deg, #2b1012 0%, #1e0a0c 100%);
+  border-color: #8c6a36;
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 214, 0.1),
-    0 10px 28px rgba(0, 0, 0, 0.42),
-    0 2px 6px rgba(0, 0, 0, 0.25);
+    inset 0 0 0 4px rgba(255, 226, 168, 0.04),
+    inset 0 0 0 5px rgba(214, 178, 111, 0.14),
+    0 14px 32px rgba(0, 0, 0, 0.5);
+}
+:root[data-theme='dark'] .card > h2 {
+  color: #ecc97a;
+}
+:root[data-theme='dark'] .code {
+  color: #ffebb8;
 }
 
 /* 空白的提示不佔位置；小按鈕的字不拆行 */
@@ -7976,8 +8043,8 @@ dialog:not(.guide) > button:last-child:focus-visible {
   bottom: 0;
   z-index: 3;
   margin-top: 16px;
-  background: #fffaf0;
-  box-shadow: 0 0 0 16px #fffaf0;
+  background: #f6ead2;
+  box-shadow: 0 0 0 16px #f6ead2;
 }
 dialog.rks > button:first-child {
   position: sticky;
@@ -8215,7 +8282,7 @@ a.b,
   white-space: nowrap;
 }
 .lnm {
-  font-family: 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-family: 'LB Kai', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', serif;
   letter-spacing: -0.01em;
 }
 .lrg .now .ltg {
@@ -8753,7 +8820,7 @@ a.b,
 .lsc .x {
   flex: 1;
   min-width: 0;
-  font-family: 'LB Round', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  font-family: 'LB Kai', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', serif;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -9341,8 +9408,9 @@ a.b,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
   max-width: 480px;
-  margin: 0 auto 2px;
+  margin: 0 auto 4px;
   padding: 0 4px;
   color: #ffe9d8;
   font-size: 13px;
@@ -9355,7 +9423,11 @@ a.b,
   gap: 6px;
 }
 .ptop .pst {
-  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: #0f4738;
   border: 1px solid #ffd23f66;
@@ -9363,7 +9435,7 @@ a.b,
   font-style: normal;
   font-weight: 700;
   font-size: 12.5px;
-  line-height: 18px;
+  line-height: 1;
 }
 .ptop .pst.end {
   background: #ffd23f;
@@ -9468,6 +9540,13 @@ a.b,
   line-height: 15px;
   white-space: nowrap;
 }
+/* 右邊座位左右鏡像：頭像貼外側枱邊，籌碼與牌面向枱心 */
+.pkt .lrg li[data-ps='r'] .pks {
+  flex-direction: row-reverse;
+}
+.pkt .lrg li[data-ps='r'] .pch {
+  justify-items: end;
+}
 .pch:has(.phd) {
   padding: 0;
   background: none;
@@ -9549,6 +9628,9 @@ a.b,
 }
 .pmd small {
   margin: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(10, 42, 30, 0.52);
   color: #fff;
   font-size: 13px;
 }
@@ -10074,9 +10156,10 @@ a.b,
   line-height: 16px;
 }
 .pg-poker .ltb.xs .ptop .pst {
-  padding: 0 6px;
+  min-height: 18px;
+  padding: 2px 7px;
   font-size: 11.5px;
-  line-height: 16px;
+  line-height: 1;
 }
 .pg-poker .ltb.xs .pkt {
   --h: 52px;
@@ -11920,4 +12003,101 @@ header > :last-child:not(h1) {
 }
 .acts > button:not(.go) {
   min-width: max-content;
+}
+
+/* ---------- B＋A 混搭質感：淺色宣紙漆紅（A）、深色宮廷黑金（B） ---------- */
+header > :is(a.b, button),
+.pg-home > .foot > .b,
+.pg-home > .foot > button,
+.pg-home > .foot .lgs button {
+  border-radius: 999px;
+  background: rgba(45, 6, 9, 0.44) !important;
+  color: #f9e6bc !important;
+  box-shadow: inset 0 0 0 1px rgba(235, 198, 118, 0.46);
+}
+.pg-home > .foot .lgs button[aria-pressed='true'] {
+  background: linear-gradient(180deg, #f3cd69 0%, #d4a02d 100%) !important;
+  color: #360c09 !important;
+  box-shadow: inset 0 0 0 1px #f8de92;
+}
+.pg-home .card :is(button, a.b):not(.go, .dng) {
+  border-radius: 999px;
+  background: linear-gradient(180deg, #a22420 0%, #7f1716 100%);
+  color: #fff4d8;
+  box-shadow:
+    inset 0 0 0 1px #d9b266,
+    0 3px 10px rgba(70, 10, 12, 0.22);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pg-home .card :is(button, a.b):not(.go, .dng) {
+    background: linear-gradient(180deg, #f3ce6f 0%, #c9972e 100%);
+    color: #2c070a;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      0 4px 12px rgba(0, 0, 0, 0.34);
+  }
+  :root:not([data-theme='light']) #intro {
+    background: linear-gradient(180deg, #2b1012 0%, #1e0a0c 100%);
+    border-color: #c99d4a;
+    color: #faecd2;
+    box-shadow:
+      inset 0 0 0 4px rgba(255, 226, 168, 0.05),
+      0 18px 46px rgba(0, 0, 0, 0.65);
+  }
+  :root:not([data-theme='light']) #intro h2 {
+    color: #ecc97a;
+  }
+  :root:not([data-theme='light']) #intro > .row:last-child {
+    background: #1e0a0c;
+    box-shadow: 0 0 0 16px #1e0a0c;
+  }
+  :root:not([data-theme='light']) #intro button:not(.go) {
+    background: #4d1e1e;
+    color: #faecd2;
+    box-shadow:
+      inset 0 0 0 1.2px #c29b58,
+      inset 0 -2px 0 #8f6b32;
+  }
+}
+:root[data-theme='dark'] .pg-home .card :is(button, a.b):not(.go, .dng) {
+  background: linear-gradient(180deg, #f3ce6f 0%, #c9972e 100%);
+  color: #2c070a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.34);
+}
+:root[data-theme='dark'] #intro {
+  background: linear-gradient(180deg, #2b1012 0%, #1e0a0c 100%);
+  border-color: #c99d4a;
+  color: #faecd2;
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 226, 168, 0.05),
+    0 18px 46px rgba(0, 0, 0, 0.65);
+}
+:root[data-theme='dark'] #intro h2 {
+  color: #ecc97a;
+}
+:root[data-theme='dark'] #intro > .row:last-child {
+  background: #1e0a0c;
+  box-shadow: 0 0 0 16px #1e0a0c;
+}
+:root[data-theme='dark'] #intro button:not(.go) {
+  background: #4d1e1e;
+  color: #faecd2;
+  box-shadow:
+    inset 0 0 0 1.2px #c29b58,
+    inset 0 -2px 0 #8f6b32;
+}
+@media (max-width: 380px) {
+  header {
+    gap: 6px;
+  }
+  header h1 {
+    font-size: 19px;
+    letter-spacing: 0;
+  }
+  header > :is(a.b, button) {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
 }

@@ -132,15 +132,15 @@ async function luckImage() {
     name = (x) => lkWho(x.id).name,
     title = t('今晚財神'),
     test = !inRoom(), // 測試的圖要一眼看得出，免得誤發給親友
-    fancy = '"LB Num","LB Display","LB Round","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',
-    plain = '"LB Num","LB Round","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+    fancy = '"LB Kai","PingFang TC","Noto Sans TC","Microsoft JhengHei",serif',
+    plain = '"LB Kai","PingFang TC","Noto Sans TC","Microsoft JhengHei",serif';
   const words = title + '恭喜發財LunarBox';
   await Promise.race([
     Promise.all(
       [
-        document.fonts?.load('800 100px "LB Display"', words),
-        document.fonts?.load('700 40px "LB Round"', words),
-        document.fonts?.load('800 100px "LB Num"', 'LunarBox2027'),
+        document.fonts?.load('700 100px "LB Kai"', words),
+        document.fonts?.load('400 40px "LB Kai"', words),
+        document.fonts?.load('900 100px "LB Serif"', '2027'),
       ].map((x) => Promise.resolve(x).catch(() => {})),
     ),
     new Promise((r) => setTimeout(r, 2500)),

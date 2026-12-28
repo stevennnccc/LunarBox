@@ -1,25 +1,19 @@
-/* 字體已自架在 fonts/（只留用得着的字 + 數字拉丁字母），不用連外部網站 */
+/* 字體已自架在 fonts/（霞鶩文楷精簡全站字集 + Noto Serif TC 粗體數字），不用連外部網站 */
 @font-face {
-  font-family: 'LB Num';
-  src: url('../fonts/nunito-1.woff2') format('woff2');
-  font-weight: 200 1000;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'LB Round';
-  src: url('../fonts/chiron-r-500-1.woff2') format('woff2');
+  font-family: 'LB Kai';
+  src: url('../fonts/wenkai-400-1.woff2') format('woff2');
   font-weight: 400 500;
   font-display: swap;
 }
 @font-face {
-  font-family: 'LB Round';
-  src: url('../fonts/chiron-r-700-1.woff2') format('woff2');
+  font-family: 'LB Kai';
+  src: url('../fonts/wenkai-700-1.woff2') format('woff2');
   font-weight: 600 900;
   font-display: swap;
 }
 @font-face {
-  font-family: 'LB Display';
-  src: url('../fonts/chiron-r-800-1.woff2') format('woff2');
+  font-family: 'LB Serif';
+  src: url('../fonts/serif-num-1.woff2') format('woff2');
   font-weight: 400 900;
   font-display: swap;
 }
@@ -97,14 +91,13 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    15px/1.5 'LB Num',
-    'LB Round',
+    15px/1.55 'LB Kai',
     'PingFang TC',
     'PingFang HK',
     'Noto Sans TC',
     'Noto Sans CJK TC',
     'Microsoft JhengHei',
-    sans-serif;
+    serif;
 }
 h1,
 h2,
@@ -187,11 +180,9 @@ input[type='checkbox'] {
 }
 .top h1 {
   font:
-    800 24px/1.1 'LB Num',
-    'LB Display',
-    'LB Round',
+    700 26px/1.1 'LB Kai',
     'PingFang TC',
-    sans-serif;
+    serif;
   white-space: nowrap;
 }
 .state {
