@@ -117,24 +117,26 @@ function liTrack({ lr, me }) {
 }
 
 /* ---------- 叫數的聲音 ---------- */
-// 預先錄好的粵語，每句整句錄，中間才不會斷開。audio/calls/12.mp3 是「十二個一」至「十二個六」，0.mp3 是齋、開、劈、飛
+// 預先錄好的粵語／國語，每句整句錄，中間才不會斷開。audio/[cmn/]calls/12.mp3 是「十二個一」至「十二個六」，0.mp3 是齋、開、劈、飛
 // 每 2 秒一格，由 tools/voice.py calls 產生。只下載就快用得着的數目
 const liSpeak = (() => {
   const SLOT = 2,
     KEEP = 6, // 解碼後佔記憶體，只留最近幾個
-    got = new Map(); // 檔案號碼 → 解碼中或已解碼的聲音
+    got = new Map(); // 檔案鍵 → 解碼中或已解碼的聲音
   let now = null; // 正在讀的 { gain, end }
   const load = (n) => {
+    const pre = Lang.on() ? 'cmn/' : '',
+      key = pre + n;
     const b =
-      got.get(n) ||
-      fetch(`audio/calls/${n}.mp3`)
+      got.get(key) ||
+      fetch(`audio/${pre}calls/${n}.mp3`)
         .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
         .then((x) => ac.decodeAudioData(x))
-        .catch(() => (setTimeout(() => got.delete(n), 2e4), null)); // 下載不到，過一陣才再試
+        .catch(() => (setTimeout(() => got.delete(key), 2e4), null)); // 下載不到，過一陣才再試
     // 放到最後，即是最近用過
-    got.delete(n);
-    got.set(n, b);
-    for (const k of got.keys()) if (got.size > KEEP && k) got.delete(k);
+    got.delete(key);
+    got.set(key, b);
+    for (const k of got.keys()) if (got.size > KEEP && k !== '0' && k !== 'cmn/0') got.delete(k);
     return b;
   };
   const can = () => !window.LB_ALONE && !S.mute && audioOn();
