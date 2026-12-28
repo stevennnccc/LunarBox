@@ -304,7 +304,11 @@ function clockTick() {
       auto: !!BD.auto,
       anim: false,
     });
-    if (B.turn) BD.auto = 0;
+    if (B.turn) {
+      BD.auto = 0;
+      if (!tm && !anim && !document.hidden && !document.querySelector('dialog') && !B.egg && ['roll', 'buy', 'shop', 'card'].includes(B.ph))
+        bots();
+    }
     if (betOn(B)) {
       const k = `${B.gid}/${B.mv?.k}/${B.ph}`,
         now = Date.now();

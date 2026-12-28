@@ -390,6 +390,7 @@ const rollSum = (d, two, n) =>
   `<b class="eq">${d.length > 1 ? `<span>${d.join(' + ')} =</span><i>${d[0] + d[1]}</i>` : `<i>${d[0]}</i>`}</b><strong class="${two ? 'up' : ''}">${two ? '孖寶！' : ''}${n ? `行 ${n} 步` : '留在原位'}</strong>`;
 // 播放一次擲骰和行走。局勢已經是最後結果，這裡只是暫時把棋子放回路上
 async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
+  let fin = 0;
   const B = S.board,
     real = B.pos[i],
     foc = B.foc,
@@ -397,6 +398,8 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
     q = () => document.getElementById('bd'),
     s = d.reduce((a, b) => a + b),
     done = () => {
+      if (fin) return S.board === B;
+      fin = 1;
       B.pos[i] = real;
       B.foc = foc;
       walkAt = null;
@@ -407,65 +410,71 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
   document.querySelector('#evd.rks')?.close();
   turnOff(); // 已經擲了骰，「輪到你」不可以在走棋時再彈出來
   anim = 1;
-  B.pos[i] = B.foc = from;
-  if (!i) {
-    // 自己行：回到自己選的看法，看得到棋子。別人行：不動你拖好的位置
-    B.who = -1;
-    if (cam0 && !zoom) camReset();
-  }
-  // 行走時，底部的按鈕欄不蓋住地圖，並先捲到看得見整張地圖（骰子正蓋住畫面，不會見到捲動）
-  app.classList.add('moving');
-  document.querySelector('.cbox')?.scrollIntoView({ block: B.big && !bigScreen() ? 'start' : 'nearest' });
-  app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
-  view();
-  // 擲骰之前用的道具，先給大家看清楚
-  await itNow((e) => ['use', 'ward'].includes(e.y) && e.k > 1, 1300);
-  if (itL.length) itOff(); // 看完才擲骰，通知不留在骰子上面
-  if (S.board !== B) return done();
-  if (q())
-    await showRoll(
-      d,
-      'dice',
-      `${tkn(i, 'big')}${E(S.names[i])}${rc ? `用${IT[2][0]}` : `${pw < 0 ? '' : forceName(pw)}擲骰`}`,
-      rollSum(d, two, path.length),
-      0,
-      pw,
-      1800,
-      k,
-    );
-  if (S.board !== B) return done();
-  if (q()) q().innerHTML = dies(d);
-  const go = path.length && !still;
-  let was = from;
-  if (go) {
-    walkI = i;
-    pcDraw();
-  }
-  for (const [k, p] of path.entries()) {
-    if (go) {
-      live = 1;
-      await hopTo(i, was, p, 200, k === path.length - 1);
-      if (S.board !== B) return done();
-      snd('step');
+  try {
+    B.pos[i] = B.foc = from;
+    if (!i) {
+      // 自己行：回到自己選的看法，看得到棋子。別人行：不動你拖好的位置
+      B.who = -1;
+      if (cam0 && !zoom) camReset();
     }
-    was = p;
-    B.pos[i] = B.foc = p;
-    const at = document.getElementById('at' + i),
-      hr = document.getElementById(i ? 'step' : 'here');
-    if (at) at.textContent = C[p][0];
-    if (hr) hr.style.cssText = box(p) + `;--o:${COL[i]}`;
-    if (k === path.length - 1) walkI = -1;
-    pcDraw();
-    if (!p) await goPass(i);
+    // 行走時，底部的按鈕欄不蓋住地圖，並先捲到看得見整張地圖（骰子正蓋住畫面，不會見到捲動）
+    app.classList.add('moving');
+    document.querySelector('.cbox')?.scrollIntoView({ block: B.big && !bigScreen() ? 'start' : 'nearest' });
+    app.querySelectorAll('.dockb button').forEach((b) => (b.disabled = true));
+    view();
+    // 擲骰之前用的道具，先給大家看清楚
+    await itNow((e) => ['use', 'ward'].includes(e.y) && e.k > 1, 1300);
+    if (itL.length) itOff(); // 看完才擲骰，通知不留在骰子上面
     if (S.board !== B) return done();
+    if (q())
+      await showRoll(
+        d,
+        'dice',
+        `${tkn(i, 'big')}${E(S.names[i])}${rc ? `用${IT[2][0]}` : `${pw < 0 ? '' : forceName(pw)}擲骰`}`,
+        rollSum(d, two, path.length),
+        0,
+        pw,
+        1800,
+        k,
+      );
+    if (S.board !== B) return done();
+    if (q()) q().innerHTML = dies(d);
+    const go = path.length && !still;
+    let was = from;
+    if (go) {
+      walkI = i;
+      pcDraw();
+    }
+    for (const [k, p] of path.entries()) {
+      if (go) {
+        live = 1;
+        await hopTo(i, was, p, 200, k === path.length - 1);
+        if (S.board !== B) return done();
+        snd('step');
+      }
+      was = p;
+      B.pos[i] = B.foc = p;
+      const at = document.getElementById('at' + i),
+        hr = document.getElementById(i ? 'step' : 'here');
+      if (at) at.textContent = C[p][0];
+      if (hr) hr.style.cssText = box(p) + `;--o:${COL[i]}`;
+      if (k === path.length - 1) walkI = -1;
+      pcDraw();
+      if (!p) await goPass(i);
+      if (S.board !== B) return done();
+    }
+    // 停低之後定一定，看清楚到了哪一格，才彈出下一張卡
+    await itNow((e) => e.y === 'hit', 900);
+    if (S.board !== B) return done();
+    if (go) await wait(380);
+    await potNow();
+    if (S.board !== B) return done();
+  } catch (err) {
+    console.error('board play error:', err);
+  } finally {
+    done();
   }
-  // 停低之後定一定，看清楚到了哪一格，才彈出下一張卡
-  await itNow((e) => e.y === 'hit', 900);
-  if (S.board !== B) return done();
-  if (go) await wait(380);
-  await potNow();
-  if (S.board !== B) return done();
-  done();
+  if (S.board !== B) return;
   if (RB()) bdNext();
   else upd();
 }
@@ -1569,6 +1578,7 @@ function botPlan(i) {
 }
 function bots() {
   clearTimeout(tm);
+  tm = 0;
   if (RB() || !onBoard()) return;
   if (S.board?.egg) return eggRun();
   billRun();
@@ -1577,46 +1587,64 @@ function bots() {
     return;
   tm = setTimeout(
     () => {
+      tm = 0;
       const i = B.turn,
         c = B.pos[i];
-      if (S.board !== B || document.querySelector('dialog')) return;
-      if (B.ph === 'buy') buy(B.cash[i] >= ask(c) + 120);
-      else if (B.ph === 'card') card();
-      else if (B.ph === 'shop') {
-        const k = B.goods[R(B.goods.length)];
-        shop(B.cash[i] > shopv(k) + 400 ? k : -1);
-      } else {
-        if (B.planned !== B.round + '-' + i) {
-          B.planned = B.round + '-' + i;
-          if (botPlan(i)) {
-            upd();
-            return;
+      if (S.board !== B || document.querySelector('dialog') || anim || cur() !== 'board') return;
+      try {
+        if (B.ph === 'buy') buy(B.cash[i] >= ask(c) + 120);
+        else if (B.ph === 'card') card();
+        else if (B.ph === 'shop') {
+          const k = B.goods[R(B.goods.length)];
+          shop(B.cash[i] > shopv(k) + 400 ? k : -1);
+        } else {
+          if (B.planned !== B.round + '-' + i) {
+            B.planned = B.round + '-' + i;
+            try {
+              if (botPlan(i)) {
+                upd();
+                return;
+              }
+            } catch (err) {
+              console.error('botPlan error:', err);
+            }
           }
-        }
-        // 每個回合最多用一件，先給大家看清楚，下一步才擲骰
-        if (B.itk !== B.round + '-' + i) {
-          B.itk = B.round + '-' + i;
-          if (botItem(i)) {
-            upd();
-            return;
+          // 每個回合最多用一件，先給大家看清楚，下一步才擲骰
+          if (B.itk !== B.round + '-' + i) {
+            B.itk = B.round + '-' + i;
+            try {
+              if (botItem(i)) {
+                upd();
+                return;
+              }
+            } catch (err) {
+              console.error('botItem error:', err);
+            }
           }
-        }
-        if (B.jail[i]) {
-          if (B.free[i]) {
-            B.free[i]--;
-            B.jail[i] = 0;
-            say(`${S.names[i]}用了保釋紙`);
-          } else if (jailGo(i)) {
-            pay(i, RULE.jail, -1, '離開差館');
-            B.jail[i] = 0;
-            say(`${S.names[i]}付 ${RULE.jail} 離開差館`);
+          if (B.jail[i]) {
+            if (B.free[i]) {
+              B.free[i]--;
+              B.jail[i] = 0;
+              say(`${S.names[i]}用了保釋紙`);
+            } else if (jailGo(i)) {
+              pay(i, RULE.jail, -1, '離開差館');
+              B.jail[i] = 0;
+              say(`${S.names[i]}付 ${RULE.jail} 離開差館`);
+            }
           }
+          turn(!B.jail[i] && !B.fast && use(i, 2) ? R(11) + 2 : 0);
+          return;
         }
-        turn(!B.jail[i] && !B.fast && use(i, 2) ? R(11) + 2 : 0);
-        return;
+      } catch (err) {
+        console.error('bots error:', err);
+        anim = 0;
       }
       upd();
     },
     B.ph === 'card' ? 2300 : B.toast ? 1900 : 1100,
   );
 }
+// 手機切去別的 App 再回來時，確保電腦回合繼續
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && document.readyState !== 'loading' && cur() === 'board' && !RB()) bots();
+});
