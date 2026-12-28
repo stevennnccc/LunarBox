@@ -973,22 +973,27 @@ function start(d) {
     try {
       o = JSON.parse(localStorage.getItem(KEY));
     } catch {}
-  if (o && o.rounds && !o.tx)
-    o.tx = o.rounds.flatMap((r) => settle(o.names.map((_, i) => r[i] || 0)).map(([a, b, v]) => ({ f: [a], t: b, v })));
-  if (o) {
-    delete o.rounds;
-    delete o.draft;
-    delete o.edit;
-    if (!Array.isArray(o.gone)) o.gone = null;
+  try {
+    if (o && o.rounds && !o.tx)
+      o.tx = o.rounds.flatMap((r) => settle(o.names.map((_, i) => r[i] || 0)).map(([a, b, v]) => ({ f: [a], t: b, v })));
+    if (o) {
+      delete o.rounds;
+      delete o.draft;
+      delete o.edit;
+      if (!Array.isArray(o.gone)) o.gone = null;
+    }
+    if (o && !o.buy) {
+      for (const k of ['chips', 'chip', 'fish', 'dice', 'board']) delete o[k];
+      o.buy = o.names.map((_, i) => [null, 2000, 300, 800][i] ?? null);
+      o.chips = o.buy.map((x) => x || 0);
+    }
+    if (o && o.board && o.board.v !== 3) o.board = null;
+    eggOld(o);
+    S = Object.assign(FRESH(), o || {});
+  } catch (err) {
+    console.error('start restore error:', err);
+    S = FRESH();
   }
-  if (o && !o.buy) {
-    for (const k of ['chips', 'chip', 'fish', 'dice', 'board']) delete o[k];
-    o.buy = o.names.map((_, i) => [null, 2000, 300, 800][i] ?? null);
-    o.chips = o.buy.map((x) => x || 0);
-  }
-  if (o && o.board && o.board.v !== 3) o.board = null;
-  eggOld(o);
-  S = Object.assign(FRESH(), o || {});
   S.fp = -1;
   while (S.av.length < S.names.length) S.av.push(freeAv());
   S.av.length = S.names.length;

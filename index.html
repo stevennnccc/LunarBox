@@ -37,6 +37,69 @@
     </main>
     <!-- 墊住手機的狀態列，內容向上捲時不會和時間疊在一起 -->
     <div id="sbar"></div>
+    <script>
+      (function () {
+        var shown = 0;
+        function stuck(msg) {
+          var p = document.querySelector('#app .brand p');
+          if (shown || !p || p.textContent.indexOf('正在打開') < 0) return;
+          shown = 1;
+          p.textContent = msg || '載入比較慢或者出錯，請試下重新整理。';
+          var d = document.createElement('div');
+          d.className = 'card';
+          d.innerHTML =
+            '<div class="row wrap"><button class="go x" id="lbr1">重新載入</button><button class="x" id="lbr2">清除快取並重載</button></div>';
+          document.getElementById('app').appendChild(d);
+          document.getElementById('lbr1').onclick = function () {
+            location.reload();
+          };
+          document.getElementById('lbr2').onclick = function () {
+            var ps = [];
+            if (window.caches && caches.keys)
+              ps.push(
+                caches.keys().then(function (ks) {
+                  return Promise.all(
+                    ks.map(function (k) {
+                      return caches.delete(k);
+                    }),
+                  );
+                }),
+              );
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
+              ps.push(
+                navigator.serviceWorker.getRegistrations().then(function (rs) {
+                  return Promise.all(
+                    rs.map(function (r) {
+                      return r.unregister();
+                    }),
+                  );
+                }),
+              );
+            Promise.all(ps).then(
+              function () {
+                location.reload();
+              },
+              function () {
+                location.reload();
+              },
+            );
+          };
+        }
+        window.addEventListener(
+          'error',
+          function (e) {
+            if (!e || (e.target && e.target.tagName === 'SCRIPT') || e.message)
+              setTimeout(function () {
+                stuck('有檔案未載入成功，請試下「清除快取並重載」。');
+              }, 800);
+          },
+          true,
+        );
+        setTimeout(function () {
+          stuck();
+        }, 10000);
+      })();
+    </script>
     <!-- 次序很重要：先資料，後程式 -->
     <script src="js/preview.js"></script>
     <script src="data/odds.js"></script>

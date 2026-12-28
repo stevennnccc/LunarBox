@@ -627,7 +627,7 @@ const SOLOS = [
   ['luck', '今晚財神', '睇排名、揭曉同埋張圖，可以用示範資料'],
 ];
 function soloOpen() {
-  if (document.querySelector('dialog')) return;
+  if (document.querySelector('dialog[open]')) return;
   const e = document.createElement('dialog');
   e.id = 'solo';
   e.className = 'pop';
@@ -639,6 +639,7 @@ function soloOpen() {
     e.close();
     if (!SOLOS.some((x) => x[0] === k)) return;
     NET.test = 1;
+    if (k === 'board') oldCheck();
     location.hash = k;
   });
   e.addEventListener('close', () => e.remove());

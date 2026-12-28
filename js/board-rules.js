@@ -425,7 +425,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
     // 擲骰之前用的道具，先給大家看清楚
     await itNow((e) => ['use', 'ward'].includes(e.y) && e.k > 1, 1300);
     if (itL.length) itOff(); // 看完才擲骰，通知不留在骰子上面
-    if (S.board !== B) return done();
+    if (S.board !== B || cur() !== 'board') return done();
     if (q())
       await showRoll(
         d,
@@ -437,7 +437,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
         1800,
         k,
       );
-    if (S.board !== B) return done();
+    if (S.board !== B || cur() !== 'board') return done();
     if (q()) q().innerHTML = dies(d);
     const go = path.length && !still;
     let was = from;
@@ -449,7 +449,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
       if (go) {
         live = 1;
         await hopTo(i, was, p, 200, k === path.length - 1);
-        if (S.board !== B) return done();
+        if (S.board !== B || cur() !== 'board') return done();
         snd('step');
       }
       was = p;
@@ -461,20 +461,20 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
       if (k === path.length - 1) walkI = -1;
       pcDraw();
       if (!p) await goPass(i);
-      if (S.board !== B) return done();
+      if (S.board !== B || cur() !== 'board') return done();
     }
     // 停低之後定一定，看清楚到了哪一格，才彈出下一張卡
     await itNow((e) => e.y === 'hit', 900);
-    if (S.board !== B) return done();
+    if (S.board !== B || cur() !== 'board') return done();
     if (go) await wait(380);
     await potNow();
-    if (S.board !== B) return done();
+    if (S.board !== B || cur() !== 'board') return done();
   } catch (err) {
     console.error('board play error:', err);
   } finally {
     done();
   }
-  if (S.board !== B) return;
+  if (S.board !== B || cur() !== 'board') return;
   if (RB()) bdNext();
   else upd();
 }
