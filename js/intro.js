@@ -25,7 +25,7 @@ const INTRO = {
     ],
     [
       () =>
-        `${card2(sv(TK[7][1]), '麻雀開枱')}${card2(ic(2), '魚蝦蟹')}${card2(die1(6), '賭大小')}${card2(die1(1), '大話骰')}${card2(sv(SPYPIC), '誰是臥底')}${card2(`<svg viewBox="0 0 92 76" aria-hidden="true">${PKPIC}</svg>`, '德州撲克')}${card2(sv(TK[0][1]), '行大運')}`,
+        `<div class="ig7">${card2(sv(TK[7][1]), '麻雀開枱')}${card2(ic(2), '魚蝦蟹')}${card2(die1(6), '賭大小')}${card2(die1(1), '大話骰')}${card2(sv(SPYPIC), '誰是臥底')}${card2(`<svg viewBox="0 0 92 76" aria-hidden="true">${PKPIC}</svg>`, '德州撲克')}${card2(sv(TK[0][1]), '行大運')}</div>`,
       '七樣東西',
       '點圓盤上的其中一格，就會打開麻雀開枱、魚蝦蟹、賭大小、大話骰、誰是臥底、德州撲克，或者桌遊行大運。',
       '入面有七樣嘢玩。有麻雀開枱、魚蝦蟹、賭大細。有大話骰、誰是臥底、德州撲克，仲有行大運。想玩邊樣，就撳嗰格。',
