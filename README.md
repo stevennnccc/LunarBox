@@ -41,7 +41,7 @@
 - 🎲 **賭大小**：大小單雙、三軍、對子、圍骰、長牌、總和，賠率跟澳門的骰寶規章。
 - 🏮 **行大運**：40 格港澳地圖，可以買舖、起樓、拍賣、交易、賭馬。每輪還有八號風球、黃金周、煙花匯演等全城大事。
 
-每個遊戲都有圖文介紹，可以用廣東話讀出來。
+每個遊戲都有圖文介紹，可以用廣東話或國語讀出來。
 
 ## 進度
 
@@ -83,4 +83,4 @@ npm run dev
 
 這是一般說明，未經律師審閱，不是法律意見。
 
-QR code 由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT 授權）產生。粵語介紹是電腦合成的聲音，不是真人錄音：用 [hk-cantonese-cc0-qwen3-tts](https://huggingface.co/jmtl/hk-cantonese-cc0-qwen3-tts)（改自 [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)，兩者都是 Apache-2.0，聲線資料來自 Mozilla Common Voice，CC0）。背景音樂為本專案原創，由程式合成。
+QR code 由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT 授權）產生。粵語和國語介紹（及大話骰叫數）是電腦合成的聲音，不是真人錄音：用 [hk-cantonese-cc0-qwen3-tts](https://huggingface.co/jmtl/hk-cantonese-cc0-qwen3-tts) v0.0.6（改自 [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)，兩者都是 Apache-2.0，聲線資料來自 Mozilla Common Voice，CC0）。背景音樂為本專案原創，由程式合成。

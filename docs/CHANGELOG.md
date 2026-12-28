@@ -4,6 +4,15 @@
 
 ## 2026-12-28
 
+**全面檢查並修正粵語語音，新增國語版語音（分支 `voice-audit-and-cmn`）**
+
+- 原因：專案主人要求再檢查全部粵語語音、修正怪異處，並加上國語版。
+- 粵語檢查：逐段檢查 35 段介紹與 238 句大話骰叫數（尾端留白、開頭爆音、停頓、音量、Whisper 與音檔試聽）。238 句叫數全數正常；介紹有 5 段需修正：`mahjong3`、`board1`（開頭爆音）、`spy2`、`spy3`（`卧` 讀成 `wo` 聲母）、`board6`（「搶獎池」讀成「長獎池」）。
+- 粵語修正：`tools/voice.py` 的 `SOUND` 改 `'臥': '餓'`（粵語第 6 聲 `ngo6`），並將 `max_new_tokens` 調高至 `320`；重錄 `mahjong3`、`board1`、`spy2`、`spy3`（皆無開頭雜音、尾端留白 0.14–0.15 秒）；`board6` 以分句無二次編碼拼接修正「搶獎池」（尾端留白 0.14 秒）。備註：`board7` 的「你」帶香港常見懶音（`lei5`），暫保留原檔待專案主人試聽確認。
+- 國語版：同一個 `hk-cantonese-cc0-qwen3-tts` v0.0.6 模型內建 `cmn` 語言，新增 `audio/cmn/*.mp3`（35 段介紹＋試聽）與 `audio/cmn/calls/*.mp3`（40 檔 238 句叫數），並修正國語多音／難字對照（`tools/voice.py` 的 `CMN_SOUND`：移除 `骰→色` 改讀 `shǎi`，並加入 `臥→卧`、`賠→陪`、`棄牌→氣牌`、`這一鋪→這一局`、`出銃→放槍`、`擲→扔`）。重錄並修正 9 句句中停頓偏長的國語叫數。
+- 介面與文件：`js/intro.js`、`js/liar.js` 依介面語言自動改播 `audio/cmn/` 並分開快取；`data/lang.js`、`data/updates.js`、`docs/SPEC.md`、`docs/INTERFACE.md`、`README.md`、`tests/intro.js` 同步更新。
+- 檢查：全部音檔已跑靜音／停頓檢查與試聽；`npm test -- intro lang liar` 全部通過，並確認切到國語介面時會載入 `audio/cmn/home1.mp3`、`home2.mp3`、`test.mp3` 及 `calls/*.mp3`（`music` 的 `m 快速來回` 在本機出現一次 0.044 跳變，未改音樂相關程式）。**全部粵語與國語合成音檔尚未經真人逐句核對，請專案主人試聽（尤其是 `board6`、`board7`、`spy2`、`spy3` 及國語口音）。真手機未試。**
+
 **德州撲克介面改版（分支 `poker-ui-redesign`）**
 
 - 原因：專案主人反映德州撲克介面不太好用，希望更易玩、更清楚，並要求另開分支。

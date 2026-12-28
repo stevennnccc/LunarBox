@@ -260,16 +260,18 @@ const NOI = (() => {
     return 0;
   }
 })();
-// 聲音：預先錄好的粵語，檔名是 audio/遊戲名＋頁數.mp3，內容是每頁的第四項。改了文字就要重新錄，見 docs/EDITING.md
+// 聲音：預先錄好的粵語／國語，檔名是 audio/[cmn/]遊戲名＋頁數.mp3。改了文字就要重新錄，見 docs/EDITING.md
 const voice = (() => {
   const kept = {}; // 已下載的
   let src = null,
     turn = 0; // 換頁快時，只播最後要的那一段
-  const load = (id) =>
-    (kept[id] ||= fetch(`audio/${id}.mp3`)
+  const load = (id) => {
+    const k = (Lang.on() ? 'cmn/' : '') + id;
+    return (kept[k] ||= fetch(`audio/${k}.mp3`)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
       .then((b) => ac.decodeAudioData(b))
-      .catch(() => delete kept[id] && null));
+      .catch(() => delete kept[k] && null));
+  };
   const v = {
     id: '',
     on: false,
