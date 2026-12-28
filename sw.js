@@ -30,13 +30,8 @@ async function openPage(e) {
 }
 async function openFile(e, path) {
   if (offline.has(e.clientId)) return (await kept(path)) || fetch(e.request);
-  try {
-    return await fetch(e.request);
-  } catch (err) {
-    const old = await kept(path);
-    if (old) return old;
-    throw err;
-  }
+  // 頁面本身係即時載入嘅，唔好用舊版快取混搭，免得新舊程式撞車卡喺「正在打開…」
+  return fetch(e.request);
 }
 
 addEventListener('fetch', (e) => {

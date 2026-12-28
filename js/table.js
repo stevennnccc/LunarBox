@@ -207,7 +207,7 @@ function showRoll(r, g, who, sum, cup, pw = -1, hold = 1500, k) {
       }
       e.onclick = fin;
     }, t1);
-    if (cup) e.fin = fin; // 賭枱：中途離開就即刻完結，不用等
+    e.fin = fin; // 中途離開就即刻完結，不用等（避免行大運 anim 卡住）
     setTimeout(fin, t1 + (cm ? 0 : TURN) + (cup ? 4000 : hold)); // 賭枱的結果要看清楚，留耐一點
   });
 }
