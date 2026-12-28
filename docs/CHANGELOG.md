@@ -4,6 +4,14 @@
 
 ## 2026-12-28
 
+**圓體字體、暖紅金配色與介面質感升級（分支 `polish/rounded-fonts-and-ui`）**
+
+- 原因：專案主人覺得原本字體（Windows 落回微軟正黑體、花字 `WDXL Lubrifont TC` 偏細怪）和美工有點醜，選擇「圓潤喜慶風＋整體質感升級」。
+- 字體：移除 `WDXL Lubrifont TC`，改為自架在 `fonts/` 的 `Nunito`（拉丁與等寬數字，33 KB）＋昭源圓體 `Chiron GoRound TC`（精簡全站 1,441 字集：`500` 340 KB、`700` 341 KB、`800` 15 KB，SIL OFL 1.1）。零外部請求，`_headers` 長期快取，`index.html` 預載並納入離線快取，同步更新 `tools/bundle.py`、`js/luck.js`、`edit/edit.css`。
+- 視覺：調暖紅金背景光澤、米白紙感卡片與柔細多層陰影（保留深淺色與編輯頁顏色變數結構），金色主要按鈕改漸層高光厚邊，一般與頂部按鈕細緻化，糖果盒加柔和立體陰影。
+- 修正：將 `css/motion.css` 與 `css/style.css` 的 `.pay svg` 改為 `.pay > div > svg`，修好結算頁頭像被裁切半邊的問題；調亮德州撲克 `.pmd small` 為白字通過對比檢查；大話骰 `.lnm` 與 `.lsc .x` 改用 `LB Round` 配系統拉丁字體避免寬英文字（如 `WWWWWW`）在 320px／402px 溢出。
+- 檢查：通過 `gaps`、`lid`、`intro`、`desktop`、`align`、`pwa`、`lang`、`rooms-lang`、`editor`、`phone`、`readable`（17,228 段字）、`poker`、`liar`、`games:table`、`games:board`、`mj-gaps`、`bigmap`、`guide`、`bets`、`board-clear`、`festival` 及 `tools/bundle.py`，並逐張檢查深淺色手機與電腦截圖。**未用真手機或 WeChat 試。**
+
 **德州撲克介面改版（分支 `poker-ui-redesign`）**
 
 - 原因：專案主人反映德州撲克介面不太好用，希望更易玩、更清楚，並要求另開分支。
