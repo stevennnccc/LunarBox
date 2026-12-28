@@ -31,13 +31,17 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPEAKER = 'hk_voice_343'
 RATE = 44100
+VOICE_LANG = os.environ.get('VOICE_LANG', 'yue')
+OUT_DIR = ROOT / ('audio/cmn' if VOICE_LANG == 'cmn' else 'audio')
+MODEL_LANG = 'cmn' if VOICE_LANG == 'cmn' else 'chinese'
 # 只取 INTRO 這個表。它用到的資料檔要先載入
 READ = """
 const fs = require('fs'), vm = require('vm');
 const data = ['odds', 'money', 'places', 'cards', 'final', 'festival'].map((f) => fs.readFileSync(`data/${f}.js`, 'utf8')).join('\\n');
 const intro = fs.readFileSync('js/intro.js', 'utf8').split('const NOI')[0];
+const idx = process.env.VOICE_LANG === 'cmn' ? 2 : 3;
 console.log(vm.runInNewContext(`${data}\\n${intro}
-JSON.stringify(Object.fromEntries(Object.entries(INTRO).flatMap(([k, L]) => L.map((p, i) => [k + (i + 1), p[3]]))))`, {}));
+JSON.stringify(Object.fromEntries(Object.entries(INTRO).flatMap(([k, L]) => L.map((p, i) => [k + (i + 1), k === 'home' && i === 0 && ${idx} === 2 ? p[1] + '！' + p[2] : p[${idx}]]))))`, {}));
 """
 
 
@@ -54,20 +58,49 @@ def number(n):
 
 def calls():
     lines = {f'c{n}_{f}': f'{number(n)}個{DIGITS[f]}。' for n in range(2, 41) for f in range(1, 7)}
+    if VOICE_LANG == 'cmn':
+        return {**lines, 'z': '五個六，齋！', 'fly': '五個六，飛！', 'open': '不信，開！', 'cut': '不信，劈！'}
     return {**lines, 'z': '五個六，齋！', 'fly': '五個六，飛！', 'open': '唔信，開！', 'cut': '唔信，劈！'}
 
 
 def script():
     out = subprocess.run(['node', '-e', READ], cwd=ROOT, check=True, capture_output=True, text=True).stdout
-    return {**json.loads(out), **calls(), 'test': '而家係咁大聲，啱唔啱？'}  # test 是調音量時試聽
+    test_line = '現在是這麼大聲，合適嗎？' if VOICE_LANG == 'cmn' else '而家係咁大聲，啱唔啱？'
+    return {**json.loads(out), **calls(), 'test': test_line}  # test 是調音量時試聽
 
 
 # 合成聲音會讀錯的字，換成同音字才錄。畫面和講稿不變
-SOUND = {'骰': '色', '擲': '摘', '撳': '揿', '臥': '卧', '全下': '全夏'}
+SOUND = {'骰': '色', '擲': '摘', '撳': '揿', '臥': '餓', '全下': '全夏', '撲': '朴'}
+CMN_SOUND = {
+    '麻雀開枱': '麻將開桌',
+    '枱面': '桌面',
+    '枱': '桌',
+    '舖位': '店鋪',
+    '舖': '鋪',
+    '臥': '卧',
+    '撲': '噗',
+    '賠': '陪',
+    '棄牌': '氣牌',
+    '這一鋪': '這一局',
+    '出銃': '放槍',
+    '擲': '扔',
+    '幾多粒': '多少粒',
+    '靠估': '靠猜',
+    '要自己估': '要自己猜',
+    '估全場': '猜全場',
+    '有少少': '有一點',
+    '多過一款': '超過一款',
+    '返澳門': '回澳門',
+    '起樓': '蓋樓',
+    '起一層': '蓋一層',
+    '起得樓': '蓋得了樓',
+    '再起就': '再蓋就',
+}
 
 
 def spoken(text):
-    for char, same in SOUND.items():
+    table = CMN_SOUND if VOICE_LANG == 'cmn' else SOUND
+    for char, same in table.items():
         text = text.replace(char, same)
     return text
 
@@ -89,8 +122,8 @@ def record(model, takes, names):
             wavs, rate = tts.generate_custom_voice(
                 text=[spoken(lines[k]) for k in group],
                 speaker=[SPEAKER] * len(group),
-                language=['chinese'] * len(group),
-                max_new_tokens=260 if size == 1 else 60,
+                language=[MODEL_LANG] * len(group),
+                max_new_tokens=320 if size == 1 else 60,
             )
             for name, wav in zip(group, wavs):
                 soundfile.write(takes / f'{name}_{seed}.wav', wav, rate)

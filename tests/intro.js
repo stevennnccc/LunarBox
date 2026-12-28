@@ -59,11 +59,13 @@ const { chromium } = require('playwright');
       console.log(t, 'again?', await p.locator('#intro').count());
       await p.click('[data-a=intro]');
       console.log(t, 'manual', await p.locator('#intro').count());
-      // 每一頁都有錄音，「再讀一次」和翻頁都會播對應的檔案
+      // 每一頁都有粵語和國語錄音，「再讀一次」和翻頁都會播對應的檔案
       const clips = await p.evaluate(() => Object.entries(INTRO).flatMap(([k, L]) => L.map((_, i) => k + (i + 1))));
       for (const c of clips) {
         const r = await p.request.get(`${ROOT}/audio/${c}.mp3`);
         if (!r.ok()) e.push('欠錄音 ' + c);
+        const rc = await p.request.get(`${ROOT}/audio/cmn/${c}.mp3`);
+        if (!rc.ok()) e.push('欠國語錄音 ' + c);
       }
       await p.click('[data-v=r]');
       await p.waitForFunction(() => voice.on && voice.id === 'board1');
