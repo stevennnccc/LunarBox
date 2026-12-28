@@ -279,7 +279,7 @@ a.go {
     .nowg
   )
   > button,
-button:where(.syc, .rxt, .rkb, .solo, .potm) {
+button:where(.syc, .rxt, .rkb, .solo, .potm, .snr) {
   box-shadow: none;
 }
 /* 主要按鈕旁邊的按鈕跟它一樣高 */
@@ -4647,6 +4647,34 @@ td:last-child {
   width: 100%;
   margin-top: 6px;
 }
+#solo {
+  max-height: 92dvh;
+  padding: 16px 14px;
+}
+#solo h2 {
+  margin: 0 0 6px;
+}
+#solo > p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#solo .snr {
+  margin-bottom: 7px;
+  padding: 8px 12px;
+  gap: 10px;
+  min-height: 0;
+}
+#solo .snr small {
+  font-size: 13px;
+  line-height: 1.3;
+}
+#solo > button:last-child {
+  margin-top: 10px !important;
+  box-shadow:
+    inset 0 -3px 0 #a87714,
+    0 0 0 14px var(--paper);
+}
 .snr {
   width: 100%;
   display: flex;
@@ -6505,17 +6533,14 @@ div.itc {
   background: #ffd23f;
 }
 .sq.lot {
-  --band: 28px;
+  --band: 20px;
   background: #fffdf7;
 }
-/* 有主人：整格是主人的顏色，白字，大頭像。街區色條縮窄，用白線隔開，兩種顏色不會混淆 */
+/* 有主人：整格是主人的顏色，白字，大頭像。街區色條與未售格同闊，用白線隔開，兩種顏色不會混淆亦不會參差 */
 .sq.ow {
   background: var(--o);
   box-shadow: inset 0 0 0 1.5px #fffdf7;
   color: #fff;
-}
-.sq.ow.lot {
-  --band: 18px;
 }
 .sq.ow.mo {
   background: repeating-linear-gradient(135deg, var(--o) 0 12px, #55494c 12px 24px);
@@ -6536,20 +6561,23 @@ div.itc {
   box-sizing: border-box;
   background: var(--g);
 }
+.sq.lot::before {
+  border: 1.5px solid #6b4a2c;
+}
 .sq.ow.lot::before {
-  border: 0 solid #fffdf7;
+  border: 1.5px solid #fffdf7;
 }
 .ow.e-t::before {
-  border-top-width: 4px;
+  border-top-width: 3px;
 }
 .ow.e-b::before {
-  border-bottom-width: 4px;
+  border-bottom-width: 3px;
 }
 .ow.e-l::before {
-  border-left-width: 4px;
+  border-left-width: 3px;
 }
 .ow.e-r::before {
-  border-right-width: 4px;
+  border-right-width: 3px;
 }
 .e-t .in {
   bottom: var(--band);
