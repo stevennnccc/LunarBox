@@ -424,7 +424,7 @@ const pkScore = ({ pk, me, p, on }) => {
       : ''
   }${pkIn({ pk, me }) ? '<p class="sm">玩完這一鋪才可以加本金或離座。</p>' : ''}${
     sat && free
-      ? `<h3>小盲和大盲</h3><div class="quick">${[1, 5, 10, 25].map((v) => `<button data-a="pkblind" data-i="${v}" aria-pressed="${pk.sb === v}">${v}／${v * 2}</button>`).join('')}</div><div class="row psb"><label for="pksb" class="x">或者自己填小盲</label><input id="pksb" inputmode="numeric" maxlength="5" placeholder="${pk.sb}" value="${PK.sb}"><button data-a="pkblind">改</button></div><h3>每人有多少時間</h3><div class="quick lwt">${PKR.LIMITS.map((s) => `<button data-a="pklimit" data-i="${s}" aria-pressed="${pk.s === s}">${s ? s + ' 秒' : '不限時'}</button>`).join('')}</div>`
+      ? `<details class="mset"><summary>枱面設定（盲注 ${pk.sb}／${pk.sb * 2}・${pk.s ? pk.s + ' 秒' : '不限時'}）</summary><h3>小盲和大盲</h3><div class="quick">${[1, 5, 10, 25].map((v) => `<button data-a="pkblind" data-i="${v}" aria-pressed="${pk.sb === v}">${v}／${v * 2}</button>`).join('')}</div><div class="row psb"><label for="pksb" class="x">或者自己填小盲</label><input id="pksb" inputmode="numeric" maxlength="5" placeholder="${pk.sb}" value="${PK.sb}"><button data-a="pkblind">改</button></div><h3>每人有多少時間</h3><div class="quick lwt">${PKR.LIMITS.map((s) => `<button data-a="pklimit" data-i="${s}" aria-pressed="${pk.s === s}">${s ? s + ' 秒' : '不限時'}</button>`).join('')}</div></details>`
       : ''
   }${ids.length && free ? '<p class="pdu"><a class="b" href="#settle">全晚總結算：誰付誰多少</a></p>' : ''}${pkEnd({ pk, free, sat })}</section>`;
 };

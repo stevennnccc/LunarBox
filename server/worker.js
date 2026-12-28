@@ -91,6 +91,7 @@ export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.fx = new Map(); // 每人最近按表情的時間，不用存檔
+    this.goAt = new Map(); // 每人最近叫大家轉場的時間，不用存檔
     this.table();
     const row = ctx.storage.sql.exec('SELECT json FROM doc WHERE id = 1').toArray()[0];
     // room 會傳給手機；keys（裝置密鑰的雜湊值）和 ops（處理過的動作編號）只留在這裡
@@ -350,6 +351,18 @@ export class Room extends DurableObject {
       for (const o of this.ctx.getWebSockets()) {
         const p = o.deserializeAttachment()?.me;
         if (p && member(room, p)) this.send(o, { t: 'fx', k: m.k, by: a.me });
+      }
+      return;
+    }
+    // 叫大家轉場去玩某個遊戲：只轉發，不寫入房間，每人每 4 秒最多一次
+    if (m.t === 'go') {
+      const GAMES = ['mahjong', 'fish', 'dice', 'liar', 'spy', 'poker', 'board'],
+        now = Date.now();
+      if (!a.me || !member(room, a.me) || !GAMES.includes(m.g) || now - (this.goAt.get(a.me) || 0) < 4000) return;
+      this.goAt.set(a.me, now);
+      for (const o of this.ctx.getWebSockets()) {
+        const p = o.deserializeAttachment()?.me;
+        if (p && member(room, p)) this.send(o, { t: 'go', g: m.g, by: a.me });
       }
       return;
     }

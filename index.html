@@ -48,9 +48,16 @@
           var d = document.createElement('div');
           d.className = 'card';
           d.innerHTML =
-            '<div class="row wrap"><button class="go x" id="lbr1">重新載入</button><button class="x" id="lbr2">清除快取並重載</button></div>';
+            '<div class="row wrap"><button class="go x" id="lbr1">重新載入</button><button class="x" id="lbr2">清除快取並重載</button><button class="x" id="lbr3">重設試玩存檔</button></div>';
           document.getElementById('app').appendChild(d);
           document.getElementById('lbr1').onclick = function () {
+            location.reload();
+          };
+          document.getElementById('lbr3').onclick = function () {
+            try {
+              localStorage.removeItem('lunarbox-proto-1');
+            } catch (e) {}
+            location.hash = '';
             location.reload();
           };
           document.getElementById('lbr2').onclick = function () {

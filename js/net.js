@@ -181,6 +181,14 @@ const flush = () => {
 };
 function hear(m) {
   if (m.t === 'fx') return rx.hear(m); // 即時表情，見 js/react.js
+  if (m.t === 'go') {
+    if (inRoom() && m.by !== NET.me && NAME[m.g] && m.g !== cur()) {
+      NET.go = { g: m.g, by: m.by, at: Date.now() };
+      snd('turn');
+      netDraw();
+    }
+    return;
+  }
   if (m.t === 'room') {
     const had = NET.room && NET.me === m.me && NET.room.code === m.room.code ? new Set(NET.room.tx.map((x) => x.id)) : null,
       first = !member(),
@@ -547,11 +555,11 @@ const dot = (id) => {
 const RV = {
   home: (
     L,
-  ) => `<div class="brand"><img src="logo.webp" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar(1)}${nowBar()}${dueBar(L.due)}${BOX()}
+  ) => `<div class="brand"><img src="logo.webp" width="400" height="507" alt=""><div><h1>LunarBox</h1><p>選一格開始玩</p></div></div>${netBar(1)}${goBar()}${nowBar()}${dueBar(L.due)}${BOX()}
 <section class="card rm"><div class="row"><div class="x"><h2 style="margin:0">房號</h2><b class="d code">${NET.code}</b><p class="sm" style="margin:0">用 WeChat 或相機掃 QR code，或者輸入房號就可以加入。</p></div><div class="qrs">${qr()}</div></div>
 <div class="row" style="margin:12px 0"><button class="go" data-a="share">把連結傳給親友</button></div><p class="sm" id="cm" role="status"></p>
 <h3>房裡有 ${L.act.length} 人</h3><div class="ps">${L.act.map((p, i) => `<div>${av(i)}<span>${E(p.name)}${i ? '' : '（你）'}<br>${dot(p.id)}</span></div>`).join('')}</div>
-<div class="row wrap"><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>${dueLink(L.due)}${luckB()}${soloB()}
+<div class="row wrap"><button class="x" data-a="goask">叫大家轉場</button><a class="b x" href="#players">成員和頭像</a><button class="x" data-a="leave">${S.sure === 'leave' ? '再按一次離開' : '離開房間'}</button></div></section>${dueLink(L.due)}${luckB()}${soloB()}
 <p class="foot"><a class="b ghost" href="#rules">規則和使用須知</a> ${muteB()}${themeB()}${langB()}</p>`,
   players: (L) => {
     const host = NET.st === 'on' ? RoomRules.boss(NET.room, NET.online) : 0,
@@ -647,6 +655,47 @@ function soloOpen() {
   e.showModal();
 }
 addEventListener('hashchange', () => document.getElementById('solo')?.close());
+// 叫大家轉場：房內任何人可以一鍵發邀請，其他手機見到橫幅按一下就一齊過去
+const GOGAMES = [
+  ['mahjong', '麻雀開枱', '計番記帳、定風位'],
+  ['fish', '魚蝦蟹', '莊家搖骰、大家買格'],
+  ['dice', '賭大小', '大細、點數、圍骰'],
+  ['liar', '大話骰', '輪流叫數、睇邊個車大炮'],
+  ['spy', '誰是臥底', '派詞形容、投票捉臥底'],
+  ['poker', '德州撲克', '底牌公共牌、無上限加注'],
+  ['board', '行大運', '港澳街坊大富翁'],
+];
+function goBar() {
+  const g = NET.go;
+  if (!inRoom() || !g || Date.now() - g.at > 45000 || g.g === cur()) {
+    if (g && (g.g === cur() || Date.now() - g.at > 45000)) NET.go = null;
+    return '';
+  }
+  const who = RoomRules.person(NET.room, g.by);
+  if (!who) return '';
+  return `<div class="gobar" role="status"><span>${E(who.name)}叫大家一齊玩「${NAME[g.g]}」</span><a class="b go" href="#${g.g}" data-a="gohide">一齊過去</a><button data-a="gohide" aria-label="關閉">✕</button></div>`;
+}
+function goOpen() {
+  if (!inRoom() || document.querySelector('dialog[open]')) return;
+  const e = document.createElement('dialog');
+  e.id = 'god';
+  e.className = 'pop';
+  e.setAttribute('aria-label', '叫大家轉場');
+  e.innerHTML = `<h2>叫大家轉場</h2><p>揀一個遊戲，房裡全部人嘅手機都會見到邀請掣，按一下就一齊過去。</p>${GOGAMES.map(([k, n, d]) => `<button class="snr" data-v="${k}"><span class="x"><b>${n}</b><small>${d}</small></span><i>出發</i></button>`).join('')}<button class="go" data-v="x">取消</button>`;
+  e.addEventListener('click', (v) => {
+    const k = v.target.closest('[data-v]')?.dataset.v;
+    if (v.target !== e && !k) return;
+    e.close();
+    if (!GOGAMES.some((x) => x[0] === k)) return;
+    if (NET.st === 'on' && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'go', g: k }));
+    NET.go = null;
+    location.hash = k;
+  });
+  e.addEventListener('close', () => e.remove());
+  document.body.append(e);
+  e.showModal();
+}
+addEventListener('hashchange', () => document.getElementById('god')?.close());
 // 離開遊戲頁就結束測試。原本在房間的人，重新取一次房間的最新資料
 function testEnd() {
   if (!NET.test || [...SOLO, 'players', 'rules', 'luck'].includes(cur())) return;
@@ -849,6 +898,13 @@ const RA = {
   wipeask() {
     wipeOpen();
     return 1;
+  },
+  goask() {
+    goOpen();
+    return 1;
+  },
+  gohide() {
+    NET.go = null;
   },
   face(d) {
     note1('');
