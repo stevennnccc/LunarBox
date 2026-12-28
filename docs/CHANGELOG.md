@@ -8,8 +8,8 @@
 
 - 原因：專案主人覺得上一版改動前後差別太小，看過三款風格對比圖後表示「B 配 A 不錯」，並回報介紹頁「七樣東西」與德州撲克「準備開局」沒對齊。
 - 主題與字體：改用自架在 `fonts/` 的霞鶩文楷 `LXGW WenKai TC`（400／700）＋`Noto Serif TC` 900 粗體襯線數字（SIL OFL 1.1），移除舊圓體檔；淺色走方向 A（棗紅金波紋底、雙金線米色宣紙卡、漆紅金邊膠囊按鈕），深色走方向 B（酒紅絲絨底、黑紅金線禮盒卡、香檳金標題與按鈕），`#intro` 介紹視窗亦同步支援深淺雙色。
-- 對齊與修正：`js/intro.js` 將七樣遊戲包進 `.ig7` 改為等寬等高 4＋3 置中網格；德州撲克 `.ptop` 補上 `width: 100%` 並讓 `.pst` 以 `inline-flex` 垂直置中；魚蝦蟹／賭大小「每人每局上限」與「下注限時 N 秒」改用 `span.nw` 與中點分隔；`body` 背景改以半透明漸層疊在實色 `var(--red)` 上以保留編輯頁即時預覽；緊湊調整 `header h1` 與 `<=380px` 頂部按鈕避免 320px 換行；調亮 `.on-red` 與 `.brand p` 為 `#fff0d1`、德州撲克 `.pmd small` 加半透明深綠底、`#evd` 設為 `92vh`。
-- 檢查：通過 `intro`、`lid`、`pwa`、`editor`、`lang`、`rooms-lang`、`readable`（17,352 段字 `errs []`）、`liar`、`poker`、`games:table`、`games:board`、`gaps`、`align`、`desktop`、`phone`、`mj-gaps`、`bets`、`bigmap`、`guide`、`festival`、`board-clear` 及 `tools/bundle.py`；已檢視淺／深色手機與電腦截圖。**未用真手機或 WeChat 試。**
+- 對齊與修正：`js/intro.js` 將七樣遊戲包進 `.ig7` 改為等寬等高 4＋3 置中網格；德州撲克 `.ptop` 補上 `width: 100%` 並讓 `.pst` 以 `inline-flex` 垂直置中；德州撲克 `pkTable()` 替右欄（`/3`）座位加上 `data-ps="r"`，讓 `.pks` 反向排列與 `.pch` 靠右對齊（頭像統一貼外側枱邊、籌碼與牌面向枱心，避免與大話骰 `data-side="r"` 規則衝突）；魚蝦蟹／賭大小「每人每局上限」與「下注限時 N 秒」改用 `span.nw` 與中點分隔；`body` 背景改以半透明漸層疊在實色 `var(--red)` 上以保留編輯頁即時預覽；緊湊調整 `header h1` 與 `<=380px` 頂部按鈕避免 320px 換行；調亮 `.on-red` 與 `.brand p` 為 `#fff0d1`、德州撲克 `.pmd small` 加半透明深綠底、`#evd` 設為 `92vh`。
+- 檢查：通過 `intro`、`lid`、`pwa`、`editor`、`lang`、`rooms-lang`、`readable`（17,352 段字 `errs []`）、`liar`、`poker`、`rooms-poker`、`games:table`、`games:board`、`gaps`、`align`、`desktop`、`phone`、`mj-gaps`、`bets`、`bigmap`、`guide`、`festival`、`board-clear` 及 `tools/bundle.py`；已檢視淺／深色手機、電腦與 3／4 人撲克對稱截圖。**未用真手機或 WeChat 試。**
 
 **圓體字體、暖紅金配色與介面質感升級（分支 `polish/rounded-fonts-and-ui`）**
 

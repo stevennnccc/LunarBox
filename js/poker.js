@@ -189,8 +189,9 @@ const pkTable = ({ pk, me, p, on }, ids, seat, mid, deck, cls = () => '', under 
     lim = PKR.limit(pk, pk.turn && !on(pk.turn)),
     ring = pk.ph === 'play' && lim ? `--l:${lim}s;--g:-${Math.max(0, lim * 1000 - pkLeft({ pk, on }))}ms` : '--l:0s;--g:0ms';
   return `<div class="lfe pkt" style="--s:-${Date.now() - PK.since}ms;${ring}"><ol class="lrg">${L.map((id, i) => {
-    const x = p(id);
-    return `<li class="${cls(id)}" style="grid-area:${at[i]}"><span class="ltg"><b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}</span><span class="pks"><span class="lhx"><span class="lhd">${liAv(x)}</span>${LRING}${pk.btn === id && pk.ph !== 'idle' ? '<em class="pdl">莊</em>' : ''}</span>${seat(id)}</span>${under(id)}</li>`;
+    const x = p(id),
+      side = at[i].endsWith('/3') ? ' data-ps="r"' : '';
+    return `<li class="${cls(id)}"${side} style="grid-area:${at[i]}"><span class="ltg"><b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}</span><span class="pks"><span class="lhx"><span class="lhd">${liAv(x)}</span>${LRING}${pk.btn === id && pk.ph !== 'idle' ? '<em class="pdl">莊</em>' : ''}</span>${seat(id)}</span>${under(id)}</li>`;
   }).join('')}</ol><div class="pmd" role="status">${mid}</div>${deck}</div>`;
 };
 // 剛開的公共牌會翻出來。重畫時由中途接着播，不會重播

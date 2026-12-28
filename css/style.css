@@ -9540,6 +9540,13 @@ a.b,
   line-height: 15px;
   white-space: nowrap;
 }
+/* 右邊座位左右鏡像：頭像貼外側枱邊，籌碼與牌面向枱心 */
+.pkt .lrg li[data-ps='r'] .pks {
+  flex-direction: row-reverse;
+}
+.pkt .lrg li[data-ps='r'] .pch {
+  justify-items: end;
+}
 .pch:has(.phd) {
   padding: 0;
   background: none;
