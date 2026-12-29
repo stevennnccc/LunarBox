@@ -402,7 +402,7 @@ const liScore = ({ lr, me, p, on }) =>
       : '<p>還沒有人入座。</p>'
   }${lr.ph === 'play' ? '' : '<p class="sm">輸了要做什麼，你們自己講好。劈輸計 2 次。</p>'}${
     lr.p.includes(me) && lr.ph !== 'play'
-      ? `<h3>每人有多少時間叫</h3><div class="quick lwt">${LiarRules.LIMITS.map((s) => `<button data-a="llimit" data-i="${s}" aria-pressed="${(lr.s ?? 30) === s}">${s ? s + ' 秒' : '不限時'}</button>`).join('')}</div><h3>叫完等多久，讓其他人決定開不開</h3><div class="quick lwt">${LiarRules.WAITS.map((w) => `<button data-a="lwait" data-i="${w}" aria-pressed="${(lr.w ?? 3) === w}">${w ? w + ' 秒' : '不等'}</button>`).join('')}</div>`
+      ? `<details class="mset"><summary>枱面設定（${(lr.s ?? 30) ? (lr.s ?? 30) + ' 秒' : '不限時'}・等 ${lr.w ?? 3} 秒）</summary><h3>每人有多少時間叫</h3><div class="quick lwt">${LiarRules.LIMITS.map((s) => `<button data-a="llimit" data-i="${s}" aria-pressed="${(lr.s ?? 30) === s}">${s ? s + ' 秒' : '不限時'}</button>`).join('')}</div><h3>叫完等多久，讓其他人決定開不開</h3><div class="quick lwt">${LiarRules.WAITS.map((w) => `<button data-a="lwait" data-i="${w}" aria-pressed="${(lr.w ?? 3) === w}">${w ? w + ' 秒' : '不等'}</button>`).join('')}</div></details>`
       : ''
   }${
     lr.p.includes(me) && lr.ph !== 'play'

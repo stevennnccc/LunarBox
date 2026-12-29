@@ -41,7 +41,7 @@
     const has = (g, k) => {
       if (g === 'fish') return /^[0-5]$/.test(k);
       if (/^(big|small|odd|even|all|[tdn][1-6])$/.test(k) || QS.includes(k)) return true;
-      if (k[0] === 's') return Object.hasOwn(SUM, k.slice(1));
+      if (k[0] === 's') return Object.prototype.hasOwnProperty.call(SUM, k.slice(1));
       const v = k.slice(1);
       if (/^l[1-6]{2}$/.test(k)) return v[0] < v[1];
       return /^c[1-6]{3}$/.test(k) && [...v].sort().join('') === v && new Set(v).size > 1;

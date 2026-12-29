@@ -370,11 +370,28 @@ function bet(g, t) {
   const prev = G.demo && G.demo.n === G.n ? ['試搖結果', G.demo.r] : G.old ? ['上局結果', G.old] : null;
   const c = S.cmb,
     ck = c[0] === c[1] && c[1] === c[2] ? 't' + c[0] : 'c' + c.slice().sort().join('');
+  const dcnt = [
+    ['small', 'big', 'odd', 'even', ...Object.keys(SUM).map((k) => 's' + k)],
+    [...six.map((k) => 'n' + k), ...six.map((k) => 'd' + k), ...six.map((k) => 't' + k), 'all'],
+    [...pairs, ...QS, ...Object.keys(G.b).filter((k) => k[0] === 'c')],
+  ].map((ks) => ks.filter((k) => G.b[k]).length);
+  const dt = S.dtab ?? 0;
   const body =
     g === 'fish'
       ? `<div class="bets ${shut ? 'shut' : ''}">${FACE.map((x, i) => cell(i, ic(i) + `<span>${x}</span>`)).join('')}</div>`
-      : `<div class="felt ${shut ? 'shut' : ''}">
-<div class="g4">${[
+      : `<div class="felt ${shut ? 'shut' : ''}" data-dtab="${dt}">
+<div class="dtabs" role="tablist" aria-label="下注分類">${[
+          [0, '大小・點數'],
+          [1, '三軍・對子・圍骰'],
+          [2, '長牌・自選'],
+          [3, '全部玩法'],
+        ]
+          .map(
+            ([k, lbl]) =>
+              `<button type="button" role="tab" data-a="dtab" data-i="${k}" aria-selected="${dt === k}">${lbl}${k < 3 && dcnt[k] ? `<em>${dcnt[k]}</em>` : ''}</button>`,
+          )
+          .join('')}</div>
+<div class="dsec" data-dg="0"><div class="g4">${[
           ['small', '小', '4–10'],
           ['big', '大', '11–17'],
           ['odd', '單', '單數'],
@@ -384,17 +401,17 @@ function bet(g, t) {
           .join('')}</div>
 <h3>點數總和</h3><div class="g7">${Object.keys(SUM)
           .map((k) => cell('s' + k, `<b>${k}</b><small>賠${SUM[k]}</small>`))
-          .join('')}</div>
-<h3>三軍 <small>出 1、2、3 粒賠 1、2、3 倍</small></h3><div class="g6">${six.map((k) => cell('n' + k, mini(k))).join('')}</div>
+          .join('')}</div></div>
+<div class="dsec" data-dg="1"><h3>三軍 <small>出 1、2、3 粒賠 1、2、3 倍</small></h3><div class="g6">${six.map((k) => cell('n' + k, mini(k))).join('')}</div>
 <h3>對子 <small>1 賠 ${ODDS.對子}</small></h3><div class="g6">${six.map((k) => cell('d' + k, `<span class="st">${mini(k)}${mini(k)}</span>`)).join('')}</div>
-<h3>圍骰 <small>指定 1 賠 ${ODDS.指定圍骰}，全圍 1 賠 ${ODDS.全圍}</small></h3><div class="g7">${six.map((k) => cell('t' + k, `<span class="st">${mini(k).repeat(3)}</span>`)).join('')}${cell('all', '<b>全圍</b>')}</div>
-<h3>長牌 <small>兩粒同時出現，1 賠 ${ODDS.長牌}</small></h3><div class="g5">${pairs.map((k) => cell(k, `<span class="hz">${mini(k[1])}${mini(k[2])}</span>`)).join('')}</div>
+<h3>圍骰 <small>指定 1 賠 ${ODDS.指定圍骰}，全圍 1 賠 ${ODDS.全圍}</small></h3><div class="g7">${six.map((k) => cell('t' + k, `<span class="st">${mini(k).repeat(3)}</span>`)).join('')}${cell('all', '<b>全圍</b>')}</div></div>
+<div class="dsec" data-dg="2"><h3>長牌 <small>兩粒同時出現，1 賠 ${ODDS.長牌}</small></h3><div class="g5">${pairs.map((k) => cell(k, `<span class="hz">${mini(k[1])}${mini(k[2])}</span>`)).join('')}</div>
 <h3>四選三 <small>三粒不同，全在四個數之內，1 賠 ${ODDS.四選三}</small></h3><div class="g2">${QS.map((k) => cell(k, `<span class="hz">${[...k.slice(1)].map(mini).join('')}</span>`)).join('')}</div>
 <h3>自選三粒 <small>點骰子換點數</small></h3><div class="cmb">${c.map((x, i) => `<button data-a="cmb" data-i="${i}" aria-label="第 ${i + 1} 粒：${x} 點" ${G.done || mineB ? 'disabled' : ''}>${mini(x)}</button>`).join('')}<button class="x2 ${hit(ck) ? 'hit' : ''} ${G.b[ck] ? 'my' : ''}" data-a="put" data-g="dice" data-i="${ck}" ${lock ? 'disabled' : ''}>下注 1 賠 ${ck[0] === 't' ? ODDS.指定圍骰 : new Set(c).size === 3 ? ODDS.三粒不同 : ODDS.對子加一粒}${mineOn(ck)}${theirs(ck)}</button></div>
 ${[...new Set([G.b, ...G.o].flatMap((b) => Object.keys(b || {})))]
   .filter((k) => k[0] === 'c')
   .map((k) => `<p class="tag ${hit(k) ? 'hit' : ''}">${nm(g, k)}${mineOn(k)}${theirs(k)}</p>`)
-  .join('')}</div>`;
+  .join('')}</div></div>`;
   return `${head(t)}<section class="table"><div class="row bk"><span class="x">莊家：<b>${E(S.names[S.bank])}</b>${pc(S.bank)} 有 ${f(bk)}<br><small><span class="nw">${S.cap ? `每人每局上限 ${f(S.cap)}` : '每局不設上限'}</span> · <span class="nw">${(S.bsec ?? RoomRules.SEC) ? '下注限時 ' : '下注'}${secWord(S.bsec ?? RoomRules.SEC)}</span></small></span>${S.pick ? '' : '<button data-a="bankers">枱面設定</button>'}</div>${
     S.pick
       ? `<div class="set"><b>誰做莊？</b><div class="row wrap">${onTable()

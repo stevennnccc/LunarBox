@@ -638,9 +638,22 @@ const A = {
   lang(d) {
     Lang.set(d.i);
   },
+  dtab(d) {
+    S.dtab = +d.i;
+  },
   solo() {
     soloOpen();
     return 1;
+  },
+  soloreset() {
+    if (S.sure !== 'soloreset') return void (S.sure = 'soloreset');
+    try {
+      localStorage.removeItem(KEY);
+    } catch {}
+    const { seen, theme, mute, bgm, say, vol, day } = S;
+    S = Object.assign(FRESH(), { seen, theme, mute, bgm, say, vol, day });
+    oldSolo = false;
+    location.hash = 'home';
   },
   sound() {
     soundOpen();
@@ -848,6 +861,10 @@ app.addEventListener('click', (e) => {
     const a = b.dataset.a;
     if (['put', 'chip', 'bid', 'unbet', 'less', 'cface', 'cless', 'cdel', 'follow', 'cfollow'].includes(a)) snd('chip');
     else if (['give', 'buyin', 'topup'].includes(a)) snd('coin');
+    if (!S.mute && ['put', 'chip', 'broll', 'try', 'roll', 'lcall', 'lopen', 'pkcall', 'pkraise', 'pkfold', 'buy', 'build'].includes(a))
+      try {
+        navigator.vibrate?.(10);
+      } catch {}
     const run = () => action(a)(b.dataset) || draw();
     if (a !== 'bstart') return run();
     // 第一次畫整張地圖，慢的手機要等一等，所以先給人見到按中了
@@ -990,6 +1007,25 @@ function start(d) {
     if (o && o.board && o.board.v !== 3) o.board = null;
     eggOld(o);
     S = Object.assign(FRESH(), o || {});
+    if (!Array.isArray(S.names) || !S.names.length) S.names = FRESH().names;
+    if (!Array.isArray(S.av)) S.av = FRESH().av;
+    const B = S.board;
+    if (
+      B &&
+      (!Array.isArray(B.pos) ||
+        !Array.isArray(B.cash) ||
+        !Array.isArray(B.broke) ||
+        !Array.isArray(B.items) ||
+        !Array.isArray(B.jail) ||
+        !Array.isArray(B.free) ||
+        !Array.isArray(B.earn) ||
+        !Array.isArray(B.paid) ||
+        !Array.isArray(B.logs) ||
+        !Array.isArray(B.d) ||
+        !B.own ||
+        B.pos.length !== S.names.length)
+    )
+      S.board = null;
   } catch (err) {
     console.error('start restore error:', err);
     S = FRESH();
@@ -1000,7 +1036,18 @@ function start(d) {
   S.sure = 0;
   oldCheck();
   themeSet();
-  draw();
+  try {
+    draw();
+  } catch (err) {
+    console.error('start draw error, resetting corrupt solo save:', err);
+    try {
+      localStorage.removeItem(KEY);
+    } catch {}
+    S = FRESH();
+    oldCheck();
+    themeSet();
+    draw();
+  }
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);

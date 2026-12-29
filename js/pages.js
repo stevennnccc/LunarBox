@@ -162,5 +162,6 @@ ${T < 0 ? '' : payForm(n)}
       const k = x.indexOf('：');
       return k > 0 && k < 9 ? [x.slice(0, k), x.slice(k + 1)] : ['', x];
     }),
-  )}</section>`,
+  )}</section>
+<section class="card rls"><h2>本機存檔與除錯</h2><p class="sm">如果跟電腦試玩卡住或者想重頭試過，可以清走呢部手機嘅試玩存檔。唔會影響你喺真人房間嘅位置同帳目。</p><button class="dng ${S.sure === 'soloreset' ? 'sure' : ''}" data-a="soloreset" style="width:100%">${S.sure === 'soloreset' ? '再按一次，重設試玩存檔' : '重設本機試玩存檔'}</button></section>`,
 };

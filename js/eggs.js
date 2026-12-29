@@ -5,7 +5,7 @@ const EGFX = {
   card: ['抽利是卡', '搵到嘅人抽一份好彩', '籤'],
 };
 const EGART = ['利是', '屋', '蛋糕', '心', '麻將', '桃', '風車', '奶茶', '煲', '葡撻', '熊貓', '波鞋'];
-const egIc = (a) => sv(Object.hasOwn(IC, a) ? IC[a] : IC.彩蛋);
+const egIc = (a) => sv(Object.prototype.hasOwnProperty.call(IC, a) ? IC[a] : IC.彩蛋);
 // 人員編號：房間用真的編號，單人試玩用座位加一
 const egId = (B, i) => (B.ids ? bdPid(i) : i + 1);
 const egMe = (i) => !i && !BD.spec;

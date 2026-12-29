@@ -274,7 +274,7 @@ function turnShow() {
   e.setAttribute('role', 'status');
   e.innerHTML = `${tkn(0, 'big')}<b>${MYT[myT] || MYT.turn}</b>`;
   e.onclick = turnOff;
-  noteAdd(e, 2600, turnOff);
+  noteAdd(e, 1600, turnOff);
 }
 function turnOff() {
   clearInterval(myTab);

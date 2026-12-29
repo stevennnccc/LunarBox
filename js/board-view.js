@@ -1088,7 +1088,7 @@ ${
       ? `<div class="dock dockb fol">${folio(B.who, B, rank)}${!B.turn && !BD.spec && B.ph === 'roll' ? rollBtn('擲骰') : ''}</div>`
       : B.view >= 0 && B.ph !== 'buy'
         ? `<div class="dock dockb">${deed(B.view)}<button data-a="cell" data-i="${B.view}">關閉</button></div>`
-        : `<div class="dock dockb">${dock(B)}</div>`
+        : `<div class="dock dockb ${!B.turn && !BD.spec ? 'my' : ''}">${dock(B)}</div>`
 }
-${info(B, rank)}<p class="foot"><button class="ghost" data-a="guide">看規則</button> <button class="ghost" data-a="again">重新開始</button></p>`;
+${bigScreen() ? info(B, rank) : `<details class="binfo"><summary>資產排名・全部舖位・剛才發生</summary>${info(B, rank)}</details>`}<p class="foot"><button class="ghost" data-a="guide">看規則</button> <button class="ghost" data-a="again">重新開始</button></p>`;
 }
