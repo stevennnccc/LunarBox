@@ -4,6 +4,13 @@
 
 ## 2026-12-29
 
+**修正「全部舖位」背景變亮與德州撲克蓋牌黃框（分支 `fix/bg-shift-and-hide-outline`）**
+
+- 原因：專案主人截圖回報兩項視覺問題：行大運切到「全部舖位」時背景會變亮；德州撲克蓋牌時底牌周圍會多出一個黃色方框。
+- 背景亮度穩定：`css/style.css` 的 `body` 漸層原本用百分比高度（`58%` 放射光暈、`100%` 深色漸層），切到較長的「全部舖位」時光暈與漸層被拉長，上半部背景瞬間變亮。改為固定像素高度（光暈 `420px`、暗層到 `900px`），同時保留頂邊實色 `var(--red)` 與狀態列同色。
+- 蓋牌黃框：`css/style.css` 加上 `.pmy .phd[aria-pressed='true'] { outline: 0; }`，移除 PR #90 新增 `aria-pressed` 後觸發的全域黃色方框（保留鍵盤 `:focus-visible` 外框）。
+- 檢查：通過 `prettier`、`git diff --check`、切換分頁前後背景像素亮度比對（零偏移），以及 `poker`、`phone`、`gaps`、`align`、`desktop` 測試。**未用真手機或 WeChat 試。**
+
 **精修全域動畫曲線與數字滾動、展開與按鈕微互動（分支 `feat/motion-easing-polish`）**
 
 - 原因：專案主人提供 9 個開源動畫庫（affectUI、NumberFlow、Magic UI、Liquid Glass、dnd kit、Bézier Easing、Motion、React Bits、Animate UI）作為靈感；因本專案採純原生 JS 無框架／無建置且須兼顧 WeChat 與舊 iOS，挑出最適合的 5 項精神以原生 CSS＋JS 實作（僅改 `css/motion.css`、`js/motion.js`）。

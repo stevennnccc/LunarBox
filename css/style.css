@@ -83,9 +83,9 @@ body {
   margin: 0;
   /* 頂邊一定是 --red，和狀態列、#sbar 同色；下層帶暖金燈籠光暈與淡雅同心波紋 */
   background:
-    radial-gradient(circle at 50% 220px, rgba(255, 215, 130, 0.22) 0%, rgba(255, 215, 130, 0) 58%),
+    radial-gradient(ellipse 56vw 420px at 50% 220px, rgba(255, 215, 130, 0.22) 0%, rgba(255, 215, 130, 0) 100%) no-repeat,
     repeating-radial-gradient(circle at 0 0, rgba(245, 204, 112, 0.06) 0 1px, transparent 1px 28px),
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0) 14px, rgba(20, 2, 5, 0.42) 100%) var(--red);
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 14px, rgba(20, 2, 5, 0.42) 900px, rgba(20, 2, 5, 0.42) 100%) var(--red);
   background-attachment: scroll;
   min-height: 100dvh;
   color: var(--ink);
@@ -9601,6 +9601,9 @@ a.b,
 }
 .pmy .phd {
   cursor: pointer;
+}
+.pmy .phd[aria-pressed='true'] {
+  outline: 0;
 }
 .pmy .phd:focus-visible {
   outline: 2px solid #ffd23f;
