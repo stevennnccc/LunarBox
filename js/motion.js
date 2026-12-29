@@ -32,6 +32,8 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
       add('.mjk b', (e) => 'mjk' + text(e), 'm-pop');
     }
     add('.card [aria-pressed="true"], .dock [aria-pressed="true"]', (e) => `on${e.dataset.a}${e.dataset.i}`, 'm-pop');
+    add('.dtabs button[aria-selected="true"]', (e) => `dt${e.dataset.i}`, 'm-pop');
+    add('.gobar', () => 'gobar', 'm-in');
     return L;
   }
   function figures() {
@@ -67,8 +69,15 @@ const afterDraw = []; // 其他檔案可以加入函數，每次重畫後執行
       if (!moved && n > (old.get(k) || 0)) e.classList.add(cls);
     }
     if (!moved)
-      // 數字自己跳一下就夠，不另外彈出差額：旁邊一定有字，會蓋住
-      for (const [k, [v, e]] of N) if (nums.has(k) && nums.get(k) !== v) e.classList.add('m-num');
+      // 數字自己滾動跳一下就夠（參考 NumberFlow 方向感），不另外彈出差額：旁邊一定有字，會蓋住
+      for (const [k, [v, e]] of N) {
+        if (nums.has(k) && nums.get(k) !== v) {
+          const pv = parseFloat(nums.get(k).replace(/,/g, '').replace('−', '-')),
+            nv = parseFloat(v.replace(/,/g, '').replace('−', '-'));
+          e.classList.add('m-num');
+          if (!Number.isNaN(pv) && !Number.isNaN(nv) && pv !== nv) e.classList.add(nv > pv ? 'up' : 'dn');
+        }
+      }
     page0 = p;
     old = count;
     nums = new Map([...N].map(([k, [v]]) => [k, v]));
@@ -189,3 +198,11 @@ for (const t of ['dragstart', 'contextmenu'])
     if (e.target.closest?.(HOLD) || (t === 'contextmenu' && e.pointerType === 'mouse')) return;
     e.preventDefault();
   });
+// 複製房號／傳連結時微彈一下（參考 Magic UI micro-interactions）
+document.addEventListener('click', (e) => {
+  const b = !calm() && e.target.closest?.('[data-a="copycode"], [data-a="share"]');
+  if (!b || b.disabled) return;
+  b.classList.remove('m-copy');
+  void b.offsetWidth;
+  b.classList.add('m-copy');
+});

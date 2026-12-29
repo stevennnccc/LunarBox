@@ -4,6 +4,14 @@
 
 ## 2026-12-29
 
+**精修全域動畫曲線與數字滾動、展開與按鈕微互動（分支 `feat/motion-easing-polish`）**
+
+- 原因：專案主人提供 9 個開源動畫庫（affectUI、NumberFlow、Magic UI、Liquid Glass、dnd kit、Bézier Easing、Motion、React Bits、Animate UI）作為靈感；因本專案採純原生 JS 無框架／無建置且須兼顧 WeChat 與舊 iOS，挑出最適合的 5 項精神以原生 CSS＋JS 實作（僅改 `css/motion.css`、`js/motion.js`）。
+- 動畫曲線（參考 Bézier Easing）：在 `css/motion.css` 集中定義 `--ease-out`、`--ease-spring`、`--ease-snappy`、`--ease-press`、`--ease-soft` 五組曲線，統一換頁、糖果盒、彈窗、按鈕與結算箭頭節奏。
+- 數字滾動與微互動（參考 NumberFlow／Motion／Animate UI／Magic UI）：`js/motion.js` 讓金額／分數變動時加上方向性 `.up`／`.dn` 滾動（保持 `textContent` 與 `::after` 不變），`.dtabs` 選中頁籤與 `.gobar` 補上彈入／浮入；`<details.binfo>`／`<details.mset>` 展開順滑浮入；主要金按鈕 `button.go:not(.thw):not(:disabled)` 懸停／聚焦加淡金流光（避開蓄力掣）；複製房號／傳連結補上 `.m-copy` 微彈回饋。全部嚴守 `prefers-reduced-motion`。
+- 略過項目：React 專屬（affectUI）、高耗能折射模糊（Liquid Glass React）、無卡牌拖曳需求（dnd kit）與重型背景／逐字標題（React Bits）。
+- 檢查：通過 `prettier`、`node --check js/motion.js`、`git diff --check` 與 `pwa`、`phone`、`align`、`games:table`、`games:board`、`poker`、`liar`、`rooms-react`、`lid`、`intro`。**未用真手機或 WeChat 試。**
+
 **修正手機房間按鈕換排、蓄力進度條不顯示與交易「拒絕」放左邊（分支 `fix/room-btns-powerbar-trade-order`）**
 
 - 原因：專案主人用實機回報三項問題：房間卡下方按鈕文字變兩排、手機長按擲骰的大中小力進度條顯示不出來、交易視窗「拒絕」按鈕應默認在左邊。
