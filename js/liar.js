@@ -55,10 +55,7 @@ const liNow = () => {
     d: NET.hand?.n === lr.n ? NET.hand.d : null,
     on: (id) => NET.online.includes(id),
     live: NET.st === 'on',
-    p: (id) => {
-      const k = NET.room.people.findIndex((x) => x.id === id);
-      return { ...NET.room.people[k], col: COL0[Math.max(0, k) % COL0.length] };
-    },
+    p: (id) => roomWho(id),
   };
 };
 const liAv = (p) => `<span class="av" style="border-color:${p.col}" aria-hidden="true">${avp(p.av)}</span>`;

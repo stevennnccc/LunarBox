@@ -106,7 +106,7 @@ function bdLeft() {
   if (seeWait()) return Math.max(0, ClockRules.SEE(B) - (now - (CK?.pa || now)) / 1000);
   if (B.ph === 'show') return 9 - since;
   // 個個在線的人都決定了，稍等一下就開始；離線的人不等
-  if (betOn(B)) return S.names.some((_, j) => bdLive(j) && !(B.cas || B.race).rd[j]) ? betLeft() : 0.8 - since;
+  if (betOn(B)) return S.names.some((_, j) => bdLive(j) && !betOf(B).rd[j]) ? betLeft() : 0.8 - since;
   if (B.ph === 'auc') return LAST - since;
   if (B.ph === 'bill' && B.bill.s < 2) return (B.bill.s ? 20 : 0.4) - since;
   if (B.ph === 'bill') return gone ? AWAY - since : 20 - since;
@@ -205,11 +205,7 @@ function ckPaint() {
     s = Math.ceil(left);
   if (bdWho() || BD.spec || anim || S.board.hold || !ClockRules.runs(S.board) || s > HURRY || s < 1) return (ckBeep = 0);
   if (s === ckBeep) return;
-  if (!ckBeep) {
-    try {
-      navigator.vibrate?.([80, 60, 80]);
-    } catch {}
-  }
+  if (!ckBeep) vibe([80, 60, 80]);
   ckBeep = s;
   if (s <= 5) snd('tick');
 }
@@ -217,7 +213,7 @@ function ckPaint() {
 // 輪到自己擲骰、買舖或者落注，但一直沒動作：早一點提醒一次（js/idle.js）
 function idleTurn() {
   const B = S.board,
-    c = B.cas || B.race,
+    c = betOf(B),
     bet = betOn(B) && !c.rd[0],
     mine = !BD.spec && !anim && !B.hold && (bet || (!bdWho() && ClockRules.runs(B)));
   idleHint(
@@ -236,7 +232,7 @@ let myT = '', // 已經提過什麼：turn 是輪到你，bet 是落注
 const MYT = { turn: '輪到你！', bet: '大家落注！' };
 function turnFx() {
   const B = S.board,
-    c = B?.cas || B?.race,
+    c = B && betOf(B),
     want =
       !onBoard() || BD.spec || ['over', 'pick'].includes(B.ph)
         ? ''
@@ -254,9 +250,7 @@ function turnFx() {
   if (myT === want || anim) return;
   myT = want;
   snd('turn');
-  try {
-    if (!S.mute) navigator.vibrate?.([120, 80, 120]);
-  } catch {}
+  if (!S.mute) vibe([120, 80, 120]);
   if (document.hidden) {
     let k = 0;
     clearInterval(myTab);
@@ -334,7 +328,7 @@ function clockTick() {
   ckPaint();
   if (BD.spec) return;
   // 夠鐘前一刻：擺了注而未按「落好注」，當作落好
-  const c = betOn(B) && (B.cas || B.race);
+  const c = betOn(B) && betOf(B);
   if (c && !c.rd[0] && !B.hold && betSum(c.my) && left < 1.6 && !BD.fly) {
     action('croll')({});
     return draw();

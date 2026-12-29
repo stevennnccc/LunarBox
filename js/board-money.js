@@ -56,9 +56,7 @@ function moneyShow(L) {
   e.onclick = moneyOff;
   noteAdd(e, 3200 + incL.length * 600, moneyOff);
   snd(sum > 0 ? 'cash' : 'pay');
-  try {
-    navigator.vibrate?.(sum > 0 ? [60, 50, 60] : 40);
-  } catch {}
+  vibe(sum > 0 ? [60, 50, 60] : 40);
 }
 // 棋子行到起點那一刻，全部手機都即時見到；之後不再重複
 async function goPass(i) {
@@ -142,7 +140,7 @@ function potGone(L, was) {
   e.type = 'button';
   if (more.length) e.className = 'many';
   e.setAttribute('role', 'status');
-  e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}${all ? '贏走獎池！' : '分到獎池！'}<small>${more.length ? more.map((e) => `${e.i || BD.spec ? E(S.names[e.i]) : '你'} +${f(-e.v)}`).join('　') : end ? '擲到最大' : all ? `停喺${E(y)}` : '求籤抽中'}</small></span><strong>+${f(n)}</strong>`;
+  e.innerHTML = `${tkn(i, 'big')}<span class="x">${me ? '你' : E(S.names[i])}${all ? '贏走獎池！' : '分到獎池！'}<small>${more.length ? more.map((e) => `${whoName(e.i)} +${f(-e.v)}`).join('　') : end ? '擲到最大' : all ? `停喺${E(y)}` : '求籤抽中'}</small></span><strong>+${f(n)}</strong>`;
   e.onclick = potOff;
   noteAdd(e, 5000, potOff);
   potText(was);
@@ -156,9 +154,7 @@ function potGone(L, was) {
   );
   app.querySelector(`.ply [data-i="${i}"]`)?.classList.add('ihit');
   snd('jackpot');
-  try {
-    if (me) navigator.vibrate?.([80, 60, 80, 60, 200]);
-  } catch {}
+  if (me) vibe([80, 60, 80, 60, 200]);
 }
 function potOff() {
   noteOff('potwin');

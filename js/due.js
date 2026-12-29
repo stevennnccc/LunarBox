@@ -125,29 +125,24 @@ const dueLink = (D) =>
 /* ---------- 提醒 ---------- */
 // why 是 leave：正要離開房間；否則是很久沒有新的帳而未結算
 function dueAsk(why) {
-  if (document.querySelector('dialog')) return 1;
   const D = dueNow(),
     N = dueNames(),
-    mine = dueMine(),
-    e = document.createElement('dialog');
-  e.id = 'duep';
-  e.className = 'pop';
-  e.setAttribute('aria-label', '還未結算');
-  e.innerHTML = `<h2>${why ? '離開之前，還未結算' : '玩完了？還未結算'}</h2>${mine.length ? `<p class="duem">${dueSay(mine, N).join('<br>')}</p>` : ''}<p>全部人還有 ${D.edges.length} 筆未付。${why ? '離開之後，這些帳仍然會保留。' : ''}</p><button class="go" data-v="go">去總結算</button><button data-v="${why || 'x'}">${why ? '照樣離開' : '稍後再算'}</button>${why ? '<button data-v="x">取消</button>' : ''}`;
-  e.addEventListener('click', (v) => {
-    const k = v.target.closest('[data-v]')?.dataset.v;
-    if (v.target !== e && !k) return;
-    e.close();
-    if (k === 'go') location.hash = 'settle';
-    if (k === 'leave' && inRoom()) {
-      S.sure = 'leave';
-      RA.leave();
-      draw();
-    }
-  });
-  e.addEventListener('close', () => e.remove());
-  document.body.append(e);
-  e.showModal();
+    mine = dueMine();
+  openPop(
+    'duep',
+    '還未結算',
+    `<h2>${why ? '離開之前，還未結算' : '玩完了？還未結算'}</h2>${mine.length ? `<p class="duem">${dueSay(mine, N).join('<br>')}</p>` : ''}<p>全部人還有 ${D.edges.length} 筆未付。${why ? '離開之後，這些帳仍然會保留。' : ''}</p><button class="go" data-v="go">去總結算</button><button data-v="${why || 'x'}">${why ? '照樣離開' : '稍後再算'}</button>${why ? '<button data-v="x">取消</button>' : ''}`,
+    {
+      onPick: (k) => {
+        if (k === 'go') location.hash = 'settle';
+        if (k === 'leave' && inRoom()) {
+          S.sure = 'leave';
+          RA.leave();
+          draw();
+        }
+      },
+    },
+  );
   return 1;
 }
 // 同一批帳每日最多提醒一次。早上六時前仍然當作同一晚

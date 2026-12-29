@@ -1049,7 +1049,5 @@ function start(d) {
     draw();
   }
 }
-const hot = window.claude?.hot;
-hot?.snapshot?.(() => S);
-hot?.ready ? hot.ready(start) : start(hot?.data);
+start();
 netStart();

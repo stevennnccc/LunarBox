@@ -4,6 +4,14 @@
 
 ## 2026-12-28
 
+**低風險精簡重構（nanolize）與本機暫存清理（分支 `chore/safe-nanolize`）**
+
+- 原因：專案主人用 swarm 盤點整個 repo 的精簡空間；實測確認 JS 並無死頂層函式，因此只做低風險、不改功能與註解的瘦身，不動 `data/updates.js`、音檔與 `edit.html` 契約。
+- CSS（`-195 行 / -3,854 B`）：`css/style.css` 刪除 10 個未用 class 與 2 個死 `@keyframes`（`drop`、`pulse`），把 `--rx`／`--dk` 併回頂端 `:root`（維持 3 個主題色區塊順序給 `edit/source.js`），合併安全的重複規則與 `@media`；`css/motion.css` 的 8 個 `prefers-reduced-motion` 區塊併成 1 個。
+- JS 與伺服器（`-27 行 / -4,090 B`）：新增共用對話框 `openPop(...)`（`js/state.js`）與 `roomWho()`（`js/net.js`）簡化 7 處視窗與多款遊戲查人寫法；清掉 5 個 inline SVG 檔的小數尾零；`server/worker.js` 抽出 `needMember`／`eachMember`；`js/actions.js` 移除未用的 `window.claude?.hot`；`js/board-*.js` 清除死區域變數與重複 `BA.hold()`，共用 `unsold()`、`ranks()`、`betOf()`、`whoName()`、`vibe()` 並合併 `ownFx()` 重複迴圈。
+- 資料、文件與本機清理：刪除 `data/lang.js` 被覆蓋的重複 key `夠鐘`（保留執行中的 `'超時'`）；補齊 `docs/ARCHITECTURE.md` 缺的 `js/preview.js`、`data/updates.js` 與目前字體檔說明；清除本機未追蹤的 `tests/out/`（175 MB）與 4 張 `room-fail-*.png`（873 KB）。
+- 檢查：通過 `git diff --check`、`edit/source.js` 主題解析比對、`npm run bundle`、`node tools/version.js`、`node tools/balance.js`、`openPop`／`roomWho` 煙霧測試與 25 套 Playwright 測試（其中 `spy`、`music`、`notes` 併發時超時／爆音，單獨重跑全過）。**未用真手機或 WeChat 試。**
+
 **手機一屏化瘦身、視覺減噪、本機存檔自救與「叫大家轉場」（分支 `feat/mobile-ux-and-party-polish`）**
 
 - 原因：專案主人反映手機整體玩起來偏亂、不好操作，並回報先前「清除快取」仍無法自救，詢問可優化與新增的功能後指示「全部做」。

@@ -409,13 +409,13 @@ const BA = {
   },
   // 決定了就送出。齊人之後，由倒數（js/board-clock.js）開始
   croll() {
-    const c = S.board.cas || S.board.race;
+    const c = betOf();
     if (!c || c.r || c.rd[0]) return;
     betDone();
   },
   // 倒數完之前可以改注
   cedit() {
-    const c = S.board.cas || S.board.race;
+    const c = betOf();
     if (!c || c.r || !c.rd[0]) return;
     c.rd[0] = 0;
     c.bt[0] = 0;
@@ -438,9 +438,6 @@ const BA = {
     if (B.ph !== 'offer' || B.offer.i !== 0) return;
     B.offer = null;
     B.ph = 'roll';
-  },
-  hold() {
-    S.board.hold = S.board.hold ? 0 : 1;
   },
   again() {
     if (S.board.ph !== 'over' && !sure2('again')) return;

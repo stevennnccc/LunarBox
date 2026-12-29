@@ -316,10 +316,16 @@ function introOpen(h) {
   clearTimeout(tm);
   let n = 0;
   const L = INTRO[h],
-    e = document.createElement('dialog');
-  e.id = 'intro';
-  e.setAttribute('aria-label', '玩法介紹');
-  document.body.append(e);
+    e = openPop('intro', '玩法介紹', '', {
+      cls: '',
+      show: false,
+      onClose: () => {
+        hush();
+        S.seen[h] = 1;
+        keep();
+        if (cur() === 'board' && !anim) upd();
+      },
+    });
   let held = false; // 自動讀被瀏覽器擋住，等使用者按
   const say = async (must) => {
       if (!must && !S.say) return;
@@ -350,13 +356,6 @@ function introOpen(h) {
       show();
     } else say(1);
     e.querySelector(`[data-v="${k}"]`)?.focus();
-  });
-  e.addEventListener('close', () => {
-    hush();
-    e.remove();
-    S.seen[h] = 1;
-    keep();
-    if (cur() === 'board' && !anim) upd();
   });
   show();
   e.showModal();

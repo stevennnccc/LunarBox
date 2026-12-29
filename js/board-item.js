@@ -205,7 +205,7 @@ function itSub(B, back) {
 // 回傳 [標題, 說明, [[誰, 效果, 好或壞]]]
 function itText(e) {
   const { k, y, i, j, v, c, p } = e;
-  const me = (x) => (x || BD.spec ? E(S.names[x]) : '你'),
+  const me = whoName,
     n = IT[k][0],
     at = C[c]?.[0];
   if (y === 'get') return [`你得到${n}！`, `${IT[k][3]}。${itWhen(k)}`, []];
@@ -494,7 +494,7 @@ function itShow(L, first) {
       const [t, s, w] = itText(x);
       return `<span class="ie"><span class="ih">${sv(IC[x.a || IT[x.k][1]] || IC.籤)}<span class="x"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></span>${
         w.length
-          ? `<span class="iw">${w.map(([i, r, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${tkn(i)}<span>${i || BD.spec ? E(S.names[i]) : '你'}</span><strong>${r}</strong></span>`).join('')}</span>`
+          ? `<span class="iw">${w.map(([i, r, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${tkn(i)}<span>${whoName(i)}</span><strong>${r}</strong></span>`).join('')}</span>`
           : ''
       }</span>`;
     })

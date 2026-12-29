@@ -2,47 +2,46 @@
 // 表情列（#rx）是畫面上獨立的一行，有自己的位置，所以不會蓋住棋盤、玩家資料、倒數和按鈕：
 // 手機固定在最底，操作面板（.dock）升高一行；電腦放在標題下面，由 rxSlot() 預留空位
 // 表情只傳一次，不存入房間。離線或畫面在背景時錯過了就算
-const rxFace = (h, c = '#ffd23f') => `<circle cx="16" cy="16" r="13.500" fill="${c}" stroke="#8a4b00" stroke-width="1.500"/>${h}`,
-  rxEye = (d) => `<path d="${d}" stroke="#4a2400" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
-  rxGrin =
-    '<path d="M8.500 17.500h15q-1 8-7.500 8t-7.500-8Z" fill="#7d1315"/><path d="M12 23q4-2.500 8 0-1.500 2.500-4 2.500T12 23Z" fill="#ff8f86"/>';
+const rxFace = (h, c = '#ffd23f') => `<circle cx="16" cy="16" r="13.5" fill="${c}" stroke="#8a4b00" stroke-width="1.5"/>${h}`,
+  rxEye = (d) => `<path d="${d}" stroke="#4a2400" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+  rxGrin = '<path d="M8.5 17.5h15q-1 8-7.5 8t-7.5-8Z" fill="#7d1315"/><path d="M12 23q4-2.5 8 0-1.5 2.5-4 2.5T12 23Z" fill="#ff8f86"/>';
 // 次序是傳送用的編號，只可以加在最後。加一款要同時改 js/react-rules.js 的 KINDS
 const RX = [
   [
     '恭喜',
     rxFace(
-      `${rxEye('M8.500 13q2-3 4 0M19.500 13q2-3 4 0M12 17.500q4 3 8 0')}<path d="M10 22q6-4 12 0l-1.500 6.500q-4.500 2-9 0Z" fill="#ffe0b0" stroke="#8a4b00" stroke-width="1.300"/><path d="M16 21v8M12.500 23.500l3 1M19.500 23.500l-3 1" stroke="#8a4b00" stroke-width="1.200"/>`,
+      `${rxEye('M8.5 13q2-3 4 0M19.5 13q2-3 4 0M12 17.5q4 3 8 0')}<path d="M10 22q6-4 12 0l-1.5 6.5q-4.5 2-9 0Z" fill="#ffe0b0" stroke="#8a4b00" stroke-width="1.3"/><path d="M16 21v8M12.5 23.5l3 1M19.5 23.5l-3 1" stroke="#8a4b00" stroke-width="1.2"/>`,
     ),
   ],
   [
     '發達啦',
     rxFace(
-      `<g fill="#17614a"><circle cx="10.500" cy="12.500" r="4"/><circle cx="21.500" cy="12.500" r="4"/></g><g fill="#ffd23f"><path d="M9.200 11.200h2.600v2.600H9.200Z"/><path d="M20.200 11.200h2.600v2.600h-2.600Z"/></g>${rxGrin}`,
+      `<g fill="#17614a"><circle cx="10.5" cy="12.5" r="4"/><circle cx="21.5" cy="12.5" r="4"/></g><g fill="#ffd23f"><path d="M9.2 11.2h2.6v2.6H9.2Z"/><path d="M20.2 11.2h2.6v2.6h-2.6Z"/></g>${rxGrin}`,
     ),
   ],
   [
     '好嘢',
     rxFace(
-      `${rxEye('M8.500 12.500q2-3 4 0M19.500 12.500q2-3 4 0M10 17q3 4 7 3.500')}<path d="M19 22.500l2.500-5.500q2.500 0 2 2.500l-.5 2h4.500q2 .5 1.500 2.500l-1 4q-.5 1.500-2 1.500h-7Z" fill="#ffe0b0" stroke="#8a4b00" stroke-width="1.300" stroke-linejoin="round"/>`,
+      `${rxEye('M8.5 12.5q2-3 4 0M19.5 12.5q2-3 4 0M10 17q3 4 7 3.5')}<path d="M19 22.5l2.5-5.5q2.5 0 2 2.5l-.5 2h4.5q2 .5 1.5 2.5l-1 4q-.5 1.5-2 1.5h-7Z" fill="#ffe0b0" stroke="#8a4b00" stroke-width="1.3" stroke-linejoin="round"/>`,
     ),
   ],
   [
     '哈哈',
     rxFace(
-      `${rxEye('M7.500 10.500l4.500 2-4.500 2M24.500 10.500l-4.500 2 4.500 2')}${rxGrin}<path d="M6 15q-4 4-1.500 6t3.500-1.500ZM26 15q4 4 1.500 6t-3.500-1.500Z" fill="#5db7ee"/>`,
+      `${rxEye('M7.5 10.5l4.5 2-4.5 2M24.5 10.5l-4.5 2 4.5 2')}${rxGrin}<path d="M6 15q-4 4-1.5 6t3.5-1.5ZM26 15q4 4 1.5 6t-3.5-1.5Z" fill="#5db7ee"/>`,
     ),
   ],
   [
     '哎呀',
     rxFace(
-      `<g fill="#fff" stroke="#4a2400" stroke-width="1.200"><circle cx="10.500" cy="12.500" r="3.500"/><circle cx="21.500" cy="12.500" r="3.500"/></g><g fill="#4a2400"><circle cx="10.500" cy="12.500" r="1.300"/><circle cx="21.500" cy="12.500" r="1.300"/></g><ellipse cx="16" cy="22.500" rx="3.500" ry="4.500" fill="#7d1315"/><path d="M27 3q4 5 1 7t-3-2Z" fill="#5db7ee"/>`,
+      `<g fill="#fff" stroke="#4a2400" stroke-width="1.2"><circle cx="10.5" cy="12.5" r="3.5"/><circle cx="21.5" cy="12.5" r="3.5"/></g><g fill="#4a2400"><circle cx="10.5" cy="12.5" r="1.3"/><circle cx="21.5" cy="12.5" r="1.3"/></g><ellipse cx="16" cy="22.5" rx="3.5" ry="4.5" fill="#7d1315"/><path d="M27 3q4 5 1 7t-3-2Z" fill="#5db7ee"/>`,
       '#ffc46b',
     ),
   ],
   [
     '快啲啦',
     rxFace(
-      `${rxEye('M7.500 9.500l5 2M24.500 9.500l-5 2M11.500 19.500q4-2.500 7 0')}<g fill="#4a2400"><circle cx="11" cy="14" r="1.600"/><circle cx="21" cy="14" r="1.600"/></g><circle cx="24" cy="24" r="6.500" fill="#fff" stroke="#c9302b" stroke-width="1.800"/><path d="M24 20v4l2.500 1.500" stroke="#33070f" stroke-width="1.600" fill="none" stroke-linecap="round"/>`,
+      `${rxEye('M7.5 9.5l5 2M24.5 9.5l-5 2M11.5 19.5q4-2.5 7 0')}<g fill="#4a2400"><circle cx="11" cy="14" r="1.6"/><circle cx="21" cy="14" r="1.6"/></g><circle cx="24" cy="24" r="6.5" fill="#fff" stroke="#c9302b" stroke-width="1.8"/><path d="M24 20v4l2.5 1.5" stroke="#33070f" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
       '#ff9d5c',
     ),
   ],
