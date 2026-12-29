@@ -66,11 +66,11 @@ const lkTop = (L, act) => {
 };
 const lkList = (L, G) => `<section class="card"><h2>總排名</h2><ol class="lkl">${L.map(
   (x) =>
-    `<li class="${x.no === 1 ? 'one' : ''}"><i>${x.no}</i>${lkAv(x.id)}<span class="x"><b>${E(lkWho(x.id).name)}</b>${x.id === lkMe() ? '<small>你</small>' : ''}${lkOut(x.id)}<small>玩咗 ${x.n} 場</small></span><b class="num">${x.pt} 分</b></li>`,
+    `<li class="${x.no === 1 ? 'one' : ''}"><i aria-label="第 ${x.no} 名">${x.no}</i>${lkAv(x.id)}<span class="x"><b>${E(lkWho(x.id).name)}</b>${x.id === lkMe() ? '<small>你</small>' : ''}${lkOut(x.id)}<small>玩咗 ${x.n} 場</small></span><b class="num">${x.pt} 分</b></li>`,
 ).join('')}</ol></section>
 <section class="card"><h2>每場攞咗幾多分</h2>${G.map(
   (g) =>
-    `<div class="lkg"><h3>${lkName(g)}</h3><p>${g.r.map((x) => `<span>${E(lkWho(x.id).name)} <b>+${x.pt}</b></span>`).join('')}</p></div>`,
+    `<div class="lkg"><h3>${lkName(g)}</h3><p>${g.r.map((x) => `<span>${E(lkWho(x.id).name)} <b class="num">+${x.pt}</b></span>`).join('')}</p></div>`,
 ).join('')}</section>`;
 // 測試模式：一個人都睇到成個流程
 function luckTest() {

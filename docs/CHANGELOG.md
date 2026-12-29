@@ -2,6 +2,16 @@
 
 最新的放最上面。每次做完一件事就加一條。更早的在 [CHANGELOG-OLD.md](CHANGELOG-OLD.md)。
 
+## 2026-12-29
+
+**手機可玩性、數字對齊與觸控手感微調（分支 `feat/mobile-playability-pass`）**
+
+- 原因：針對手機遊玩細節再做一輪體驗打磨，涵蓋斷句、下注計數、單手複製房號、數字寬度穩定與無障礙標示（#23–#26）。
+- 行大運與房間首頁：`js/board-view.js` 替 `.ubar .toast` 訊息包上 `.ev-tx` 防止頂部事件欄斷句，手機收合 `details.binfo` 摘要直接顯示第 1 名與分數；`js/board-clock.js` 與 `js/pages.js` 倒數及麻雀快捷金額補上 `.num`；`js/net.js` 房間首頁新增一鍵「複製房號」（保留 WeChat 長按備援），並保護 `RA.share()` 的 `#cm` 寫入。
+- 魚蝦蟹、賭大小與各派對遊戲：`js/table.js` 隱藏手機用不到的滑鼠右鍵提示、底欄加上已下注格數 `（N 格）`、`全圍` 補明賠率、路紙左側標「最近」及 `aria-label`；`js/due.js`、`js/poker.js`、`js/liar.js`、`js/spy.js`、`js/mj.js`、`js/luck.js` 補齊表格橫向捲動、`scope`、`aria-current`／`aria-pressed`／`aria-expanded`／`aria-label` 與 `.num`；`css/style.css` 與 `css/motion.css` 補齊排版對齊與輕震動畫（跟從減少動態效果）。
+- 資料與字體檢查：`data/updates.js` 新增 `2026-12-29` 口語粵語項目，`data/lang.js` 補齊國語對照；實測 `fonts/wenkai-400-1.woff2` 與 `wenkai-700-1.woff2` 字集缺「微」（已改用有字形的「輕震」），其餘新字串字形齊全。
+- 檢查：通過 `npx prettier --write data/lang.js data/updates.js`、`tests/lang.js`（由 `@verifier-2` 接手跑 `lang` + `pwa` 等完整驗證）。**未用真手機或 WeChat 試。**
+
 ## 2026-12-28
 
 **低風險精簡重構（nanolize）與本機暫存清理（分支 `chore/safe-nanolize`）**

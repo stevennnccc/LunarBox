@@ -188,7 +188,7 @@ const pkTable = ({ pk, me, p, on }, ids, seat, mid, deck, cls = () => '', under 
   return `<div class="lfe pkt" style="--s:-${Date.now() - PK.since}ms;${ring}"><ol class="lrg">${L.map((id, i) => {
     const x = p(id),
       side = at[i].endsWith('/3') ? ' data-ps="r"' : '';
-    return `<li class="${cls(id)}"${side} style="grid-area:${at[i]}"><span class="ltg"><b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}</span><span class="pks"><span class="lhx"><span class="lhd">${liAv(x)}</span>${LRING}${pk.btn === id && pk.ph !== 'idle' ? '<em class="pdl">莊</em>' : ''}</span>${seat(id)}</span>${under(id)}</li>`;
+    return `<li class="${cls(id)}"${side}${pk.ph === 'play' && pk.turn === id ? ' aria-current="true"' : ''} style="grid-area:${at[i]}"><span class="ltg"><b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}</span><span class="pks"><span class="lhx"><span class="lhd">${liAv(x)}</span>${LRING}${pk.btn === id && pk.ph !== 'idle' ? '<em class="pdl">莊</em>' : ''}</span>${seat(id)}</span>${under(id)}</li>`;
   }).join('')}</ol><div class="pmd" role="status">${mid}</div>${deck}</div>`;
 };
 // 剛開的公共牌會翻出來。重畫時由中途接着播，不會重播
@@ -215,7 +215,7 @@ const pkMine = (G, hits = new Set()) => {
   const { pk, d } = G,
     e = PKR.best([...d, ...pk.board]),
     hint = pkHint(G);
-  return `<div class="pmy"><div class="phd" data-a="pkhide" role="button" tabindex="0" aria-label="${PK.hide ? '打開看底牌' : '蓋住底牌'}">${d.map((c) => (PK.hide ? pkCard() : pkCard(c, hits.has(c) ? 'hit' : ''))).join('')}</div><div class="x"><small>你現在有</small><b>${PK.hide ? '已蓋住' : PKR.nameOf(e.v)}</b>${hint ? `<small class="pmh">${hint}</small>` : ''}</div><div class="pbt"><button data-a="pkhide">${PK.hide ? '打開看' : '蓋住'}</button><button data-a="pkrank">牌型大小</button></div></div>`;
+  return `<div class="pmy"><div class="phd" data-a="pkhide" role="button" tabindex="0" aria-pressed="${!!PK.hide}" aria-label="${PK.hide ? '打開看底牌' : '蓋住底牌'}">${d.map((c) => (PK.hide ? pkCard() : pkCard(c, hits.has(c) ? 'hit' : ''))).join('')}</div><div class="x"><small>你現在有</small><b>${PK.hide ? '已蓋住' : PKR.nameOf(e.v)}</b>${hint ? `<small class="pmh">${hint}</small>` : ''}</div><div class="pbt"><button data-a="pkhide" aria-pressed="${!!PK.hide}">${PK.hide ? '打開看' : '蓋住'}</button><button data-a="pkrank">牌型大小</button></div></div>`;
 };
 const pkErr = () => (PK.err ? `<p class="lerr" role="alert">${E(PK.err)}</p>` : '');
 // 填本金：和魚蝦蟹、賭大小同一個做法，但籌碼分開計
@@ -421,7 +421,7 @@ const pkScore = ({ pk, me, p, on }) => {
       : ''
   }${pkIn({ pk, me }) ? '<p class="sm">玩完這一鋪才可以加本金或離座。</p>' : ''}${
     sat && free
-      ? `<details class="mset"><summary>枱面設定（盲注 ${pk.sb}／${pk.sb * 2}・${pk.s ? pk.s + ' 秒' : '不限時'}）</summary><h3>小盲和大盲</h3><div class="quick">${[1, 5, 10, 25].map((v) => `<button data-a="pkblind" data-i="${v}" aria-pressed="${pk.sb === v}">${v}／${v * 2}</button>`).join('')}</div><div class="row psb"><label for="pksb" class="x">或者自己填小盲</label><input id="pksb" inputmode="numeric" maxlength="5" placeholder="${pk.sb}" value="${PK.sb}"><button data-a="pkblind">改</button></div><h3>每人有多少時間</h3><div class="quick lwt">${PKR.LIMITS.map((s) => `<button data-a="pklimit" data-i="${s}" aria-pressed="${pk.s === s}">${s ? s + ' 秒' : '不限時'}</button>`).join('')}</div></details>`
+      ? `<details class="mset"><summary>枱面設定（盲注 ${pk.sb}／${pk.sb * 2}・${pk.s ? pk.s + ' 秒' : '不限時'}）</summary><h3>小盲和大盲</h3><div class="quick">${[1, 5, 10, 25].map((v) => `<button data-a="pkblind" data-i="${v}" aria-pressed="${pk.sb === v}">${v}／${v * 2}</button>`).join('')}</div><div class="row psb"><label for="pksb" class="x">或者自己填小盲</label><input id="pksb" inputmode="numeric" enterkeyhint="done" maxlength="5" placeholder="${pk.sb}" value="${PK.sb}"><button data-a="pkblind">改</button></div><h3>每人有多少時間</h3><div class="quick lwt">${PKR.LIMITS.map((s) => `<button data-a="pklimit" data-i="${s}" aria-pressed="${pk.s === s}">${s ? s + ' 秒' : '不限時'}</button>`).join('')}</div></details>`
       : ''
   }${ids.length && free ? '<p class="pdu"><a class="b" href="#settle">全晚總結算：誰付誰多少</a></p>' : ''}${pkEnd({ pk, free, sat })}</section>`;
 };

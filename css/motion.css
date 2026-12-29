@@ -72,6 +72,29 @@
   a.b:active {
     scale: 0.96;
   }
+  .dock button:not(:disabled),
+  .bets button:not(:disabled),
+  .felt button:not(:disabled),
+  .dtabs button,
+  details.binfo > summary,
+  details.mset > summary {
+    transition:
+      scale 0.1s ease-out,
+      opacity 0.12s ease-out,
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+  }
+  .dock button:not(:disabled):active,
+  .bets button:not(:disabled):active,
+  .felt button:not(:disabled):active,
+  .dtabs button:active {
+    scale: 0.95;
+    opacity: 0.92;
+  }
+  details.binfo > summary:active,
+  details.mset > summary:active {
+    scale: 0.985;
+  }
 
   /* 同一頁之內：新出現的浮入，選中和落注的彈一下，數字變了就跳一跳 */
   .m-in {

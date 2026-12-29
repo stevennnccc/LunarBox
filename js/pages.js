@@ -30,7 +30,7 @@ const payForm = (n) => {
           (i) =>
             `<div class="row vsr"><label class="x" for="vs${i}">${zh`${E(S.names[i])}給`}${S.mj?.on && S.mj.p[S.mj.d] === i ? '（莊）' : ''}</label><input id="vs${i}" data-vs="${i}" inputmode="numeric" maxlength="7" placeholder="0" value="${S.vs[i]}"></div>`,
         ).join('')
-      : `<div class="amr row"><label for="amt"><b>${S.zm ? '每人給' : zh`給${E(S.names[T])}`}</b></label><input id="amt" class="amt x" inputmode="numeric" enterkeyhint="done" maxlength="7" placeholder="0" value="${S.amt}"></div><div class="quick">${[50, 100, 200, 500].map((c) => `<button data-a="amt" data-i="${c}">${c}</button>`).join('')}</div>`
+      : `<div class="amr row"><label for="amt"><b>${S.zm ? '每人給' : zh`給${E(S.names[T])}`}</b></label><input id="amt" class="amt x" inputmode="numeric" enterkeyhint="done" maxlength="7" placeholder="0" value="${S.amt}"></div><div class="quick">${[50, 100, 200, 500].map((c) => `<button class="num" data-a="amt" data-i="${c}">${c}</button>`).join('')}</div>`
   }
 ${S.dup ? zh`<p class="hint win" role="alert">剛才已經記了${E(S.names[T])}自摸，三家都已計算。同一局就不用再記。</p>` : ''}<button class="go" id="give" data-a="give" ${payOk() ? '' : 'disabled'}>${S.dup ? '是新的一局，照記' : '記下'}</button>${S.zm ? `<button data-a="vary" class="mjf">${S.vs ? '每人一樣' : '各人金額不同'}</button>` : ''}`;
 };

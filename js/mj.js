@@ -49,7 +49,7 @@ function mjStrip(M) {
     luck = mjLuck(M),
     last = mjLast(M);
   return mjSec(
-    `<div class="row mjl"><button class="x" data-a="mjat" data-i="open" aria-label="座位和風位，按一下展開">${M.opt.round ? `<b>${WIND[M.r]}圈</b>` : ''}${M.opt.seat && me >= 0 ? `<b>你${WIND[MjRules.windOf(M, me)]}位</b>` : ''}<span>${zh`${E(S.names[M.p[M.d]])}做莊`}</span><i aria-hidden="true">▾</i></button>${MjRules.optOf(M, 'auto') ? '<button data-a="mjend" data-i="-1">流局</button>' : '<button data-a="mjat" data-i="open">打完</button>'}</div>${
+    `<div class="row mjl"><button class="x" data-a="mjat" data-i="open" aria-expanded="false" aria-label="座位和風位，按一下展開">${M.opt.round ? `<b>${WIND[M.r]}圈</b>` : ''}${M.opt.seat && me >= 0 ? `<b>你${WIND[MjRules.windOf(M, me)]}位</b>` : ''}<span>${zh`${E(S.names[M.p[M.d]])}做莊`}</span><i aria-hidden="true">▾</i></button>${MjRules.optOf(M, 'auto') ? `<button data-a="mjend" data-i="-1" aria-label="流局（${M.opt.keep ? '莊家繼續做' : '下一位做莊'}）">流局</button>` : '<button data-a="mjat" data-i="open">打完</button>'}</div>${
       S.to < 0
         ? `<p class="mjm" role="status"><span>${mjCount(M)}</span>${last ? zh`<span>上一局${last}</span>` : ''}${luck.map((x) => `<b>${x}</b>`).join('')}</p>`
         : ''

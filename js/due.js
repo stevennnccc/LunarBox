@@ -69,13 +69,13 @@ function duePage(D, table) {
     )}${n ? `<div class="g2 dueg"><button data-a="copy">複製結算文字</button><button class="go" data-a="dueall">${S.sure === 'dueall' ? '再按一次確定' : '全部標記已付'}</button></div><p class="sm" id="cm" role="status"></p>` : ''}${msg ? `<p class="hint" role="status">${E(msg)}</p>` : ''}</section>
 <div class="duec">${
     D.pays.length
-      ? `<section class="card"><h2>已付</h2>${D.pays.map((x) => `<div class="rd row"><div class="x">✓ ${zh`${E(S.names[x.f])}付給${E(S.names[x.t])} <b class="num nw">${f(x.v)}</b>`}<time class="when">${stamp(x.at)}${zh`，${E(S.names[x.by] || '有人')}標記`}</time></div><button data-a="dueundo" data-i="${x.id}" aria-label="取消這一筆已付">取消</button></div>`).join('')}</section>`
+      ? `<section class="card"><h2>已付</h2>${D.pays.map((x) => `<div class="rd row"><div class="x">✓ ${zh`${E(S.names[x.f])}付給${E(S.names[x.t])} <b class="num nw">${f(x.v)}</b>`}<time class="when">${stamp(x.at)}${zh`，${E(S.names[x.by] || '有人')}標記`}</time></div><button data-a="dueundo" data-i="${x.id}" aria-label="取消：${E(S.names[x.f])}付給${E(S.names[x.t])} ${f(x.v)}">取消</button></div>`).join('')}</section>`
       : ''
   }${
     rows.length || S.mj?.n
       ? `<section class="card"><h2>每人輸贏</h2>${S.mj?.n ? `<p>這一場麻雀：打完 ${S.mj.q || 0} 圈，共 ${S.mj.n} 局。</p>` : ''}${
           rows.length
-            ? `<table class="duet"><tr><th></th>${games.map((x) => `<th>${x.n.replace('、', '<br>')}${x.skip ? '<br>（不計）' : ''}</th>`).join('')}${games.length > 1 ? '<th>合計</th>' : ''}</tr>${rows.map((i) => `<tr><th>${E(S.names[i])}</th>${games.map((x) => cell(x.net[i])).join('')}${games.length > 1 ? cell(sum(i)) : ''}</tr>`).join('')}</table>`
+            ? `<div style="overflow-x:auto"><table class="duet"><tr><th scope="col"></th>${games.map((x) => `<th scope="col">${x.n.replace('、', '<br>')}${x.skip ? '<br>（不計）' : ''}</th>`).join('')}${games.length > 1 ? '<th scope="col">合計</th>' : ''}</tr>${rows.map((i) => `<tr><th scope="row">${E(S.names[i])}</th>${games.map((x) => cell(x.net[i])).join('')}${games.length > 1 ? cell(sum(i)) : ''}</tr>`).join('')}</table></div>`
             : ''
         }</section>`
       : ''
