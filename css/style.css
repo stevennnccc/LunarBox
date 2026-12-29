@@ -36,6 +36,9 @@
   --gold: #e6b84c;
   --win: #a81c22;
   --lose: #5a4842;
+
+  --rx: 0px;
+  --dk: 0px;
 }
 /* 不用 light-dark()：舊一點的手機和 WeChat 內置瀏覽器未必支援 */
 @media (prefers-color-scheme: dark) {
@@ -195,7 +198,7 @@ li {
 header {
   display: flex;
   align-items: center;
-  gap: 12px;
+
   margin-bottom: 14px;
   color: #fff4d2;
 }
@@ -388,8 +391,6 @@ label + input {
   text-wrap: balance;
 }
 .av {
-  width: 34px;
-  height: 34px;
   border-radius: 50%;
   display: inline-grid;
   place-items: center;
@@ -497,8 +498,6 @@ label + input {
   border: 3px solid transparent;
 }
 .who .av {
-  width: 52px;
-  height: 52px;
   font-size: 24px;
 }
 .who button[aria-pressed='true'] {
@@ -598,8 +597,6 @@ select {
   border: 0;
 }
 .pay .av {
-  width: 46px;
-  height: 46px;
   font-size: 21px;
 }
 .pay b.d {
@@ -830,7 +827,7 @@ select {
 }
 .dots {
   display: flex;
-  gap: 2px;
+
   flex-wrap: wrap;
   justify-content: center;
 }
@@ -841,7 +838,6 @@ select {
   color: #fff;
   border-radius: 9px;
   padding: 0 5px;
-  font-weight: 500;
 }
 .felt {
   background: #17513d;
@@ -1004,7 +1000,7 @@ select {
 }
 .ply {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
+
   gap: 6px;
   margin: 0 -8px 8px;
 }
@@ -1052,7 +1048,7 @@ select {
   grid-column: 1/-1;
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+
   min-height: 18px;
 }
 .cs i {
@@ -1143,19 +1139,6 @@ select {
     0 0 0 12px #8e1a1c,
     0 0 0 16px #e0b43c;
   border-radius: 6px;
-}
-
-.ov .hs {
-  display: none;
-}
-.hs.new > * {
-  animation: drop 0.7s cubic-bezier(0.3, 1.6, 0.6, 1);
-}
-@keyframes drop {
-  from {
-    bottom: 120px;
-    opacity: 0;
-  }
 }
 
 .mid3 {
@@ -1393,20 +1376,7 @@ select {
   overflow: hidden;
   margin-bottom: 14px;
 }
-.tp {
-  gap: 8px;
-  margin-bottom: 18px;
-}
-.tp button {
-  flex-direction: column;
-  padding: 10px 2px;
-  gap: 4px;
-  font-size: 15px;
-}
-.tp svg {
-  width: 46px;
-  height: 46px;
-}
+
 .ttl {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1524,8 +1494,6 @@ select {
   display: inline-block;
 }
 .own {
-  display: flex;
-  gap: 3px;
   flex-wrap: wrap;
   margin-top: 3px;
 }
@@ -1560,7 +1528,6 @@ select {
   gap: 6px;
 }
 .trk button {
-  display: block;
   text-align: left;
   padding: 6px 10px;
   font-size: 15px;
@@ -1818,18 +1785,7 @@ select {
 .l1 {
   margin: 0;
 }
-.l2 {
-  transform: translateY(20px);
-}
-.l1 {
-  transform: translateX(20px);
-}
 
-@keyframes pulse {
-  50% {
-    box-shadow: 0 0 0 14px #ffd23f;
-  }
-}
 .fo {
   display: flex;
   gap: 8px;
@@ -1839,8 +1795,7 @@ select {
 .fo button {
   flex: none;
   width: 98px;
-}
-.fo button {
+
   flex-direction: column;
   gap: 2px;
   background: #fffaf0;
@@ -2177,7 +2132,6 @@ select {
     grid-column: 1;
     grid-row: 1/-1;
     max-width: min(100%, 88vh);
-    margin: auto;
   }
   main.pg-mahjong,
   main.pg-settle {
@@ -2273,7 +2227,6 @@ select {
   }
   .wide .ply > button {
     font-size: 16px;
-    padding: 8px 10px;
   }
   .wide .ply b {
     font-size: 25px;
@@ -2349,7 +2302,6 @@ select {
 }
 @media (min-width: 1000px) {
   .pg-fish .bets button {
-    align-content: center;
     display: grid;
     justify-items: center;
   }
@@ -2357,8 +2309,7 @@ select {
     width: 36px;
     height: 36px;
   }
-}
-@media (min-width: 1000px) {
+
   .pg-fish .bets button {
     justify-content: center;
   }
@@ -2461,11 +2412,6 @@ select {
 }
 .world:not(.ov) .ban {
   font-size: 28px;
-}
-
-.pw {
-  margin: var(--iy) 0 0 var(--ix);
-  z-index: 4;
 }
 
 /* 彩蛋：打開的卡、煙花、地圖中間的計數 */
@@ -2716,7 +2662,6 @@ select {
 }
 @media (min-width: 1000px) {
   .pickp .hero {
-    height: 170px;
     overflow: hidden;
   }
 }
@@ -2860,31 +2805,18 @@ select {
 }
 .pw .you {
   position: absolute;
-  bottom: -12px;
-  left: 0;
+
   z-index: 2;
   background: #c9302b;
   color: #fff;
   border: 3px solid #fff;
-  border-radius: 12px;
-  font-size: 20px;
+
   font-weight: 900;
-  line-height: 24px;
-  padding: 0 9px;
-  box-shadow: 0 3px 8px #0008;
 }
 .pw:has(.you) {
   z-index: 5;
 }
-.pw .you {
-  bottom: -24px;
-}
-.pw:has(.you) .tkn {
-  border-color: #ffd23f !important;
-  box-shadow:
-    0 0 0 4px #c9302b,
-    0 6px 10px #0009;
-}
+
 .ply .cs .at {
   display: inline;
   font-size: inherit;
@@ -3248,14 +3180,6 @@ header h1 {
   }
 }
 
-.cvl {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-weight: 700;
-  width: 100%;
-}
 #cv {
   width: 130px;
   min-height: 46px;
@@ -3560,7 +3484,6 @@ td:last-child {
   .crd,
   .trk .run,
   .late,
-  .hs.new > *,
   .open .cup,
   .tr b {
     animation: none;
@@ -3874,8 +3797,7 @@ td:last-child {
   margin-left: 2px;
   padding: 0 6px 0 3px;
   border-radius: 12px;
-  background: #ffd23f;
-  color: #43050f;
+
   font-size: 14px;
   font-style: normal;
   font-weight: 900;
@@ -3919,11 +3841,8 @@ td:last-child {
 /* 開局畫面：第一行名字和生肖能力，第二行兩間舖 */
 .crd.deal .dl {
   gap: 10px;
-  max-height: min(46vh, 420px);
 }
-.crd.deal .dl > div {
-  grid-template-columns: 34px 1fr 1fr;
-}
+
 .crd.deal .dl > div > b {
   display: flex;
   align-items: center;
@@ -4145,9 +4064,7 @@ td:last-child {
   width: 32px;
   height: 32px;
 }
-.ply button {
-  position: relative;
-}
+
 .offl {
   flex: none;
   padding: 1px 8px;
@@ -4228,7 +4145,7 @@ td:last-child {
 /* 首頁：現在正在玩的遊戲 */
 #now:not(:empty) {
   display: grid;
-  gap: 10px;
+
   margin-bottom: 14px;
 }
 .nowg {
@@ -4244,28 +4161,23 @@ td:last-child {
 }
 .nowg > i {
   flex: none;
-  width: 14px;
-  height: 14px;
+
   border-radius: 50%;
-  background: #c9302b;
 }
 .nowg > span {
   flex: 1;
 }
 .nowg b {
   display: block;
-  font-size: 19px;
+
   line-height: 1.3;
 }
-.nowg small {
-  font-size: 15px;
-}
+
 .nowg > em {
   flex: none;
-  padding: 9px 14px;
+
   border-radius: 12px;
-  background: #7d1315;
-  color: #fff;
+
   font-style: normal;
   font-weight: 700;
 }
@@ -4287,9 +4199,7 @@ td:last-child {
     min-height: 320px;
     margin-bottom: 0;
   }
-  .cbox > .cam.whom {
-    height: clamp(330px, 100vh - 470px, 560px);
-  }
+
   .ubar {
     display: flex;
     align-items: center;
@@ -4300,7 +4210,7 @@ td:last-child {
     position: static;
     flex: 1;
     min-width: 0;
-    min-height: 66px;
+
     max-height: none;
     overflow-wrap: anywhere;
   }
@@ -4397,10 +4307,6 @@ td:last-child {
   height: 24px;
 }
 
-.gp {
-  font-weight: 900;
-}
-
 /* 玩家卡：長名字縮短，生肖和離線標籤各有位置。生肖直排放在右上角，不蓋住棋子，也不佔名字的位置 */
 .ply button {
   position: relative;
@@ -4441,9 +4347,9 @@ td:last-child {
   gap: 4px 5px;
   margin: 0 -8px 8px;
   padding: 7px 10px;
-  border: 3px solid #ffd23f;
+
   border-radius: 12px;
-  background: #43050f;
+
   color: #fff;
   font-weight: 700;
   line-height: 1.3;
@@ -4457,13 +4363,10 @@ td:last-child {
 .fbar span {
   padding: 1px 6px;
   border-radius: 8px;
-  background: #ffd23f;
-  color: #33070f;
+
   font-size: 13px;
 }
-.cam.fin {
-  box-shadow: 0 0 0 4px #ffd23f;
-}
+
 .crd.last {
   background: #8e1a1c;
   color: #fff;
@@ -4541,7 +4444,7 @@ td:last-child {
 .thw {
   position: relative;
   overflow: hidden;
-  touch-action: none;
+
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -4600,7 +4503,7 @@ td:last-child {
 }
 #cashin .ci > b:first-child {
   display: block;
-  font-size: 20px;
+
   font-weight: 900;
 }
 #cashin .ci + .ci > b:first-child {
@@ -4610,7 +4513,7 @@ td:last-child {
 }
 #cashin strong {
   flex: none;
-  font-size: 34px;
+
   font-weight: 900;
   color: #8e1a1c;
   white-space: nowrap;
@@ -4803,7 +4706,6 @@ div.itc {
   font-weight: 500;
 }
 .itc u,
-.gl u,
 .shop u {
   flex: none;
   margin-left: auto;
@@ -4817,14 +4719,12 @@ div.itc {
   white-space: nowrap;
 }
 .itc u.au,
-.gl u.au,
 .shop u.au {
   padding: 3px 9px;
   background: #ece3d2;
   color: #5b4636;
   font-size: 13px;
 }
-.gl u,
 .shop u:not(.au) {
   padding: 3px 9px;
   font-size: 13px;
@@ -4944,8 +4844,7 @@ div.itc {
   width: min(520px, 100vw - 16px);
   transform: translateX(-50%);
   display: grid;
-  gap: 8px;
-  padding: 10px 12px;
+
   border: 4px solid #d4ab35;
   border-radius: 18px;
   background: #fffaf0;
@@ -4958,9 +4857,7 @@ div.itc {
   -webkit-touch-callout: none;
 }
 #itfx .ie {
-  display: flex;
   align-items: center;
-  gap: 10px;
 }
 #itfx .ie + .ie {
   padding-top: 8px;
@@ -4986,17 +4883,14 @@ div.itc {
   font-size: 14px;
 }
 #itfx .iw {
-  display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 5px;
 }
 #itfx .iw > span {
-  display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 10px 2px 3px;
-  border-radius: 999px;
+
   background: #ffe1dc;
   color: #8e1a1c;
 }
@@ -5015,7 +4909,6 @@ div.itc {
   height: 24px;
 }
 #itfx .iw strong {
-  font-size: 16px;
   font-weight: 900;
 }
 .ply .ihit {
@@ -5150,8 +5043,7 @@ div.itc {
     display: block;
   }
   .pg-board .ply .cs > :not(small),
-  .pg-board .ply .ata,
-  .pg-board .ply .cin {
+  .pg-board .ply .ata {
     display: none;
   }
   .pg-board .ply .cs small {
@@ -5218,8 +5110,7 @@ div.itc {
   /* 和下面寫消息的一行同闊，蓋住它的時候兩邊不會露出來 */
   .pg-board .dockb {
     gap: 8px;
-    margin-inline: -8px;
-    padding: 8px;
+
     border-radius: 20px 20px 0 0;
     max-height: calc(100svh - 90px);
     overflow-y: auto;
@@ -5614,10 +5505,7 @@ div.itc {
   border-radius: 99px;
   padding: 2px 12px;
 }
-.tap {
-  opacity: 0.8;
-  font-size: 15px;
-}
+
 .prv {
   display: flex;
   flex-wrap: wrap;
@@ -5873,8 +5761,6 @@ div.itc {
   background: #17614a;
 }
 .tbar .ck.low {
-  border-color: #fff;
-  background: #c1121f;
   color: #fff;
 }
 .ck.low i {
@@ -5980,30 +5866,7 @@ div.itc {
 .gd1 .big {
   font-size: 20px;
 }
-.gl {
-  display: grid;
-  gap: 10px;
-  margin: 8px 0;
-  padding: 0;
-  list-style: none;
-}
-.gl li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.gl svg {
-  flex: none;
-  width: 42px;
-  height: 42px;
-}
-.gs,
-.gtm {
-  display: grid;
-  gap: 8px;
-  margin: 8px 0;
-  padding-left: 24px;
-}
+
 .potn {
   display: flex;
   align-items: center;
@@ -6044,13 +5907,11 @@ div.itc {
   gap: 8px;
 }
 .gz > div {
-  display: flex;
   align-items: center;
-  gap: 8px;
+
   padding: 6px 8px;
   border: 2px solid #eac9c2;
   border-radius: 10px;
-  font-size: 15px;
 }
 .gz > .on {
   border-color: #e0b43c;
@@ -6211,9 +6072,7 @@ div.itc {
 #itfx.sm .iw > span {
   font-size: 13px;
 }
-#cashin.strip {
-  flex-wrap: nowrap;
-}
+
 #cashin.strip small {
   display: none;
 }
@@ -6270,7 +6129,7 @@ div.itc {
 }
 #myturn {
   gap: 8px;
-  font-size: 28px;
+
   white-space: nowrap;
   border-color: #c9302b;
 }
@@ -7380,9 +7239,7 @@ a.solo {
 
 /* ---------- 即時表情（js/react.js）----------
    自己佔一行，不浮在其他東西上面。--rx 是手機最底那一行的高度，操作面板和頁尾都要讓開 */
-:root {
-  --rx: 0px;
-}
+
 #rx {
   position: fixed;
   z-index: 55; /* 開骰的大畫面（50）出現時，一樣看得見和按得到 */
@@ -7550,9 +7407,7 @@ a.solo {
   .rxon main {
     padding-bottom: calc(24px + var(--rx) + env(safe-area-inset-bottom, 0px));
   }
-  .rxon .dock {
-    bottom: calc(var(--rx) + env(safe-area-inset-bottom, 0px));
-  }
+
   .rxon .pg-board .dockb {
     max-height: calc(100svh - 90px - var(--rx));
   }
@@ -7705,17 +7560,7 @@ a.solo {
 .mjw .g4 button {
   padding: 8px 2px;
 }
-.mjh button {
-  flex-direction: column;
-  gap: 0;
-  min-height: 60px;
-  padding: 8px 6px;
-  line-height: 1.35;
-}
-.mjh small {
-  color: inherit;
-  font-weight: 500;
-}
+
 .mjw button {
   border: 3px solid transparent;
 }
@@ -8097,10 +7942,7 @@ main:has(> #notice) > header {
   margin: 1px 5px 1px 0;
   background: #8e1a1c;
 }
-.gl u {
-  display: inline-block;
-  margin: 0 0 2px 6px;
-}
+
 .card > .row + .hint,
 #wipe ul + p {
   margin-top: 14px;
@@ -8596,8 +8438,7 @@ a.b,
 .lbq > b {
   font-size: 20px;
   white-space: nowrap;
-}
-.lbq > b {
+
   display: grid;
   grid-template-columns: auto auto;
   justify-content: center;
@@ -8851,8 +8692,7 @@ a.b,
   font-family: 'LB Kai', 'PingFang TC', 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', serif;
   line-height: 1.3;
   overflow-wrap: anywhere;
-}
-.lsc .x {
+
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -9055,8 +8895,7 @@ a.b,
   .icl small {
     font-size: 15px;
   }
-}
-@media (max-width: 350px) {
+
   .lbq {
     grid-template-columns: 46px minmax(66px, 1fr) 46px minmax(0, 1.2fr);
     gap: 6px;
@@ -9336,21 +9175,6 @@ a.b,
 @media (max-width: 380px) {
   .lsc {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 350px) {
-  .lnow small {
-    font-size: 15px;
-  }
-  .lnow .lcl {
-    --m: 34px;
-  }
-  .lnow .lcl b {
-    font-size: 32px;
-  }
-  .lnow .lcl em {
-    font-size: 18px;
-    padding: 0 5px;
   }
 }
 
@@ -10544,9 +10368,7 @@ a.b,
   .nowl:has(~ .acts) {
     margin-bottom: -4px;
   }
-  .nowl:has(~ .acts) b {
-    font-size: 18px;
-  }
+
   .nowl:has(~ .acts) small {
     display: none;
   }
@@ -10558,10 +10380,9 @@ a.b,
   .nowl small {
     font-size: 16px;
   }
-}
 
-/* 電腦右邊：玩家卡之後就是按鈕欄，不用捲動也見到要按什麼；大事和其餘的在下面 */
-@media (min-width: 1000px) {
+  /* 電腦右邊：玩家卡之後就是按鈕欄，不用捲動也見到要按什麼；大事和其餘的在下面 */
+
   .wide > .dock {
     order: 1;
   }
@@ -10570,8 +10391,7 @@ a.b,
   .wide > :is(.evw, .fbar) {
     order: 2;
   }
-}
-@media (min-width: 1000px) {
+
   .wide .ply.many {
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   }
@@ -10874,7 +10694,7 @@ a.b,
 }
 .ov .sq.sel:not(.go0) small {
   display: block;
-  font-size: 20px;
+
   line-height: 1.1;
 }
 @media (max-width: 999px) {
@@ -10979,8 +10799,7 @@ a.b,
 .syn {
   display: grid;
   justify-items: center;
-  gap: 2px;
-  margin: 8px 0 10px;
+
   text-align: center;
   line-height: 1.3;
 }
@@ -12225,9 +12044,7 @@ details.binfo[open] > summary::after {
   padding: 6px 16px;
   font-size: 17px;
 }
-:root {
-  --dk: 0px;
-}
+
 /* 賭大小手機分類頁籤（電腦版自動隱藏，照舊顯示全部） */
 .dtabs {
   display: none;

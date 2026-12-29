@@ -116,44 +116,7 @@
   #fall i {
     animation: m-fall var(--s) linear var(--w) infinite;
   }
-}
 
-/* 打開網站時掀起糖果盒的蓋（js/motion.js 的 lid）。蓋先震一震，再升起、移開 */
-#lid {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  overflow: hidden;
-  pointer-events: none;
-}
-#lid > div {
-  position: absolute;
-}
-#lid svg {
-  display: block;
-  width: 100%;
-}
-.lcv {
-  position: relative;
-  cursor: pointer;
-  pointer-events: auto;
-  will-change: transform;
-}
-.lsh {
-  position: absolute;
-  inset: 0 0 3%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, #1e0507b3 80%, #1e050700);
-  opacity: 0;
-}
-.swt {
-  position: absolute;
-  left: 44%;
-  top: 45%;
-  width: 12%;
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
   .lidgo .lcv {
     animation: lid-off 1.35s both;
   }
@@ -192,7 +155,173 @@
   .lidgo #app .box a:nth-of-type(7) {
     animation-delay: calc(780ms + var(--lt, 0ms));
   }
+  /* 行大運：收錢提示（js/board-money.js）*/
+  #cashin {
+    animation: cashin 0.45s cubic-bezier(0.3, 1.5, 0.6, 1);
+  }
+  #itfx {
+    animation: itfx 0.45s cubic-bezier(0.3, 1.5, 0.6, 1);
+  }
+  #itfx .ih > svg {
+    animation: cashup 0.5s 0.2s cubic-bezier(0.3, 1.7, 0.6, 1) both;
+  }
+  #cashin strong {
+    animation: cashup 0.5s 0.25s cubic-bezier(0.3, 1.7, 0.6, 1) both;
+  }
+  /* 擲骰的力度：細力貼地輕輕滾過；大力飛到半空、衝向畫面，落地時全個畫面一震 */
+  .hard.fly .ts,
+  .hard.fly .tq {
+    animation:
+      slam 0.45s var(--l1),
+      slam2 0.3s var(--l2);
+  }
+  .hard.fly::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, #ffd23f, #ff5a3600 70%);
+    opacity: 0;
+    animation: flash 0.5s var(--l1);
+  }
+  .bang {
+    animation: bang 0.7s var(--l1) ease-out;
+  }
+  .bang.b2 {
+    left: calc(50% + var(--x2, 0px));
+    animation-delay: var(--l2);
+    --b: 0.6;
+  }
+  .soft .shake .cup {
+    animation: shs 0.5s ease-in-out infinite;
+  }
+  .hard .shake .cup {
+    animation: shh 0.13s linear infinite;
+  }
+  /* 搖盅另外兩款：cup1 盅底貼枱左右擺，cup2 上下拋。--k 是力度，--q 是快慢 */
+  .thr {
+    --k: 1;
+    --q: 0.34s;
+  }
+  .thr.soft {
+    --k: 0.35;
+    --q: 0.5s;
+  }
+  .thr.hard {
+    --k: 1.9;
+    --q: 0.22s;
+  }
+  .thr.cup1 .shake .cup,
+  .lfe.cup1 .shk .cup,
+  .ldk .cup1 .shake .cup {
+    transform-origin: 50% 100%;
+    animation: cup-rock var(--q, 0.3s) ease-in-out infinite;
+  }
+  .thr.cup2 .shake .cup,
+  .lfe.cup2 .shk .cup,
+  .ldk .cup2 .shake .cup {
+    transform-origin: 50% 100%;
+    animation: cup-hop var(--q, 0.3s) infinite;
+  }
+  .lfe[class*='cup'] .shk .cup {
+    animation-delay: var(--e);
+  }
+  .thw.max {
+    animation: tremble 0.09s linear infinite;
+  }
+  /* 即時表情：頭像先跳一下，表情由頭像彈出來 */
+  .rxa .av:last-child {
+    animation: rx-hop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .rxb {
+    animation: rx-out 0.55s 0.08s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
+    transform-origin: -28px 50%;
+  }
+  .rxb > svg {
+    animation: rx-nod 0.5s 0.5s ease-in-out 3;
+  }
+  .k4 .rxb > svg,
+  .k5 .rxb > svg {
+    animation: rx-shake 0.16s 0.5s linear 8;
+  }
+  /* 抽莊：牌背先收窄，牌面再展開。--d 是這隻牌幾時翻 */
+  .mjr .fl i {
+    opacity: 1;
+    animation: mj-back 0.16s var(--d) ease-in both;
+  }
+  .mjr .wtl {
+    animation: mj-face 0.22s calc(var(--d) + 160ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+  .mje {
+    animation: m-rise 0.3s var(--d) both;
+  }
+  /* 大話骰：--e 是搖骰或揭盅過了多久，--s 是這一叫過了多久，重畫時由中途接着播 */
+  .lrg .shk .cup {
+    animation: li-shake 0.18s var(--e) 5 both;
+  }
+  .lkp {
+    animation: li-lift 0.7s var(--e) ease-in both;
+  }
+  .cup1 .lkp {
+    animation-name: li-rise;
+  }
+  .cup2 .lkp {
+    animation-name: li-tip;
+    transform-origin: 0 90%;
+  }
+  .lmid .lcl,
+  .lfi {
+    animation: m-pop 0.25s var(--s) both;
+  }
+  .now .lring circle {
+    animation: li-ring var(--l) var(--g) linear both;
+  }
+  .lcd i {
+    transform-origin: left;
+    animation: li-left var(--w) var(--p) linear both;
+  }
+  /* 德州撲克：新開的公共牌翻出來。--s 是這一步過了多久，重畫時由中途接着播 */
+  .pbd .pcd.new {
+    animation: mj-face 0.28s var(--s) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
 }
+
+/* 打開網站時掀起糖果盒的蓋（js/motion.js 的 lid）。蓋先震一震，再升起、移開 */
+#lid {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+#lid > div {
+  position: absolute;
+}
+#lid svg {
+  display: block;
+  width: 100%;
+}
+.lcv {
+  position: relative;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+}
+.lsh {
+  position: absolute;
+  inset: 0 0 3%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #1e0507b3 80%, #1e050700);
+  opacity: 0;
+}
+.swt {
+  position: absolute;
+  left: 44%;
+  top: 45%;
+  width: 12%;
+  opacity: 0;
+}
+
 @keyframes lid-off {
   0% {
     transform: none;
@@ -377,21 +506,6 @@
   }
 }
 
-/* 行大運：收錢提示（js/board-money.js）*/
-@media (prefers-reduced-motion: no-preference) {
-  #cashin {
-    animation: cashin 0.45s cubic-bezier(0.3, 1.5, 0.6, 1);
-  }
-  #itfx {
-    animation: itfx 0.45s cubic-bezier(0.3, 1.5, 0.6, 1);
-  }
-  #itfx .ih > svg {
-    animation: cashup 0.5s 0.2s cubic-bezier(0.3, 1.7, 0.6, 1) both;
-  }
-  #cashin strong {
-    animation: cashup 0.5s 0.25s cubic-bezier(0.3, 1.7, 0.6, 1) both;
-  }
-}
 @keyframes itfx {
   from {
     transform: translate(-50%, 18px);
@@ -411,69 +525,6 @@
   }
 }
 
-/* 擲骰的力度：細力貼地輕輕滾過；大力飛到半空、衝向畫面，落地時全個畫面一震 */
-@media (prefers-reduced-motion: no-preference) {
-  .hard.fly .ts,
-  .hard.fly .tq {
-    animation:
-      slam 0.45s var(--l1),
-      slam2 0.3s var(--l2);
-  }
-  .hard.fly::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(circle, #ffd23f, #ff5a3600 70%);
-    opacity: 0;
-    animation: flash 0.5s var(--l1);
-  }
-  .bang {
-    animation: bang 0.7s var(--l1) ease-out;
-  }
-  .bang.b2 {
-    left: calc(50% + var(--x2, 0px));
-    animation-delay: var(--l2);
-    --b: 0.6;
-  }
-  .soft .shake .cup {
-    animation: shs 0.5s ease-in-out infinite;
-  }
-  .hard .shake .cup {
-    animation: shh 0.13s linear infinite;
-  }
-  /* 搖盅另外兩款：cup1 盅底貼枱左右擺，cup2 上下拋。--k 是力度，--q 是快慢 */
-  .thr {
-    --k: 1;
-    --q: 0.34s;
-  }
-  .thr.soft {
-    --k: 0.35;
-    --q: 0.5s;
-  }
-  .thr.hard {
-    --k: 1.9;
-    --q: 0.22s;
-  }
-  .thr.cup1 .shake .cup,
-  .lfe.cup1 .shk .cup,
-  .ldk .cup1 .shake .cup {
-    transform-origin: 50% 100%;
-    animation: cup-rock var(--q, 0.3s) ease-in-out infinite;
-  }
-  .thr.cup2 .shake .cup,
-  .lfe.cup2 .shk .cup,
-  .ldk .cup2 .shake .cup {
-    transform-origin: 50% 100%;
-    animation: cup-hop var(--q, 0.3s) infinite;
-  }
-  .lfe[class*='cup'] .shk .cup {
-    animation-delay: var(--e);
-  }
-  .thw.max {
-    animation: tremble 0.09s linear infinite;
-  }
-}
 .thr .ts {
   position: relative;
 }
@@ -562,23 +613,6 @@
   }
 }
 
-/* 即時表情：頭像先跳一下，表情由頭像彈出來 */
-@media (prefers-reduced-motion: no-preference) {
-  .rxa .av:last-child {
-    animation: rx-hop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
-  }
-  .rxb {
-    animation: rx-out 0.55s 0.08s cubic-bezier(0.3, 1.7, 0.5, 1) backwards;
-    transform-origin: -28px 50%;
-  }
-  .rxb > svg {
-    animation: rx-nod 0.5s 0.5s ease-in-out 3;
-  }
-  .k4 .rxb > svg,
-  .k5 .rxb > svg {
-    animation: rx-shake 0.16s 0.5s linear 8;
-  }
-}
 @keyframes rx-hop {
   from {
     transform: scale(0.3);
@@ -604,19 +638,6 @@
   }
 }
 
-/* 抽莊：牌背先收窄，牌面再展開。--d 是這隻牌幾時翻 */
-@media (prefers-reduced-motion: no-preference) {
-  .mjr .fl i {
-    opacity: 1;
-    animation: mj-back 0.16s var(--d) ease-in both;
-  }
-  .mjr .wtl {
-    animation: mj-face 0.22s calc(var(--d) + 160ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
-  }
-  .mje {
-    animation: m-rise 0.3s var(--d) both;
-  }
-}
 @keyframes mj-back {
   to {
     transform: scaleX(0);
@@ -628,39 +649,6 @@
   }
 }
 
-/* 大話骰：--e 是搖骰或揭盅過了多久，--s 是這一叫過了多久，重畫時由中途接着播 */
-@media (prefers-reduced-motion: no-preference) {
-  .lrg .shk .cup {
-    animation: li-shake 0.18s var(--e) 5 both;
-  }
-  .lkp {
-    animation: li-lift 0.7s var(--e) ease-in both;
-  }
-  .cup1 .lkp {
-    animation-name: li-rise;
-  }
-  .cup2 .lkp {
-    animation-name: li-tip;
-    transform-origin: 0 90%;
-  }
-  .lmid .lcl,
-  .lfi {
-    animation: m-pop 0.25s var(--s) both;
-  }
-  .now .lring circle {
-    animation: li-ring var(--l) var(--g) linear both;
-  }
-  .lcd i {
-    transform-origin: left;
-    animation: li-left var(--w) var(--p) linear both;
-  }
-}
-/* 德州撲克：新開的公共牌翻出來。--s 是這一步過了多久，重畫時由中途接着播 */
-@media (prefers-reduced-motion: no-preference) {
-  .pbd .pcd.new {
-    animation: mj-face 0.28s var(--s) cubic-bezier(0.3, 1.5, 0.5, 1) both;
-  }
-}
 @keyframes li-shake {
   25% {
     transform: translateY(-5px) rotate(-9deg);

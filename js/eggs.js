@@ -329,11 +329,16 @@ const EGD = {
   },
 };
 function eggEdit(k) {
-  if (document.querySelector('dialog')) return;
   const old = egMine()[k],
-    el = document.createElement('dialog');
-  el.id = 'egd';
-  el.setAttribute('aria-label', old ? '改彩蛋' : '藏一個彩蛋');
+    el = openPop('egd', old ? '改彩蛋' : '藏一個彩蛋', '', {
+      cls: '',
+      show: false,
+      onClose: () => {
+        ED = null;
+        draw();
+      },
+    });
+  if (!el) return;
   ED = { el, old, k: 0, cat: '', x: old ? { ...old } : { id: newId(), c: 0, w: '', a: '利是', e: 'lai' } };
   if (!C[ED.x.c] || !old) {
     do ED.x.c = 1 + R(C.length - 1);
@@ -342,13 +347,7 @@ function eggEdit(k) {
   if (!old) {
     if (EGG0.length) egTpl(EGG0[0].n);
   }
-  document.body.append(el);
   egDraw();
-  el.addEventListener('close', () => {
-    el.remove();
-    ED = null;
-    draw();
-  });
   el.addEventListener('click', (v) => {
     const b = v.target.closest('[data-g]');
     if (!b || b.disabled) return;

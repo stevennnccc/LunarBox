@@ -91,7 +91,7 @@ function toolPlace(free) {
   z.classList.remove('col');
   z.style.cssText = '';
   if (!z.offsetWidth) return;
-  const { W, H, bar, dy } = camBox(w.parentElement.parentElement),
+  const { W, H, dy } = camBox(w.parentElement.parentElement),
     left = W / 2 - (mapW() / 2) * vs,
     top = H / 2 + dy - (mapH() / 2) * vs,
     row = [z.offsetWidth, z.offsetHeight],

@@ -7,6 +7,7 @@
 | 檔案 | 內容 |
 | --- | --- |
 | `index.html` | `<main id="app">`（先有招牌，畫面畫好就換走），按次序載入下面的檔案 |
+| `js/preview.js` | 在編輯頁的預覽 iframe 內用暫存記憶代替 `localStorage`，見 [EDITOR.md](EDITOR.md) |
 | `data/places.js` | 行大運 40 格的名稱、價錢、顏色區 |
 | `data/cards.js` | 求籤、利是、全城大事、道具、馬名 |
 | `data/odds.js` | 骰寶賠率 |
@@ -49,6 +50,7 @@
 | `js/board-guide.js` | 詳細規則、每格說明、獎池來源 |
 | `js/vendor/qrcode.js` | qrcode-generator 2.0.4，MIT 授權，原封不動 |
 | `data/notice.js` | 使用須知 |
+| `data/updates.js` | 首頁「最新內容」，版本號由項目數量自動計算，舊的不要刪 |
 | `data/festival.js` | 年初一日期表、生肖、節日、搶埋單的文字和回禮 |
 | `server/worker.js` | 房間伺服器 |
 | `wrangler.jsonc`、`.assetsignore` | Cloudflare 設定，以及不上傳的檔案 |
@@ -61,7 +63,7 @@
 | `tools/bundle.py` | 合成單一 HTML |
 | `js/motion.js`、`css/motion.css` | 動畫，見 `docs/INTERFACE.md` |
 | `js/pwa.js`、`sw.js`、`manifest.webmanifest`、`icons/` | 加到主畫面、離線開啟、自動更新，見 `docs/INTERFACE.md` |
-| `fonts/` | 花字，只有用得着的字。加新字要重新產生並改檔名，見 `css/style.css` 開頭 |
+| `fonts/` | 自架字體（`wenkai-400-1.woff2`、`wenkai-700-1.woff2` 霞鶩文楷及 `serif-num-1.woff2` 粗體襯線數字，SIL OFL 1.1）。換檔要改檔名（見 `_headers` 與 `css/style.css` 開頭） |
 | `tools/version.js` | 上線前算出 `version.json`，不放進 repo |
 
 檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`net.js` 要在 `pages.js` 之後，`actions.js` 最後。

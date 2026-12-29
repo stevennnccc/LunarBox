@@ -2,7 +2,14 @@
 /* ---------- 行大運：規則 ---------- */
 const N = 40, // 標準地圖的格數。大地圖多了 MORE，特大地圖再多 EXTRA，現在有幾多格要看 C.length
   wait = (t) => new Promise((r) => setTimeout(r, t)),
-  R10 = (x) => Math.max(10, Math.round(x / 10) * 10);
+  R10 = (x) => Math.max(10, Math.round(x / 10) * 10),
+  betOf = (B = S.board) => B.cas || B.race,
+  whoName = (i) => (i || BD.spec ? E(S.names[i]) : '你'),
+  vibe = (p) => {
+    try {
+      navigator.vibrate?.(p);
+    } catch {}
+  };
 let anim = 0,
   tm = 0,
   zoom = 1,
@@ -396,7 +403,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
     foc = B.foc,
     still = calm(),
     q = () => document.getElementById('bd'),
-    s = d.reduce((a, b) => a + b),
+    dead = () => S.board !== B || cur() !== 'board',
     done = () => {
       if (fin) return S.board === B;
       fin = 1;
@@ -425,7 +432,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
     // 擲骰之前用的道具，先給大家看清楚
     await itNow((e) => ['use', 'ward'].includes(e.y) && e.k > 1, 1300);
     if (itL.length) itOff(); // 看完才擲骰，通知不留在骰子上面
-    if (S.board !== B || cur() !== 'board') return done();
+    if (dead()) return done();
     if (q())
       await showRoll(
         d,
@@ -437,7 +444,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
         1800,
         k,
       );
-    if (S.board !== B || cur() !== 'board') return done();
+    if (dead()) return done();
     if (q()) q().innerHTML = dies(d);
     const go = path.length && !still;
     let was = from;
@@ -449,7 +456,7 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
       if (go) {
         live = 1;
         await hopTo(i, was, p, 200, k === path.length - 1);
-        if (S.board !== B || cur() !== 'board') return done();
+        if (dead()) return done();
         snd('step');
       }
       was = p;
@@ -461,14 +468,14 @@ async function play({ k, i, d, two, from, path, pw = -1, rc = 0 }) {
       if (k === path.length - 1) walkI = -1;
       pcDraw();
       if (!p) await goPass(i);
-      if (S.board !== B || cur() !== 'board') return done();
+      if (dead()) return done();
     }
     // 停低之後定一定，看清楚到了哪一格，才彈出下一張卡
     await itNow((e) => e.y === 'hit', 900);
-    if (S.board !== B || cur() !== 'board') return done();
+    if (dead()) return done();
     if (go) await wait(380);
     await potNow();
-    if (S.board !== B || cur() !== 'board') return done();
+    if (dead()) return done();
   } catch (err) {
     console.error('board play error:', err);
   } finally {
@@ -683,7 +690,7 @@ function cardDo(i, e, t) {
     }
   }
   if (e.down) {
-    const r = seatsIn().sort((a, b) => worth(b) - worth(a))[0],
+    const r = ranks()[0],
       c = mine(r)
         .filter((c) => own(c)[1])
         .sort((a, b) => own(b)[1] - own(a)[1])[0];
@@ -725,7 +732,7 @@ function cardGo(i, e) {
     return e.go ? land(i) : end();
   }
   if (e.half) {
-    const f = C.map((x, c) => c).filter((c) => C[c][1] === 'p' && !own(c));
+    const f = unsold();
     if (f.length) {
       const c = f[R(f.length)];
       if (B.cash[i] >= R10(price(c) / 2)) {
@@ -885,7 +892,7 @@ function billRun() {
 }
 // 開局每人派兩間舖
 function dealOut() {
-  const D = shuf(C.map((x, c) => c).filter((c) => C[c][1] === 'p'));
+  const D = shuf(unsold());
   S.names.forEach((_, i) => {
     for (let k = 0; k < 2; k++) S.board.own[D.pop()] = [i, 0, 0];
   });
@@ -1115,7 +1122,6 @@ const taxiTo = (i) =>
     .filter((c) => c !== S.board.pos[i])
     .sort((a, b) => C[b][2] - C[a][2]);
 function taxi(i, c) {
-  const B = S.board;
   say(`${S.names[i]}坐${IT[8][0]}`);
   itLog(8, 'use', i, -1, 0, c);
   gotoCell(i, c);
@@ -1200,14 +1206,14 @@ const betSum = (b) => (b || []).reduce((a, x) => a + x, 0);
 const betWin = (cas, b, r) => b.reduce((a, v, k) => a + (!v ? 0 : cas ? win('fish', { [k]: v }, r) : r[0] === k ? v * 3 : -v), 0);
 // 決定了：由這一刻起，其他人見到你準備好
 function betDone() {
-  const c = S.board.cas || S.board.race,
+  const c = betOf(),
     n = betSum(c.my);
   c.bt[0] = n && n <= S.board.cash[0] ? c.my.slice() : 0;
   c.rd[0] = 1;
 }
 function game(v) {
   const B = S.board,
-    c = B.cas || B.race,
+    c = betOf(B),
     cas = !!B.cas;
   if (!c || c.r) return;
   if (RB() && !v) return bdRoll(game);
@@ -1221,7 +1227,7 @@ function game(v) {
 // 派彩：結果公布完、按了繼續才動錢。之前現金、獎池、排名和「剛才發生」都不變，不會提早洩露結果
 function betPay() {
   const B = S.board,
-    c = B.cas || B.race,
+    c = betOf(B),
     cas = !!B.cas;
   if (!c?.r || !c.due) return;
   c.due = 0;
@@ -1304,8 +1310,8 @@ function newRound() {
     mo = S.names.map((_, j) => mine(j).filter((c) => own(c)[2]).length),
     had = B.items.map((x) => x.length);
   if (fx === 'give') S.names.forEach((_, j) => (B.cash[j] += 200));
-  if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * mine(j).reduce((a, c) => a + own(c)[1], 0), -1, t));
-  if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mine(j).filter((c) => own(c)[2]).length, -1, t));
+  if (fx === 'rain') S.names.forEach((_, j) => pay(j, 40 * fl[j], -1, t));
+  if (fx === 'rate') S.names.forEach((_, j) => pay(j, 50 * mo[j], -1, t));
   if (fx === 'wind') windBlow();
   if (fx === 'items') itemMix();
   if (fx === 'refund') S.names.forEach((_, j) => (B.cash[j] += taxBack(j)));
@@ -1342,7 +1348,7 @@ function newRound() {
     r.forEach((j, k) => (fd[j] = `${k + 1} 張籌${j === w ? `，中獎 +${RULE.draw}` : ''}`));
   }
   if (fx === 'lot') {
-    const L = C.map((_, c) => c).filter((c) => C[c][1] === 'p' && !own(c)),
+    const L = unsold(),
       c = L[R(L.length || 1)];
     fd.fill('沒有影響');
     if (L.length) {
@@ -1374,7 +1380,7 @@ function newRound() {
     if (B.sh) B.sh.t.forEach((t, j) => (fd[j] = t.length ? `會擲 ${t[0].length} 粒骰` : '沒有參加'));
   }
   // 清倉拍賣：看完大事就開始
-  const left = C.map((_, c) => c).filter((c) => C[c][1] === 'p' && !own(c));
+  const left = unsold();
   B.sale = fin().sale && left.length ? left[R(left.length)] : -1;
   (B.hist ||= []).unshift({
     r: B.round,

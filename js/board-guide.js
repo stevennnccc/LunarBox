@@ -46,7 +46,6 @@ const newsList = () => rl(NEWS.map(([n, d, , i]) => [n, d, i]));
 
 /* ---------- 每一格 ---------- */
 const pct = (x) => `${Math.round(x * 100)}%`,
-  who1 = (i) => (i || BD.spec ? E(S.names[i]) : '你'),
   // 同一種格的所有名稱
   spots = (k) => [...new Set(C.filter((x) => x[1] === k).map((x) => x[0]))],
   taxes = () => C.filter((x) => x[1] === 'x');
@@ -101,7 +100,7 @@ function potLive() {
     L.length
       ? `<h3>最近邊個畀咗、邊個贏咗</h3><ul class="evr">${L.map(
           ({ i, v, y }) =>
-            `<li>${tkn(i)}<b class="x">${who1(i)}<small>${E(y)}${v < 0 ? '，贏走獎池' : ''}</small></b><span class="${v < 0 ? 'win' : ''}">${v < 0 ? '攞走 ' : '＋'}${f(v)}</span></li>`,
+            `<li>${tkn(i)}<b class="x">${whoName(i)}<small>${E(y)}${v < 0 ? '，贏走獎池' : ''}</small></b><span class="${v < 0 ? 'win' : ''}">${v < 0 ? '攞走 ' : '＋'}${f(v)}</span></li>`,
         ).join('')}</ul>`
       : '<p>暫時未有人畀錢入獎池。</p>'
   }`;
@@ -337,12 +336,10 @@ function guideParts() {
       '道具有咩用？',
       `<p>${ph(`喺${spots('f').join('、')}買，或者抽到。`)}</p>${tags([`一共 ${IT.length} 款`, `花市每次擺 ${RULE.goods} 款`, `最多攞住 ${RULE.items} 件`])}${IKIND.map(
         ([h, L]) =>
-          `<h3>${h}</h3><ul class="rul">${L.map((k) => [IT[k], k])
-            .map(
-              ([[n, a, v, t], k]) =>
-                `<li>${sv(IC[a])}<div><b class="ld">${n}</b><span class="tx">${ph(t)}</span></div><span class="nw">${v} 蚊</span></li>`,
-            )
-            .join('')}</ul>`,
+          `<h3>${h}</h3><ul class="rul">${L.map((k) => {
+            const [n, a, v, t] = IT[k];
+            return `<li>${sv(IC[a])}<div><b class="ld">${n}</b><span class="tx">${ph(t)}</span></div><span class="nw">${v} 蚊</span></li>`;
+          }).join('')}</ul>`,
       ).join('')}<p class="nt">${ph(`俾炮仗、換位符同大風吹郁咗位，淨係郁棋子：唔使交租、唔會抽籤，經過起點亦冇錢收。`)}</p>`,
     ],
     [

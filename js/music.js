@@ -208,18 +208,25 @@ const SOUNDS = {
 const soundKeys = () => (window.LB_ALONE ? ['sfx'] : Object.keys(SOUNDS));
 const soundB = () => `<button class="ghost mt" data-a="sound">${soundKeys().some((k) => SOUNDS[k][2]()) ? '聲音' : '聲音：關'}</button>`;
 function soundOpen() {
-  if (document.querySelector('dialog')) return;
+  const e = openPop(
+    'snds',
+    '聲音',
+    `<h2>聲音</h2>${soundKeys()
+      .map(
+        (k) =>
+          `<section class="snc" data-k="${k}"><button class="snr" role="switch" data-v="${k}"><span class="x"><b>${SOUNDS[k][0]}</b><small>${SOUNDS[k][1]}</small></span><i></i></button><label class="snv"><span>細聲</span><input type="range" min="5" max="100" step="5" value="${S.vol[k]}" aria-label="${SOUNDS[k][0]}音量"><span>大聲</span></label></section>`,
+      )
+      .join('')}<button class="go" data-v="x">完成</button>`,
+    {
+      show: false,
+      onClose: () => {
+        voice.stop();
+        if (!anim && !busy) draw();
+      },
+    },
+  );
+  if (!e) return;
   clearTimeout(tm);
-  const e = document.createElement('dialog');
-  e.id = 'snds';
-  e.className = 'pop';
-  e.setAttribute('aria-label', '聲音');
-  e.innerHTML = `<h2>聲音</h2>${soundKeys()
-    .map(
-      (k) =>
-        `<section class="snc" data-k="${k}"><button class="snr" role="switch" data-v="${k}"><span class="x"><b>${SOUNDS[k][0]}</b><small>${SOUNDS[k][1]}</small></span><i></i></button><label class="snv"><span>細聲</span><input type="range" min="5" max="100" step="5" value="${S.vol[k]}" aria-label="${SOUNDS[k][0]}音量"><span>大聲</span></label></section>`,
-    )
-    .join('')}<button class="go" data-v="x">完成</button>`;
   // 只改文字，不重畫，否則拖到一半的音量條會脫手
   const paint = () => {
     for (const c of e.querySelectorAll('.snc')) {
@@ -258,13 +265,7 @@ function soundOpen() {
     keep();
     taste(v.target.closest('.snc').dataset.k);
   });
-  e.addEventListener('close', () => {
-    voice.stop();
-    e.remove();
-    if (!anim && !busy) draw();
-  });
   paint();
-  document.body.append(e);
   e.showModal();
 }
 addEventListener('hashchange', () => document.getElementById('snds')?.close());

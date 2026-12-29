@@ -38,10 +38,7 @@ const pkNow = () => {
   return {
     ...{ pk, me: NET.me, d: NET.hole?.n === pk.n ? NET.hole.d : null, live: NET.st === 'on' },
     on: (id) => NET.online.includes(id),
-    p: (id) => {
-      const k = NET.room.people.findIndex((x) => x.id === id);
-      return { ...NET.room.people[k], col: COL0[Math.max(0, k) % COL0.length] };
-    },
+    p: (id) => roomWho(id),
   };
 };
 const pkLater = (ms) => {
@@ -467,19 +464,15 @@ const pkRanks = (now = -1) =>
         .join('')}</span></li>`,
   ).join('')}</ol>`;
 function pkRankOpen() {
-  if (document.querySelector('dialog')) return;
   const G = pkNow(),
     now = pkIn(G) && G.d && !PK.hide ? PKR.best([...G.d, ...G.pk.board]).v[0] : -1,
-    e = document.createElement('dialog');
-  e.id = 'pkr';
-  e.className = 'pop';
-  e.setAttribute('aria-label', '牌型大小');
-  e.innerHTML = `<h2>牌型大小</h2><p>由大到小。用自己兩張加枱中間五張，選最好的五張。同一種牌型就比點數，A 最大；花色不分大小。</p>${pkRanks(now)}<button class="go" data-v="x">返回</button>`;
-  e.addEventListener('click', (v) => (v.target === e || v.target.closest('[data-v]')) && e.close());
-  e.addEventListener('close', () => e.remove());
-  document.body.append(e);
-  e.showModal();
-  e.scrollTop = 0;
+    e = openPop(
+      'pkr',
+      '牌型大小',
+      `<h2>牌型大小</h2><p>由大到小。用自己兩張加枱中間五張，選最好的五張。同一種牌型就比點數，A 最大；花色不分大小。</p>${pkRanks(now)}<button class="go" data-v="x">返回</button>`,
+      { onPick: () => {} },
+    );
+  if (e) e.scrollTop = 0;
 }
 addEventListener('hashchange', () => document.getElementById('pkr')?.close());
 

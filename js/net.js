@@ -635,24 +635,20 @@ const SOLOS = [
   ['luck', '今晚財神', '睇排名、揭曉同埋張圖，可以用示範資料'],
 ];
 function soloOpen() {
-  if (document.querySelector('dialog[open]')) return;
-  const e = document.createElement('dialog');
-  e.id = 'solo';
-  e.className = 'pop';
-  e.setAttribute('aria-label', '跟電腦試玩');
-  e.innerHTML = `<h2>跟電腦試玩</h2><p>揀一個遊戲。對手全部是電腦，輸贏不會記入房間。</p>${SOLOS.map(([k, n, d]) => `<button class="snr" data-v="${k}"><span class="x"><b>${n}</b><small>${d}</small></span><i>開始</i></button>`).join('')}<button class="go" data-v="x">返回</button>`;
-  e.addEventListener('click', (v) => {
-    const k = v.target.closest('[data-v]')?.dataset.v;
-    if (v.target !== e && !k) return;
-    e.close();
-    if (!SOLOS.some((x) => x[0] === k)) return;
-    NET.test = 1;
-    if (k === 'board') oldCheck();
-    location.hash = k;
-  });
-  e.addEventListener('close', () => e.remove());
-  document.body.append(e);
-  e.showModal();
+  openPop(
+    'solo',
+    '跟電腦試玩',
+    `<h2>跟電腦試玩</h2><p>揀一個遊戲。對手全部是電腦，輸贏不會記入房間。</p>${SOLOS.map(([k, n, d]) => `<button class="snr" data-v="${k}"><span class="x"><b>${n}</b><small>${d}</small></span><i>開始</i></button>`).join('')}<button class="go" data-v="x">返回</button>`,
+    {
+      openOnly: 1,
+      onPick: (k) => {
+        if (!SOLOS.some((x) => x[0] === k)) return;
+        NET.test = 1;
+        if (k === 'board') oldCheck();
+        location.hash = k;
+      },
+    },
+  );
 }
 addEventListener('hashchange', () => document.getElementById('solo')?.close());
 // 叫大家轉場：房內任何人可以一鍵發邀請，其他手機見到橫幅按一下就一齊過去
@@ -676,26 +672,27 @@ function goBar() {
   return `<div class="gobar" role="status"><span>${E(who.name)}叫大家一齊玩「${NAME[g.g]}」</span><a class="b go" href="#${g.g}" data-a="gohide">一齊過去</a><button data-a="gohide" aria-label="關閉">✕</button></div>`;
 }
 function goOpen() {
-  if (!inRoom() || document.querySelector('dialog[open]')) return;
-  const e = document.createElement('dialog');
-  e.id = 'god';
-  e.className = 'pop';
-  e.setAttribute('aria-label', '叫大家轉場');
-  e.innerHTML = `<h2>叫大家轉場</h2><p>揀一個遊戲，房裡全部人嘅手機都會見到邀請掣，按一下就一齊過去。</p>${GOGAMES.map(([k, n, d]) => `<button class="snr" data-v="${k}"><span class="x"><b>${n}</b><small>${d}</small></span><i>出發</i></button>`).join('')}<button class="go" data-v="x">取消</button>`;
-  e.addEventListener('click', (v) => {
-    const k = v.target.closest('[data-v]')?.dataset.v;
-    if (v.target !== e && !k) return;
-    e.close();
-    if (!GOGAMES.some((x) => x[0] === k)) return;
-    if (NET.st === 'on' && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'go', g: k }));
-    NET.go = null;
-    location.hash = k;
-  });
-  e.addEventListener('close', () => e.remove());
-  document.body.append(e);
-  e.showModal();
+  if (!inRoom()) return;
+  openPop(
+    'god',
+    '叫大家轉場',
+    `<h2>叫大家轉場</h2><p>揀一個遊戲，房裡全部人嘅手機都會見到邀請掣，按一下就一齊過去。</p>${GOGAMES.map(([k, n, d]) => `<button class="snr" data-v="${k}"><span class="x"><b>${n}</b><small>${d}</small></span><i>出發</i></button>`).join('')}<button class="go" data-v="x">取消</button>`,
+    {
+      openOnly: 1,
+      onPick: (k) => {
+        if (!GOGAMES.some((x) => x[0] === k)) return;
+        if (NET.st === 'on' && ws?.readyState === 1) ws.send(JSON.stringify({ t: 'go', g: k }));
+        NET.go = null;
+        location.hash = k;
+      },
+    },
+  );
 }
 addEventListener('hashchange', () => document.getElementById('god')?.close());
+const roomWho = (id, fb) => {
+  const k = NET.room.people.findIndex((x) => x.id === id);
+  return { ...(NET.room.people[k] || fb), col: COL0[Math.max(0, k) % COL0.length] };
+};
 // 離開遊戲頁就結束測試。原本在房間的人，重新取一次房間的最新資料
 function testEnd() {
   if (!NET.test || [...SOLO, 'players', 'rules', 'luck'].includes(cur())) return;
@@ -725,41 +722,37 @@ function wipeOpen() {
   const L = look(),
     st = NET.room.bd?.st,
     others = L.act.slice(1).map((p) => p.name),
-    e = document.createElement('dialog');
-  e.id = 'wipe';
-  e.className = 'pop';
-  e.setAttribute('aria-label', '清空房間');
-  const owe = L.due.edges.length;
-  e.innerHTML = `<h2>清空房間 ${NET.code}？</h2>${owe ? `<p class="hint win" role="alert"><b>還有 ${owe} 筆未付。</b>清空之後就找不回。</p><button class="go" data-v="s">先去總結算</button>` : ''}<p>以下全部會清走，不能復原：</p><ul>${[
-    `麻將紀錄：${L.tx.length} 項${L.mj ? '，和座位、場風' : ''}`,
-    `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
-    `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
-    `大話骰：${L.lr?.n ? `${L.lr.n} 鋪的輸贏` : '沒有紀錄'}`,
-    `誰是臥底：${L.sp?.n ? `${L.sp.n} 局的紀錄` : '沒有紀錄'}`,
-    `德州撲克：${Object.keys(L.pk?.buy || {}).length} 人的本金和輸贏`,
-    `今晚財神：${LuckRules.total(NET.room).length} 人的分數`,
-    `其他成員：${others.length ? others.map(E).join('、') : '沒有'}`,
-  ]
-    .map((x) => `<li>${x}</li>`)
-    .join(
-      '',
-    )}</ul><p>房號不變，你會留在房間。其他人要再加入一次。</p><button class="${owe ? '' : 'go'}" style="width:100%" data-v="y">全部清空</button><button data-v="x" style="width:100%;margin-top:10px">取消</button>`;
-  e.addEventListener('click', (v) => {
-    const k = v.target.closest('[data-v]')?.dataset.v;
-    if (v.target !== e && !k) return;
-    e.close();
-    if (k === 's') location.hash = 'settle';
-    if (k !== 'y') return;
-    send({ k: 'reset' });
-    TB.last = {};
-    TB.rule = null;
-    Object.assign(TB, { st: { fish: [], dice: [] }, msg: {} });
-    note1('房間已清空');
-    draw();
-  });
-  e.addEventListener('close', () => e.remove());
-  document.body.append(e);
-  e.showModal();
+    owe = L.due.edges.length;
+  openPop(
+    'wipe',
+    '清空房間',
+    `<h2>清空房間 ${NET.code}？</h2>${owe ? `<p class="hint win" role="alert"><b>還有 ${owe} 筆未付。</b>清空之後就找不回。</p><button class="go" data-v="s">先去總結算</button>` : ''}<p>以下全部會清走，不能復原：</p><ul>${[
+      `麻將紀錄：${L.tx.length} 項${L.mj ? '，和座位、場風' : ''}`,
+      `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
+      `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
+      `大話骰：${L.lr?.n ? `${L.lr.n} 鋪的輸贏` : '沒有紀錄'}`,
+      `誰是臥底：${L.sp?.n ? `${L.sp.n} 局的紀錄` : '沒有紀錄'}`,
+      `德州撲克：${Object.keys(L.pk?.buy || {}).length} 人的本金和輸贏`,
+      `今晚財神：${LuckRules.total(NET.room).length} 人的分數`,
+      `其他成員：${others.length ? others.map(E).join('、') : '沒有'}`,
+    ]
+      .map((x) => `<li>${x}</li>`)
+      .join(
+        '',
+      )}</ul><p>房號不變，你會留在房間。其他人要再加入一次。</p><button class="${owe ? '' : 'go'}" style="width:100%" data-v="y">全部清空</button><button data-v="x" style="width:100%;margin-top:10px">取消</button>`,
+    {
+      onPick: (k) => {
+        if (k === 's') location.hash = 'settle';
+        if (k !== 'y') return;
+        send({ k: 'reset' });
+        TB.last = {};
+        TB.rule = null;
+        Object.assign(TB, { st: { fish: [], dice: [] }, msg: {} });
+        note1('房間已清空');
+        draw();
+      },
+    },
+  );
 }
 const roomCard = () =>
   `<section class="card"><h2>和親友一起玩</h2><p>開一個房間，大家用自己的手機加入。不用下載，也不用註冊。</p><div class="row wrap"><button class="go x" data-a="jnew">開新房間</button><button class="x" data-a="jold">輸入房號加入</button></div>${recentB()}${NET.err ? `<p class="hint win" role="status">${E(NET.err)}</p>` : ''}</section>`;

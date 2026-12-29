@@ -248,16 +248,14 @@ async function luckImage() {
   return c.toDataURL('image/jpeg', 0.92);
 }
 function luckOpen(fresh) {
-  if (!lkRoom()?.lk?.show || document.querySelector('dialog')) return;
-  const e = document.createElement('dialog');
-  e.id = 'luckd';
-  e.className = 'pop';
-  e.setAttribute('aria-label', '今晚財神');
-  e.innerHTML = `<div class="lki"><p role="status">整緊張圖…</p></div><p class="lkh" hidden><b>長按張圖，揀「儲存圖片」或者「發送給朋友」</b></p>${WECHAT ? '' : '<a class="b go" hidden>下載張圖</a>'}<button data-x>關閉</button>`;
-  e.addEventListener('click', (v) => (v.target === e || v.target.closest('[data-x]')) && e.close());
-  e.addEventListener('close', () => e.remove());
-  document.body.append(e);
-  e.showModal();
+  if (!lkRoom()?.lk?.show) return;
+  const e = openPop(
+    'luckd',
+    '今晚財神',
+    `<div class="lki"><p role="status">整緊張圖…</p></div><p class="lkh" hidden><b>長按張圖，揀「儲存圖片」或者「發送給朋友」</b></p>${WECHAT ? '' : '<a class="b go" hidden>下載張圖</a>'}<button data-x>關閉</button>`,
+    { sel: '[data-x]', onPick: () => {} },
+  );
+  if (!e) return;
   const wait = calm() || !fresh ? 0 : 900; // 揭曉之前留一下懸念
   Promise.all([luckImage(), new Promise((r) => setTimeout(r, wait))])
     .then(([src]) => {

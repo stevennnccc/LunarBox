@@ -92,3 +92,26 @@ const tots = () => {
   return t;
 };
 const who = (x) => x.f.map((i) => S.names[i]).join('、');
+// 彈窗共用建立與關閉：onPick 傳入後，點背景或符合 sel 的按鈕會關閉並回傳 data-v
+const openPop = (id, label, html = '', { cls = 'pop', onPick, sel = '[data-v]', onClose, openOnly, show = true } = {}) => {
+  if (document.querySelector(openOnly ? 'dialog[open]' : 'dialog')) return null;
+  const e = document.createElement('dialog');
+  e.id = id;
+  if (cls) e.className = cls;
+  e.setAttribute('aria-label', label);
+  if (html) e.innerHTML = html;
+  if (onPick)
+    e.addEventListener('click', (v) => {
+      const hit = v.target.closest(sel);
+      if (v.target !== e && !hit) return;
+      e.close();
+      onPick(hit?.dataset.v);
+    });
+  e.addEventListener('close', () => {
+    e.remove();
+    onClose?.();
+  });
+  document.body.append(e);
+  if (show) e.showModal();
+  return e;
+};

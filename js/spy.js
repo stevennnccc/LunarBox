@@ -78,10 +78,7 @@ const syNow = () => {
     on: (id) => NET.online.includes(id),
     live: NET.st === 'on',
     // 已出局的人離開後，名單上可能沒有了他
-    p: (id) => {
-      const k = NET.room.people.findIndex((x) => x.id === id);
-      return { ...(NET.room.people[k] || { name: '離開了', av: 0 }), col: COL0[Math.max(0, k) % COL0.length] };
-    },
+    p: (id) => roomWho(id, { name: '離開了', av: 0 }),
   };
 };
 const syLater = (ms) => {

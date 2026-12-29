@@ -255,7 +255,7 @@ function showPop(B, x) {
   const h = B.sh,
     T = showTime(h),
     w = showWin(h),
-    me = (j) => (j || BD.spec ? E(S.names[j]) : '你'),
+    me = whoName,
     late = (s) => `style="--d:${(s - seeAge()).toFixed(2)}s"`,
     last = (j) => sumOf(h.t[j].at(-1)),
     pot = h.y === 'pot',
@@ -312,7 +312,7 @@ function billPop(B, x) {
   if (b.w < 0) return x(`${sv(IC.奶茶)}<b class="d">冇人搶</b><p>今餐茶餐廳請客，多謝晒！</p>${goAll('billok', '好')}`, 'bill');
   const [t, d, e] = GIFT[b.g];
   return x(
-    `${tkn(b.w, 'big')}<b class="d">${b.w || BD.spec ? E(S.names[b.w]) : '你'}搶贏咗！</b><p>「${BILLSAY[b.t]}」</p><strong class="num">埋單 −${f(b.v)}</strong><div class="gf">${sv(IC[e.item ? '風車' : '利是'])}<span><b>${t}${e.m ? ` +${e.m}` : ''}</b><br>${d}${b.it >= 0 ? `：${IT[b.it][0]}` : e.item ? '，但道具滿咗，改收 ' + RULE.card : ''}</span></div>${goAll('billok', '好')}`,
+    `${tkn(b.w, 'big')}<b class="d">${whoName(b.w)}搶贏咗！</b><p>「${BILLSAY[b.t]}」</p><strong class="num">埋單 −${f(b.v)}</strong><div class="gf">${sv(IC[e.item ? '風車' : '利是'])}<span><b>${t}${e.m ? ` +${e.m}` : ''}</b><br>${d}${b.it >= 0 ? `：${IT[b.it][0]}` : e.item ? '，但道具滿咗，改收 ' + RULE.card : ''}</span></div>${goAll('billok', '好')}`,
     'bill',
   );
 }
@@ -424,8 +424,7 @@ function pop(B) {
           })
           .join(''),
       pays = (v) => (v > 0 ? `<li class="cs2"><b>${f(v)} 元</b></li>` : ''),
-      side = (i, h) =>
-        `<div><b class="who2">${i || BD.spec ? E(S.names[i]) : '你'}給出</b><ul>${h || '<li class="cs2">沒有</li>'}</ul></div>`;
+      side = (i, h) => `<div><b class="who2">${whoName(i)}給出</b><ul>${h || '<li class="cs2">沒有</li>'}</ul></div>`;
     const deal = `<div class="dealx">${side(o.i, L(o.g) + pays(o.v))}${side(o.j, L(o.t) + pays(-o.v))}</div>`;
     if (o.j || BD.spec)
       return x(`<b class="d">等${E(S.names[o.j])}決定</b>${deal}${o.i ? '' : '<button data-a="offerx">取消交易</button>'}`, 'ask');
@@ -495,7 +494,7 @@ const betWho = (c, cas, can = 0) => {
 };
 function betPanel(B) {
   const cas = !!B.cas,
-    c = B.cas || B.race;
+    c = betOf(B);
   // 更新網頁之前開始的一局，沒有這幾項
   c.my ||= Array(cas ? 6 : 4).fill(0);
   c.bt ||= all(0);
@@ -575,8 +574,7 @@ const nowLine = (B) => {
 };
 function dock(B) {
   const me = B.turn === 0 && !BD.spec,
-    i = B.turn,
-    p = B.pos[i];
+    i = B.turn;
   if (B.cas || B.race) return betPanel(B);
   if (['deal', 'news', 'show', 'card', 'auc', 'offer', 'bill'].includes(B.ph) || (['buy', 'land'].includes(B.ph) && me)) return nowLine(B);
   if (!me) return `<div class="row">${tkn(i)}<div class="x">${nowLine(B)}</div></div>${itHint(B)}`;
@@ -814,7 +812,7 @@ function sheetCall() {
     B.ph === 'offer' && !B.offer.j
       ? '有人想同你交易，返回棋盤'
       : betOn(B)
-        ? (B.cas || B.race).rd[0]
+        ? betOf(B).rd[0]
           ? ''
           : '要落注喇，返回棋盤'
         : !B.turn && B.ph === 'roll'
@@ -840,7 +838,7 @@ function bbNow(B) {
   bbT = setTimeout(() => noteOff('bb'), left);
   const [i, l] = own(B.foc),
     now = rent(B.foc) || baseRent(B.foc, l); // 跟格子上寫的一樣，連終局加倍
-  return `<div class="bb ${l > 3 ? 'top' : ''}" id="bb" role="status">${tkn(i)}${HOUSE(l || 1)}<span><b>${i || BD.spec ? E(S.names[i]) : '你'}在${C[B.foc][0]}起樓！</b>${l ? `<span class="fr"><i>${l > 1 ? lvTag(l - 1) : '空舖'}</i>→<i>${l > 3 ? '大酒樓' : lvTag(l)}</i></span><small>租 ${R10((now * baseRent(B.foc, l - 1)) / baseRent(B.foc, l))} → <strong>${now}</strong></small>` : ''}</span></div>`;
+  return `<div class="bb ${l > 3 ? 'top' : ''}" id="bb" role="status">${tkn(i)}${HOUSE(l || 1)}<span><b>${whoName(i)}在${C[B.foc][0]}起樓！</b>${l ? `<span class="fr"><i>${l > 1 ? lvTag(l - 1) : '空舖'}</i>→<i>${l > 3 ? '大酒樓' : lvTag(l)}</i></span><small>租 ${R10((now * baseRent(B.foc, l - 1)) / baseRent(B.foc, l))} → <strong>${now}</strong></small>` : ''}</span></div>`;
 }
 // stay：別人行動時不會自動關上
 function sheet(h, name, stay) {
@@ -987,26 +985,20 @@ function ownFx() {
   const ups = Object.keys(lv).filter((c) => c in (ownWas?.lv || {}) && lv[c] > ownWas.lv[c]);
   if (ownWas?.g === B.gid && ups.length < 5) for (const c of ups) upAt[c] = performance.now();
   ownWas = { g: B.gid, o: now, lv };
-  for (const c in upAt) {
-    const t = performance.now() - upAt[c],
-      e = document.querySelector(`.sq[data-i="${c}"]`);
-    if (t > 3000 || !(c in lv)) delete upAt[c];
-    else if (e) {
-      e.classList.add('upg');
-      e.style.setProperty('--at', -Math.round(t) + 'ms');
-      setTimeout(() => e.classList.remove('upg'), 3000 - t);
+  for (const [at, map, cls, ms] of [
+    [upAt, lv, 'upg', 3000],
+    [ownAt, now, 'stmp', 2400],
+  ])
+    for (const c in at) {
+      const t = performance.now() - at[c],
+        e = document.querySelector(`.sq[data-i="${c}"]`);
+      if (t > ms || !(c in map)) delete at[c];
+      else if (e) {
+        e.classList.add(cls);
+        e.style.setProperty('--at', -Math.round(t) + 'ms');
+        setTimeout(() => e.classList.remove(cls), ms - t);
+      }
     }
-  }
-  for (const c in ownAt) {
-    const t = performance.now() - ownAt[c],
-      e = document.querySelector(`.sq[data-i="${c}"]`);
-    if (t > 2400 || !(c in now)) delete ownAt[c];
-    else if (e) {
-      e.classList.add('stmp');
-      e.style.setProperty('--at', -Math.round(t) + 'ms');
-      setTimeout(() => e.classList.remove('stmp'), 2400 - t);
-    }
-  }
 }
 function boardView() {
   let B = S.board;
