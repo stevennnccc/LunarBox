@@ -1064,7 +1064,7 @@ function boardView() {
     '',
   )}<div class="mid3">${wideMap ? MIDLONG : [MID, MIDTALL, MIDMAX][+B.big || 0]}${B.who >= 0 ? asset(B, B.who, rank) : ''}<div class="mtop">${((t) => (t && !over ? `<span class="ban">${t}</span>` : '<span class="d fun ttl3">行大運</span>'))(BAN[B.fx])}${eggCount(B)}</div>${over ? '' : `<button class="potm" data-a="guide" data-i="pot">${COINS}<span>獎池<b>${f(potLook())}</b></span></button>`}</div></div>
 ${B.turn && !over ? `<i class="here oth" id="step" style="${box(B.pos[B.turn])};--o:${COL[B.turn]}"></i>` : ''}<i class="here" id="here" style="${box(B.pos[0])}"></i><div id="tips">${TIPS(lay.tips)}</div>${S.names.map((_, i) => `<i id="tk${i}" ${bdGone(i) ? 'hidden' : ''} class="pc pw ${lay.spots[i]?.s < 42 ? 'wee' : ''} ${i === B.turn && !over ? 'on' : ''}" style="${spotCss(lay.spots[i])}">${tkn(i)}${i || BD.spec ? '' : '<b class="you">你</b>'}</i>`).join('')}</div></div>
-<div class="mapbtn"><button class="zm" data-a="zoom"></button><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">${BD.spec ? '找棋子' : '找我'}</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b>${E(B.toast || B.logs[0])}</div><div class="dice" id="bd">${dies(B.d)}</div></div>${bbNow(B)}${pop(B)}</div>
+<div class="mapbtn"><button class="zm" data-a="zoom"></button><button data-a="zin" aria-label="放大">＋</button><button data-a="zout" aria-label="縮小">－</button><button class="fm" data-a="findme">${BD.spec ? '找棋子' : '找我'}</button></div></div><div class="ubar"><div class="toast ${B.toast ? 'hot' : ''}" role="status"><b class="rn">第 ${B.round}／${B.max} 輪</b><span class="ev-tx">${E(B.toast || B.logs[0])}</span></div><div class="dice" id="bd">${dies(B.d)}</div></div>${bbNow(B)}${pop(B)}</div>
 ${
   over
     ? `<section class="card"><h2>${E(S.names[rank[0][0]])}行大運！</h2><div class="ttl">${[
@@ -1082,5 +1082,5 @@ ${
         ? `<div class="dock dockb">${deed(B.view)}<button data-a="cell" data-i="${B.view}">關閉</button></div>`
         : `<div class="dock dockb ${!B.turn && !BD.spec ? 'my' : ''}">${dock(B)}</div>`
 }
-${bigScreen() ? info(B, rank) : `<details class="binfo"><summary>資產排名・全部舖位・剛才發生</summary>${info(B, rank)}</details>`}<p class="foot"><button class="ghost" data-a="guide">看規則</button> <button class="ghost" data-a="again">重新開始</button></p>`;
+${bigScreen() ? info(B, rank) : `<details class="binfo"><summary><span>資產排名 · 第 1：${E(S.names[rank[0][0]])} <b class="num">${f(rank[0][1])}</b></span></summary>${info(B, rank)}</details>`}<p class="foot"><button class="ghost" data-a="guide">看規則</button> <button class="ghost" data-a="again">重新開始</button></p>`;
 }

@@ -243,7 +243,7 @@ const liTable = ({ me, p, on }, ids, seat, mid, cls) => {
   return `<div class="lfe cup${castOf('liar', LI.n)}" style="--e:-${LI.t0 ? Date.now() - LI.t0 : 9999}ms;--s:-${Date.now() - LI.since}ms;${liRing()}"><ol class="lrg">${L.map(
     (id, i) => {
       const x = p(id);
-      return `<li class="${cls(id)}" style="grid-area:${at[i]}" data-side="${at[i] === '3/2' ? 'b' : { 1: 'l', 2: 't', 3: 'r' }[at[i][2]]}">${seat(id, `<span class="lhd">${liAv(x)}</span>`, `<b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}`)}</li>`;
+      return `<li class="${cls(id)}"${/(?:^|\s)now(?:\s|$)/.test(cls(id)) ? ' aria-current="true"' : ''} style="grid-area:${at[i]}" data-side="${at[i] === '3/2' ? 'b' : { 1: 'l', 2: 't', 3: 'r' }[at[i][2]]}">${seat(id, `<span class="lhd">${liAv(x)}</span>`, `<b class="lnm">${id === me ? '我' : E(x.name)}</b>${on(id) ? '' : '<small class="lof">離線</small>'}`)}</li>`;
     },
   ).join('')}</ol><div class="lmid" role="status">${mid}</div></div>`;
 };
@@ -257,7 +257,7 @@ const LRING = '<svg class="lring" viewBox="0 0 40 40" aria-hidden="true"><circle
 const liSeat = (id, av, name) => `<span class="lhx">${av}${LRING}</span><span class="ltg">${name}</span><span class="lcu">${LCUP}</span>`;
 // 自己的骰一直在操作面板最上面，叫數時不用滑也看得到
 const liMine = (d) =>
-  `<div class="lmy"><div class="lds" role="img" aria-label="我的骰：${LI.hide ? '已蓋住' : d.join('、')}">${d.map((n) => (LI.hide ? '<i class="lq"></i>' : mini(n))).join('')}</div><button data-a="lhide">${LI.hide ? '打開看' : '蓋住'}</button></div>`;
+  `<div class="lmy"><div class="lds" role="img" aria-label="我的骰：${LI.hide ? '已蓋住' : d.join('、')}">${d.map((n) => (LI.hide ? '<i class="lq"></i>' : mini(n))).join('')}</div><button data-a="lhide" aria-pressed="${!!LI.hide}">${LI.hide ? '打開看' : '蓋住'}</button></div>`;
 // 叫完之後還要等幾耐：left 是毫秒，0 就不用等。下一位要多等一點，讓網絡慢的人趕得及開
 const liHold = ({ lr, me, on }) => {
   if (!LiarRules.undecided(lr, (id) => !on(id)).length) return 0;
@@ -395,7 +395,7 @@ const liStart = (G) => {
 const liScore = ({ lr, me, p, on }) =>
   `<section class="card"><h2>各人輸了幾次</h2>${
     lr.p.length
-      ? `<div class="lsc">${lr.p.map((id) => `<div>${liAv(p(id))}<span class="x"><b>${id === me ? '我' : E(p(id).name)}</b>${id && !inRoom() ? '<small class="pcs">電腦</small>' : ''}${on(id) ? '' : '<small class="lof">離線</small>'}</span><b class="num">${lr.lost[id] || 0}</b></div>`).join('')}</div>`
+      ? `<div class="lsc">${lr.p.map((id) => `<div>${liAv(p(id))}<span class="x"><b>${id === me ? '我' : E(p(id).name)}</b>${id && !inRoom() ? '<small class="pcs">電腦</small>' : ''}${on(id) ? '' : '<small class="lof">離線</small>'}</span><b class="num" aria-label="${lr.lost[id] || 0} 次">${lr.lost[id] || 0}</b></div>`).join('')}</div>`
       : '<p>還沒有人入座。</p>'
   }${lr.ph === 'play' ? '' : '<p class="sm">輸了要做什麼，你們自己講好。劈輸計 2 次。</p>'}${
     lr.p.includes(me) && lr.ph !== 'play'

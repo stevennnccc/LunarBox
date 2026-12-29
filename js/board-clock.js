@@ -27,7 +27,7 @@ function betLeft() {
   if (!RB()) return Math.max(0, ClockRules.BET - BT.used / 1000);
   return c?.g === B.gid ? Math.min(ClockRules.BET, ClockRules.BET - (Date.now() - c.pa) / 1000) : ClockRules.BET;
 }
-const betClock = () => (S.board.hold ? '已暫停' : `仲有 <b>${Math.max(0, Math.ceil(betLeft()))}</b> 秒`);
+const betClock = () => (S.board.hold ? '已暫停' : `仲有 <b class="num">${Math.max(0, Math.ceil(betLeft()))}</b> 秒`);
 /* ---------- 大家看完才繼續 ----------
    每部手機見到卡片夠耐，就自動報「看完了」，不用按。全部在線的人看完，才可以去下一步。
    不等離線的人；分頁在背景的人最多等 ClockRules.SEE 秒 */
@@ -127,7 +127,7 @@ function ckFace() {
     who = me ? '輪到你' : E(S.names[w]),
     s = Math.max(0, Math.ceil(left)),
     face = (t, d, cls = '', p = 1) => ({
-      h: `${CLOCK}<span><small>${t}</small><b>${d}</b></span><i style="width:${(p * 100).toFixed(1)}%"></i>`,
+      h: `${CLOCK}<span><small>${t}</small><b class="num">${d}</b></span><i style="width:${(p * 100).toFixed(1)}%"></i>`,
       cls,
     });
   if (B.hold) return face(who, '已暫停', 'stop');

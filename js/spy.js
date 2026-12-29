@@ -257,7 +257,7 @@ const syStart = ({ sp, me, on, live }) => {
 const syScore = ({ sp, me, p, on }) =>
   `<section class="card"><h2>各人贏了幾局</h2>${
     sp.p.length
-      ? `<div class="lsc">${sp.p.map((id) => `<div>${liAv(p(id))}<span class="x"><b>${id === me ? '我' : E(p(id).name)}</b>${id !== me && !inRoom() ? '<small class="pcs">電腦</small>' : ''}${on(id) ? '' : '<small class="lof">離線</small>'}</span><b class="num">${sp.wins[id] || 0}</b></div>`).join('')}</div>`
+      ? `<div class="lsc">${sp.p.map((id) => `<div>${liAv(p(id))}<span class="x"><b>${id === me ? '我' : E(p(id).name)}</b>${id !== me && !inRoom() ? '<small class="pcs">電腦</small>' : ''}${on(id) ? '' : '<small class="lof">離線</small>'}</span><b class="num" aria-label="${sp.wins[id] || 0} 局">${sp.wins[id] || 0}</b></div>`).join('')}</div>`
       : '<p>還沒有人入座。</p>'
   }${
     sp.p.includes(me) && !SpyRules.active(sp)
