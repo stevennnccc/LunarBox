@@ -430,7 +430,7 @@ function pop(B) {
       return x(`<b class="d">等${E(S.names[o.j])}決定</b>${deal}${o.i ? '' : '<button data-a="offerx">取消交易</button>'}`, 'ask');
     const poor = B.cash[0] < -o.v;
     return x(
-      `${tkn(o.i, 'big')}<b class="d">${E(S.names[o.i])}想和你交易</b>${deal}<p>${poor ? '你的現金不夠。' : '想清楚：對方可能因此集齊同色起樓。'}</p><div class="row"><button class="go x" data-a="offer" data-i="1" ${poor ? 'disabled' : ''}>成交</button><button class="x" data-a="offer" data-i="">拒絕</button></div>`,
+      `${tkn(o.i, 'big')}<b class="d">${E(S.names[o.i])}想和你交易</b>${deal}<p>${poor ? '你的現金不夠。' : '想清楚：對方可能因此集齊同色起樓。'}</p><div class="row"><button class="x" data-a="offer" data-i="">拒絕</button><button class="go x" data-a="offer" data-i="1" ${poor ? 'disabled' : ''}>成交</button></div>`,
       'ask',
     );
   }
@@ -543,7 +543,7 @@ function nowText(B) {
   if (B.ph === 'offer')
     return B.offer.j || BD.spec
       ? [`等${E(S.names[B.offer.j])}決定交易`, '']
-      : [`${E(S.names[B.offer.i])}想同你交易`, '睇清楚換啲咩，再撳「成交」或者「拒絕」。'];
+      : [`${E(S.names[B.offer.i])}想同你交易`, '睇清楚換啲咩，再撳「拒絕」或者「成交」。'];
   if (B.ph === 'card')
     return me ? ['你抽到一張卡', cardOf(B.card)[2].pick ? '兩樣揀一樣。' : '睇完撳「好」繼續。'] : [`${who}抽咗一張卡`, ''];
   if (!me)

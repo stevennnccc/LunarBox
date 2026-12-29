@@ -84,7 +84,7 @@
       background-color 0.15s ease,
       border-color 0.15s ease;
   }
-  .dock button:not(:disabled):active,
+  .dock button:not(:disabled):not(.hold):active,
   .bets button:not(:disabled):active,
   .felt button:not(:disabled):active,
   .dtabs button:active {

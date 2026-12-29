@@ -4444,13 +4444,14 @@ td:last-child {
 .thw {
   position: relative;
   overflow: hidden;
-
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 .thw span {
   position: relative;
+  z-index: 1;
   display: grid;
   line-height: 1.25;
   pointer-events: none;
@@ -4461,13 +4462,26 @@ td:last-child {
 }
 .pwr {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--p, 0%);
-  background: linear-gradient(90deg, #ffe08a, #ff9d3c 60%, #ff5a36);
-  background-size: 100vw 100%;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, #ff9d1c 0%, #ff5a1f 55%, #c8191f 100%);
+  box-shadow: inset -2px 0 0 rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  will-change: transform;
 }
 .thw.hold {
-  outline: 4px solid #ff5a36;
+  outline: 3.5px solid #ff5a36;
+  outline-offset: 0;
+  color: #2c070a;
+}
+.thw.hold.max {
+  outline-color: #ff2d20;
 }
 /* 收錢提示：在畫面頂，不擋住地圖上的按鈕，點一下就收起 */
 #cashin {
@@ -12539,4 +12553,53 @@ details.binfo > summary:focus-visible {
   .dtabs button {
     min-height: 38px;
   }
+}
+
+/* 房間卡操作按鈕：全部單行不換排；手機 2+1 排列（離開房間獨立淡化放第二列），電腦維持一排三掣 */
+.rm [data-a='copycode'] {
+  white-space: nowrap;
+}
+.rm .rm-acts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rm .rm-acts > :is(button, a.b) {
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+.rm .rm-acts > [data-a='leave'] {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1000px) {
+  .rm .rm-acts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rm .rm-acts > [data-a='leave'] {
+    grid-column: auto;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pg-home .card.rm :is(button, a.b):not(.go) {
+    background: rgba(255, 224, 168, 0.1);
+    color: #faecd2;
+    box-shadow: inset 0 0 0 1.2px rgba(224, 180, 76, 0.58);
+  }
+  :root:not([data-theme='light']) .pg-home .card.rm [data-a='leave'] {
+    background: rgba(255, 224, 168, 0.05);
+    color: #f0d7a8;
+    box-shadow: inset 0 0 0 1px rgba(224, 180, 76, 0.32);
+  }
+}
+:root[data-theme='dark'] .pg-home .card.rm :is(button, a.b):not(.go) {
+  background: rgba(255, 224, 168, 0.1);
+  color: #faecd2;
+  box-shadow: inset 0 0 0 1.2px rgba(224, 180, 76, 0.58);
+}
+:root[data-theme='dark'] .pg-home .card.rm [data-a='leave'] {
+  background: rgba(255, 224, 168, 0.05);
+  color: #f0d7a8;
+  box-shadow: inset 0 0 0 1px rgba(224, 180, 76, 0.32);
 }
