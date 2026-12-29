@@ -8,9 +8,9 @@
 
 - 原因：專案主人反映手機整體玩起來偏亂、不好操作，並回報先前「清除快取」仍無法自救，詢問可優化與新增的功能後指示「全部做」。
 - 自救與舊機相容：`js/eggs.js`、`js/pay-rules.js` 移除 `Object.hasOwn` 改用 `hasOwnProperty.call`；`js/actions.js` 的 `start()` 驗證 `S.names`/`S.av`/`S.board` 必要欄位並於 `draw()` 啟動出錯時自動重設壞存檔；`index.html` 啟動看門狗與 `#rules` 頁底新增「重設（本機）試玩存檔」（不影響房間與帳目）。
-- 手機一屏化與手感：全站 `.net.tst` 統一收成單行；魚蝦蟹／賭大小待機縮小骰盅，賭大小手機版新增 4 分頁下注（含已下注計數，電腦維持全開）；德州撲克與大話骰將盲注／計時收進 `<details.mset>` 並補足牌桌頂距；行大運手機版將底部長排名卡收進 `<details.binfo>`、`.dockb.my` 輪到自己時亮金框並縮短 `#myturn` 至 1.6 秒；遊戲內次要卡片減輕陰影，主要按鍵加輕微震動回饋。
+- 手機一屏化與固定底欄：全站 `.net.tst` 統一收成單行；魚蝦蟹／賭大小待機縮小骰盅；賭大小手機版新增 2×2 四格下注分類頁籤（含同列已下注紅點計數、320px～390px 皆不切字，電腦維持全開）；手機遊戲操作列 `.dock` 改為真正固定在螢幕最底（真人房緊貼表情列上方，並由 `js/react.js` 動態同步 `--dk` 預留底部捲動空間與行大運開局可視高度）；德州撲克與大話骰將盲注／計時收進 `<details.mset>` 並補足牌桌頂距；行大運手機版將底部長排名卡收進 `<details.binfo>`、`.dockb.my` 輪到自己時亮金框並縮短 `#myturn` 至 1.6 秒；遊戲內次要卡片減輕陰影，主要按鍵加輕微震動回饋。
 - 聚會新功能：`server/worker.js` 與 `js/net.js` 新增即時轉發 `t: 'go'`（每人每 4 秒限一次，不寫入房間），房間首頁可點「叫大家轉場」選遊戲，房內其他手機頂部會跳出「一齊過去」橫幅。
-- 檢查：通過 `lang`、`rooms-lang`、`pwa`、`games:table`、`games:board`、`poker`、`liar`、`rooms-table`、`rooms-poker`、`rooms-react`、`align`、`phone`、`gaps`、`editor`、WebKit 壞存檔自動修復與雙手機「叫大家轉場」實測，並檢視更新後手機截圖。**未用真手機或 WeChat 試。**
+- 檢查：通過 `lang`、`rooms-lang`、`pwa`、`games:table`、`games:board`、`poker`、`liar`、`spy`、`rooms-table`、`rooms-poker`、`rooms-react`、`align`、`phone`、`gaps`、`editor`、320px／390px 頁籤零裁切驗證、WebKit 壞存檔自動修復與雙手機「叫大家轉場」實測，並檢視更新後手機截圖。**未用真手機或 WeChat 試。**
 
 **修正離開行大運後 `anim` 未清零、試玩舊局未詢問與載入卡住保護（分支 `fix/solo-load-and-stale-board`）**
 

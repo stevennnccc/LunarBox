@@ -150,6 +150,11 @@ const rx = (() => {
         '',
       )}</span><span class="rxb">${sv(RX[x.k][1])}<span><b>${RX[x.k][0]}</b><small>${n > 1 ? `${n} 個人` : E(P[0].name)}</small></span></span>`;
   }
+  function dockPad() {
+    const dk = !bigScreen() && app.querySelector('.dock');
+    const h = dk && getComputedStyle(dk).visibility !== 'hidden' ? Math.ceil(dk.offsetHeight) : 0;
+    document.documentElement.style.setProperty('--dk', h ? h + 'px' : '0px');
+  }
   // 每次重畫後：該不該出現，電腦版跟住預留的空位
   function sync() {
     const on = rxOn();
@@ -160,6 +165,7 @@ const rx = (() => {
         pick(0);
         e.hidden = true;
       }
+      dockPad();
       return;
     }
     if (!e) make();
@@ -168,8 +174,10 @@ const rx = (() => {
     app.classList.toggle('rxq', !!d && !d.querySelector('button') && !!document.querySelector('.cbox > .crd'));
     face();
     place();
+    dockPad();
   }
   function place() {
+    dockPad();
     const s = document.querySelector('.rxs');
     if (!e || e.hidden || !s) return;
     if (!bigScreen()) return (e.style.cssText = '');
@@ -196,6 +204,6 @@ const viewEnd = () => innerHeight - rx.tall();
 const boardTop = () => {
   const [bar, map, dock] = ['.tbar', '#wd', '.dockb'].map((q) => document.querySelector(q));
   if (!rx.tall() || !bar || !map || !dock) return 0;
-  const low = viewEnd() - dock.offsetHeight; // 面板黏在表情列上面
+  const low = viewEnd() - Math.max(dock.offsetHeight, 100); // 面板固定在表情列上面，開局通知收起後也放得下整張棋盤
   return map.getBoundingClientRect().bottom + scrollY > low ? Math.max(0, bar.offsetTop - 2) : 0;
 };
