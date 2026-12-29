@@ -24,10 +24,18 @@ const takeForce = () => {
     if (id === null || !b || b.disabled) return stop();
     if (held()) {
       const p = now(),
-        n = forceName(p);
+        n = forceName(p),
+        pw = b.querySelector('.pwr');
       b.classList.add('hold');
       b.classList.toggle('max', p >= 75);
       b.style.setProperty('--p', p + '%');
+      // 直接寫 transform：舊版 iOS Safari／WeChat 在圓角 overflow:hidden 按鈕內對 CSS 變數 width 重繪不穩定
+      if (pw) pw.style.transform = `scaleX(${Math.max(0.04, p / 100)})`;
+      if (!said && id !== null) {
+        try {
+          b.setPointerCapture?.(id);
+        } catch {}
+      }
       if (n !== said) {
         said = n;
         b.querySelector('span').innerHTML = `${n}！<small>${act === 'broll' ? '放手擲出' : '放手搖骰'}</small>`;
@@ -40,11 +48,12 @@ const takeForce = () => {
     cancelAnimationFrame(tick);
     id = null;
     const b = btn();
-    if (said && b) {
-      // 取消了：回復原來的字
+    if (b) {
       b.classList.remove('hold', 'max');
       b.style.removeProperty('--p');
-      b.querySelector('span').innerHTML = b.dataset.t || '擲骰';
+      const pw = b.querySelector('.pwr');
+      if (pw) pw.style.transform = '';
+      if (said) b.querySelector('span').innerHTML = b.dataset.t || '擲骰';
     }
     said = '';
   };
@@ -62,7 +71,10 @@ const takeForce = () => {
     if (e.pointerId !== id) return;
     const go = held(),
       p = Math.round(now()),
-      on = document.elementFromPoint(e.clientX, e.clientY)?.closest('.thw');
+      b = btn(),
+      r = b?.getBoundingClientRect(),
+      inBtn = r && e.clientX >= r.left - 8 && e.clientX <= r.right + 8 && e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8,
+      on = inBtn ? b : document.elementFromPoint(e.clientX, e.clientY)?.closest('.thw');
     stop();
     if (go) done = performance.now();
     // 長按之後，有些手機不會再送出 click，所以在這裡直接擲，之後的 click 由下面擋住

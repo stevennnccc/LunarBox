@@ -4,6 +4,14 @@
 
 ## 2026-12-29
 
+**修正手機房間按鈕換排、蓄力進度條不顯示與交易「拒絕」放左邊（分支 `fix/room-btns-powerbar-trade-order`）**
+
+- 原因：專案主人用實機回報三項問題：房間卡下方按鈕文字變兩排、手機長按擲骰的大中小力進度條顯示不出來、交易視窗「拒絕」按鈕應默認在左邊。
+- 房間按鈕：`js/net.js` 將房卡下方三個按鈕加上 `.rm-acts`，`css/style.css` 改為 `white-space: nowrap` 的手機 `2+1` 排法（`叫大家轉場`｜`成員和頭像`，`離開房間` 獨立淡化放第二列；電腦維持一排三掣），深色模式改用沉穩深紅金框，讓 `把連結傳給親友` 保持唯一金色主按鈕。
+- 蓄力進度條：`js/board-throw.js` 改為直接寫入 `.pwr` 的 GPU `transform: scaleX()`（避免舊版 iOS Safari／WeChat 對圓角 `overflow:hidden` 內 CSS 變數 `width` 重繪失效），超過蓄力門檻才呼叫 `setPointerCapture` 以保留按鈕上滑動捲頁，放手容許 8px 邊緣誤差；`css/style.css` 維持 `touch-action: pan-y`、提升進度條對比度（橘紅漸層＋白色直邊前緣）並修正 `z-index`；`css/motion.css` 排除 `.thw.hold` 不再於長按時縮小變暗。
+- 交易按鈕：`js/board-view.js` 與 `data/lang.js` 將交易視窗與提示改為「拒絕」在左、「成交」在右。
+- 檢查：通過 `lang`、`rooms-host`、`rooms-board`、`rooms-react`、`games:table`、`games:board`、`phone`、`align`、`desktop` 與 `390×844`／`320×568` 截圖驗證。**未用真手機或 WeChat 試。**
+
 **手機可玩性、數字對齊與觸控手感微調（分支 `feat/mobile-playability-pass`）**
 
 - 原因：針對手機遊玩細節再做一輪體驗打磨，涵蓋斷句、下注計數、單手複製房號、數字寬度穩定與無障礙標示（#23–#26）。
