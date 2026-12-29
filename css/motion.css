@@ -1,76 +1,91 @@
 /* 動畫。哪些東西要動，由 js/motion.js 加上 data-go 或 m- 開頭的 class 決定
    只用 transform 和 opacity，舊手機也順；手機開了「減少動態效果」就全部不動 */
 @media (prefers-reduced-motion: no-preference) {
+  /* 統一 Bézier 曲線系統（參考 Bézier Easing / Motion springs） */
+  :root {
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-snappy: cubic-bezier(0.2, 0.9, 0.25, 1.08);
+    --ease-press: cubic-bezier(0.25, 1, 0.5, 1);
+    --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
   /* 換頁：逐塊浮上來。--t 令中途重畫時接着播，不會由頭再來 */
   #app[data-go] > * {
-    animation: m-rise 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    animation: m-rise 0.34s var(--ease-out) backwards;
     animation-delay: var(--t, 0ms);
   }
   #app[data-go='back'] > * {
     animation-name: m-drop;
   }
   #app[data-go] > :nth-child(2) {
-    animation-delay: calc(40ms + var(--t, 0ms));
+    animation-delay: calc(36ms + var(--t, 0ms));
   }
   #app[data-go] > :nth-child(3) {
-    animation-delay: calc(80ms + var(--t, 0ms));
+    animation-delay: calc(72ms + var(--t, 0ms));
   }
   #app[data-go] > :nth-child(4) {
-    animation-delay: calc(120ms + var(--t, 0ms));
+    animation-delay: calc(108ms + var(--t, 0ms));
   }
   #app[data-go] > :nth-child(n + 5) {
-    animation-delay: calc(160ms + var(--t, 0ms));
+    animation-delay: calc(144ms + var(--t, 0ms));
   }
 
   /* 首頁糖果盒：逐格彈出 */
   .box a {
     transform-box: fill-box;
     transform-origin: center;
-    transition: transform 0.15s;
+    transition: transform 0.22s var(--ease-spring);
   }
   .box a:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
+    transition-duration: 0.08s;
+    transition-timing-function: var(--ease-press);
   }
   #app[data-go] .box a {
-    animation: m-pop 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
-    animation-delay: calc(120ms + var(--t, 0ms));
+    animation: m-pop 0.44s var(--ease-spring) backwards;
+    animation-delay: calc(100ms + var(--t, 0ms));
   }
   #app[data-go] .box a:nth-of-type(2) {
-    animation-delay: calc(190ms + var(--t, 0ms));
+    animation-delay: calc(160ms + var(--t, 0ms));
   }
   #app[data-go] .box a:nth-of-type(3) {
-    animation-delay: calc(260ms + var(--t, 0ms));
+    animation-delay: calc(220ms + var(--t, 0ms));
   }
   #app[data-go] .box a:nth-of-type(4) {
-    animation-delay: calc(330ms + var(--t, 0ms));
+    animation-delay: calc(280ms + var(--t, 0ms));
   }
   #app[data-go] .box a:nth-of-type(5) {
-    animation-delay: calc(400ms + var(--t, 0ms));
+    animation-delay: calc(340ms + var(--t, 0ms));
   }
   #app[data-go] .box a:nth-of-type(6) {
-    animation-delay: calc(470ms + var(--t, 0ms));
+    animation-delay: calc(400ms + var(--t, 0ms));
   }
   #app[data-go] .box a:nth-of-type(7) {
-    animation-delay: calc(540ms + var(--t, 0ms));
+    animation-delay: calc(460ms + var(--t, 0ms));
   }
 
   /* 結算：箭咀由付錢的人伸到收錢的人（不包括頭像 SVG） */
   #app[data-go] .pay > div > svg {
-    animation: m-reach 0.5s ease-out backwards;
-    animation-delay: calc(260ms + var(--t, 0ms));
+    animation: m-reach 0.52s var(--ease-out) backwards;
+    animation-delay: calc(240ms + var(--t, 0ms));
   }
 
-  /* 按下去有反應。scale 是獨立屬性，不會蓋掉按鈕本身的 transform */
+  /* 按下去有彈簧手感（參考 Animate UI）。scale 是獨立屬性，不會蓋掉按鈕本身的 transform */
   button:not(.sq, .egg),
   a.b {
     transition:
-      scale 0.12s,
-      background-color 0.18s,
-      border-color 0.18s;
+      scale 0.2s var(--ease-spring),
+      opacity 0.14s var(--ease-soft),
+      background-color 0.18s var(--ease-soft),
+      border-color 0.18s var(--ease-soft),
+      box-shadow 0.2s var(--ease-out);
   }
-  button:not(.sq, .egg):not(:disabled):active,
+  button:not(.sq, .egg):not(:disabled):not(.hold):active,
   a.b:active {
-    scale: 0.96;
+    scale: 0.955;
+    transition-duration: 0.08s;
+    transition-timing-function: var(--ease-press);
   }
   .dock button:not(:disabled),
   .bets button:not(:disabled),
@@ -79,51 +94,91 @@
   details.binfo > summary,
   details.mset > summary {
     transition:
-      scale 0.1s ease-out,
-      opacity 0.12s ease-out,
-      background-color 0.15s ease,
-      border-color 0.15s ease;
+      scale 0.2s var(--ease-spring),
+      opacity 0.14s var(--ease-soft),
+      background-color 0.18s var(--ease-soft),
+      border-color 0.18s var(--ease-soft),
+      box-shadow 0.2s var(--ease-out);
   }
   .dock button:not(:disabled):not(.hold):active,
   .bets button:not(:disabled):active,
   .felt button:not(:disabled):active,
   .dtabs button:active {
-    scale: 0.95;
+    scale: 0.945;
     opacity: 0.92;
+    transition-duration: 0.08s;
+    transition-timing-function: var(--ease-press);
   }
   details.binfo > summary:active,
   details.mset > summary:active {
     scale: 0.985;
+    transition-duration: 0.08s;
+  }
+  /* 摺疊區塊展開時順滑浮入（參考 Motion layout） */
+  details.binfo[open] > :not(summary),
+  details.mset[open] > :not(summary) {
+    animation: m-rise 0.24s var(--ease-out) backwards;
+  }
+  /* 主按鈕淡金流光掃過（參考 Magic UI；避開蓄力掣 .thw、停用狀態與彈窗底部 sticky 關閉掣） */
+  :is(button.go:not(.thw):not(:disabled), a.go) {
+    position: relative;
+    overflow: hidden;
+  }
+  dialog:not(.guide) > button.go:last-child {
+    position: sticky;
+  }
+  button.go:not(.thw):not(:disabled)::after,
+  a.go::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(108deg, transparent 25%, rgba(255, 252, 232, 0.34) 50%, transparent 75%);
+    transform: translateX(-120%);
+  }
+  button.go:not(.thw):not(:disabled):is(:hover, :focus-visible)::after,
+  a.go:is(:hover, :focus-visible)::after {
+    animation: m-sheen 0.72s var(--ease-out) 1;
+  }
+  /* 複製成功微回饋（js/motion.js 觸發） */
+  .m-copy {
+    animation: m-pop 0.32s var(--ease-spring);
   }
 
-  /* 同一頁之內：新出現的浮入，選中和落注的彈一下，數字變了就跳一跳 */
+  /* 同一頁之內：新出現的浮入，選中和落注的彈一下，數字變了依升跌方向滾動（參考 NumberFlow） */
   .m-in {
-    animation: m-rise 0.26s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    animation: m-rise 0.28s var(--ease-out) backwards;
   }
   .m-pop {
-    animation: m-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+    animation: m-pop 0.3s var(--ease-spring);
   }
   .m-row {
-    animation: m-row 1.4s ease-out;
+    animation: m-row 1.3s var(--ease-out);
   }
   .m-num {
     position: relative;
     display: inline-block;
-    animation: m-num 0.4s ease-out;
+    animation: m-num 0.38s var(--ease-spring);
+  }
+  .m-num.up {
+    animation-name: m-num-up;
+  }
+  .m-num.dn {
+    animation-name: m-num-dn;
   }
   .tot b.m-num {
     display: block;
   }
 
-  /* 彈出視窗和介紹 */
+  /* 彈出視窗和介紹（參考 Motion spring sheet） */
   dialog[open] {
-    animation: m-sheet 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    animation: m-sheet 0.32s var(--ease-snappy);
   }
   dialog[open]::backdrop {
-    animation: m-fade 0.2s;
+    animation: m-fade 0.22s var(--ease-out);
   }
   .ia > * {
-    animation: m-pop 0.36s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    animation: m-pop 0.36s var(--ease-spring) backwards;
   }
   .ia > :nth-child(2) {
     animation-delay: 70ms;
@@ -509,13 +564,44 @@
 }
 @keyframes m-num {
   40% {
-    transform: scale(1.22);
+    transform: scale(1.2);
+  }
+}
+@keyframes m-num-up {
+  0% {
+    opacity: 0.45;
+    transform: translateY(34%) scale(0.96);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(-8%) scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes m-num-dn {
+  0% {
+    opacity: 0.45;
+    transform: translateY(-34%) scale(0.96);
+  }
+  52% {
+    opacity: 1;
+    transform: translateY(8%) scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes m-sheen {
+  to {
+    transform: translateX(120%);
   }
 }
 @keyframes m-sheet {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(24px) scale(0.96);
   }
 }
 @keyframes m-fade {
