@@ -119,6 +119,19 @@
       net: (room) => (room.pk ? PokerRules.nets(room.pk) : {}),
       at: (room) => room.pk?.last?.at || 0,
     },
+    {
+      k: 'w',
+      n: '打麻雀',
+      opt: 1,
+      // 玩到一半時，只計已完成局數的輸贏；有電腦參加且有輸贏的枱不入總結算，避免真人差額不等於零
+      net: (room) => {
+        if (!room.mp || !globalThis.MjPlayRules) return {};
+        const n = MjPlayRules.nets(room.mp);
+        if (Object.entries(n).some(([id, v]) => +id < 0 && v)) return {};
+        return Object.fromEntries(Object.entries(n).filter(([, v]) => v));
+      },
+      at: (room) => (room.mp && globalThis.MjPlayRules ? MjPlayRules.at(room.mp) : 0),
+    },
   ];
   const src = (k) => SRC.find((x) => x.k === k),
     lastAt = (room) => Math.max(room.due?.at || 0, ...SRC.map((x) => x.at(room))),

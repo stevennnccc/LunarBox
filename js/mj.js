@@ -9,6 +9,13 @@ const mjSec = (h) => `<section class="card mjw">${MJ.err ? `<p class="hint win" 
 // 畫面用 0 號是自己的編號；房間用人員編號。單人試玩兩者一樣
 const mjIds = () => S.mjid || S.names.map((_, i) => i);
 // 這一頁主要用來記帳，所以平時只有一小行，按了才展開（MJ.at 是 open、seat 或 fix）
+const mjModeSw = () => {
+  const p = S.mjm === 'play';
+  return `<div class="mjp-sw" role="tablist" aria-label="麻雀模式"><button role="tab" aria-selected="${!p}" data-a="mjm" data-i="book">記帳開枱</button><button role="tab" aria-selected="${p}" data-a="mjm" data-i="play">直接打牌</button></div>`;
+};
+// 切換「記帳開枱」與「直接打牌」。切換列放在 .mjw 和 .led 外面，維持原本記帳介面間距
+const mjBookView = V.mahjong;
+V.mahjong = () => (S.mjm === 'play' ? mjPlayView() : mjBookView().replace('</header>', '</header>' + mjModeSw()));
 const mjCard = () => {
   const M = S.mj || MjRules.fresh();
   if (MJ.at === 'fix' && M.on) return mjFix(M);

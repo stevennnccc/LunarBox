@@ -362,6 +362,27 @@
   .pbd .pcd.new {
     animation: mj-face 0.28s var(--s) cubic-bezier(0.3, 1.5, 0.5, 1) both;
   }
+  /* 直接打牌（麻雀對戰）：純 2D GPU 動畫 */
+  .mjp-t {
+    transition:
+      transform 0.16s var(--ease-out),
+      box-shadow 0.16s var(--ease-out);
+  }
+  .mjp-rv .mjp-last::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 5px;
+    border: 2px solid #ffd23f;
+    pointer-events: none;
+    animation: mjp-glow 1.2s var(--ease-soft) infinite alternate;
+  }
+  .mjp-act {
+    animation: m-rise 0.22s var(--ease-out) backwards;
+  }
+  .mjp-horses .hit {
+    animation: m-pop 0.36s var(--ease-spring) backwards;
+  }
 }
 
 /* 打開網站時掀起糖果盒的蓋（js/motion.js 的 lid）。蓋先震一震，再升起、移開 */
@@ -826,5 +847,15 @@
 @keyframes li-ring {
   to {
     stroke-dashoffset: 100;
+  }
+}
+@keyframes mjp-glow {
+  from {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
   }
 }

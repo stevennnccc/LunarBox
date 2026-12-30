@@ -148,13 +148,23 @@ function dueAsk(why) {
 // 同一批帳每日最多提醒一次。早上六時前仍然當作同一晚
 const dueNag = () => {
   if (!inRoom() || NET.st !== 'on' || busy || document.hidden) return;
-  if (['settle', 'tally', 'board', 'liar', 'spy', 'poker'].includes(cur()) || S.to >= 0 || document.querySelector('dialog, .thr')) return;
+  if (
+    ['settle', 'tally', 'board', 'liar', 'spy', 'poker'].includes(cur()) ||
+    (cur() === 'mahjong' && S.mjm === 'play') ||
+    S.to >= 0 ||
+    document.querySelector('dialog, .thr')
+  )
+    return;
   if (/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)) return;
   const D = look().due,
     now = Date.now() + (NET.skew || 0);
   if (!D.edges.length || now - D.last < DUEQUIET) return;
   // 其他遊戲正在玩，就等玩完
-  if (nowGames().some(([g, , , stop]) => ['board', 'liar', 'spy', 'poker'].includes(g) && !stop)) return;
+  if (
+    ['play', 'claim'].includes(NET.room?.mp?.ph) ||
+    nowGames().some(([g, , , stop]) => ['board', 'liar', 'spy', 'poker'].includes(g) && !stop)
+  )
+    return;
   const mark = `${NET.code}:${D.last}:${new Date(now - 6 * 36e5).toDateString()}`;
   try {
     if (localStorage.getItem(DUEKEY) === mark) return;

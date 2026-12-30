@@ -10,7 +10,7 @@
     typeof n === 'string'
       ? [...n.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').trim()].slice(0, 6).join('')
       : '';
-  const newRoom = (code, now) => ({ code, made: now, rev: 0, people: [], tx: [], next: 1 });
+  const newRoom = (code, now) => ({ code, made: now, rev: 0, people: [], tx: [], next: 1, mp: MjPlayRules.fresh() });
   const person = (room, id) => room.people.find((p) => p.id === id);
   // 被移除而有紀錄的人仍留在名單（out: 1），所以舊帳有名有姓，用原名再加入就接回同一個人
   const members = (room) => room.people.filter((p) => !p.out),
@@ -214,10 +214,11 @@
     !!room.bd?.st?.ids.includes(id) ||
     MjRules.used(room.mj, id) ||
     PokerRules.used(room.pk, id) ||
+    (room.mp && MjPlayRules.used(room.mp, id)) ||
     DueRules.used(room, id) ||
     LuckRules.used(room, id);
   // 移除一個人，或者他自己離開。開房的人一定留在名單（out），用原名回來仍然是開房的人。麻將帳和本金照留，結算仍然計他；未開的注取消；行大運的舖位放回市場，遊戲繼續
-  const remove = (room, id, ctx) => {
+  const remove = (room, id, ctx, now) => {
     const t = room.tb;
     if (t && id in t.buy) {
       for (const g of GAMES) delete t[g].b[id];
@@ -232,6 +233,7 @@
     if (room.lr) LiarRules.drop(room.lr, id, ctx?.liar);
     if (room.sp) SpyRules.drop(room.sp, id, ctx?.spy);
     if (room.pk) PokerRules.drop(room.pk, id, ctx?.poker);
+    if (room.mp) MjPlayRules.drop(room.mp, id, ctx?.mjplay, now);
     // 麻將未開始就讓出座位；打到一半就留住，等人代替
     if (room.mj && !room.mj.on) room.mj.p = room.mj.p.map((x) => (x === id ? null : x));
     if (used(room, id) || room.people[0].id === id) person(room, id).out = 1;
@@ -341,11 +343,11 @@
       if (!member(room, op.who)) return '';
       if (op.who === by) return '不能移除自己，請按「離開房間」';
       if (ctx?.online && boss(room, ctx.on) !== by) return '只有開房的人可以移除其他人';
-      remove(room, op.who, ctx);
+      remove(room, op.who, ctx, now);
     } else if (op.k === 'leave') {
       // 自己按「離開房間」。斷線和關網頁不會送出這個動作，所以仍然是「離線」
       if (!member(room, by)) return '';
-      remove(room, by, ctx);
+      remove(room, by, ctx, now);
     } else if (op.k === 'mj') {
       // 麻將的座位、抽莊和風位。只有伺服器有 ctx.dice，所以手機不會自己抽
       const { mj, err } = MjRules.step(room.mj, op, (id) => !!member(room, id), ctx?.dice && rnd, when, room.tx);
@@ -390,6 +392,25 @@
         DueRules.carry(room, 'k', was);
         room.due.at = Math.max(room.due.at, last);
       }
+    } else if (op.k === 'mp') {
+      // 直接打麻雀。只有伺服器有 ctx.mjplay（全部人的手牌和牌山），真人房間容許加電腦
+      const mp = (room.mp ||= MjPlayRules.fresh()),
+        last = MjPlayRules.at(mp),
+        raw = op.a === 'close' && MjPlayRules.nets(mp),
+        was = raw && !Object.entries(raw).some(([id, v]) => +id < 0 && v) && Object.fromEntries(Object.entries(raw).filter(([, v]) => v));
+      const err = MjPlayRules.step(mp, op, by, {
+        rnd: ctx?.dice && rnd,
+        sec: ctx?.mjplay,
+        now,
+        online: ctx?.online,
+        names: Object.fromEntries(room.people.map((p) => [p.id, p.name])),
+      });
+      if (err) return err;
+      // 收枱：真人枱有輸贏時，未付的錢留在總結算
+      if (was && Object.keys(was).length) {
+        DueRules.carry(room, 'w', was);
+        room.due.at = Math.max(room.due.at, last);
+      }
     } else if (op.k === 'due') {
       // 全晚總結算：標記已付、取消、計不計賭枱
       const err = DueRules.step(room, op, by, now);
@@ -416,6 +437,8 @@
       SpyRules.wipe(ctx?.spy);
       if (room.pk) room.pk = PokerRules.fresh(room.pk.t + 1);
       if (ctx?.poker) Object.assign(ctx.poker, PokerRules.hidden());
+      if (room.mp) room.mp = MjPlayRules.fresh((room.mp.t || 0) + 1);
+      if (ctx?.mjplay) Object.assign(ctx.mjplay, MjPlayRules.hidden());
       room.bd = { rev: (room.bd?.rev || 0) + 1, st: null };
       room.wipe = (room.wipe || 0) + 1;
     } else return '不認識這個動作';
