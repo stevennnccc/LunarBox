@@ -15,6 +15,7 @@ const NET = {
   err: '',
   busy: 0,
   eggs: null,
+  mp: null,
 };
 let ws = null,
   tries = 0,
@@ -209,6 +210,7 @@ function hear(m) {
       hand: m.hand,
       card: m.card,
       hole: m.hole,
+      mp: m.mp || null,
       skew: m.now ? m.now - Date.now() : 0,
     });
     clockTake(m);
@@ -254,7 +256,7 @@ function hear(m) {
           : '開房的人清空了這個房間，紀錄和名單都重新開始。想繼續玩，再加入一次就可以。';
     NET.st = 'on';
     tries = 0;
-    Object.assign(NET, { room: null, me: 0, online: m.on, guest: m.people });
+    Object.assign(NET, { room: null, me: 0, online: m.on, guest: m.people, mp: null });
     netKeep();
     S.jmode = 'join';
     if (NET.want) {
@@ -268,6 +270,7 @@ function hear(m) {
     if (busy) return;
   } else if (m.t === 'no') {
     const mj = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'mj'),
+      mp = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'mp'),
       lr = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'lr'),
       sp = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'sp'),
       pk = m.id && pending().some(({ op }) => op.id === m.id && op.k === 'pk');
@@ -275,6 +278,7 @@ function hear(m) {
     NET.busy = 0;
     if (inRoom() && TB.seen[cur()] !== undefined) TB.msg[cur()] = m.msg;
     else if (inRoom() && mj) MJ.err = m.msg;
+    else if (inRoom() && mp) MJP.err = m.msg;
     else if (inRoom() && lr) LI.err = m.msg;
     else if (inRoom() && sp) SY.err = m.msg;
     else if (inRoom() && pk) Object.assign(PK, { err: m.msg, wait: -1 });
@@ -351,6 +355,7 @@ function look() {
       room.tx.some((x) => !x.x && (x.t === id || x.f.includes(id))) ||
       (room.tb && id in room.tb.buy) ||
       PokerRules.used(room.pk, id) ||
+      (room.mp && MjPlayRules.used(room.mp, id)) ||
       DueRules.used(room, id) ||
       !!(room.mj && [...room.mj.p, ...(room.mj.last?.ws || [])].includes(id)),
     people = room.people
@@ -381,6 +386,7 @@ function look() {
     lr: room.lr,
     sp: room.sp,
     pk: room.pk,
+    mp: room.mp,
   };
 }
 // 顏色按成員名單的次序，不按「自己排第一」的次序，所以每部手機一樣
@@ -728,6 +734,7 @@ function wipeOpen() {
     '清空房間',
     `<h2>清空房間 ${NET.code}？</h2>${owe ? `<p class="hint win" role="alert"><b>還有 ${owe} 筆未付。</b>清空之後就找不回。</p><button class="go" data-v="s">先去總結算</button>` : ''}<p>以下全部會清走，不能復原：</p><ul>${[
       `麻將紀錄：${L.tx.length} 項${L.mj ? '，和座位、場風' : ''}`,
+      `直接打麻雀：${L.mp?.handsCount ? `${L.mp.handsCount} 局` : L.mp?.ph && L.mp.ph !== 'idle' ? '進行中' : '沒有紀錄'}`,
       `魚蝦蟹和賭大小：${Object.keys(L.tb.buy).length} 人的本金和輸贏`,
       `行大運：${st ? (st.ph === 'over' ? '已完場的一盤' : '正在玩的一盤') : '沒有棋局'}和藏起的彩蛋`,
       `大話骰：${L.lr?.n ? `${L.lr.n} 鋪的輸贏` : '沒有紀錄'}`,
@@ -803,7 +810,7 @@ const goRoom = (code) => {
   // 之前自己離開的房間：用原來的名字直接加入，不用再填一次
   const was = recent().find((x) => x.code === code)?.me;
   byeSet(code, 0);
-  Object.assign(NET, { code, room: null, me: 0, eggs: null, guest: null, err: '', msg: '', undo: null, st: 'wait' });
+  Object.assign(NET, { code, room: null, me: 0, eggs: null, guest: null, err: '', msg: '', undo: null, st: 'wait', mp: null });
   NET.want = was ? { t: 'join', ...was } : null;
   S.from = 0;
   S.to = -1;
@@ -1045,6 +1052,7 @@ function quit() {
     undo: null,
     err: '',
     busy: 0,
+    mp: null,
   });
   S.from = 0;
   S.to = -1;

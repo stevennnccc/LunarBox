@@ -85,6 +85,7 @@ const reset = () => {
   S.liar = null;
   S.spy = null;
   S.poker = null;
+  S.mjplay = null;
   S.board = null;
   clearBets();
   S.to = -1;
@@ -854,7 +855,7 @@ for (const k of ['put', 'back', 'follow', 'less', 'unbet', 'wipe', 'same']) {
     return r;
   };
 }
-Object.assign(A, EGA, CKA, GDA, MJA, LIA, SYA, PKA);
+Object.assign(A, EGA, CKA, GDA, MJA, LIA, SYA, PKA, MJPA);
 app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]');
   if (b && !busy && !b.disabled) {

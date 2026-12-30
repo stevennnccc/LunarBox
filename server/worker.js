@@ -7,6 +7,7 @@ import '../js/mj-rules.js';
 import '../js/liar-rules.js';
 import '../js/spy-rules.js';
 import '../js/poker-rules.js';
+import '../js/mj-play-rules.js';
 import '../js/room-rules.js';
 import '../js/pay-rules.js';
 import '../js/egg-rules.js';
@@ -18,7 +19,7 @@ import wordText from '../data/words.js';
 import odds from '../data/odds.js'; // 以文字讀入，見 wrangler.jsonc 的 rules，所以賠率只需要在一個檔案改
 
 const { newRoom, addPerson, apply, members, member, seated, boardError, rnd, dice, boardRoll, usedRoll } = globalThis.RoomRules,
-  { EggRules, ClockRules, ReactRules, LuckRules, SpyRules, PokerRules } = globalThis;
+  { EggRules, ClockRules, ReactRules, LuckRules, SpyRules, PokerRules, MjPlayRules } = globalThis;
 const table = parse('odds.js', odds),
   pay = globalThis.PayRules(plain(table.ODDS), plain(table.SUM));
 // 系統補位的彩蛋只用第一類範本
@@ -104,6 +105,8 @@ export class Room extends DurableObject {
     if (this.doc) this.doc.spy ||= SpyRules.hidden();
     // 德州撲克：底牌和未開的公共牌
     if (this.doc) this.doc.poker ||= PokerRules.hidden();
+    // 直接打麻雀：各人手牌、剛剛摸的牌和牌山
+    if (this.doc) this.doc.mjplay ||= MjPlayRules.hidden();
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   table() {
@@ -118,7 +121,7 @@ export class Room extends DurableObject {
     this.table();
     this.doc = {
       ...{ room: newRoom(code, Date.now()), keys: {}, ops: [], eggs: EggRules.room() },
-      ...{ liar: { n: 0, h: {} }, spy: SpyRules.hidden(), poker: PokerRules.hidden() },
+      ...{ liar: { n: 0, h: {} }, spy: SpyRules.hidden(), poker: PokerRules.hidden(), mjplay: MjPlayRules.hidden() },
     };
     this.save();
     await this.ctx.storage.setAlarm(Date.now() + KEEP);
@@ -189,6 +192,11 @@ export class Room extends DurableObject {
     const { n, h } = this.doc.poker;
     return h[me] && { n, d: h[me] };
   }
+  // 直接打麻雀：自己那副手牌和剛剛摸的牌（絕不傳給別人或電腦）
+  mpHand(me) {
+    const { n, h, drawn } = this.doc.mjplay;
+    return h[me] && { n, d: h[me], drawn: drawn?.[me] ?? -1 };
+  }
   // 行大運的回合計時。全部玩家都離線就停，有人回來再繼續。o.auto：系統代行的一步；o.moved：局勢有變
   clock(on, o = {}) {
     const st = this.doc.room.bd?.st;
@@ -238,7 +246,7 @@ export class Room extends DurableObject {
         const card = SpyRules.card(this.doc.spy, me);
         this.send(ws, {
           ...{ t: 'room', me, on, room, eggs: this.eggs(me), time: this.time(), now: Date.now() },
-          ...{ hand: this.hand(me), card, hole: this.hole(me) },
+          ...{ hand: this.hand(me), card, hole: this.hole(me), mp: this.mpHand(me) },
         });
       } else if (ws.deserializeAttachment()?.key) {
         if (me) ws.serializeAttachment({ ...ws.deserializeAttachment(), me: 0 });
@@ -391,6 +399,7 @@ export class Room extends DurableObject {
         liar: this.doc.liar,
         spy: this.doc.spy,
         poker: this.doc.poker,
+        mjplay: this.doc.mjplay,
         words,
       });
       if (err) return this.send(ws, { t: 'no', id, msg: err });

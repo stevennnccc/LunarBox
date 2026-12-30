@@ -2,6 +2,15 @@
 
 最新的放最上面。每次做完一件事就加一條。更早的在 [CHANGELOG-OLD.md](CHANGELOG-OLD.md)。
 
+## 2026-12-30
+
+**新增「麻雀開枱」直接打牌模式：雞平／鬼牌、3／4 人桌與買馬（分支 `feat/playable-mahjong`）**
+
+- 原因：專案主人希望除「記帳開枱」外，也能直接在手機上開枱打廣東麻雀，支援雞平與鬼牌兩種玩法及真人房加電腦補位。
+- 功能：新增 `js/mj-tiles.js`、`js/mj-play-rules.js`、`js/mj-play.js` 並串接 `js/mj.js`、`js/room-rules.js`、`js/due-rules.js`、`js/net.js`、`js/now.js`、`server/worker.js`；支援「雞平」（可上、簡易廣東番表與封頂）與「鬼牌」（可雞胡、不可上、不計番，可選白板／紅中／發財／無鬼／自選／翻鬼）、3／4 人桌、無風子、3 人去二至八萬、買馬與連莊加馬、自訂底注與馬錢、聽牌提示與兩步出牌；公開狀態 `room.mp` 與私密手牌 `doc.mjplay` 嚴格隔離。
+- 例外與結算：按專案主人要求，真人房間在「直接打牌」可自選加電腦補位（有電腦非零輸贏的枱不會計入總結算）。已同步更新 `docs/games/mahjong.md`、`docs/SPEC.md`、`data/updates.js` 與 `data/lang.js`。
+- 檢查與修正：驗證時修正 `cur` 初始化順序、`mjp-gh` 樣式名稱衝突（避免與全域 `.gh` 撞名）、結果卡徽章深色字對比、電腦版手牌不換行、取消重複「電腦」徽章，以及收緊手機「記帳開枱」外距以免切換列擠掉「記下」。已通過 `prettier`、`git diff --check`、`npm test -- lang rooms-lang rooms-mahjong mj-gaps rooms-poker poker editor gaps align phone desktop pwa`，以及雙手機加電腦真人房 WebSocket 隱私與回合實測（公開資料無手牌／牌牆，A 機看不到 B 機手牌）。**未用真手機或 WeChat 內置瀏覽器試。**
+
 ## 2026-12-29
 
 **修正「全部舖位」背景變亮與德州撲克蓋牌黃框（分支 `fix/bg-shift-and-hide-outline`）**
