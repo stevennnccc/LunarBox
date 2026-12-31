@@ -392,6 +392,15 @@
   .mjp-rv .mjp-last::before {
     animation: mjp-bob 0.75s var(--ease-soft) infinite alternate;
   }
+  .mjp-new {
+    animation: mjp-draw-in 0.24s var(--ease-spring) backwards;
+  }
+  .mjp-drop {
+    animation: mjp-slap-in 0.2s var(--ease-snappy) backwards;
+  }
+  .mjp-md.fresh {
+    animation: mjp-meld-in 0.3s var(--ease-spring) backwards;
+  }
 }
 
 /* 打開網站時掀起糖果盒的蓋（js/motion.js 的 lid）。蓋先震一震，再升起、移開 */
@@ -894,5 +903,35 @@
   }
   to {
     transform: translateY(-3px);
+  }
+}
+@keyframes mjp-draw-in {
+  from {
+    opacity: 0.3;
+    transform: translateY(-16px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes mjp-slap-in {
+  from {
+    opacity: 0.5;
+    transform: scale(1.22) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes mjp-meld-in {
+  from {
+    opacity: 0.35;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
   }
 }

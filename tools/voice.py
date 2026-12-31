@@ -63,14 +63,33 @@ def calls():
     return {**lines, 'z': '五個六，齋！', 'fly': '五個六，飛！', 'open': '唔信，開！', 'cut': '唔信，劈！'}
 
 
+# 麻雀直接打牌報牌（audio/[cmn/]mj/tiles.mp3 34 格、calls.mp3 9 格，每 SLOT 秒一格）
+MJ_TILES = [
+    *[f'{DIGITS[i]}萬' for i in range(1, 10)],
+    *[f'{DIGITS[i]}筒' for i in range(1, 10)],
+    *[f'{DIGITS[i]}條' for i in range(1, 10)],
+    '東風', '南風', '西風', '北風', '紅中', '發財', '白板',
+]
+MJ_CALLS_YUE = ['上', '碰', '槓', '暗槓', '加槓', '自摸', '食胡', '搶槓胡', '流局']
+MJ_CALLS_CMN = ['吃', '碰', '槓', '暗槓', '加槓', '自摸', '胡了', '搶槓胡', '流局']
+
+
+def mj_lines():
+    call_list = MJ_CALLS_CMN if VOICE_LANG == 'cmn' else MJ_CALLS_YUE
+    return {
+        **{f'mjt{i}': f'{t}。' for i, t in enumerate(MJ_TILES)},
+        **{f'mjc{i}': f'{c}！' for i, c in enumerate(call_list)},
+    }
+
+
 def script():
     out = subprocess.run(['node', '-e', READ], cwd=ROOT, check=True, capture_output=True, text=True).stdout
     test_line = '現在是這麼大聲，合適嗎？' if VOICE_LANG == 'cmn' else '而家係咁大聲，啱唔啱？'
-    return {**json.loads(out), **calls(), 'test': test_line}  # test 是調音量時試聽
+    return {**json.loads(out), **calls(), **mj_lines(), 'test': test_line}  # test 是調音量時試聽
 
 
 # 合成聲音會讀錯的字，換成同音字才錄。畫面和講稿不變
-SOUND = {'骰': '色', '擲': '摘', '撳': '揿', '臥': '餓', '全下': '全夏', '撲': '朴'}
+SOUND = {'骰': '色', '擲': '摘', '撳': '揿', '臥': '餓', '全下': '全夏', '撲': '朴', '槓': '鋼'}
 CMN_SOUND = {
     '麻雀開枱': '麻將開桌',
     '枱面': '桌面',
@@ -84,6 +103,7 @@ CMN_SOUND = {
     '這一鋪': '這一局',
     '出銃': '放槍',
     '擲': '扔',
+    '槓': '杠',
     '幾多粒': '多少粒',
     '靠估': '靠猜',
     '要自己估': '要自己猜',
@@ -119,11 +139,12 @@ def record(model, takes, names):
         for i in range(0, len(want), size):
             group = want[i : i + size]
             torch.manual_seed(int(seed) + i)
+            max_tok = int(os.environ.get('MAX_TOKENS', '320' if size == 1 else '60'))
             wavs, rate = tts.generate_custom_voice(
                 text=[spoken(lines[k]) for k in group],
                 speaker=[SPEAKER] * len(group),
                 language=[MODEL_LANG] * len(group),
-                max_new_tokens=320 if size == 1 else 60,
+                max_new_tokens=max_tok,
             )
             for name, wav in zip(group, wavs):
                 soundfile.write(takes / f'{name}_{seed}.wav', wav, rate)
@@ -281,10 +302,68 @@ def pauses(pcm):
         i = j
 
 
+def join_mj(takes):
+    """挑選每句最完整清楚的麻雀報牌錄音，排成 audio/[cmn/]mj/tiles.mp3（34 格）與 calls.mp3（9 格），每 SLOT 秒一格。"""
+    import math
+
+    def rms(pcm):
+        if not pcm:
+            return 0.0
+        return math.sqrt(sum(s * s for s in pcm) / len(pcm))
+
+    def pick_take(name):
+        cands = []
+        for wav in sorted(takes.glob(f'{name}_*.wav')):
+            pcm = trim(loud(wav))
+            dur = len(pcm) / RATE
+            long_gap = max((j - i for i, j in pauses(pcm)), default=0)
+            energy = rms(pcm)
+            # 偏好完整（0.24..1.45s）、無長停頓、音量充足的錄音
+            valid = 0.14 <= dur <= 1.85
+            if not valid:
+                score_val = -1.0
+            else:
+                dur_pen = 0.0 if 0.24 <= dur <= 1.35 else abs(dur - 0.75) * 0.5
+                gap_pen = 0.6 if long_gap > 18 else 0.0
+                score_val = 2.0 - dur_pen - gap_pen + min(energy / 12000.0, 0.3)
+            cands.append((score_val, dur, long_gap, energy, wav.name, pcm))
+        if not cands:
+            return None
+        cands.sort(key=lambda x: x[0], reverse=True)
+        return cands[0]
+
+    folder = OUT_DIR / 'mj'
+    folder.mkdir(parents=True, exist_ok=True)
+    flagged = []
+    for out_name, keys in [
+        ('tiles.mp3', [f'mjt{i}' for i in range(len(MJ_TILES))]),
+        ('calls.mp3', [f'mjc{i}' for i in range(len(MJ_CALLS_YUE))]),
+    ]:
+        out = array.array('h')
+        for key in keys:
+            best = pick_take(key)
+            if not best or best[0] < 0:
+                flagged.append((key, best[1] if best else 0))
+                x = array.array('h')
+                print('FLAG', key, best[4] if best else 'MISSING', round(best[1], 2) if best else 0, flush=True)
+            else:
+                _, dur, gap, energy, fname, x = best
+                print('OK  ', key, fname, f'dur={dur:.2f}s', f'gap={gap}', f'rms={energy:.0f}', flush=True)
+            pad = max(0, round(SLOT * RATE) - len(x))
+            out += x[: round(SLOT * RATE)] + array.array('h', bytes(2 * pad))
+        raw = ['-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-']
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', *raw, '-b:a', '48k', str(folder / out_name)], input=out.tobytes(), check=True)
+        print('WROTE', folder / out_name, f'slots={len(keys)}', f'len={len(out) / RATE:.1f}s', flush=True)
+    if flagged:
+        print('TO_RERECORD', flagged, flush=True)
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'record':
         record(sys.argv[2], pathlib.Path(sys.argv[3]), sys.argv[4:])
     elif sys.argv[1] == 'calls':
         join_calls(pathlib.Path(sys.argv[2]))
+    elif sys.argv[1] == 'mj':
+        join_mj(pathlib.Path(sys.argv[2]))
     else:
         pick(pathlib.Path(sys.argv[2]), sys.argv[3:])
