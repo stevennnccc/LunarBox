@@ -4,6 +4,15 @@
 
 ## 2026-12-31
 
+**麻雀「直接打牌」新增預錄報牌語音、鬼牌新規則、託管回看與大幅放大介面（分支 `feat/mahjong-voice-rules-scale`）**
+
+- 規則（已確認）：`js/mj-play-rules.js` 與 `js/mj-play.js` 強制鬼牌**不可以打出**（手上有非鬼牌時拒出並顯示提示，逾時自動出牌與託管亦避開鬼牌；鬼牌牌面加鎖定框並與鄰牌拉開距離、不標「聽」），鬼牌模式**只可自摸或搶槓胡，不可食別人出銃**；開局設定加上規則提示。
+- 預錄語音：擴充 `tools/voice.py` 新增 `mj` 精靈檔合成（以 `jmtl/hk-cantonese-cc0-qwen3-tts` `v0.0.6` 產生粵語 `audio/mj/{tiles,calls}.mp3` 與國語 `audio/cmn/mj/{tiles,calls}.mp3`，各 34 隻牌＋9 句叫牌、每格 2 秒）；將「槓」對應同音字（粵「鋼」、國「杠」）並補錄 `mjt7`/`mjc6` 後全部 86 格皆無異常標記。`mpSpeak` 改為優先播放預錄 MP3，載入失敗或離線單檔版退回系統語音或音效。
+- 功能與介面：新增「託管」自動出牌／過牌／自摸、`fullLog`/`res.replay`（上限 140 條，暗槓維持 `t: -1` 保密）與「紀錄」／「上局回看」彈窗；`css/motion.css` 補上純 2D GPU 摸牌／出牌／副露動畫。電腦版（≥1000 px）放寬至 `1720px` 並改用水平座位卡與 10 列牌河，讓 `1920×1080`（手牌 `58×77px`）至 `1024×768` 免捲動即完整看見牌桌與手牌；手機版修正 `360×780` 牌河底欄重疊（間距 `+41px`）並放大牌面與字體。已同步更新 `docs/games/mahjong.md`、`data/updates.js`、`data/lang.js`。
+- 檢查：通過 `prettier`、`git diff --check`、`node --check`、CSS 括號平衡與主題變數不變、無新增 `Object.hasOwn`/`rotateX`/`perspective`、36 局零和與鬼牌／暗槓規則模擬、`verify_mj_privacy_320.js`（8/8）、4 個 MP3 逐格長度／RMS／靜音稽核、全部 12 項 Playwright 回歸測試（`poker`/`phone` 並行競爭後單獨重跑通過，`mj-gaps`/`desktop`/`phone`/`rooms-mahjong`/`align` 已在最後 CSS 微調後重跑）、`verify_mj_v3.js`（7 種尺寸＋HTTP 200 音檔＋鬼牌鎖定＋託管＋紀錄）及 4 張最終截圖目視檢查。**合成語音仍待粵語／國語母語者試聽覆核，且未在真手機、WeChat 內置瀏覽器或 Windows 實機瀏覽器測試。**
+
+## 2026-12-31
+
 **修正麻雀「直接打牌」電腦版跑版，新增報牌語音、出牌／叫牌焦點與胡牌大圖（分支 `fix/mahjong-ux-voice-desktop`）**
 
 - 原因：專案主人實測反映電腦版介面跑掉、別人出牌與碰上槓不顯眼、胡牌看不出誰打了什麼，也沒有報牌語音。

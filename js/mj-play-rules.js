@@ -61,7 +61,7 @@
     ...{ t, ph: 'idle', opt: normalizeOpt(defaultOpt(opt)), p: [], bots: {}, dealer: 0, streak: 0, wind: 0, round: 1 },
     ...{ handsCount: 0, wallLeft: 0, flipTile: -1, ghostTile: -1, turn: 0, hasDrawn: false, afterKong: false },
     ...{ melds: {}, rivers: {}, last: null, handN: {}, claims: {}, passed: [], chosen: {} },
-    ...{ evSeq: 0, ev: null, log: [] },
+    ...{ evSeq: 0, ev: null, log: [], fullLog: [] },
     ...{ scores: {}, kongs: {}, hist: [], res: null, at: 0, turnAt: 0 },
   });
 
@@ -69,8 +69,12 @@
     st.evSeq = (st.evSeq || 0) + 1;
     st.ev = { seq: st.evSeq, ...entry, at: now };
     if (!Array.isArray(st.log)) st.log = [];
-    st.log.push({ seq: st.evSeq, a: entry.a, by: entry.by || 0, from: entry.from || 0, t: entry.t ?? -1, type: entry.type || '' });
+    if (!Array.isArray(st.fullLog)) st.fullLog = [];
+    const row = { seq: st.evSeq, a: entry.a, by: entry.by || 0, from: entry.from || 0, t: entry.t ?? -1, type: entry.type || '' };
+    st.log.push(row);
     if (st.log.length > 8) st.log.splice(0, st.log.length - 8);
+    st.fullLog.push(row);
+    if (st.fullLog.length > 140) st.fullLog.splice(0, st.fullLog.length - 140);
   };
 
   const hidden = () => ({ n: 0, wall: [], h: {}, drawn: {} });
@@ -668,6 +672,7 @@
     st.turnAt = now;
     st.t += 1;
     pushEv(st, { a: 'draw', by: 0, t: -1 }, now);
+    res.replay = st.fullLog.slice();
     syncHandN(st, sec);
   };
 
@@ -800,6 +805,7 @@
     st.turnAt = now;
     st.t += 1;
     pushEv(st, { a: 'win', by: winnerId, from: fromId, t: winTile, type }, now);
+    res.replay = st.fullLog.slice();
     syncHandN(st, sec);
   };
 
@@ -874,6 +880,7 @@
     st.last = null;
     st.ev = null;
     st.log = [];
+    st.fullLog = [];
     st.claims = {};
     st.passed = [];
     st.chosen = {};
@@ -893,7 +900,8 @@
       const id = st.p[idx];
       const h = sec.h[id];
       const cl = {};
-      if (canWin([...h, t], st.ghostTile)) cl.win = true;
+      // 鬼牌模式：只能自摸或搶槓胡，不能食別人出銃
+      if (st.opt.mode !== 'ghost' && canWin([...h, t], st.ghostTile)) cl.win = true;
       const { cnt } = countTiles(h, st.ghostTile);
       if (cnt[t] >= 2) cl.pon = true;
       if (cnt[t] >= 3 && sec.wall.length > 0) cl.kong = true;
@@ -1266,10 +1274,11 @@
         const curId = st.p[st.turn];
         if (now < due(st, away(curId)) - 700) return '';
         const drawn = has(c.sec.drawn, curId) ? c.sec.drawn[curId] : -1;
+        const isG = (x) => st.opt.mode === 'ghost' && st.ghostTile >= 0 && x === st.ghostTile;
         let pick = drawn;
-        if (pick < 0) {
+        if (pick < 0 || isG(pick)) {
           const h = c.sec.h[curId];
-          pick = [...h].reverse().find((x) => x !== st.ghostTile) ?? h[h.length - 1];
+          pick = [...h].reverse().find((x) => !isG(x)) ?? (drawn >= 0 ? drawn : h[h.length - 1]);
         }
         return step(st, { a: 'discard', tile: pick, t: st.t }, curId, c);
       }
@@ -1336,6 +1345,9 @@
         const tile = has(op, 'tile') ? op.tile : -1;
         if (!whole(tile, 0, 33)) return '牌不正確';
         if (!hand.includes(tile)) return '手上沒有這隻牌';
+        if (st.opt.mode === 'ghost' && st.ghostTile >= 0 && tile === st.ghostTile && hand.some((x) => x !== st.ghostTile)) {
+          return '鬼牌不可以打出';
+        }
         removeFromHand(c.sec, by, [tile]);
         sortHand(c.sec.h[by], st.ghostTile);
         st.rivers[by].push(tile);
@@ -1419,6 +1431,7 @@
       st.last = null;
       st.ev = null;
       st.log = [];
+      st.fullLog = [];
       st.res = null;
       st.at = now;
       st.turnAt = now;
@@ -1435,6 +1448,7 @@
     hidden,
     step,
     botStep,
+    botPickDiscard,
     drop,
     used,
     due,
