@@ -61,8 +61,17 @@
     ...{ t, ph: 'idle', opt: normalizeOpt(defaultOpt(opt)), p: [], bots: {}, dealer: 0, streak: 0, wind: 0, round: 1 },
     ...{ handsCount: 0, wallLeft: 0, flipTile: -1, ghostTile: -1, turn: 0, hasDrawn: false, afterKong: false },
     ...{ melds: {}, rivers: {}, last: null, handN: {}, claims: {}, passed: [], chosen: {} },
+    ...{ evSeq: 0, ev: null, log: [] },
     ...{ scores: {}, kongs: {}, hist: [], res: null, at: 0, turnAt: 0 },
   });
+
+  const pushEv = (st, entry, now) => {
+    st.evSeq = (st.evSeq || 0) + 1;
+    st.ev = { seq: st.evSeq, ...entry, at: now };
+    if (!Array.isArray(st.log)) st.log = [];
+    st.log.push({ seq: st.evSeq, a: entry.a, by: entry.by || 0, from: entry.from || 0, t: entry.t ?? -1, type: entry.type || '' });
+    if (st.log.length > 8) st.log.splice(0, st.log.length - 8);
+  };
 
   const hidden = () => ({ n: 0, wall: [], h: {}, drawn: {} });
 
@@ -401,7 +410,7 @@
     return out;
   };
 
-  // 回傳 { fan, rawFan, names, basePay }
+  // 回傳 { fan, rawFan, names, fanItems, basePay }
   const scoreHand = (hand, melds = [], opt = {}, meta = {}) => {
     const mode = opt.mode || 'chicken';
     const base = opt.base || 10;
@@ -411,8 +420,9 @@
 
     if (mode === 'ghost') {
       const names = ['鬼牌胡'];
+      const fanItems = [{ n: '鬼牌胡', f: 0 }];
       const basePay = type === 'zimo' ? base * 2 : base;
-      return { fan: 0, rawFan: 0, names, basePay };
+      return { fan: 0, rawFan: 0, names, fanItems, basePay };
     }
 
     const allTiles = [...hand];
@@ -438,52 +448,54 @@
     // 最佳番數組合（若同時有七對子與標準拆解，取最高番數）
     let bestFan = -1;
     let bestNames = [];
-    const evalCandidate = (candFan, candNames) => {
+    let bestItems = [];
+    const evalCandidate = (candFan, candItems) => {
       if (candFan > bestFan) {
         bestFan = candFan;
-        bestNames = candNames;
+        bestItems = candItems;
+        bestNames = candItems.map((x) => x.n);
       }
     };
 
-    const addBonuses = (f, ns) => {
+    const addBonuses = (f, items) => {
       if (isClosed && !orphans) {
         f += 1;
-        ns.push('門前清');
+        items.push({ n: '門前清', f: 1 });
       }
       if (type === 'zimo') {
         f += 1;
-        ns.push('自摸');
+        items.push({ n: '自摸', f: 1 });
         if (afterKong) {
           f += 1;
-          ns.push('槓上自摸');
+          items.push({ n: '槓上自摸', f: 1 });
         }
       } else if (type === 'qiang') {
         f += 1;
-        ns.push('搶槓胡');
+        items.push({ n: '搶槓胡', f: 1 });
       }
-      if (f === 0 && ns.length === 0) ns.push('雞胡');
-      return { f, ns };
+      if (f === 0 && items.length === 0) items.push({ n: '雞胡', f: 0 });
+      return { f, items };
     };
 
     if (orphans) {
-      const r = addBonuses(10, ['十三么']);
-      evalCandidate(r.f, r.ns);
+      const r = addBonuses(10, [{ n: '十三么', f: 10 }]);
+      evalCandidate(r.f, r.items);
     }
     if (seven) {
       let f = 4;
-      const ns = ['七對子'];
+      const items = [{ n: '七對子', f: 4 }];
       if (isAllHonor) {
         f += 10;
-        ns.push('字一色');
+        items.push({ n: '字一色', f: 10 });
       } else if (isPure) {
         f += 7;
-        ns.push('清一色');
+        items.push({ n: '清一色', f: 7 });
       } else if (isHalf) {
         f += 3;
-        ns.push('混一色');
+        items.push({ n: '混一色', f: 3 });
       }
-      const r = addBonuses(f, ns);
-      evalCandidate(r.f, r.ns);
+      const r = addBonuses(f, items);
+      evalCandidate(r.f, r.items);
     }
 
     const decomps = allDecompositions(hand);
@@ -491,43 +503,44 @@
     for (const d of decomps) {
       const allM = [...fixedMelds, ...d.melds];
       let f = 0;
-      const ns = [];
+      const items = [];
       const dragonTris = allM.filter((m) => m.type === 'tri' && m.t >= 31 && m.t <= 33).length;
       const allTri = allM.every((m) => m.type === 'tri');
       const allSeq = allM.every((m) => m.type === 'seq');
       if (isAllHonor) {
         f += 10;
-        ns.push('字一色');
+        items.push({ n: '字一色', f: 10 });
       } else if (isPure) {
         f += 7;
-        ns.push('清一色');
+        items.push({ n: '清一色', f: 7 });
       } else if (isHalf) {
         f += 3;
-        ns.push('混一色');
+        items.push({ n: '混一色', f: 3 });
       }
       if (dragonTris === 3) {
         f += 8;
-        ns.push('大三元');
+        items.push({ n: '大三元', f: 8 });
       } else if (dragonTris === 2 && d.pair >= 31 && d.pair <= 33) {
         f += 5;
-        ns.push('小三元');
+        items.push({ n: '小三元', f: 5 });
       }
       if (allTri) {
         f += 3;
-        ns.push('對對胡');
+        items.push({ n: '對對胡', f: 3 });
       } else if (allSeq && d.pair < 27) {
         f += 1;
-        ns.push('平胡');
+        items.push({ n: '平胡', f: 1 });
       }
-      const r = addBonuses(f, ns);
-      evalCandidate(r.f, r.ns);
+      const r = addBonuses(f, items);
+      evalCandidate(r.f, r.items);
     }
 
     // 理論上 canWin 為真一定至少命中一種；保底雞胡
     if (bestFan < 0) {
       const r = addBonuses(0, []);
       bestFan = r.f;
-      bestNames = r.ns;
+      bestItems = r.items;
+      bestNames = r.items.map((x) => x.n);
     }
 
     const rawFan = bestFan;
@@ -535,7 +548,7 @@
     const unit = base * Math.pow(2, fan);
     // 自摸：每家輸 base * 2^fan；出銃／搶槓：放銃家輸 base * 2^fan * 2
     const basePay = type === 'zimo' ? unit : unit * 2;
-    return { fan, rawFan, names: bestNames, basePay };
+    return { fan, rawFan, names: bestNames, fanItems: bestItems, basePay };
   };
 
   /* ---------- 時間與結算輔助 ---------- */
@@ -654,6 +667,7 @@
     st.at = now;
     st.turnAt = now;
     st.t += 1;
+    pushEv(st, { a: 'draw', by: 0, t: -1 }, now);
     syncHandN(st, sec);
   };
 
@@ -726,6 +740,16 @@
       delta[winnerId] = (delta[winnerId] || 0) + eachPay;
     }
 
+    const hands = {};
+    const meldsAll = {};
+    for (const id of st.p) {
+      hands[id] = sortHand(fullHand(sec, id), st.ghostTile);
+      meldsAll[id] = st.melds[id] ? st.melds[id].map((m) => ({ ...m, tiles: m.tiles.slice() })) : [];
+    }
+    if (type !== 'zimo') {
+      hands[winnerId] = winHand.slice();
+    }
+
     const res = {
       winner: winnerId,
       from: fromId,
@@ -733,9 +757,14 @@
       winTile,
       hand: winHand,
       melds: winMelds,
+      hands,
+      meldsAll,
+      ghostTile: st.ghostTile,
+      flipTile: st.flipTile,
       fan: sc.fan,
       rawFan: sc.rawFan,
       names: sc.names,
+      fanItems: sc.fanItems,
       horses,
       horseHits,
       delta,
@@ -770,6 +799,7 @@
     st.at = now;
     st.turnAt = now;
     st.t += 1;
+    pushEv(st, { a: 'win', by: winnerId, from: fromId, t: winTile, type }, now);
     syncHandN(st, sec);
   };
 
@@ -842,6 +872,8 @@
     st.hasDrawn = true;
     st.afterKong = false;
     st.last = null;
+    st.ev = null;
+    st.log = [];
     st.claims = {};
     st.passed = [];
     st.chosen = {};
@@ -921,6 +953,7 @@
 
     // 搶槓胡全員過：現在才真正完成加槓付款與補牌
     if (isKongRob) {
+      st.last = null;
       kongPay(st, 'add', byId);
       drawTile(st, sec, byIdx, true, now);
       return;
@@ -947,12 +980,15 @@
         st.at = now;
         st.turnAt = now;
         st.t += 1;
+        pushEv(st, { a: 'pon', by: pkPick, from: byId, t }, now);
         syncHandN(st, sec);
       } else {
         removeFromHand(sec, pkPick, [t, t, t]);
         sortHand(sec.h[pkPick], st.ghostTile);
         st.melds[pkPick].push({ type: 'ming', t, tiles: [t, t, t, t], from: byId });
+        st.last = null;
         kongPay(st, 'ming', pkPick, byId);
+        pushEv(st, { a: 'ming', by: pkPick, from: byId, t }, now);
         drawTile(st, sec, pkIdx, true, now);
       }
       return;
@@ -979,12 +1015,12 @@
       st.at = now;
       st.turnAt = now;
       st.t += 1;
+      pushEv(st, { a: 'chi', by: chiPick, from: byId, t, tiles }, now);
       syncHandN(st, sec);
       return;
     }
 
-    // 4. 全部過：下家摸牌
-    st.last = null;
+    // 4. 全部過：下家摸牌（保留 st.last 讓最新棄牌持續標亮至下次出牌或鳴牌）
     drawTile(st, sec, (byIdx + 1) % n, false, now);
   };
 
@@ -1264,7 +1300,9 @@
           removeFromHand(c.sec, by, [match.t, match.t, match.t, match.t]);
           sortHand(c.sec.h[by], st.ghostTile);
           st.melds[by].push({ type: 'an', t: match.t, tiles: [match.t, match.t, match.t, match.t] });
+          st.last = null;
           kongPay(st, 'an', by);
+          pushEv(st, { a: 'an', by, t: -1 }, now);
           drawTile(st, c.sec, st.turn, true, now);
         } else {
           removeFromHand(c.sec, by, [match.t]);
@@ -1272,6 +1310,7 @@
           const m = st.melds[by].find((x) => x.type === 'pon' && x.t === match.t);
           m.type = 'add';
           m.tiles = [match.t, match.t, match.t, match.t];
+          pushEv(st, { a: 'add', by, t: match.t }, now);
           const robClaims = buildClaimsAfterAddKong(st, c.sec, st.turn, match.t);
           if (Object.keys(robClaims).length) {
             st.ph = 'claim';
@@ -1285,6 +1324,7 @@
             st.t += 1;
             syncHandN(st, c.sec);
           } else {
+            st.last = null;
             kongPay(st, 'add', by);
             drawTile(st, c.sec, st.turn, true, now);
           }
@@ -1302,6 +1342,7 @@
         st.hasDrawn = false;
         st.afterKong = false;
         st.last = { by, t: tile };
+        pushEv(st, { a: 'discard', by, t: tile }, now);
         const claims = buildClaimsAfterDiscard(st, c.sec, st.turn, tile);
         if (Object.keys(claims).length) {
           st.ph = 'claim';
@@ -1376,6 +1417,8 @@
       st.hasDrawn = false;
       st.afterKong = false;
       st.last = null;
+      st.ev = null;
+      st.log = [];
       st.res = null;
       st.at = now;
       st.turnAt = now;

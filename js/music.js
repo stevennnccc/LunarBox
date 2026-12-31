@@ -18,7 +18,12 @@ const PLAYING = {
   // 要聽人講話，所以用最細聲那首
   spy: () => (inRoom() ? NET.room.sp : S.spy?.sp)?.n > 0 && 'mahjong',
   poker: () => (inRoom() ? NET.room.pk : S.poker?.pk)?.n > 0 && 'table',
-  mahjong: () => (inRoom() ? NET.room.tx.some((x) => !x.x) || NET.room.mj?.on : S.tx.length || S.mj?.on) && 'mahjong',
+  mahjong: () =>
+    (S.mjm === 'play'
+      ? ['play', 'claim'].includes((inRoom() ? NET.room.mp : S.mjplay?.mp)?.ph)
+      : inRoom()
+        ? NET.room.tx.some((x) => !x.x) || NET.room.mj?.on
+        : S.tx.length || S.mj?.on) && 'mahjong',
 };
 // 沒有寫的頁（規則、成員、結算）照播原本那首，回傳空白
 const songNow = () => {
@@ -45,6 +50,9 @@ const DUCK = {
   jail: 1,
   gallop: 2.8,
   party: 2,
+  mjCall: 1,
+  mjClaim: 0.9,
+  mjWin: 1.8,
 };
 // S.bgm：true 開、false 關、null 未選。未選時，同一間房只有開房的人播，免得幾部手機一齊響
 const bgmOn = () => S.bgm ?? (inRoom() ? NET.me === 1 : !(cur() === 'join' && S.jmode === 'join'));
@@ -203,7 +211,7 @@ const music = (() => {
 const SOUNDS = {
   bgm: ['背景音樂', '遊戲裡會自動調細。預設只由開房的手機播', bgmOn, (on) => (S.bgm = on)],
   sfx: ['音效', '擲骰、派彩、起樓', () => !S.mute, (on) => (S.mute = !on)],
-  say: ['粵語朗讀', '第一次打開遊戲時讀玩法', () => S.say, (on) => (S.say = on)],
+  say: ['粵語朗讀', '玩法介紹及麻雀報牌', () => S.say, (on) => (S.say = on)],
 };
 const soundKeys = () => (window.LB_ALONE ? ['sfx'] : Object.keys(SOUNDS));
 const soundB = () => `<button class="ghost mt" data-a="sound">${soundKeys().some((k) => SOUNDS[k][2]()) ? '聲音' : '聲音：關'}</button>`;

@@ -64,6 +64,7 @@ const FRESH = () => ({
   poker: null, // 測試模式的德州撲克 {pk, sec}，格式見 js/poker-rules.js
   mjplay: null, // 測試模式的直接打麻雀 {mp, sec}，格式見 js/mj-play-rules.js
   mjm: 'book', // 麻雀頁模式：book 記帳開枱（預設）、play 直接打牌
+  mpv: true, // 直接打牌報牌語音（獨立於開場介紹）
   due: null, // 測試模式的總結算，格式見 js/due-rules.js
   lk: null, // 測試模式的今晚財神，格式見 js/luck-rules.js
 });

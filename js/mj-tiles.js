@@ -262,6 +262,7 @@ const mjSuit = (t) => (t >= 0 && t < 34 ? (t < 27 ? (t / 9) | 0 : 3) : -1);
     const custom = opts['aria-label'] || opts.label;
     const label = custom || (isBack ? '牌背' : MJ_NAME(t) + (opts.ghost ? '（鬼牌）' : ''));
     const badge = opts.ghost ? '<em class="mjp-gm">鬼</em>' : '';
-    return `<span class="${escA(cls.join(' '))}" role="img" aria-label="${escA(label)}">${isBack ? BACK : CACHE[t]}${badge}</span>`;
+    const dataAttr = isBack ? '' : ` data-t="${t}"`;
+    return `<span class="${escA(cls.join(' '))}"${dataAttr} role="img" aria-label="${escA(label)}">${isBack ? BACK : CACHE[t]}${badge}</span>`;
   };
 })();

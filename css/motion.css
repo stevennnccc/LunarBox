@@ -383,6 +383,15 @@
   .mjp-horses .hit {
     animation: m-pop 0.36s var(--ease-spring) backwards;
   }
+  .mjp-shout:not(.held) .mjp-shout-card {
+    animation: mjp-shout-in 0.28s var(--ease-spring) both;
+  }
+  .mjp-spot.claim {
+    animation: mjp-spot-pulse 0.85s var(--ease-soft) infinite alternate;
+  }
+  .mjp-rv .mjp-last::before {
+    animation: mjp-bob 0.75s var(--ease-soft) infinite alternate;
+  }
 }
 
 /* 打開網站時掀起糖果盒的蓋（js/motion.js 的 lid）。蓋先震一震，再升起、移開 */
@@ -857,5 +866,33 @@
   to {
     opacity: 1;
     transform: scale(1.06);
+  }
+}
+@keyframes mjp-shout-in {
+  from {
+    opacity: 0;
+    transform: scale(0.72) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes mjp-spot-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+@keyframes mjp-bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
   }
 }

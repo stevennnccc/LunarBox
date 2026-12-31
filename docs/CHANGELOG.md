@@ -2,6 +2,15 @@
 
 最新的放最上面。每次做完一件事就加一條。更早的在 [CHANGELOG-OLD.md](CHANGELOG-OLD.md)。
 
+## 2026-12-31
+
+**修正麻雀「直接打牌」電腦版跑版，新增報牌語音、出牌／叫牌焦點與胡牌大圖（分支 `fix/mahjong-ux-voice-desktop`）**
+
+- 原因：專案主人實測反映電腦版介面跑掉、別人出牌與碰上槓不顯眼、胡牌看不出誰打了什麼，也沒有報牌語音。
+- 修正：重排電腦版（≥1000 px）格線修正房內 213 px 空白，將手牌列固定在牌桌正下方並加上右側 290 px 實況欄；牌河保留固定高度與最新棄牌標亮／倒三角；新增公開事件 `ev`/`log`（暗槓固定 `t: -1` 保密）、中央叫牌大字橫幅、同款牌亮顯、出牌前「聽」提示點與剩餘張數、鳴牌倒數；胡牌頁改為「出銃者 → 大牌 → 贏家」橫幅、逐項番數、`胡／自摸` 大牌與折疊攤牌區。
+- 音效與語音：`js/sound.js` 新增拍牌／叫牌／鳴牌提示／胡牌音效，`js/music.js` 補上麻雀配樂觸發，`js/mj-play.js` 新增可開關的 `speechSynthesis` 報牌（粵／國自動切換，無語音環境靜默退回音效）；放慢電腦節奏以便看清棄牌與叫牌。
+- 檢查：驗證期間同步修正 `.mjp-wrap .av svg` 頭像比例置中、暗底分數對比、聽牌預覽列固定高度（防按鈕跳動）、胡牌標籤放大、自摸橫幅置中與電腦版垂直間距。通過 `prettier`、`git diff --check`、`node --check`、主題色 37/37 鍵不變、無新增 `Object.hasOwn`/`rotateX`/`perspective`、36 局零和與暗槓 `t: -1` 保密模擬；通過全部 12 項 Playwright 回歸測試（`lang`、`rooms-lang`、`rooms-mahjong`、`mj-gaps`、`rooms-poker`、`poker`、`editor`、`gaps`、`align`、`phone`、`desktop`、`pwa`）、`verify_mj_v2.js`（含語音 mock 與無語音環境靜默退回）、`320×568`＋雙手機真人房 WebSocket 隱私實測與 5 張截圖目視檢查。**未在真手機、WeChat 內置瀏覽器或 Windows 實機瀏覽器語音試聽，亦未用 `fontTools` 驗證字型檔字表（已避開已知缺字）。**
+
 ## 2026-12-30
 
 **新增「麻雀開枱」直接打牌模式：雞平／鬼牌、3／4 人桌與買馬（分支 `feat/playable-mahjong`）**
