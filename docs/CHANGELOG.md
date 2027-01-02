@@ -2,6 +2,14 @@
 
 最新的放最上面。每次做完一件事就加一條。更早的在 [CHANGELOG-OLD.md](CHANGELOG-OLD.md)。
 
+## 2027-01-02
+
+**新增專案專屬 `.agents/skills/lunarbox-ui/SKILL.md`（分支 `chore/add-lunarbox-ui-skill`）**
+
+- 目的：將 `AGENTS.md`、`docs/INTERFACE.md`、`docs/REVIEW.md` 與過往修正經驗中的 UI 規範濃縮成專案級 AI Skill，避免通用 UI Skill 誤導入 React／Tailwind、`rotateX`／`perspective`、`light-dark()` 或 `Object.hasOwn`，或漏改 `data/lang.js`、`var(--rx)` 與 `css/motion.css`。
+- 範圍：只新增 Skill 文件與本條紀錄；沒有改動遊戲程式、`css/style.css`、`data/updates.js` 或玩家可見內容。
+- 檢查：透過 GitHub API 建立新分支與 PR，尚未於本機執行 Playwright 測試或真機檢查（純文件新增）。
+
 ## 2026-12-31
 
 **麻雀「直接打牌」新增預錄報牌語音、鬼牌新規則、託管回看與大幅放大介面（分支 `feat/mahjong-voice-rules-scale`）**
