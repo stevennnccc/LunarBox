@@ -12800,7 +12800,7 @@ button.mjp-t:focus-visible {
     inset 0 0 0 1.2px #e6b84c;
 }
 .mjp-t.winhorse {
-  --w: 25px;
+  --w: 36px;
   border-radius: 4px;
   box-shadow:
     0 2px 0 #17614a,
@@ -13109,6 +13109,13 @@ button.mjp-t:focus-visible {
   color: #fff3cf;
   font-variant-numeric: tabular-nums;
 }
+.mjp-hub.my {
+  border-color: #ffd23f;
+  background: rgba(14, 52, 38, 0.88);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 210, 63, 0.45),
+    0 0 14px rgba(255, 210, 63, 0.24);
+}
 .mjp-turn {
   display: flex;
   align-items: center;
@@ -13122,8 +13129,52 @@ button.mjp-t:focus-visible {
   font-size: 13px;
 }
 .mjp-turn.me b {
-  color: #ffe896;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #36070a;
   font-size: 14px;
+}
+.mjp-myturn {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe578 0%, #e5a51a 100%);
+  color: #36070a;
+  font-style: normal;
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1px #fff4c4,
+    0 2px 8px rgba(255, 210, 63, 0.4);
+}
+.mjp-myturn.claim {
+  background: linear-gradient(180deg, #ff7a5c 0%, #c81d25 100%);
+  color: #fff8df;
+  box-shadow:
+    0 0 0 1px #ffd8a8,
+    0 2px 8px rgba(255, 112, 74, 0.45);
+}
+.mjp-drawn-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(23, 122, 87, 0.36);
+  border: 1px solid #5ce8b8;
+  color: #e2fff4;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.mjp-drawn-cue b {
+  color: #ffe994;
+  font-weight: 900;
 }
 .mjp-turn .lsec {
   font-size: 11.5px;
@@ -13347,12 +13398,35 @@ button.mjp-t:focus-visible {
   z-index: 3;
 }
 
-/* 底部深紅黑金漆面操作列（手機沿用 .dock 避讓，電腦放在牌桌正下方） */
+/* 底部深紅黑金漆面操作列（手機直屏置於牌桌下方避免遮擋，電腦放在牌桌正下方） */
 .dock.mjp-dk {
   display: flex;
   flex-direction: column;
   gap: 5px;
   overflow: visible;
+}
+.dock.mjp-dk.my {
+  border-color: #ffd23f;
+  background:
+    linear-gradient(180deg, rgba(255, 210, 63, 0.22) 0%, rgba(255, 210, 63, 0.03) 42px), linear-gradient(180deg, #471216 0%, #240709 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 210, 63, 0.55),
+    0 0 22px rgba(255, 210, 63, 0.28),
+    inset 0 1px 0 rgba(255, 246, 206, 0.5);
+}
+.dock.mjp-dk.my .mjp-me .av {
+  box-shadow: 0 0 0 2px #ffd23f;
+}
+.dock.mjp-dk:not(.my) .mjp-hand {
+  opacity: 0.84;
+}
+.mjp-hand .mjp-t.drawn {
+  margin-left: 8px;
+  box-shadow:
+    0 0 0 2px #5ce8b8,
+    0 3px 0 #0f684b,
+    0 0 12px rgba(92, 232, 184, 0.42),
+    inset 0 0 0 1px #cbb99e;
 }
 .mjp-act {
   display: flex;
@@ -13719,10 +13793,10 @@ button.mjp-t:focus-visible {
 }
 .mjp-winhand {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px 14px;
-  padding: 20px 12px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 22px 10px 10px;
   border-radius: 14px;
   background: radial-gradient(ellipse at 50% 40%, #195e4b 0%, #0e3b2f 100%);
   border: 2px solid rgba(230, 184, 76, 0.55);
@@ -13739,17 +13813,18 @@ button.mjp-t:focus-visible {
   gap: 2px;
 }
 .mjp-wrow {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 2px;
+  gap: 24px 1.5px;
+  width: 100%;
   padding-top: 0;
 }
 .mjp-wintile {
   position: relative;
   display: inline-flex;
   align-items: flex-end;
-  margin-left: 10px;
+  margin-left: 6px;
   line-height: 0;
 }
 .mjp-wt-tag {
@@ -13851,27 +13926,95 @@ button.mjp-t:focus-visible {
   margin-left: 4px;
 }
 
-/* 完局翻馬區 */
+/* 完局翻馬互動區 */
+.mjp-horse-box {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 11px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(230, 184, 76, 0.45);
+  background: radial-gradient(ellipse at 50% 35%, rgba(25, 94, 75, 0.16) 0%, rgba(120, 72, 24, 0.08) 100%);
+}
+.mjp-hhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.mjp-hhead h3 {
+  margin: 0;
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mjp-hrule {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(184, 28, 34, 0.1);
+  border: 1px solid rgba(184, 28, 34, 0.32);
+  color: var(--ink);
+}
+.mjp-hstat {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
 .mjp-horses {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-  padding: 8px 4px;
+  padding: 4px 2px;
 }
-.mjp-horses > * {
+.mjp-hcard {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 5px 7px;
-  border-radius: 10px;
+  gap: 3px;
+  min-width: 58px;
+  min-height: 0;
+  padding: 7px 8px;
+  border-radius: 12px;
   background: rgba(120, 72, 24, 0.08);
   border: 1.5px solid var(--line);
+  color: var(--ink);
   font-size: 12px;
   font-weight: 700;
+  line-height: 1.2;
+  box-shadow: none;
 }
+.mjp-hcard.back {
+  cursor: pointer;
+  border-color: #c9921c;
+  background: linear-gradient(180deg, #1b6952 0%, #104233 100%);
+  color: #ffe89e;
+  box-shadow:
+    0 3px 0 #0a2d22,
+    0 0 0 1px rgba(255, 224, 130, 0.25);
+}
+.mjp-hcard.back b {
+  font-size: 12.5px;
+  color: #ffe27a;
+}
+.mjp-hcard.back small {
+  font-size: 11px;
+  color: #d8efe6;
+}
+.mjp-hcard.back:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+.mjp-hcard.open.miss {
+  opacity: 0.86;
+}
+.mjp-hcard.open.hit,
 .mjp-horses .hit {
   border-color: #e6a817;
   background: #fff2c2;
@@ -13880,30 +14023,99 @@ button.mjp-t:focus-visible {
     0 0 0 1.5px rgba(255, 210, 63, 0.65),
     0 3px 10px rgba(214, 152, 22, 0.25);
 }
+.mjp-hcard.open.hit :is(em, b, small, .mjp-badge),
 .mjp-horses .hit :is(em, b, small, .mjp-badge) {
   color: #9b1d1c;
 }
+.mjp-hacts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mjp-hbtn {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--btn);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: none;
+  cursor: pointer;
+}
+.mjp-hbtn.primary {
+  border: 0;
+  background: linear-gradient(180deg, #fae084 0%, #d4941e 100%);
+  color: #36070a;
+  box-shadow:
+    inset 0 0 0 1.5px #fff4c4,
+    0 2px 0 #7c1418;
+}
+.mjp-hbtn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.mjp-hdonesum {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+}
+.mjp-rnum.pending b {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gold);
+}
+.mjp-rnum.pending small {
+  font-size: 11.5px;
+  color: var(--soft);
+}
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .mjp-horses > * {
+  :root:not([data-theme='light']) .mjp-horse-box {
+    background: radial-gradient(ellipse at 50% 35%, rgba(25, 94, 75, 0.34) 0%, rgba(24, 6, 9, 0.52) 100%);
+  }
+  :root:not([data-theme='light']) .mjp-hrule {
+    background: rgba(255, 210, 63, 0.14);
+    border-color: rgba(255, 210, 63, 0.42);
+    color: #ffe89e;
+  }
+  :root:not([data-theme='light']) .mjp-hcard.open.miss {
     background: rgba(255, 228, 175, 0.06);
   }
+  :root:not([data-theme='light']) .mjp-hcard.open.hit,
   :root:not([data-theme='light']) .mjp-horses .hit {
     background: rgba(235, 186, 56, 0.22);
     border-color: #ffd23f;
     color: #fff2c2;
   }
+  :root:not([data-theme='light']) .mjp-hcard.open.hit :is(em, b, small, .mjp-badge),
   :root:not([data-theme='light']) .mjp-horses .hit :is(em, b, small, .mjp-badge) {
     color: #ffd96a;
   }
 }
-:root[data-theme='dark'] .mjp-horses > * {
+:root[data-theme='dark'] .mjp-horse-box {
+  background: radial-gradient(ellipse at 50% 35%, rgba(25, 94, 75, 0.34) 0%, rgba(24, 6, 9, 0.52) 100%);
+}
+:root[data-theme='dark'] .mjp-hrule {
+  background: rgba(255, 210, 63, 0.14);
+  border-color: rgba(255, 210, 63, 0.42);
+  color: #ffe89e;
+}
+:root[data-theme='dark'] .mjp-hcard.open.miss {
   background: rgba(255, 228, 175, 0.06);
 }
+:root[data-theme='dark'] .mjp-hcard.open.hit,
 :root[data-theme='dark'] .mjp-horses .hit {
   background: rgba(235, 186, 56, 0.22);
   border-color: #ffd23f;
   color: #fff2c2;
 }
+:root[data-theme='dark'] .mjp-hcard.open.hit :is(em, b, small, .mjp-badge),
 :root[data-theme='dark'] .mjp-horses .hit :is(em, b, small, .mjp-badge) {
   color: #ffd96a;
 }
@@ -14120,7 +14332,7 @@ button.mjp-t:focus-visible {
   display: none;
 }
 .mjp-ndot {
-  display: none;
+  display: block;
   position: absolute;
   top: -5px;
   right: -2px;
@@ -14140,6 +14352,11 @@ button.mjp-t:focus-visible {
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.38),
     0 0 0 0.8px #ffd23f;
+}
+.mjp-t.drawn.mjp-gh .mjp-ndot {
+  top: auto;
+  bottom: -4px;
+  right: -2px;
 }
 .mjp-hand {
   touch-action: none;
@@ -14218,48 +14435,126 @@ button.mjp-t:focus-visible {
   font-weight: 700;
 }
 
-/* 手機窄邊界：避開底欄遮擋牌河，預設兩排大牌（可切換單排） */
+/* 手機窄邊界：對戰中隱藏頁首雜項，操作區改為文件流置於牌桌正下方（零遮擋、免自己拉） */
 @media (max-width: 999px) {
   .mjp-rowb {
     display: inline-flex;
   }
+  main.pg-mahjong:has(.mjp-play) > header,
+  main.pg-mahjong:has(.mjp-play) > .mjp-sw,
+  main.pg-mahjong:has(.mjp-play) > .net.on {
+    display: none;
+  }
+  .mjp-play .mjp-lback {
+    display: inline-flex;
+    align-items: center;
+  }
   main.pg-mahjong:has(.mjp-play),
   .rxon main.pg-mahjong:has(.mjp-play) {
-    padding-bottom: calc(var(--dk, 155px) + var(--rx, 0px) + 16px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-top: 4px;
+    padding-bottom: calc(var(--rx, 0px) + 6px + env(safe-area-inset-bottom, 0px));
+  }
+  .mjp-wrap.mjp-play {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .mjp-wrap.mjp-play .mjp-main {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+    gap: 4px;
+  }
+  .mjp-play .mjp-top {
+    padding: 4px 7px;
+    gap: 3px 5px;
+    font-size: 12px;
+    border-radius: 11px;
+  }
+  .mjp-play .mjp-topb {
+    min-height: 26px;
+    padding: 1px 8px;
+    font-size: 11.5px;
+  }
+  .mjp-play .mjp-top .mjp-t.mini {
+    --w: 16px;
   }
   .dock.mjp-dk {
-    padding: 7px calc(5px + env(safe-area-inset-right, 0px)) calc(7px + env(safe-area-inset-bottom, 0px))
-      calc(5px + env(safe-area-inset-left, 0px));
+    position: static;
+    max-width: none;
+    margin: 0;
+    border-radius: 14px;
+    border: 1.5px solid rgba(232, 190, 92, 0.58);
+    padding: 6px 5px;
+    gap: 3px;
+  }
+  .dock.mjp-dk.my {
+    border: 2px solid #ffd23f;
   }
   .rxon .dock.mjp-dk {
-    padding-bottom: 7px;
+    padding-bottom: 6px;
+    border-radius: 14px;
   }
   .mjp-felt {
     padding: 5px;
+    gap: 4px 3px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr) minmax(0, 1fr);
+    align-content: space-between;
+  }
+  .mjp-felt .s-top {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     gap: 3px;
+  }
+  .mjp-felt .s-top .mjp-seat {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 6px;
+    padding: 3px 8px;
+    text-align: left;
+  }
+  .mjp-felt .s-bot {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: center;
+    width: 100%;
+  }
+  .mjp-felt :is(.s-top, .s-bot) .mjp-rv {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
   }
   .mjp-rv {
     padding: 3px 2px 2px;
-    min-height: 26px;
+    min-height: 24px;
   }
   .mjp-seat .avw {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
   }
   .mjp-seat .av {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
   .mjp-act {
-    min-height: 40px;
+    min-height: 36px;
+    gap: 4px;
   }
   .mjp-act button {
-    min-height: 40px;
+    min-height: 36px;
   }
   .mjp-act button[data-a='mpdisc'] {
-    min-height: 40px;
-    padding: 4px 16px;
-    font-size: 16px;
+    min-height: 36px;
+    padding: 3px 14px;
+    font-size: 15px;
   }
   .mjp-rack .mjp-mymelds {
     padding: 0;
@@ -14270,21 +14565,32 @@ button.mjp-t:focus-visible {
     --w: 22px;
   }
   .mjp-tenpai {
-    min-height: 24px;
+    min-height: 22px;
     padding: 2px 6px;
   }
   .mjp-hand .mjp-t {
-    --w: clamp(25px, 6.4vw, 34px);
+    --w: clamp(23.5px, 6.2vw, 33px);
+  }
+  .mjp-hand:not(.two-row) .mjp-t.drawn {
+    margin-left: 7px;
+  }
+  .mjp-hand:not(.two-row) .mjp-ndot {
+    min-width: 13px;
+    height: 13px;
+    font-size: 8.5px;
+    line-height: 13px;
+    top: -5px;
+    right: -2px;
   }
   .mjp-hand.two-row {
-    --tw: clamp(42px, 11.6vw, 48px);
+    --tw: clamp(40px, 11.2vw, 46px);
     flex-wrap: wrap;
     justify-content: center;
     align-items: flex-end;
-    gap: 6px 4px;
+    gap: 5px 4px;
     max-width: calc(var(--tw) * 7 + 4px * 6 + 2px);
     margin-inline: auto;
-    padding: 6px 0 2px;
+    padding: 5px 0 1px;
   }
   .mjp-hand.two-row .mjp-t {
     --w: var(--tw);
@@ -14293,8 +14599,9 @@ button.mjp-t:focus-visible {
   .mjp-hand.two-row .mjp-t.drawn {
     margin-left: 0;
     box-shadow:
-      0 0 0 1.8px #5ce8b8,
-      0 3px 0 #17614a,
+      0 0 0 2px #5ce8b8,
+      0 3px 0 #0f684b,
+      0 0 12px rgba(92, 232, 184, 0.42),
       inset 0 0 0 1px #cbb99e;
   }
   .mjp-hand.two-row .mjp-t.mjp-glock {
@@ -14319,26 +14626,32 @@ button.mjp-t:focus-visible {
     line-height: 15px;
     top: -5px;
   }
+  .mjp-t.wint {
+    --w: clamp(21px, 6.1vw, 27px);
+  }
+  .mjp-winhand.nomeld .mjp-t.wint {
+    --w: clamp(16.5px, 4.85vw, 23px);
+  }
   .mjp-rv {
     --rw: clamp(20px, 5.3vw, 24px);
   }
   .mjp-t.spot {
-    --w: 38px;
+    --w: 34px;
   }
   .mjp-seat .nm {
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .mjp-seat .meta {
-    font-size: 12px;
+    font-size: 11.5px;
   }
   .mjp-turn b {
-    font-size: 14.5px;
+    font-size: 14px;
   }
   .mjp-turn.me b {
-    font-size: 15.5px;
+    font-size: 14.5px;
   }
   .mjp-spot-tx {
-    font-size: 12.5px;
+    font-size: 12px;
   }
   /* 記帳開枱手機版留出 .mjp-sw 空間，保持 .mjw/.led 內距對稱與免滑動按「記下」 */
   main.pg-mahjong:not(:has(.mjp-wrap)) .net {
@@ -14711,21 +15024,28 @@ button.mjp-t:focus-visible {
     --w: clamp(52px, 4vw, 66px);
   }
   .mjp-t.winhorse {
-    --w: clamp(40px, 3vw, 50px);
+    --w: clamp(44px, 3.3vw, 56px);
   }
   .mjp-t.rvt {
     --w: clamp(36px, 2.65vw, 44px);
     border-radius: 5px;
   }
   .mjp-t.drawn {
-    margin-left: 12px;
+    margin-left: 14px;
   }
   .mjp-gm,
-  .mjp-tdot {
+  .mjp-tdot,
+  .mjp-ndot {
     min-width: 16px;
     height: 16px;
     font-size: 11px;
     line-height: 16px;
+  }
+  .mjp-ndot {
+    min-width: 17px;
+    height: 17px;
+    line-height: 17px;
+    top: -6px;
   }
   .mjp-gm {
     top: -6px;
@@ -14961,11 +15281,19 @@ button.mjp-t:focus-visible {
     font-size: 17.5px;
   }
   .mjp-winhand {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
     padding: 24px 18px 14px;
     gap: 12px 16px;
   }
   .mjp-wrow {
+    display: inline-flex;
+    width: auto;
     gap: 3px;
+  }
+  .mjp-wintile {
+    margin-left: 10px;
   }
   .mjp-wt-tag {
     top: -20px;
@@ -14973,10 +15301,12 @@ button.mjp-t:focus-visible {
     line-height: 17px;
     padding: 1px 8px;
   }
+  .mjp-hcard,
   .mjp-horses > * {
     padding: 8px 12px;
     font-size: 14px;
     gap: 4px;
+    min-width: 78px;
   }
   .mjp-payrow {
     gap: 8px;
@@ -15372,13 +15702,21 @@ button.mjp-t:focus-visible {
     border-radius: 5px;
   }
   .mjp-hand.two-row .mjp-t.drawn {
-    margin-left: 7px;
+    margin-left: 8px;
     box-shadow:
-      0 3px 0 #17614a,
+      0 0 0 2px #5ce8b8,
+      0 3px 0 #0f684b,
+      0 0 10px rgba(92, 232, 184, 0.38),
       inset 0 0 0 1px #cbb99e;
   }
   .mjp-hand.two-row .mjp-t.drawn .mjp-ndot {
-    display: none;
+    display: block;
+    min-width: 14px;
+    height: 14px;
+    font-size: 9px;
+    line-height: 14px;
+    top: -5px;
+    right: -2px;
   }
   .mjp-hand.two-row .mjp-t.mjp-glock {
     margin-right: 6px;

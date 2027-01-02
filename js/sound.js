@@ -234,6 +234,20 @@ const snd = (() => {
       knock(0, 0.8);
       run([523, 659, 784, 1047, 1319], 0.085, 0.36, 0.16, 'triangle');
     },
+    mjHorseWait() {
+      knock(0, 0.35);
+      knock(0.11, 0.45);
+      knock(0.22, 0.55);
+    },
+    mjHorseHit() {
+      knock(0, 0.75);
+      run([784, 1047, 1319], 0.055, 0.24, 0.14, 'triangle');
+      tone(1760, 0.16, 0.18, 0.07, 'square');
+    },
+    mjHorseMiss() {
+      knock(0, 0.65);
+      tone(330, 0.04, 0.14, 0.09, 'triangle', 220);
+    },
   };
   return (k, n, m) => {
     if (!on()) return;

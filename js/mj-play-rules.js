@@ -25,6 +25,10 @@
   const BASES = [1, 2, 5, 10, 20, 50];
   const CAPS = [3, 5, 8, 10];
   const HORSES = [0, 2, 4, 6, 8];
+  const HORSE_MODES = [
+    { id: 'seat', n: '跟莊方位' },
+    { id: 'fixed159', n: '固定 1・5・9' },
+  ];
   const HORSE_VALS = [0, 2, 5, 10, 20, 50];
   const STREAK_HORSES = [0, 1, 2];
   const SECS = [0, 15, 20, 30, 45];
@@ -51,6 +55,7 @@
     base: 10,
     cap: 8,
     horses: 0,
+    horseMode: 'seat',
     horseVal: 10,
     streakHorse: 0,
     sec: 20,
@@ -106,10 +111,11 @@
     const base = BASES.includes(o.base) ? o.base : 10;
     const cap = CAPS.includes(o.cap) ? o.cap : 8;
     const horses = HORSES.includes(o.horses) ? o.horses : mode === 'ghost' ? 4 : 0;
+    const horseMode = o.horseMode === 'fixed159' ? 'fixed159' : 'seat';
     const horseVal = HORSE_VALS.includes(o.horseVal) ? o.horseVal : base;
     const streakHorse = STREAK_HORSES.includes(o.streakHorse) ? o.streakHorse : mode === 'ghost' ? 1 : 0;
     const sec = SECS.includes(o.sec) ? o.sec : 20;
-    return { mode, n, noHonor, dropWan28, ghost, base, cap, horses, horseVal, streakHorse, sec };
+    return { mode, n, noHonor, dropWan28, ghost, base, cap, horses, horseMode, horseVal, streakHorse, sec };
   };
 
   // 翻鬼：由指示牌推下一隻（同花色循環，風牌東南西北循環，三元中發白循環，跳過不在牌副內的牌）
@@ -180,6 +186,12 @@
     if (tile === 29 || tile === 33) return 2;
     return 3;
   };
+  const isFixed159 = (tile) => {
+    if (tile < 0 || tile >= 34) return false;
+    if (tile < 27) return (tile % 9) % 4 === 0; // 萬筒條 1、5、9
+    return tile === 27 || tile === 31; // 東、紅中
+  };
+  const horseHit = (tile, rel, n = 4, horseMode = 'seat') => (horseMode === 'fixed159' ? isFixed159(tile) : horseSeats(tile, n) === rel);
 
   /* ---------- 極速胡牌判定（支援最多 4 隻鬼牌，< 0.1ms） ---------- */
   // 單一花色（9 格 0..8）組成純面子最少需要幾隻鬼牌
@@ -711,6 +723,7 @@
 
     // 買馬 / 跑馬與連莊加馬
     const n = st.opt.n;
+    const horseMode = st.opt.horseMode === 'fixed159' ? 'fixed159' : 'seat';
     const baseHorses = st.opt.horses || 0;
     const extraHorses = st.streak > 0 ? (st.opt.streakHorse || 0) * st.streak : 0;
     const horseCount = Math.min(sec.wall.length, baseHorses + extraHorses);
@@ -720,8 +733,8 @@
     let horseHits = 0;
     for (let i = 0; i < horseCount; i++) {
       const ht = sec.wall.shift();
-      const seat = horseSeats(ht, n);
-      const hit = seat === rel;
+      const seat = horseMode === 'fixed159' ? (isFixed159(ht) ? 0 : -1) : horseSeats(ht, n);
+      const hit = horseHit(ht, rel, n, horseMode);
       if (hit) horseHits++;
       horses.push({ t: ht, seat, hit });
     }
@@ -771,6 +784,7 @@
       names: sc.names,
       fanItems: sc.fanItems,
       horses,
+      horseMode,
       horseHits,
       delta,
       kongDelta: { ...st.kongs },
@@ -1227,6 +1241,7 @@
       if (has(src, 'base')) next.base = src.base;
       if (has(src, 'cap')) next.cap = src.cap;
       if (has(src, 'horses')) next.horses = src.horses;
+      if (has(src, 'horseMode')) next.horseMode = src.horseMode;
       if (has(src, 'horseVal')) next.horseVal = src.horseVal;
       if (has(src, 'streakHorse')) next.streakHorse = src.streakHorse;
       if (has(src, 'sec')) next.sec = src.sec;
@@ -1459,6 +1474,7 @@
     chiOptions,
     kongOptions,
     horseSeats,
+    horseHit,
     deckTiles,
     nextGhost,
     scoreHand,
@@ -1471,6 +1487,7 @@
     BASES,
     CAPS,
     HORSES,
+    HORSE_MODES,
     HORSE_VALS,
     STREAK_HORSES,
     GHOST_PRESETS,

@@ -383,6 +383,31 @@
   .mjp-horses .hit {
     animation: m-pop 0.36s var(--ease-spring) backwards;
   }
+  .dock.mjp-dk.my {
+    animation: mjp-my-glow 1.35s var(--ease-soft) infinite alternate;
+  }
+  .mjp-myturn {
+    animation: mjp-spot-pulse 0.95s var(--ease-soft) infinite alternate;
+  }
+  .mjp-hcard.back:not(:disabled) {
+    transition:
+      transform 0.16s var(--ease-out),
+      box-shadow 0.16s var(--ease-out);
+  }
+  .mjp-hcard.back:not(:disabled):hover {
+    transform: translateY(-3px);
+  }
+  .mjp-hcard.shaking {
+    animation: mjp-horse-shake 0.32s var(--ease-snappy) both;
+  }
+  .mjp-hcard.open.just {
+    animation: mjp-horse-flip 0.34s var(--ease-spring) both;
+  }
+  .mjp-hcard.open.hit.just {
+    animation:
+      mjp-horse-flip 0.36s var(--ease-spring) both,
+      mjp-horse-burst 0.55s var(--ease-out) both;
+  }
   .mjp-shout:not(.held) .mjp-shout-card {
     animation: mjp-shout-in 0.28s var(--ease-spring) both;
   }
@@ -941,5 +966,68 @@
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+@keyframes mjp-my-glow {
+  from {
+    box-shadow:
+      0 0 0 1.5px rgba(255, 210, 63, 0.45),
+      0 0 14px rgba(255, 210, 63, 0.2),
+      inset 0 1px 0 rgba(255, 246, 206, 0.38);
+  }
+  to {
+    box-shadow:
+      0 0 0 2px rgba(255, 210, 63, 0.85),
+      0 0 24px rgba(255, 210, 63, 0.42),
+      inset 0 1px 0 rgba(255, 246, 206, 0.62);
+  }
+}
+@keyframes mjp-horse-shake {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(-4px) rotate(-4deg);
+  }
+  40% {
+    transform: translateX(4px) rotate(4deg);
+  }
+  60% {
+    transform: translateX(-3px) rotate(-2.5deg);
+  }
+  80% {
+    transform: translateX(3px) rotate(2.5deg);
+  }
+}
+@keyframes mjp-horse-flip {
+  0% {
+    transform: scaleX(0.12) scaleY(1.08);
+    opacity: 0.55;
+  }
+  60% {
+    transform: scaleX(1.06) scaleY(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes mjp-horse-burst {
+  0% {
+    box-shadow:
+      0 0 0 0 rgba(255, 210, 63, 0.9),
+      0 0 0 rgba(255, 210, 63, 0);
+  }
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(255, 210, 63, 0.35),
+      0 0 20px rgba(255, 210, 63, 0.55);
+  }
+  100% {
+    box-shadow:
+      0 0 0 1.5px rgba(255, 210, 63, 0.65),
+      0 3px 10px rgba(214, 152, 22, 0.25);
   }
 }
