@@ -2,6 +2,27 @@
 
 最新的放最上面。每次做完一件事就加一條。更早的在 [CHANGELOG-OLD.md](CHANGELOG-OLD.md)。
 
+## 2027-01-02
+
+**依 Neon 獨立複查補齊減少動態、`vh` 備援、重複 `music.sync()` 與 `lunarbox-ui` Skill（分支 `fix/neon-review-polish`）**
+
+- 修正：`css/style.css` 的 `@media (prefers-reduced-motion: reduce)` 補上 `#bd` 與 `.pc.pw:not(.go2)`（原本 `.pc` 優先度低於後方的 `.pw:not(.go2)`，導致減少動態時棋子仍會滑動）；`css/style.css`（`body`、`#solo`、`.dockb`、`.rxon .pg-board .dockb`）與 `edit/edit.css`（`body`、`dialog`、`.diff`）的 `dvh`／`svh` 補上前置 `vh` 備援；`js/actions.js` 移除重複呼叫的 `music.sync()`。
+- 文件：更新 `.agents/skills/lunarbox-ui/SKILL.md`，對齊 `docs/INTERFACE.md` 與 `AGENTS.md`（豁免棋盤／骰子／彩蛋動畫位置、補 `320 px` 斷點、`Workers Builds` 非 `main` 分支預期失敗、`edit/source.js` `:root` 色碼解析限制、`#sbar`、`.qrs img`／`.thw` WeChat 保護、iOS 15.4+ 底線與工作流程細節）。
+- 檢查：通過 `node --check js/actions.js` 與兩份 CSS 括號平衡檢查；未動 `data/updates.js`（無玩家可見玩法變更）。**未於本機執行 Playwright 回歸測試，亦未在真手機或 WeChat 內置瀏覽器測試。**
+
+**修正舊機 `Object.hasOwn`、行大運鏡頭 `viewEnd()`、補齊 `.thr` 減少動態與移除無效 CSS（分支 `fix/compat-dead-css-motion`）**
+
+- 原因：依 CSS／前端相容性掃描結果，清理實際會影響舊手機或表情列遮擋的幾項問題與完全未使用的舊規則。
+- 修正：`edit/theme.js` 改用 `Object.prototype.hasOwnProperty.call()` 取代 `Object.hasOwn()`（避免舊 iPhone 開啟編輯頁報錯）；`js/board-cam.js` 捲動鏡頭計算 `.dockb` 上方空間改用 `viewEnd()` 扣掉 `#rx` 表情列高度；`css/style.css` 移除未使用的 `.mjp-seat .lring-w` 與 `@keyframes hr`，並在 `prefers-reduced-motion: reduce` 補上 `.thr`。
+- 未動：`css/style.css` 內其餘舊動畫與重複選擇器保留待本機 Playwright 驗證後再整理，避免沒有截圖回歸檢查時影響層疊順序。
+- 檢查：通過 `node --check`（`edit/theme.js`、`js/board-cam.js`）、CSS 括號平衡與主題變數不變檢查，確認無誤改 `data/lang.js` 或 `data/updates.js`。**未於本機執行 Playwright 回歸測試，亦未在真手機或 WeChat 內置瀏覽器測試。**
+
+**新增專案專屬 `.agents/skills/lunarbox-ui/SKILL.md`（分支 `chore/add-lunarbox-ui-skill`）**
+
+- 目的：將 `AGENTS.md`、`docs/INTERFACE.md`、`docs/REVIEW.md` 與過往修正經驗中的 UI 規範濃縮成專案級 AI Skill，避免通用 UI Skill 誤導入 React／Tailwind、`rotateX`／`perspective`、`light-dark()` 或 `Object.hasOwn`，或漏改 `data/lang.js`、`var(--rx)` 與 `css/motion.css`。
+- 範圍：只新增 Skill 文件與本條紀錄；沒有改動遊戲程式、`css/style.css`、`data/updates.js` 或玩家可見內容。
+- 檢查：透過 GitHub API 建立新分支與 PR，尚未於本機執行 Playwright 測試或真機檢查（純文件新增）。
+
 ## 2026-12-31
 
 **麻雀「直接打牌」手機直屏大牌兩排、橫屏滿版與防誤觸操作升級（分支 `feat/mahjong-mobile-landscape-ergonomics`）**

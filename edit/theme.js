@@ -9,7 +9,7 @@ function editTheme(next) {
   } catch {
     k = next;
   }
-  if (!Object.hasOwn(THEME_NAMES, k || '')) k = 'auto';
+  if (!Object.prototype.hasOwnProperty.call(THEME_NAMES, k || '')) k = 'auto';
   if (k === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = k;
   return k;
