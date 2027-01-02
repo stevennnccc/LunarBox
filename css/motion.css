@@ -401,6 +401,14 @@
   .mjp-md.fresh {
     animation: mjp-meld-in 0.3s var(--ease-spring) backwards;
   }
+  .mjp-peek {
+    transition:
+      opacity 0.14s var(--ease-out),
+      border-color 0.14s var(--ease-soft);
+  }
+  .mjp-t.mjp-dragging {
+    transition: none;
+  }
 }
 
 /* 打開網站時掀起糖果盒的蓋（js/motion.js 的 lid）。蓋先震一震，再升起、移開 */

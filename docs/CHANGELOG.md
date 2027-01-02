@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+**麻雀電腦版對稱牌桌與單排攤牌、純向量牌面與全站圓體字集重建（分支 `feat/mahjong-mobile-landscape-ergonomics`）**
+
+- 原因：專案主人反映電腦版麻雀「直接打牌」偏小、牌河／副露／攤牌未對齊、字體夾雜系統字，並要求依 `.agents/skills/lunarbox-ui/SKILL.md` 檢查全站 UI。
+- 介面、向量牌面與全站字體：電腦版（≥1000 px）改為雙欄開局設定、對稱 3×3 牌桌（左右兩家採對稱 2 列 `1fr/1fr`）與統一置中 6 列牌河、手牌與副露同排（`.mjp-rack`）、4 欄實況紀錄與 6 欄回看彈窗、翡翠底胡牌展示列及單排放大「查看各家攤牌」（`.rvt`），統一稱呼「你」、清理 `.num` 僅包數字，並補上較矮螢幕（≤830 px 高）的緊湊垂直間距；`js/mj-tiles.js` 將萬子與東南西北中發全部改為純 SVG `<path>` 向量外框（0 個 `<text>`）；以官方 SIL OFL `LXGW WenKai TC` `v1.530` 重建 `fonts/wenkai-400-2.woff2`（484.1 KB）與 `fonts/wenkai-700-2.woff2`（499.8 KB，各 1,741 字，移除舊版 `*-1.woff2`），補齊 `LB Serif` 中文後備字體並移除 `edit/edit.js` 的負向後行斷言以兼容 iOS 15.4+。已同步更新 `index.html`、`edit/edit.css`、`docs/ARCHITECTURE.md`、`docs/games/mahjong.md`、`data/updates.js` 與 `data/lang.js`。
+- 檢查：通過 `npm run format`、`node --check`、`edit/source.js` 主題解析與 `:root` 零差異、`verify_mj_v5.js`（全站 1,474 個非 ASCII 字零缺字、35 張 SVG 牌面 0 `<text>`、開局／結算／6 種電腦解析度含 `1280×800` 與 `1024×768` 免捲動且 `leftRightYDelta: 0`、`topBotXDelta: 0`、`badNum: 0`）、`verify_mj_v4.js`、5 張最終截圖目視檢查、全部 12 項 Playwright 回歸測試（`phone` 並行負載後單獨重跑通過）與 `npm run bundle`（`2.7M`）。**未在 Windows 實機瀏覽器、真手機、WeChat 內置瀏覽器或 iOS Safari 實測字體顯示、觸控滑動與橫豎屏旋轉。**
+
 **依 Neon 獨立複查補齊減少動態、`vh` 備援、重複 `music.sync()` 與 `lunarbox-ui` Skill（分支 `fix/neon-review-polish`）**
 
 - 修正：`css/style.css` 的 `@media (prefers-reduced-motion: reduce)` 補上 `#bd` 與 `.pc.pw:not(.go2)`（原本 `.pc` 優先度低於後方的 `.pw:not(.go2)`，導致減少動態時棋子仍會滑動）；`css/style.css`（`body`、`#solo`、`.dockb`、`.rxon .pg-board .dockb`）與 `edit/edit.css`（`body`、`dialog`、`.diff`）的 `dvh`／`svh` 補上前置 `vh` 備援；`js/actions.js` 移除重複呼叫的 `music.sync()`。
@@ -22,6 +28,14 @@
 - 目的：將 `AGENTS.md`、`docs/INTERFACE.md`、`docs/REVIEW.md` 與過往修正經驗中的 UI 規範濃縮成專案級 AI Skill，避免通用 UI Skill 誤導入 React／Tailwind、`rotateX`／`perspective`、`light-dark()` 或 `Object.hasOwn`，或漏改 `data/lang.js`、`var(--rx)` 與 `css/motion.css`。
 - 範圍：只新增 Skill 文件與本條紀錄；沒有改動遊戲程式、`css/style.css`、`data/updates.js` 或玩家可見內容。
 - 檢查：透過 GitHub API 建立新分支與 PR，尚未於本機執行 Playwright 測試或真機檢查（純文件新增）。
+
+## 2026-12-31
+
+**麻雀「直接打牌」手機直屏大牌兩排、橫屏滿版與防誤觸操作升級（分支 `feat/mahjong-mobile-landscape-ergonomics`）**
+
+- 原因：專案主人反映手機打牌容易誤觸且牌面太小；加上 WeChat／iOS Safari 鎖定直屏時網頁無法強制轉橫，因此同時提供直屏大牌兩排、橫屏滿版與滑動預覽／上拖出牌防誤觸。
+- 介面與操作：`js/state.js` 新增 `S.mp2r`（預設 `true`），直屏（≤999 px）預設顯示兩排大牌（7 隻一排，新摸牌加綠框與「摸」角標）並附「兩排／單排」一鍵切換；手機橫屏（≤999 px 且高 ≤520 px）隱藏頁首雜項與已連線的 `.net.on` 狀態列（保留離線／錯誤提示），壓縮真人房 `#rx` 至 36 px（保留安全區與 44 px 圖示鈕）並改回單排大牌免捲動；`js/mj-play.js` 與 `css/motion.css` 新增手指滑動選牌放大預覽（`#mjp-peek`，顯示牌名、場上已見張數與聽牌）、向上拖拉出牌（≥52 px 才觸發，拉回取消、鬼牌鎖定阻擋）與 320 ms 同牌防連點保護。已同步更新 `docs/games/mahjong.md`、`data/updates.js`、`data/lang.js`。
+- 檢查：通過 `prettier`、`git diff --check`、`node --check`、CSS 括號平衡與主題色 `:root` 不變、無新增 `Object.hasOwn`/`rotateX`/`perspective`；`verify_mj_v4.js` 全數通過（`390×844` 兩排 `45.2×60.3 px` 牌河留白 `+12 px`、`360×780` 留白 `+41 px`、`320×568` 留白 `+40 px`、橫屏 `844×390` 單機 `48.1×64.1 px`／真人房 `46.4×61.9 px` 於 36 px `#rx` 上方留白 `+12 px`、電腦 `1920×1080` 與 `1280×800` 無回歸，滑動預覽／上拖取消／鬼牌阻擋／防連點皆通過）與 4 張截圖目視檢查；全部 12 項 Playwright 回歸測試通過（`task-2332` 中 11 項通過、`phone` 單獨重跑通過，最後 CSS 修改後已重跑 `lang`/`mj-gaps`/`rooms-mahjong`/`align`/`phone`/`desktop` 6 項全數通過）。**未在真手機、WeChat 內置瀏覽器或 iOS Safari 實測觸控滑動選牌、上拖出牌與橫豎屏旋轉。**
 
 ## 2026-12-31
 

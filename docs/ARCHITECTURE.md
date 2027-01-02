@@ -63,7 +63,7 @@
 | `tools/bundle.py` | 合成單一 HTML |
 | `js/motion.js`、`css/motion.css` | 動畫，見 `docs/INTERFACE.md` |
 | `js/pwa.js`、`sw.js`、`manifest.webmanifest`、`icons/` | 加到主畫面、離線開啟、自動更新，見 `docs/INTERFACE.md` |
-| `fonts/` | 自架字體（`wenkai-400-1.woff2`、`wenkai-700-1.woff2` 霞鶩文楷及 `serif-num-1.woff2` 粗體襯線數字，SIL OFL 1.1）。換檔要改檔名（見 `_headers` 與 `css/style.css` 開頭） |
+| `fonts/` | 自架字體（`wenkai-400-2.woff2`、`wenkai-700-2.woff2` 霞鶩文楷 1,741 字集及 `serif-num-1.woff2` 粗體襯線數字，SIL OFL 1.1）。換檔要改檔名（見 `_headers` 與 `css/style.css` 開頭） |
 | `tools/version.js` | 上線前算出 `version.json`，不放進 repo |
 
 檔案是傳統 `<script>`，共用同一個全域範圍，**次序很重要**：`data` 先，`pages.js` 要在 `board-view.js` 之後，`net.js` 要在 `pages.js` 之後，`actions.js` 最後。

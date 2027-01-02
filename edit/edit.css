@@ -1,13 +1,13 @@
 /* 字體已自架在 fonts/（霞鶩文楷精簡全站字集 + Noto Serif TC 粗體數字），不用連外部網站 */
 @font-face {
   font-family: 'LB Kai';
-  src: url('../fonts/wenkai-400-1.woff2') format('woff2');
+  src: url('../fonts/wenkai-400-2.woff2') format('woff2');
   font-weight: 400 500;
   font-display: swap;
 }
 @font-face {
   font-family: 'LB Kai';
-  src: url('../fonts/wenkai-700-1.woff2') format('woff2');
+  src: url('../fonts/wenkai-700-2.woff2') format('woff2');
   font-weight: 600 900;
   font-display: swap;
 }
