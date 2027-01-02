@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+**依 Neon 獨立複查補齊減少動態、`vh` 備援、重複 `music.sync()` 與 `lunarbox-ui` Skill（分支 `fix/neon-review-polish`）**
+
+- 修正：`css/style.css` 的 `@media (prefers-reduced-motion: reduce)` 補上 `#bd` 與 `.pc.pw:not(.go2)`（原本 `.pc` 優先度低於後方的 `.pw:not(.go2)`，導致減少動態時棋子仍會滑動）；`css/style.css`（`body`、`#solo`、`.dockb`、`.rxon .pg-board .dockb`）與 `edit/edit.css`（`body`、`dialog`、`.diff`）的 `dvh`／`svh` 補上前置 `vh` 備援；`js/actions.js` 移除重複呼叫的 `music.sync()`。
+- 文件：更新 `.agents/skills/lunarbox-ui/SKILL.md`，對齊 `docs/INTERFACE.md` 與 `AGENTS.md`（豁免棋盤／骰子／彩蛋動畫位置、補 `320 px` 斷點、`Workers Builds` 非 `main` 分支預期失敗、`edit/source.js` `:root` 色碼解析限制、`#sbar`、`.qrs img`／`.thw` WeChat 保護、iOS 15.4+ 底線與工作流程細節）。
+- 檢查：通過 `node --check js/actions.js` 與兩份 CSS 括號平衡檢查；未動 `data/updates.js`（無玩家可見玩法變更）。**未於本機執行 Playwright 回歸測試，亦未在真手機或 WeChat 內置瀏覽器測試。**
+
 **修正舊機 `Object.hasOwn`、行大運鏡頭 `viewEnd()`、補齊 `.thr` 減少動態與移除無效 CSS（分支 `fix/compat-dead-css-motion`）**
 
 - 原因：依 CSS／前端相容性掃描結果，清理實際會影響舊手機或表情列遮擋的幾項問題與完全未使用的舊規則。
