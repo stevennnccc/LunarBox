@@ -23,8 +23,14 @@ const MJP = {
   dropAnimSeq: -1,
   selAt: 0,
   swallowClickUntil: 0,
+  wasMyTurn: false,
+  horseRev: { key: '', shown: [], shaking: -1, just: -1, timer: 0 },
   late: 0,
   gone: 0,
+};
+const mpClearHorseTimer = () => {
+  clearTimeout(MJP.horseRev.timer);
+  MJP.horseRev.timer = 0;
 };
 let mpHidePeek = () => {};
 const MPR = MjPlayRules;
@@ -454,10 +460,18 @@ function mpTrack(G) {
     MJP.kongOpen = 0;
     MJP.err = '';
     if (mp.ph !== 'play' && mp.ph !== 'claim') MJP.shout = null;
-    if (!first && !handledEv && mp.ph === 'play' && mpTurnId(mp) === me) {
-      snd('turn');
+  }
+  const isMyNow = mp.ph === 'play' && mpTurnId(mp) === me;
+  if (!first && isMyNow && !MJP.wasMyTurn) {
+    if (handledEv) setTimeout(() => snd('hint'), 260);
+    else snd('turn');
+    if (!S.mute) {
+      try {
+        navigator.vibrate?.(18);
+      } catch {}
     }
   }
+  MJP.wasMyTurn = isMyNow;
   if (MJP.ph !== mp.ph) {
     const oldPh = MJP.ph;
     MJP.ph = mp.ph;
@@ -707,7 +721,16 @@ ${mpErr()}
             (MPR.HORSE_VALS || [0, 2, 5, 10, 20, 50]).filter((v) => v > 0).map((v) => [v, v]),
             opt.horseVal || 10,
             off,
-          )}</div>`
+          )}</div>
+    <div class="mjp-field"><h3>馬位方式</h3>${mpOptPills(
+      'horseMode',
+      [
+        ['seat', '跟莊方位'],
+        ['fixed159', '固定 1・5・9'],
+      ],
+      opt.horseMode || 'seat',
+      off,
+    )}</div>`
         : ''
     }
     <div class="mjp-field">
@@ -754,7 +777,7 @@ const mpTopBar = (G) => {
     <span class="nw">剩 <b class="num">${mp.wallLeft || 0}</b> 隻</span>
     ${ghostPreview}
     ${mp.streak > 0 ? `<span class="mjp-badge nw">連莊 ×${mp.streak}</span>` : ''}
-    ${(opt.horses || 0) > 0 ? `<span class="mjp-badge nw">馬 ${opt.horses}</span>` : ''}
+    ${(opt.horses || 0) > 0 ? `<span class="mjp-badge nw">${opt.horseMode === 'fixed159' ? '固定馬' : '馬'} ${opt.horses}</span>` : ''}
     <span class="mjp-top-acts">
       <button type="button" class="mjp-topb" data-a="mpvoice" aria-pressed="${voiceOn}" aria-label="報牌語音開關">${voiceOn ? '報牌：開' : '報牌：關'}</button>
       <button type="button" class="mjp-topb mjp-rowb" data-a="mprow" aria-pressed="${twoRow}" aria-label="切換大牌兩排或單排">${twoRow ? '兩排' : '單排'}</button>
@@ -961,6 +984,7 @@ const mpTableView = (G) => {
         ? `<span class="mjp-clt">${mjTileHtml(targetTile, { cls: 'mini', ghost: targetTile === mp.ghostTile })}<b>${mpName(G, mp.last.by)}${mp.last.kong ? '加槓' : '打'} ${MJ_NAME(targetTile)}</b></span>`
         : '';
     actHtml = `<div class="mjp-act">
+      <em class="mjp-myturn claim">可鳴牌</em>
       ${clt}
       ${myClaim.win ? `<button type="button" class="mjp-cta" data-a="mpwin">胡</button>` : ''}
       ${myClaim.kong ? `<button type="button" class="mjp-btn-k" data-a="mpkong">槓</button>` : ''}
@@ -981,10 +1005,15 @@ const mpTableView = (G) => {
   } else if (isMyTurn && canDiscard) {
     const selName = MJP.sel ? MJ_NAME(MJP.sel.t) + (MJP.sel.t === mp.ghostTile ? '（鬼）' : '') : '';
     const seenSpan = MJP.sel ? `<span class="mjp-seen">場上已見 <b class="num">${tableCnt[MJP.sel.t]}</b></span>` : '';
+    const drawnCue =
+      !MJP.sel && drawn >= 0
+        ? `<span class="mjp-drawn-cue">摸到 <b>${MJ_NAME(drawn)}${drawn === mp.ghostTile ? '（鬼）' : ''}</b></span><span class="hint">選牌打出</span>`
+        : `<span class="hint">選牌上拖或按打出</span>`;
     actHtml = `<div class="mjp-act">
+      <em class="mjp-myturn">輪到你</em>
       ${canSelfWin ? `<button type="button" class="mjp-cta" data-a="mpwin">自摸</button>` : ''}
       ${kongOpts.length ? `<button type="button" class="mjp-btn-k" data-a="mpkong">${kongOpts.length === 1 ? (kongOpts[0].type === 'add' ? '加槓' : '暗槓') : '槓'}</button>` : ''}
-      ${MJP.sel ? `<button type="button" class="mjp-cta-sm" data-a="mpdisc">打出 ${selName}</button>${seenSpan}` : `<span class="hint">點牌或滑動選牌，上拖或按「打出」</span>`}
+      ${MJP.sel ? `<button type="button" class="mjp-cta-sm" data-a="mpdisc">打出 ${selName}</button>${seenSpan}` : drawnCue}
     </div>`;
     if (MJP.kongOpen && kongOpts.length > 1) {
       actHtml += `<div class="mjp-chiopts">${kongOpts
@@ -1065,7 +1094,7 @@ const mpTableView = (G) => {
     ${mpTopBar(G)}
     <div class="mjp-felt${is3 ? ' p3' : ''}" style="${ringStyle}">
       ${is3 ? oppSlot(1, 's-left') + oppSlot(0, 's-right') : oppSlot(1, 's-top') + oppSlot(2, 's-left') + oppSlot(0, 's-right')}
-      <div class="mjp-hub" role="status">
+      <div class="mjp-hub${isMyTurn || myClaim ? ' my' : ''}" role="status">
         <div class="mjp-turn${isMyTurn || myClaim ? ' me' : ''}"><b>${turnHeadline}</b><span class="lsec"></span></div>
         ${hubSpot}
       </div>
@@ -1102,9 +1131,22 @@ const mpEndView = (G) => {
   const hits = horses.filter((h) => h.hit).length;
   const horseLbls = seated.length === 3 ? MP_HORSE_LBL3 : MP_HORSE_LBL4;
   const opt = mp.opt || {};
+  const horseMode = res.horseMode || opt.horseMode || 'seat';
+  const horseRuleTxt = horseMode === 'fixed159' ? (opt.noHonor ? '固定 1・5・9' : '固定 1・5・9・東・中') : '跟莊方位';
   const delta = res.delta || {};
   const kongDelta = res.kongDelta || {};
   const zimoTxt = seated.length === 3 ? '兩家分付' : '三家分付';
+
+  // 同步本局翻馬狀態（每一局結算預設蓋牌，支援逐隻翻開或直接全開）
+  const horseKey = `${mp.handsCount || 0}|${res.at || 0}|${horses.length}`;
+  if (horses.length && MJP.horseRev.key !== horseKey) {
+    mpClearHorseTimer();
+    MJP.horseRev = { key: horseKey, shown: Array(horses.length).fill(false), shaking: -1, just: -1, timer: 0 };
+  }
+  const shown = horses.length ? MJP.horseRev.shown : [];
+  const shownCount = shown.filter(Boolean).length;
+  const allHorsesOpen = !horses.length || shownCount >= horses.length;
+  const shownHits = horses.reduce((s, h, i) => s + (shown[i] && h.hit ? 1 : 0), 0);
 
   const sortTiles = (arr) =>
     arr.slice().sort((a, b) => {
@@ -1167,13 +1209,46 @@ const mpEndView = (G) => {
       return `<div class="row${id === me ? ' me' : ''}">
         ${mpAv(p)}
         <span class="x"><b>${id === me ? '你' : E(p.name)}</b> ${mpBotTag(id, p.name)}${mpDealerId(mp) === id ? ' <em class="mjp-badge z">莊</em>' : ''}${kd ? ` <small class="mjp-kd">槓 <b class="num">${sg(kd)}</b></small>` : ''}</span>
-        <span class="mjp-rnum">
+        ${
+          !allHorsesOpen && horses.length
+            ? '<span class="mjp-rnum pending"><b>待開馬</b><small>開馬後揭曉</small></span>'
+            : `<span class="mjp-rnum">
           <b class="num ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sg(d) : '0'}</b>
           <small>總 <span class="num">${sg(tot)}</span></small>
-        </span>
+        </span>`
+        }
       </div>`;
     })
     .join('');
+
+  const horseHtml = horses.length
+    ? `<div class="mjp-horse-box">
+        <div class="mjp-hhead">
+          <h3>買馬開獎 <small class="mjp-hrule">${horseRuleTxt}</small></h3>
+          <span class="mjp-hstat">${
+            allHorsesOpen
+              ? `中 <b class="num">${hits}</b> 隻 × <b class="num">${opt.horseVal || 0}</b>`
+              : `已開 <b class="num">${shownCount}</b>／<b class="num">${horses.length}</b> · 中 <b class="num">${shownHits}</b> 隻`
+          }</span>
+        </div>
+        <div class="mjp-horses">${horses
+          .map((h, i) => {
+            if (!shown[i]) {
+              const sk = MJP.horseRev.shaking === i ? ' shaking' : '';
+              return `<button type="button" class="mjp-hcard back${sk}" data-a="mpopeni" data-i="${i}" aria-label="翻開第 ${i + 1} 隻馬"${MJP.horseRev.shaking >= 0 ? ' disabled' : ''}>${mjTileHtml(-1, { cls: 'winhorse' })}<b>點開</b><small>第 <span class="num">${i + 1}</span> 隻</small></button>`;
+            }
+            const just = MJP.horseRev.just === i || MJP.horseRev.just === -2 ? ' just' : '';
+            const lbl = horseMode === 'fixed159' ? MJ_NAME(h.t) : `${MJ_NAME(h.t)} · ${horseLbls[h.seat] || ''}`;
+            return `<div class="mjp-hcard open ${h.hit ? 'hit' : 'miss'}${just}">${mjTileHtml(h.t, { cls: 'winhorse', ghost: h.t === gTile })}<b>${h.hit ? '中馬！' : '未中'}</b><small>${lbl}</small></div>`;
+          })
+          .join('')}</div>
+        <div class="mjp-hacts">${
+          !allHorsesOpen
+            ? `<button type="button" class="mjp-hbtn primary" data-a="mpopen1"${MJP.horseRev.shaking >= 0 ? ' disabled' : ''}>開下一隻（剩 <span class="num">${horses.length - shownCount}</span>）</button><button type="button" class="mjp-hbtn" data-a="mpopenall">直接全開</button>`
+            : `<p class="mjp-hdonesum">${hits > 0 ? `共中 <b class="num">${hits}</b> 隻馬 · 馬錢 <b class="num">+${f(res.horsePay)}</b>` : '今局未中馬'}</p>`
+        }</div>
+      </div>`
+    : '';
 
   return `<div class="mjp-wrap mjp-end">
   ${mpTopBar(G)}
@@ -1185,26 +1260,16 @@ const mpEndView = (G) => {
         isDraw
           ? ''
           : `${fanPills ? `<div class="row wrap mjp-fans">${fanPills}${opt.mode === 'ghost' && gTile >= 0 ? `<span class="mjp-badge bot">鬼牌：${MJ_NAME(gTile)}</span>` : ''}</div>` : ''}
-      <div class="mjp-winhand">
+      <div class="mjp-winhand${winMelds.length ? '' : ' nomeld'}">
         ${mpMeldsStrip(winMelds, gTile, true, 'mjp-mymelds', { cls: 'wint' })}
         <div class="mjp-wrow">${finalConcealed.map((t) => mjTileHtml(t, { cls: 'wint', ghost: t === gTile })).join('')}${res.winTile >= 0 ? `<span class="mjp-wintile"><em class="mjp-wt-tag">${res.type === 'zimo' ? '自摸' : '胡'}</em>${mjTileHtml(res.winTile, { cls: 'wint mjp-last', ghost: res.winTile === gTile })}</span>` : ''}</div>
       </div>
-      ${
-        horses.length
-          ? `<h3>買馬開獎（中 ${hits} 隻 × ${opt.horseVal || 0}）</h3>
-      <div class="mjp-horses">${horses
-        .map(
-          (h) =>
-            `<div class="${h.hit ? 'hit' : ''}">${mjTileHtml(h.t, { cls: 'winhorse', ghost: h.t === gTile })}<b>${h.hit ? '中馬' : '未中'}</b><small>${horseLbls[h.seat] || ''}</small></div>`,
-        )
-        .join('')}</div>`
-          : ''
-      }
+      ${horseHtml}
       <div class="row wrap mjp-payrow">
         <span>底注 <b class="num">${opt.base || 0}</b></span>
         <span>${opt.mode === 'chicken' ? `番數 <b class="num">${res.fan || 0}</b>` : '鬼牌胡'}</span>
         ${res.basePay ? `<span>胡牌 <b class="num">${f(res.basePay)}</b></span>` : ''}
-        ${res.horsePay ? `<span>馬錢 <b class="num">${f(res.horsePay)}</b></span>` : ''}
+        ${!allHorsesOpen && horses.length ? `<span>馬錢 <b>開馬中…</b></span>` : res.horsePay ? `<span>馬錢 <b class="num">${f(res.horsePay)}</b></span>` : ''}
       </div>`
       }
       ${revealHtml}
@@ -1316,7 +1381,7 @@ function mpOpenHelp() {
       <li><b>託管與紀錄</b>：按手牌列「託管」可自動出牌及過牌／自摸胡牌；按頂欄「紀錄」或局末「上局回看」可翻查完整出牌次序。</li>
       <li><b>雞平</b>：可以上、碰、槓、胡。按簡易廣東番表計分，受封頂番數限制。</li>
       <li><b>鬼牌</b>：鬼牌可充當任何牌胡牌，但<b>不可以打出</b>，亦不可以上、碰或槓；允許雞胡，不可上牌，且<b>只可以自摸或搶槓胡</b>，不可以食別人出銃。</li>
-      <li><b>買馬／連莊加馬</b>：胡牌後從牌牆翻開馬牌，對中贏家方位即計中馬獎金。</li>
+      <li><b>買馬／連莊加馬</b>：可選「跟莊方位」或「固定 1・5・9」（萬筒條 1／5／9 及東、紅中）；胡牌後預設蓋牌，可逐隻翻開或直接全開。</li>
       <li><b>電腦對手</b>：單機或真人房間都可自由加電腦補位，隨時開局。</li>
     </ul>
     <button type="button" class="go" data-v="x">知道了</button>`,
@@ -1325,6 +1390,7 @@ function mpOpenHelp() {
 }
 addEventListener('hashchange', () => {
   mpHidePeek();
+  mpClearHorseTimer();
   document.getElementById('mjpgp')?.close();
   document.getElementById('mjph')?.close();
   document.getElementById('mjplg')?.close();
@@ -1340,9 +1406,37 @@ const mpStopAuto = () => {
   clearTimeout(MJP.autoTimer);
   MJP.autoT = null;
 };
+const mpFlipHorse = (idx) => {
+  const G = mpNow();
+  const res = G.mp.res;
+  const horses = Array.isArray(res?.horses) ? res.horses : [];
+  if (!(idx >= 0 && idx < horses.length)) return;
+  if (MJP.horseRev.shaking >= 0 || MJP.horseRev.shown[idx]) return;
+  const h = horses[idx];
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finish = () => {
+    mpClearHorseTimer();
+    MJP.horseRev.shown[idx] = true;
+    MJP.horseRev.shaking = -1;
+    MJP.horseRev.just = idx;
+    snd(h.hit ? 'mjHorseHit' : 'mjHorseMiss');
+    if (h.hit && !S.mute) {
+      try {
+        navigator.vibrate?.(24);
+      } catch {}
+    }
+    draw();
+  };
+  if (reduced) return finish();
+  MJP.horseRev.shaking = idx;
+  snd('mjHorseWait');
+  draw();
+  MJP.horseRev.timer = setTimeout(finish, 320);
+};
 const MJPA = {
   mjm(d) {
     mpHidePeek();
+    mpClearHorseTimer();
     S.mjm = d.i === 'play' ? 'play' : 'book';
     MJP.sel = null;
     MJP.chiOpen = 0;
@@ -1374,6 +1468,28 @@ const MJPA = {
     mpOpenLog();
     return 1;
   },
+  mpopeni(d) {
+    mpFlipHorse(+d.i);
+    return 1;
+  },
+  mpopen1() {
+    const i = MJP.horseRev.shown.indexOf(false);
+    if (i >= 0) mpFlipHorse(i);
+    return 1;
+  },
+  mpopenall() {
+    const G = mpNow();
+    const horses = Array.isArray(G.mp.res?.horses) ? G.mp.res.horses : [];
+    if (!horses.length) return 1;
+    mpClearHorseTimer();
+    MJP.horseRev.shown = Array(horses.length).fill(true);
+    MJP.horseRev.shaking = -1;
+    MJP.horseRev.just = -2;
+    const hits = horses.filter((h) => h.hit).length;
+    snd(hits > 0 ? 'mjHorseHit' : 'mjHorseMiss');
+    draw();
+    return 1;
+  },
   mpsit: () => mpSend({ a: 'sit' }),
   mpleave: () => mpSend({ a: 'leave' }),
   mpaddbot: () => mpSend({ a: 'addbot' }),
@@ -1383,7 +1499,7 @@ const MJPA = {
     let v = d.v;
     if (k === 'noHonor' || k === 'dropWan28') v = v === '1' || v === 'true';
     else if (k === 'ghost') v = v === 'flip' ? 'flip' : +v;
-    else if (k !== 'mode') v = +v;
+    else if (k !== 'mode' && k !== 'horseMode') v = +v;
     mpSend({ a: 'opt', [k]: v });
   },
   mpgo() {
@@ -1473,12 +1589,14 @@ const MJPA = {
   },
   mppass: () => mpSend({ a: 'pass' }),
   mpnext() {
+    mpClearHorseTimer();
     mpSpeak.ready();
     mpSend({ a: 'next' });
   },
   mpclose() {
     if (sure2('mpclose')) {
       mpHidePeek();
+      mpClearHorseTimer();
       MJP.auto = false;
       mpStopAuto();
       mpSend({ a: 'close' });
