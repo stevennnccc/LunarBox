@@ -740,7 +740,7 @@ ${mpErr()}
         })
         .join('')}</div>
     </div>
-    <p class="mjp-mode-note mjp-full">鬼牌規則：鬼牌不可以打出；只可以自摸或搶槓胡，不可以食別人出銃。有買馬時預設有鬼胡少 2 馬（下限 2 隻）、無鬼胡多 2 馬。</p>`
+    <p class="mjp-mode-note mjp-full">鬼牌規則：鬼牌不可以打出；只可以自摸或搶槓胡，不可以食別人出銃。有買馬時預設無鬼胡多 2 隻馬（有鬼胡開原本馬數）。</p>`
         : ''
     }
     <div class="mjp-field">
@@ -808,7 +808,7 @@ ${mpErr()}
     </div>
     ${
       mode === 'ghost' && opt.ghost !== -1 && ((opt.horses || 0) > 0 || (opt.streakHorse || 0) > 0)
-        ? `<div class="mjp-field"><h3>鬼牌馬數</h3><div class="mjp-opt"><button type="button" data-a="mpopt" data-k="ghostHorseMod" data-v="${opt.ghostHorseMod !== false ? 0 : 1}" aria-pressed="${opt.ghostHorseMod !== false}"${off ? ' disabled' : ''}>有鬼 -2／無鬼 +2 馬</button></div></div>`
+        ? `<div class="mjp-field"><h3>鬼牌馬數</h3><div class="mjp-opt"><button type="button" data-a="mpopt" data-k="ghostHorseMod" data-v="${opt.ghostHorseMod !== false ? 0 : 1}" aria-pressed="${opt.ghostHorseMod !== false}"${off ? ' disabled' : ''}>無鬼胡 +2 馬</button></div></div>`
         : ''
     }
   </div>
@@ -1294,16 +1294,8 @@ const mpEndView = (G) => {
     .join('');
 
   const ghostHorseAdj = res.ghostHorseAdj || 0;
-  const ghostHorseFloor = !!res.ghostHorseFloor;
-  const adjTxt = ghostHorseAdj < 0 ? ' · 有鬼 -2 馬' : ghostHorseAdj > 0 ? ' · 無鬼 +2 馬' : ghostHorseFloor ? ' · 有鬼保底' : '';
-  const adjBadge =
-    ghostHorseAdj < 0
-      ? '<span class="mjp-badge">有鬼胡 -2 馬</span>'
-      : ghostHorseAdj > 0
-        ? '<span class="mjp-badge z">無鬼胡 +2 馬</span>'
-        : ghostHorseFloor
-          ? '<span class="mjp-badge">有鬼胡 · 保底馬數</span>'
-          : '';
+  const adjTxt = ghostHorseAdj > 0 ? ' · 無鬼 +2 馬' : '';
+  const adjBadge = ghostHorseAdj > 0 ? '<span class="mjp-badge z">無鬼胡 +2 馬</span>' : '';
 
   const horseHtml = horses.length
     ? `<div class="mjp-horse-box">
@@ -1575,7 +1567,7 @@ function mpOpenHelp() {
       <li><b>託管與紀錄</b>：按手牌列「託管」可自動出牌及過牌／自摸胡牌；按頂欄「紀錄」或局末「上局回看」可翻查完整出牌次序。</li>
       <li><b>雞平</b>：可以上、碰、槓、胡。按簡易廣東番表計分，受封頂番數限制。</li>
       <li><b>鬼牌</b>：鬼牌可充當任何牌胡牌，但<b>不可以打出</b>，亦不可以上、碰或槓；允許雞胡，不可上牌，且<b>只可以自摸或搶槓胡</b>，不可以食別人出銃。</li>
-      <li><b>買馬／連莊加馬</b>：可選「跟莊方位」、多款固定馬（1・5・9、2・6、3・7、4・8、單數、雙數）或「自選」任意點數及字牌；鬼牌模式預設有鬼胡少 2 隻馬（下限 2 隻）、無鬼胡多 2 隻馬（開局可開關）。胡牌後預設蓋牌，可逐隻翻開或直接全開。</li>
+      <li><b>買馬／連莊加馬</b>：可選「跟莊方位」、多款固定馬（1・5・9、2・6、3・7、4・8、單數、雙數）或「自選」任意點數及字牌；鬼牌模式預設無鬼胡多 2 隻馬、有鬼胡開原本馬數（開局可開關）。胡牌後預設蓋牌，可逐隻翻開或直接全開。</li>
       <li><b>電腦對手</b>：單機或真人房間都可自由加電腦補位，隨時開局。</li>
     </ul>
     <button type="button" class="go" data-v="x">知道了</button>`,
