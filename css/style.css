@@ -87,6 +87,7 @@ body {
     repeating-radial-gradient(circle at 0 0, rgba(245, 204, 112, 0.06) 0 1px, transparent 1px 28px),
     linear-gradient(180deg, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 14px, rgba(20, 2, 5, 0.42) 900px, rgba(20, 2, 5, 0.42) 100%) var(--red);
   background-attachment: scroll;
+  min-height: 100vh;
   min-height: 100dvh;
   color: var(--ink);
   font:
@@ -3484,8 +3485,10 @@ td:last-child {
   .tr b {
     animation: none;
   }
+  #bd,
   .world,
-  .pc {
+  .pc,
+  .pc.pw:not(.go2) {
     transition: none;
   }
 }
@@ -4561,6 +4564,7 @@ td:last-child {
   margin-top: 6px;
 }
 #solo {
+  max-height: 92vh;
   max-height: 92dvh;
   padding: 16px 14px;
 }
@@ -5122,6 +5126,7 @@ div.itc {
     gap: 8px;
 
     border-radius: 20px 20px 0 0;
+    max-height: calc(100vh - 90px);
     max-height: calc(100svh - 90px);
     overflow-y: auto;
   }
@@ -7419,6 +7424,7 @@ a.solo {
   }
 
   .rxon .pg-board .dockb {
+    max-height: calc(100vh - 90px - var(--rx));
     max-height: calc(100svh - 90px - var(--rx));
   }
   /* 棋盤上有卡片，面板只剩一句「看看棋盤上的通知」：收起，不要擋住卡片的按鈕 */
