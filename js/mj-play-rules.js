@@ -759,7 +759,7 @@
     const winMelds = st.melds[winnerId] ? st.melds[winnerId].map((m) => ({ ...m, tiles: m.tiles.slice() })) : [];
     const sc = scoreHand(winHand, winMelds, st.opt, { type, afterKong: type === 'zimo' && st.afterKong });
 
-    // 買馬 / 跑馬與連莊加馬（鬼牌模式有買馬時：有鬼胡少 2 隻、下限 2 隻；無鬼胡多 2 隻）
+    // 買馬 / 跑馬與連莊加馬（鬼牌模式有買馬時：所買馬數為下限，有鬼胡開原本馬數、無鬼胡多開 2 隻）
     const n = st.opt.n;
     const horseMode = HORSE_MODE_IDS.includes(st.opt.horseMode) ? st.opt.horseMode : 'seat';
     const horseCustom = horseMode === 'custom' ? normalizeHorseCustom(st.opt.horseCustom, st.opt.noHonor) : null;
@@ -768,11 +768,8 @@
     const totalHorses = baseHorses + extraHorses;
     const winGhostCount = st.ghostTile >= 0 ? winHand.filter((t) => t === st.ghostTile).length : 0;
     const horseModOn = st.opt.mode === 'ghost' && st.ghostTile >= 0 && st.opt.ghostHorseMod !== false && totalHorses > 0;
-    const floorHorses = Math.min(2, totalHorses);
-    const wantHorses = horseModOn ? (winGhostCount > 0 ? Math.max(floorHorses, totalHorses - 2) : totalHorses + 2) : totalHorses;
-    const ghostHorseAdj = wantHorses - totalHorses;
-    const ghostHorseFloor = horseModOn && winGhostCount > 0 && wantHorses === floorHorses && totalHorses - 2 < floorHorses;
-    const horseCount = Math.min(sec.wall.length, wantHorses);
+    const ghostHorseAdj = horseModOn && winGhostCount === 0 ? 2 : 0;
+    const horseCount = Math.min(sec.wall.length, totalHorses + ghostHorseAdj);
     const winnerIdx = st.p.indexOf(winnerId);
     const rel = (winnerIdx - st.dealer + n) % n;
     const horses = [];
@@ -834,7 +831,6 @@
       ...(horseCustom ? { horseCustom } : {}),
       ghostCount: winGhostCount,
       ghostHorseAdj,
-      ...(ghostHorseFloor ? { ghostHorseFloor: true } : {}),
       horseHits,
       delta,
       kongDelta: { ...st.kongs },

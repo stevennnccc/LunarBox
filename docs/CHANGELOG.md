@@ -4,6 +4,12 @@
 
 ## 2027-01-02
 
+**修正鬼牌買馬規則：所買馬數為下限，無鬼胡多 2 隻馬（分支 `fix/ghost-horse-plus2`）**
+
+- 原因：專案主人確認「買 4 隻時，應該是有鬼 4 隻、沒鬼 6 隻」，即所買馬數本身為下限，不是從買馬數減 2。
+- 修正：`js/mj-play-rules.js` 將 `finishWin` 簡化為「有鬼胡開原本馬數（`totalHorses`）、無鬼胡多開 2 隻（`totalHorses + 2`）」，移除 `ghostHorseFloor`；`js/mj-play.js`、`data/updates.js`、`data/lang.js`、`docs/games/mahjong.md` 同步更新文案為「無鬼胡 +2 馬」並移除不再使用的「有鬼 -2／保底」字串。
+- 檢查：通過 `npm run format`、`git diff --check`、`node --check`、鬼牌加馬邊界測試（`2/4/6/8` 隻、連莊、`0` 隻、關閉開關、無鬼、雞平）與 48 局模擬（`PLUS2_ALL_OK won: 48`）、Playwright `lang`、`rooms-lang`、`rooms-mahjong`、`mj-gaps` 全數通過。**未在真手機或 WeChat 內置瀏覽器實測。**
+
 **所有人預設有聲與顯眼聲音開關、麻雀買馬擴充多款固定組合與自選（分支 `feat/sound-all-and-horse-modes`）**
 
 - 原因：專案主人希望非房主玩家進房也能聽到背景音樂、聲音開關更明顯易找，並在麻雀買馬除 `1・5・9` 外提供更多選項。
