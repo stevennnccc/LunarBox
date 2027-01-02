@@ -4,6 +4,13 @@
 
 ## 2027-01-02
 
+**修正舊機 `Object.hasOwn`、行大運鏡頭 `viewEnd()`、補齊 `.thr` 減少動態與移除無效 CSS（分支 `fix/compat-dead-css-motion`）**
+
+- 原因：依 CSS／前端相容性掃描結果，清理實際會影響舊手機或表情列遮擋的幾項問題與完全未使用的舊規則。
+- 修正：`edit/theme.js` 改用 `Object.prototype.hasOwnProperty.call()` 取代 `Object.hasOwn()`（避免舊 iPhone 開啟編輯頁報錯）；`js/board-cam.js` 捲動鏡頭計算 `.dockb` 上方空間改用 `viewEnd()` 扣掉 `#rx` 表情列高度；`css/style.css` 移除未使用的 `.mjp-seat .lring-w` 與 `@keyframes hr`，並在 `prefers-reduced-motion: reduce` 補上 `.thr`。
+- 未動：`css/style.css` 內其餘舊動畫與重複選擇器保留待本機 Playwright 驗證後再整理，避免沒有截圖回歸檢查時影響層疊順序。
+- 檢查：通過 `node --check`（`edit/theme.js`、`js/board-cam.js`）、CSS 括號平衡與主題變數不變檢查，確認無誤改 `data/lang.js` 或 `data/updates.js`。**未於本機執行 Playwright 回歸測試，亦未在真手機或 WeChat 內置瀏覽器測試。**
+
 **新增專案專屬 `.agents/skills/lunarbox-ui/SKILL.md`（分支 `chore/add-lunarbox-ui-skill`）**
 
 - 目的：將 `AGENTS.md`、`docs/INTERFACE.md`、`docs/REVIEW.md` 與過往修正經驗中的 UI 規範濃縮成專案級 AI Skill，避免通用 UI Skill 誤導入 React／Tailwind、`rotateX`／`perspective`、`light-dark()` 或 `Object.hasOwn`，或漏改 `data/lang.js`、`var(--rx)` 與 `css/motion.css`。

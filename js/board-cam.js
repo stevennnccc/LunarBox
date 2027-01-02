@@ -304,7 +304,7 @@ function camSee() {
   if (first || !(B.big > 1) || !zoom || bigScreen() || BD.spec) return;
   const q = document.querySelector(`.sq[data-i="${B.foc >= 0 ? B.foc : B.pos[B.turn]}"]`)?.getBoundingClientRect(),
     top = (document.querySelector('.tbar')?.getBoundingClientRect().bottom || 0) + 8,
-    end = Math.min(innerHeight, document.querySelector('.dockb')?.getBoundingClientRect().top || innerHeight) - 8;
+    end = Math.min(viewEnd(), document.querySelector('.dockb')?.getBoundingClientRect().top || viewEnd()) - 8;
   if (!q || end - top < q.height) return;
   const by = q.top < top ? q.top - top : q.bottom > end ? q.bottom - end : 0;
   if (by) scrollBy({ top: by, behavior: 'smooth' });
