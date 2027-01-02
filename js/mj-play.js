@@ -223,7 +223,7 @@ const mpNow = () => {
               col: COL0[(Math.abs(id) + 3) % COL0.length],
               bot: true,
             }
-          : { name: S.names[0] || '我', av: S.av[0] || 0, col: COL0[0], bot: false },
+          : { name: S.names[0] || '你', av: S.av[0] || 0, col: COL0[0], bot: false },
     };
   }
   const mp = mpRoomObj();
@@ -616,94 +616,110 @@ const mpLobby = (G) => {
     }
     const p = G.who(id);
     const bot = mpIsBot(id);
-    return `<div class="row mjp-sl${id === me ? ' me' : ''}" style="padding:6px 0">${mpAv(p)}<span class="x"><b>${id === me ? '我' : E(p.name)}</b> ${mpBotTag(id, p.name)}${!G.on(id) ? '<small class="lof">離線</small>' : ''}${mp.scores?.[id] ? ` <small class="num ${cl(mp.scores[id])}">${sg(mp.scores[id])}</small>` : ''}</span>${bot ? `<button type="button" data-a="mprmbot" data-i="${id}"${off ? ' disabled' : ''}>移除</button>` : id === me ? `<button type="button" data-a="mpleave"${off ? ' disabled' : ''}>離座</button>` : ''}</div>`;
+    return `<div class="row mjp-sl${id === me ? ' me' : ''}" style="padding:6px 0">${mpAv(p)}<span class="x"><b>${id === me ? '你' : E(p.name)}</b> ${mpBotTag(id, p.name)}${!G.on(id) ? '<small class="lof">離線</small>' : ''}${mp.scores?.[id] ? ` <small class="num ${cl(mp.scores[id])}">${sg(mp.scores[id])}</small>` : ''}</span>${bot ? `<button type="button" data-a="mprmbot" data-i="${id}"${off ? ' disabled' : ''}>移除</button>` : id === me ? `<button type="button" data-a="mpleave"${off ? ' disabled' : ''}>離座</button>` : ''}</div>`;
   }).join('');
 
   return `<div class="mjp-wrap mjp-lobby">
 ${mpErr()}
 <section class="card">
   <div class="row"><h2 class="x">打牌開局</h2><button type="button" data-a="mphelp">規則</button></div>
-  <h3>玩法</h3>
-  ${mpOptPills(
-    'mode',
-    [
-      ['chicken', '雞平'],
-      ['ghost', '鬼牌'],
-    ],
-    mode,
-    off,
-  )}
-  <h3>人數</h3>
-  ${mpOptPills(
-    'n',
-    [
-      [3, '3 人桌'],
-      [4, '4 人桌'],
-    ],
-    n,
-    off,
-  )}
-  <h3>牌副設定</h3>
-  <div class="mjp-opt">
-    <button type="button" data-a="mpopt" data-k="noHonor" data-v="${opt.noHonor ? 0 : 1}" aria-pressed="${!!opt.noHonor}"${off ? ' disabled' : ''}>無風子</button>
-    ${n === 3 ? `<button type="button" data-a="mpopt" data-k="dropWan28" data-v="${opt.dropWan28 ? 0 : 1}" aria-pressed="${!!opt.dropWan28}"${off ? ' disabled' : ''}>去二至八萬</button>` : ''}
+  <div class="mjp-form">
+    <div class="mjp-field">
+      <h3>玩法</h3>
+      ${mpOptPills(
+        'mode',
+        [
+          ['chicken', '雞平'],
+          ['ghost', '鬼牌'],
+        ],
+        mode,
+        off,
+      )}
+    </div>
+    <div class="mjp-field">
+      <h3>人數</h3>
+      ${mpOptPills(
+        'n',
+        [
+          [3, '3 人桌'],
+          [4, '4 人桌'],
+        ],
+        n,
+        off,
+      )}
+    </div>
+    <div class="mjp-field">
+      <h3>牌副設定</h3>
+      <div class="mjp-opt">
+        <button type="button" data-a="mpopt" data-k="noHonor" data-v="${opt.noHonor ? 0 : 1}" aria-pressed="${!!opt.noHonor}"${off ? ' disabled' : ''}>無風子</button>
+        ${n === 3 ? `<button type="button" data-a="mpopt" data-k="dropWan28" data-v="${opt.dropWan28 ? 0 : 1}" aria-pressed="${!!opt.dropWan28}"${off ? ' disabled' : ''}>去二至八萬</button>` : ''}
+      </div>
+    </div>
+    ${
+      mode === 'ghost'
+        ? `<div class="mjp-field">
+      <h3>鬼牌設定${isCustomGhost ? `（現選：${MJ_NAME(ghostVal)}）` : ''}</h3>
+      <div class="mjp-opt">${ghostPresetList
+        .map(([v, lbl]) => {
+          if (v === 'custom') {
+            return `<button type="button" data-a="mpghostpick" aria-pressed="${isCustomGhost}"${off ? ' disabled' : ''}>${isCustomGhost ? `自選：${MJ_NAME(ghostVal)}` : lbl}</button>`;
+          }
+          const active = String(ghostVal) === String(v);
+          return `<button type="button" data-a="mpopt" data-k="ghost" data-v="${v}" aria-pressed="${active}"${off ? ' disabled' : ''}>${lbl}</button>`;
+        })
+        .join('')}</div>
+    </div>
+    <p class="mjp-mode-note mjp-full">鬼牌規則：鬼牌不可以打出；只可以自摸或搶槓胡，不可以食別人出銃。</p>`
+        : ''
+    }
+    <div class="mjp-field">
+      <h3>底注</h3>
+      ${mpOptPills(
+        'base',
+        (MPR.BASES || [1, 2, 5, 10, 20, 50]).map((v) => [v, v]),
+        opt.base || 10,
+        off,
+      )}
+    </div>
+    ${
+      mode === 'chicken'
+        ? `<div class="mjp-field"><h3>封頂</h3>${mpOptPills(
+            'cap',
+            (MPR.CAPS || [3, 5, 8, 10]).map((v) => [v, `${v} 番`]),
+            opt.cap || 8,
+            off,
+          )}</div>`
+        : ''
+    }
+    <div class="mjp-field">
+      <h3>買馬</h3>
+      ${mpOptPills(
+        'horses',
+        (MPR.HORSES || [0, 2, 4, 6, 8]).map((v) => [v, v ? `${v} 隻` : '不買']),
+        opt.horses || 0,
+        off,
+      )}
+    </div>
+    ${
+      (opt.horses || 0) > 0 || (opt.streakHorse || 0) > 0
+        ? `<div class="mjp-field"><h3>馬錢</h3>${mpOptPills(
+            'horseVal',
+            (MPR.HORSE_VALS || [0, 2, 5, 10, 20, 50]).filter((v) => v > 0).map((v) => [v, v]),
+            opt.horseVal || 10,
+            off,
+          )}</div>`
+        : ''
+    }
+    <div class="mjp-field">
+      <h3>連莊加馬</h3>
+      ${mpOptPills(
+        'streakHorse',
+        (MPR.STREAK_HORSES || [0, 1, 2]).map((v) => [v, v ? `+${v} 馬` : '不加']),
+        opt.streakHorse || 0,
+        off,
+      )}
+    </div>
   </div>
-  ${
-    mode === 'ghost'
-      ? `<p class="mjp-mode-note">鬼牌規則：鬼牌不可以打出；只可以自摸或搶槓胡，不可以食別人出銃。</p>
-  <h3>鬼牌設定${isCustomGhost ? `（現選：${MJ_NAME(ghostVal)}）` : ''}</h3>
-  <div class="mjp-opt">${ghostPresetList
-    .map(([v, lbl]) => {
-      if (v === 'custom') {
-        return `<button type="button" data-a="mpghostpick" aria-pressed="${isCustomGhost}"${off ? ' disabled' : ''}>${isCustomGhost ? `自選：${MJ_NAME(ghostVal)}` : lbl}</button>`;
-      }
-      const active = String(ghostVal) === String(v);
-      return `<button type="button" data-a="mpopt" data-k="ghost" data-v="${v}" aria-pressed="${active}"${off ? ' disabled' : ''}>${lbl}</button>`;
-    })
-    .join('')}</div>`
-      : ''
-  }
-  <h3>底注</h3>
-  ${mpOptPills(
-    'base',
-    (MPR.BASES || [1, 2, 5, 10, 20, 50]).map((v) => [v, v]),
-    opt.base || 10,
-    off,
-  )}
-  ${
-    mode === 'chicken'
-      ? `<h3>封頂</h3>${mpOptPills(
-          'cap',
-          (MPR.CAPS || [3, 5, 8, 10]).map((v) => [v, `${v} 番`]),
-          opt.cap || 8,
-          off,
-        )}`
-      : ''
-  }
-  <h3>買馬</h3>
-  ${mpOptPills(
-    'horses',
-    (MPR.HORSES || [0, 2, 4, 6, 8]).map((v) => [v, v ? `${v} 隻` : '不買']),
-    opt.horses || 0,
-    off,
-  )}
-  ${
-    (opt.horses || 0) > 0 || (opt.streakHorse || 0) > 0
-      ? `<h3>馬錢</h3>${mpOptPills(
-          'horseVal',
-          (MPR.HORSE_VALS || [0, 2, 5, 10, 20, 50]).filter((v) => v > 0).map((v) => [v, v]),
-          opt.horseVal || 10,
-          off,
-        )}`
-      : ''
-  }
-  <h3>連莊加馬</h3>
-  ${mpOptPills(
-    'streakHorse',
-    (MPR.STREAK_HORSES || [0, 1, 2]).map((v) => [v, v ? `+${v} 馬` : '不加']),
-    opt.streakHorse || 0,
-    off,
-  )}
 </section>
 <section class="card">
   <div class="row"><h2 class="x">座位（${seated.length}／${n}）</h2>${!isSeated && seated.length < n ? `<button type="button" data-a="mpsit"${off ? ' disabled' : ''}>入座</button>` : seated.length < n ? `<button type="button" data-a="mpaddbot"${off ? ' disabled' : ''}>加電腦</button>` : ''}</div>
@@ -790,7 +806,7 @@ const mpSeatCard = (G, id, relLabel, hiTile = -1) => {
   return `<div class="mjp-seat${active ? ' now' : ''}"${active ? ' aria-current="true"' : ''}>
     <span class="avw">${mpAv(p)}${LRING}</span>
     <span class="nm">${E(p.name)}${dealer ? ' <em class="mjp-badge z">莊</em>' : ''}${needBotBadge ? ' <span class="mjp-badge bot">電腦</span>' : ''}${freshCall ? ` <em class="mjp-badge act">${callLbl}！</em>` : ''}${!G.on(id) ? ' <small class="lof">離線</small>' : ''}</span>
-    <span class="meta"><span>${wind ? `${wind}·` : ''}${relLabel}</span><b class="num">${cnt}隻</b>${mp.scores?.[id] ? `<small class="num ${cl(mp.scores[id])}">${sg(mp.scores[id])}</small>` : ''}</span>
+    <span class="meta"><span>${wind ? `${wind}·` : ''}${relLabel}</span><span><b class="num">${cnt}</b>隻</span>${mp.scores?.[id] ? `<small class="num ${cl(mp.scores[id])}">${sg(mp.scores[id])}</small>` : ''}</span>
     ${mpMeldsStrip(melds, mp.ghostTile, false, 'melds', { hiTile, freshLast: !!freshCall })}
   </div>`;
 };
@@ -964,7 +980,7 @@ const mpTableView = (G) => {
     actHtml = `<div class="mjp-act" role="status"><span class="hint">等待其他玩家決定…</span></div>`;
   } else if (isMyTurn && canDiscard) {
     const selName = MJP.sel ? MJ_NAME(MJP.sel.t) + (MJP.sel.t === mp.ghostTile ? '（鬼）' : '') : '';
-    const seenSpan = MJP.sel ? `<span class="mjp-seen num">場上已見 ${tableCnt[MJP.sel.t]}</span>` : '';
+    const seenSpan = MJP.sel ? `<span class="mjp-seen">場上已見 <b class="num">${tableCnt[MJP.sel.t]}</b></span>` : '';
     actHtml = `<div class="mjp-act">
       ${canSelfWin ? `<button type="button" class="mjp-cta" data-a="mpwin">自摸</button>` : ''}
       ${kongOpts.length ? `<button type="button" class="mjp-btn-k" data-a="mpkong">${kongOpts.length === 1 ? (kongOpts[0].type === 'add' ? '加槓' : '暗槓') : '槓'}</button>` : ''}
@@ -1011,7 +1027,6 @@ const mpTableView = (G) => {
         ${mpAv(myInfo)}<b>你</b><small>${myWind ? `${myWind}位` : ''}</small>
         ${dealerId === me ? '<em class="mjp-badge z">莊</em>' : ''}
         <small class="num ${cl(myScore)}">${sg(myScore)}</small>
-        ${myMeldsHtml}
         <button type="button" class="mjp-autob" data-a="mpauto" aria-pressed="${!!MJP.auto}">${MJP.auto ? '取消託管' : '託管'}</button>
       </div>`
     : '';
@@ -1051,7 +1066,7 @@ const mpTableView = (G) => {
     <div class="mjp-felt${is3 ? ' p3' : ''}" style="${ringStyle}">
       ${is3 ? oppSlot(1, 's-left') + oppSlot(0, 's-right') : oppSlot(1, 's-top') + oppSlot(2, 's-left') + oppSlot(0, 's-right')}
       <div class="mjp-hub" role="status">
-        <div class="mjp-turn${isMyTurn || myClaim ? ' me' : ''}"><b>${turnHeadline}</b><span class="lsec num"></span></div>
+        <div class="mjp-turn${isMyTurn || myClaim ? ' me' : ''}"><b>${turnHeadline}</b><span class="lsec"></span></div>
         ${hubSpot}
       </div>
       <div class="s-bot mjp-slot">${myRiver}</div>
@@ -1063,7 +1078,7 @@ const mpTableView = (G) => {
       ${actHtml}
       ${tenpaiHtml}
       ${meBarHtml}
-      ${handHtml}
+      ${seated.includes(me) ? `<div class="mjp-rack">${handHtml}${myMeldsHtml}</div>` : handHtml}
     </div>
   </div>
   ${mpSideHtml(G, evMeta)}
@@ -1136,7 +1151,7 @@ const mpEndView = (G) => {
             const ms = allMelds[id] || [];
             return `<div class="mjp-rvrow">
               <div class="mjp-rvwho">${mpAv(p)}<b>${id === me ? '你' : E(p.name)}</b>${id === winnerId ? '<em class="mjp-badge z">贏</em>' : id === res.from && !isDraw && res.type !== 'zimo' ? '<em class="mjp-badge lose">銃</em>' : ''}</div>
-              <div class="mjp-rvtiles">${mpMeldsStrip(ms, gTile, true, 'mjp-mymelds', { cls: 'mini' })}<div class="mjp-rvh">${h.map((t) => mjTileHtml(t, { cls: 'mini', ghost: t === gTile })).join('')}</div></div>
+              <div class="mjp-rvtiles">${mpMeldsStrip(ms, gTile, true, 'mjp-mymelds', { cls: 'rvt' })}<div class="mjp-rvh">${h.map((t) => mjTileHtml(t, { cls: 'rvt', ghost: t === gTile })).join('')}</div></div>
             </div>`;
           })
           .join('')}</div>
@@ -1151,10 +1166,10 @@ const mpEndView = (G) => {
       const tot = mp.scores?.[id] || 0;
       return `<div class="row${id === me ? ' me' : ''}">
         ${mpAv(p)}
-        <span class="x"><b>${id === me ? '我' : E(p.name)}</b> ${mpBotTag(id, p.name)}${mpDealerId(mp) === id ? ' <em class="mjp-badge z">莊</em>' : ''}${kd ? ` <small class="num">槓 ${sg(kd)}</small>` : ''}</span>
-        <span class="num">
-          <b class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sg(d) : '0'}</b>
-          <br><small>總 ${sg(tot)}</small>
+        <span class="x"><b>${id === me ? '你' : E(p.name)}</b> ${mpBotTag(id, p.name)}${mpDealerId(mp) === id ? ' <em class="mjp-badge z">莊</em>' : ''}${kd ? ` <small class="mjp-kd">槓 <b class="num">${sg(kd)}</b></small>` : ''}</span>
+        <span class="mjp-rnum">
+          <b class="num ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d ? sg(d) : '0'}</b>
+          <small>總 <span class="num">${sg(tot)}</span></small>
         </span>
       </div>`;
     })
@@ -1272,10 +1287,10 @@ function mpOpenLog() {
               : m.hasTile
                 ? mjTileHtml(row.t, { cls: 'mini', ghost: row.t === mp.ghostTile })
                 : '';
-          const av = row.a === 'draw' ? '' : m.p ? mpAv(m.p) : '';
-          const who = row.a === 'draw' ? '' : `<b class="who">${m.who}</b>`;
+          const av = row.a === 'draw' ? '<span aria-hidden="true"></span>' : m.p ? mpAv(m.p) : '<span aria-hidden="true"></span>';
+          const who = row.a === 'draw' ? '<span aria-hidden="true"></span>' : `<b class="who">${m.who}</b>`;
           const tn = m.hasTile ? m.tileName : row.a === 'an' ? '暗槓' : '';
-          return `<li><span class="step num">${idx + 1}</span>${av}${who}<em class="mjp-badge ${m.cls}">${m.verb}</em>${mini}<span class="tn">${tn}</span></li>`;
+          return `<li><span class="step num">${idx + 1}</span>${av}${who}<em class="mjp-badge ${m.cls}">${m.verb}</em>${mini || '<span aria-hidden="true"></span>'}<span class="tn">${tn}</span></li>`;
         })
         .join('')}</ol>`
     : '<p class="sm">未有出牌紀錄</p>';
@@ -1666,7 +1681,7 @@ const mpWireTouch = () => {
       <div class="mjp-peek-tx">
         <b>${MJ_NAME(t)}${t === mp.ghostTile ? '（鬼）' : ''}</b>
         <span class="mjp-peek-st">${status}</span>
-        <small class="num">場上已見 ${tableCnt[t]}</small>
+        <small>場上已見 <b class="num">${tableCnt[t]}</b></small>
         ${waitHtml}
       </div>`;
     peek.classList.toggle('arm', !!armed && !locked);

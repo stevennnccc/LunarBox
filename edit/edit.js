@@ -128,8 +128,8 @@ function setFinal(p, v) {
   put(p, v);
   for (const j of [1, 4]) {
     const q = `FINAL.${i}.${j}`;
-    const num = new RegExp(`(?<![\\d.])${String(old).replace('.', '\\.')}(?![\\d.])`, 'g'),
-      at = [...get(q).matchAll(num)].map((x) => x.index),
+    const num = new RegExp(`(^|[^\\d.])(${String(old).replace('.', '\\.')})(?![\\d.])`, 'g'),
+      at = [...get(q).matchAll(num)].map((x) => x.index + x[1].length),
       n = p.endsWith('.step') ? at.at(-1) : at[0];
     if (n !== undefined) put(q, get(q).slice(0, n) + v + get(q).slice(n + String(old).length));
     const t = document.querySelector(`[data-p="${q}"]`);
@@ -668,7 +668,7 @@ function onInput(e) {
         [k, old] = effOf(card[2]),
         [, key, sign] = EFF[k];
       setEff(card, { [key]: v * sign });
-      card[1] = card[1].replace(new RegExp(`(?<!\\d)${old}(?!\\d)`), v);
+      card[1] = card[1].replace(new RegExp(`(^|\\D)${old}(?!\\d)`), `$1${v}`);
       const t = document.querySelector(`[data-p="${amt}.1"]`);
       if (t) t.value = card[1];
     } else if (/^C\.\d+\.0$/.test(p)) rename(+p.split('.')[1], v);
