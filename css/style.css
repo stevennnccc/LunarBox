@@ -2798,11 +2798,6 @@ select {
   padding: 6px 12px;
 }
 
-@keyframes hr {
-  50% {
-    opacity: 0.45;
-  }
-}
 .pw .you {
   position: absolute;
 
@@ -3484,6 +3479,7 @@ td:last-child {
   .crd,
   .trk .run,
   .late,
+  .thr,
   .open .cup,
   .tr b {
     animation: none;
@@ -13231,8 +13227,7 @@ button.mjp-t:focus-visible {
     0 0 0 1.5px rgba(255, 210, 63, 0.52),
     0 2px 10px rgba(0, 0, 0, 0.28);
 }
-.mjp-seat .avw,
-.mjp-seat .lring-w {
+.mjp-seat .avw {
   position: relative;
   display: inline-grid;
   place-items: center;
