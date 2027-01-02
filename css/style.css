@@ -15731,3 +15731,191 @@ button.mjp-t:focus-visible {
     padding: 5px 10px;
   }
 }
+
+/* ---------- 顯眼聲音按鈕、首頁捷徑列、聲音彈窗一鍵靜音與自選買馬 ---------- */
+.home-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.home-bar > button {
+  min-height: 44px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  background: rgba(45, 6, 9, 0.44);
+  color: #f9e6bc;
+  box-shadow: inset 0 0 0 1px rgba(235, 198, 118, 0.46);
+}
+button.sndb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.snd-ic {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+button.sndb.on,
+header > button.sndb.on,
+.home-bar > button.sndb.on {
+  background: linear-gradient(180deg, #f7d87c 0%, #dca634 100%) !important;
+  color: #360c09 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 2px 8px rgba(40, 4, 8, 0.28) !important;
+}
+button.sndb.off,
+header > button.sndb.off,
+.home-bar > button.sndb.off {
+  background: rgba(34, 6, 10, 0.78) !important;
+  color: #ffc2b8 !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 157, 146, 0.78) !important;
+}
+@media (max-width: 380px) {
+  header > button.sndb {
+    padding: 5px 8px;
+    gap: 3px;
+    font-size: 13.5px;
+  }
+  header > button.sndb .snd-ic {
+    width: 15px;
+    height: 15px;
+  }
+}
+.mjp-sndb {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.mjp-sndb .snd-ic {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.mjp-sndb.on {
+  background: linear-gradient(180deg, #f7d87c 0%, #dca634 100%);
+  color: #360c09;
+  border-color: #f8de92;
+}
+.mjp-sndb.off {
+  background: rgba(34, 6, 10, 0.72);
+  color: #ffc2b8;
+  border-color: rgba(255, 157, 146, 0.75);
+}
+@media (max-width: 399px) {
+  .mjp-play .mjp-top-acts {
+    gap: 3px;
+  }
+  .mjp-play .mjp-topb {
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+}
+.snd-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.snd-hd h2 {
+  margin: 0;
+}
+.snd-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.snd-all .snd-ic {
+  width: 16px;
+  height: 16px;
+}
+.snd-all.to-off {
+  background: transparent;
+  color: #b3122a;
+  border: 1.5px solid #c9302b;
+}
+.snd-all.to-on {
+  background: linear-gradient(180deg, #f7d87c 0%, #dca634 100%);
+  color: #360c09;
+  border: 1.5px solid #d4a02d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .snd-all.to-off {
+    color: #ffb3aa;
+    border-color: #ff9d92;
+  }
+}
+:root[data-theme='dark'] .snd-all.to-off {
+  color: #ffb3aa;
+  border-color: #ff9d92;
+}
+.snv-pct {
+  min-width: 38px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#mjphp h3 {
+  margin: 10px 0 6px;
+  font-size: 15px;
+}
+.mjp-hpick-nums {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mjp-hpick-honors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#mjphp :is(.mjp-hpick-nums, .mjp-hpick-honors) button {
+  min-height: 44px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  font-weight: 700;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+}
+#mjphp .mjp-hpick-honors button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+#mjphp .mjp-hpick-honors button small {
+  font-size: 13px;
+  font-weight: 700;
+}
+#mjphp :is(.mjp-hpick-nums, .mjp-hpick-honors) button[aria-pressed='true'] {
+  background: linear-gradient(180deg, #f7d87c 0%, #dca634 100%);
+  color: #360c09;
+  border-color: #a87714;
+}
+.mjp-hpick-sum {
+  margin: 6px 0 10px;
+  font-weight: 700;
+  color: var(--ink);
+}

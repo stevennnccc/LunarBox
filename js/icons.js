@@ -122,7 +122,7 @@ const SWEET = (c) =>
   `<svg viewBox="0 0 40 24"><path d="M11 12 1 4q4 8 0 16ZM29 12 39 4q-4 8 0 16Z" fill="${c}"/><ellipse cx="20" cy="12" rx="11.5" ry="9" fill="${c}"/><path d="M15 5q-4 7 0 14M24 4q-4 8 0 16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/></svg>`;
 
 /* ---------- 畫面 ---------- */
-const muteB = () => `${INTRO[cur()] ? '<button class="ghost mt" data-a="intro">點玩？</button>' : ''}${soundB()}`;
+const muteB = (mode = '') => `${INTRO[cur()] ? '<button class="ghost mt" data-a="intro">點玩？</button>' : ''}${soundB(mode)}`;
 // 深色模式：跟手機、開、關，按一下換下一個。編輯頁的預覽會自己控制，這裡不改
 const THEMES = { auto: '跟手機', dark: '開', light: '關' };
 const themeB = () => `<button class="ghost mt" data-a="theme">深色：${THEMES[S.theme] || THEMES.auto}</button>`;
