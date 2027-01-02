@@ -4,6 +4,13 @@
 
 ## 2027-01-02
 
+**所有人預設有聲與顯眼聲音開關、麻雀買馬擴充多款固定組合與自選（分支 `feat/sound-all-and-horse-modes`）**
+
+- 原因：專案主人希望非房主玩家進房也能聽到背景音樂、聲音開關更明顯易找，並在麻雀買馬除 `1・5・9` 外提供更多選項。
+- 聲音與介面：`js/music.js` 將 `bgmOn()` 預設改為所有玩家（房主、非房主成員及加入頁）皆開啟，`soundB()` 加上向量聲音／靜音圖示與醒目金底／暗紅邊框狀態（首頁 `.home-bar` 置頂顯示 `聲音：開／關`，各頁頂欄顯示 `聲音／靜音`，麻雀對戰頂欄新增 `mpsound` 按鈕並讓 `mpSpeak` 與全域 `S.say` 同步），`#snds` 彈窗頂部新增一鍵「全部靜音／全部開啟」與即時音量百分比。
+- 麻雀買馬：`js/mj-play-rules.js` 新增 `fixed26`、`fixed37`、`fixed48`、`fixedOdd`、`fixedEven`、`custom`（`horseCustom`）及鬼牌模式預設啟用的「有鬼胡 -2 馬／無鬼胡 +2 馬」（`ghostHorseMod`，開局可開關，下限 2 隻——買 2 隻時有鬼 2 隻、無鬼 4 隻，多馬上限為剩餘牌牆）；`js/mj-play.js` 與 `css/style.css` 新增 8 個買馬模式按鈕、即時規則說明、鬼牌馬數開關、結算調整徽章與 `#mjphp` 自選中馬牌彈窗（常用組合、1–9 點數、字牌及即時已選摘要）。同步更新 `data/updates.js`、`data/lang.js`、`docs/SPEC.md`、`docs/games/mahjong.md`、`tests/music.js`。
+- 檢查：通過 `npm run format`、`git diff --check`、`node --check`、CSS 括號平衡（3,078 對）與 `:root` 零差異、`data/lang.js` 1,209 鍵零重複、字集檢查（0 新增缺字，僅既有 `✕`）、48 局買馬與鬼牌 `-2／+2` 規則零和模擬（全數邊界與 46 局胡牌通過）、`verify_sound_horses.js`（首頁手機／電腦、聲音彈窗一鍵靜音、8 個買馬模式＋鬼牌馬數開關、`#mjphp` 自選中馬牌、`固定 2・6・南・發 · 無鬼 +2 馬` 開獎、`390×664` 真人房零遮擋 `feltBot: 373 <= dkTop: 377`／`dkBot: 594`／`scrollH: 664`）及 7 張截圖目視檢查、`npm run bundle`（`2.7M`）。Playwright 回歸測試 11／12 通過：`mj-gaps`、`gaps`、`pwa`、`desktop`、`align`、`lang`、`rooms-lang`、`rooms-mahjong`、`editor` 及單獨執行的 `music`、`phone`；`readable`（量測 16,996 段字）本次改動之聲音／首頁／麻雀項目皆 0 異常，僅回報 19 項既有淺色模式 `大話骰`／`德州撲克`／`賭大小` 收合面板對比警示（本次未改動該三款遊戲）。**未在真手機（iOS Safari／WeChat 內置瀏覽器）實測多機同時播放聲音與自動播放權限。**
+
 **麻雀手機直屏零遮擋、胡牌防擠壓、固定 1・5・9 買馬與逐隻翻馬、字牌／八條精修（分支 `feat/mahjong-portrait-horses-tiles`）**
 
 - 原因：專案主人真機試玩後回報手機直屏開局底欄擋住牌桌、胡牌展示列換行壓到「鬼」／「自摸」角標、輪到自己及單排剛摸的牌不夠明顯、東比南小、八條造型怪異，並希望買馬可選固定 1・5・9 及支援逐隻開馬／直接全開。

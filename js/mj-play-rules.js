@@ -28,7 +28,23 @@
   const HORSE_MODES = [
     { id: 'seat', n: '跟莊方位' },
     { id: 'fixed159', n: '固定 1・5・9' },
+    { id: 'fixed26', n: '固定 2・6' },
+    { id: 'fixed37', n: '固定 3・7' },
+    { id: 'fixed48', n: '固定 4・8' },
+    { id: 'fixedOdd', n: '固定單數' },
+    { id: 'fixedEven', n: '固定雙數' },
+    { id: 'custom', n: '自選固定馬' },
   ];
+  const HORSE_MODE_IDS = HORSE_MODES.map((m) => m.id);
+  const HORSE_PRESETS = {
+    fixed159: { nums: [1, 5, 9], honors: [27, 31] },
+    fixed26: { nums: [2, 6], honors: [28, 32] },
+    fixed37: { nums: [3, 7], honors: [29, 33] },
+    fixed48: { nums: [4, 8], honors: [30] },
+    fixedOdd: { nums: [1, 3, 5, 7, 9], honors: [27, 29, 31, 33] },
+    fixedEven: { nums: [2, 4, 6, 8], honors: [28, 30, 32] },
+  };
+  const DEFAULT_HORSE_CUSTOM = [1, 5, 9, 27, 31];
   const HORSE_VALS = [0, 2, 5, 10, 20, 50];
   const STREAK_HORSES = [0, 1, 2];
   const SECS = [0, 15, 20, 30, 45];
@@ -56,6 +72,8 @@
     cap: 8,
     horses: 0,
     horseMode: 'seat',
+    horseCustom: DEFAULT_HORSE_CUSTOM.slice(),
+    ghostHorseMod: true,
     horseVal: 10,
     streakHorse: 0,
     sec: 20,
@@ -111,11 +129,21 @@
     const base = BASES.includes(o.base) ? o.base : 10;
     const cap = CAPS.includes(o.cap) ? o.cap : 8;
     const horses = HORSES.includes(o.horses) ? o.horses : mode === 'ghost' ? 4 : 0;
-    const horseMode = o.horseMode === 'fixed159' ? 'fixed159' : 'seat';
+    const horseMode = HORSE_MODE_IDS.includes(o.horseMode) ? o.horseMode : 'seat';
+    const horseCustom = normalizeHorseCustom(o.horseCustom, noHonor);
+    const ghostHorseMod = o.ghostHorseMod !== false;
     const horseVal = HORSE_VALS.includes(o.horseVal) ? o.horseVal : base;
     const streakHorse = STREAK_HORSES.includes(o.streakHorse) ? o.streakHorse : mode === 'ghost' ? 1 : 0;
     const sec = SECS.includes(o.sec) ? o.sec : 20;
-    return { mode, n, noHonor, dropWan28, ghost, base, cap, horses, horseMode, horseVal, streakHorse, sec };
+    return { mode, n, noHonor, dropWan28, ghost, base, cap, horses, horseMode, horseCustom, ghostHorseMod, horseVal, streakHorse, sec };
+  };
+
+  const normalizeHorseCustom = (arr, noHonor = false) => {
+    if (!Array.isArray(arr)) return noHonor ? [1, 5, 9] : DEFAULT_HORSE_CUSTOM.slice();
+    const out = [...new Set(arr.filter((v) => Number.isInteger(v) && ((v >= 1 && v <= 9) || (!noHonor && v >= 27 && v <= 33))))].sort(
+      (a, b) => a - b,
+    );
+    return out.length ? out : [1, 5, 9];
   };
 
   // 翻鬼：由指示牌推下一隻（同花色循環，風牌東南西北循環，三元中發白循環，跳過不在牌副內的牌）
@@ -186,12 +214,22 @@
     if (tile === 29 || tile === 33) return 2;
     return 3;
   };
-  const isFixed159 = (tile) => {
+  const isFixedHorse = (tile, horseMode, horseCustom) => {
     if (tile < 0 || tile >= 34) return false;
-    if (tile < 27) return (tile % 9) % 4 === 0; // 萬筒條 1、5、9
-    return tile === 27 || tile === 31; // 東、紅中
+    const spec = HORSE_PRESETS[horseMode];
+    if (spec) {
+      if (tile < 27) return spec.nums.includes((tile % 9) + 1);
+      return spec.honors.includes(tile);
+    }
+    if (horseMode === 'custom') {
+      const list = normalizeHorseCustom(horseCustom, false);
+      if (tile < 27) return list.includes((tile % 9) + 1);
+      return list.includes(tile);
+    }
+    return false;
   };
-  const horseHit = (tile, rel, n = 4, horseMode = 'seat') => (horseMode === 'fixed159' ? isFixed159(tile) : horseSeats(tile, n) === rel);
+  const horseHit = (tile, rel, n = 4, horseMode = 'seat', horseCustom) =>
+    horseMode === 'seat' ? horseSeats(tile, n) === rel : isFixedHorse(tile, horseMode, horseCustom);
 
   /* ---------- 極速胡牌判定（支援最多 4 隻鬼牌，< 0.1ms） ---------- */
   // 單一花色（9 格 0..8）組成純面子最少需要幾隻鬼牌
@@ -721,20 +759,28 @@
     const winMelds = st.melds[winnerId] ? st.melds[winnerId].map((m) => ({ ...m, tiles: m.tiles.slice() })) : [];
     const sc = scoreHand(winHand, winMelds, st.opt, { type, afterKong: type === 'zimo' && st.afterKong });
 
-    // 買馬 / 跑馬與連莊加馬
+    // 買馬 / 跑馬與連莊加馬（鬼牌模式有買馬時：有鬼胡少 2 隻、下限 2 隻；無鬼胡多 2 隻）
     const n = st.opt.n;
-    const horseMode = st.opt.horseMode === 'fixed159' ? 'fixed159' : 'seat';
+    const horseMode = HORSE_MODE_IDS.includes(st.opt.horseMode) ? st.opt.horseMode : 'seat';
+    const horseCustom = horseMode === 'custom' ? normalizeHorseCustom(st.opt.horseCustom, st.opt.noHonor) : null;
     const baseHorses = st.opt.horses || 0;
     const extraHorses = st.streak > 0 ? (st.opt.streakHorse || 0) * st.streak : 0;
-    const horseCount = Math.min(sec.wall.length, baseHorses + extraHorses);
+    const totalHorses = baseHorses + extraHorses;
+    const winGhostCount = st.ghostTile >= 0 ? winHand.filter((t) => t === st.ghostTile).length : 0;
+    const horseModOn = st.opt.mode === 'ghost' && st.ghostTile >= 0 && st.opt.ghostHorseMod !== false && totalHorses > 0;
+    const floorHorses = Math.min(2, totalHorses);
+    const wantHorses = horseModOn ? (winGhostCount > 0 ? Math.max(floorHorses, totalHorses - 2) : totalHorses + 2) : totalHorses;
+    const ghostHorseAdj = wantHorses - totalHorses;
+    const ghostHorseFloor = horseModOn && winGhostCount > 0 && wantHorses === floorHorses && totalHorses - 2 < floorHorses;
+    const horseCount = Math.min(sec.wall.length, wantHorses);
     const winnerIdx = st.p.indexOf(winnerId);
     const rel = (winnerIdx - st.dealer + n) % n;
     const horses = [];
     let horseHits = 0;
     for (let i = 0; i < horseCount; i++) {
       const ht = sec.wall.shift();
-      const seat = horseMode === 'fixed159' ? (isFixed159(ht) ? 0 : -1) : horseSeats(ht, n);
-      const hit = horseHit(ht, rel, n, horseMode);
+      const seat = horseMode === 'seat' ? horseSeats(ht, n) : isFixedHorse(ht, horseMode, horseCustom) ? 0 : -1;
+      const hit = horseHit(ht, rel, n, horseMode, horseCustom);
       if (hit) horseHits++;
       horses.push({ t: ht, seat, hit });
     }
@@ -785,6 +831,10 @@
       fanItems: sc.fanItems,
       horses,
       horseMode,
+      ...(horseCustom ? { horseCustom } : {}),
+      ghostCount: winGhostCount,
+      ghostHorseAdj,
+      ...(ghostHorseFloor ? { ghostHorseFloor: true } : {}),
       horseHits,
       delta,
       kongDelta: { ...st.kongs },
@@ -1242,6 +1292,8 @@
       if (has(src, 'cap')) next.cap = src.cap;
       if (has(src, 'horses')) next.horses = src.horses;
       if (has(src, 'horseMode')) next.horseMode = src.horseMode;
+      if (has(src, 'horseCustom')) next.horseCustom = src.horseCustom;
+      if (has(src, 'ghostHorseMod')) next.ghostHorseMod = !!src.ghostHorseMod;
       if (has(src, 'horseVal')) next.horseVal = src.horseVal;
       if (has(src, 'streakHorse')) next.streakHorse = src.streakHorse;
       if (has(src, 'sec')) next.sec = src.sec;
@@ -1474,7 +1526,9 @@
     chiOptions,
     kongOptions,
     horseSeats,
+    isFixedHorse,
     horseHit,
+    normalizeHorseCustom,
     deckTiles,
     nextGhost,
     scoreHand,
@@ -1488,6 +1542,7 @@
     CAPS,
     HORSES,
     HORSE_MODES,
+    HORSE_PRESETS,
     HORSE_VALS,
     STREAK_HORSES,
     GHOST_PRESETS,

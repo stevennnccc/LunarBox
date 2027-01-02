@@ -54,8 +54,8 @@ const DUCK = {
   mjClaim: 0.9,
   mjWin: 1.8,
 };
-// S.bgm：true 開、false 關、null 未選。未選時，同一間房只有開房的人播，免得幾部手機一齊響
-const bgmOn = () => S.bgm ?? (inRoom() ? NET.me === 1 : !(cur() === 'join' && S.jmode === 'join'));
+// S.bgm：true 開、false 關、null 未選。未選時所有玩家（包括房主、非房主成員及加入頁）預設開啟，可隨時各自關閉
+const bgmOn = () => S.bgm ?? true;
 const music = (() => {
   const files = {}, // 下載了的檔案
     songs = new Map(), // 解碼後很佔記憶體，所以只留最近兩首
@@ -209,20 +209,29 @@ const music = (() => {
 /* ---------- 聲音設定 ---------- */
 // 名稱、說明、是否開著、開或關
 const SOUNDS = {
-  bgm: ['背景音樂', '遊戲裡會自動調細。預設只由開房的手機播', bgmOn, (on) => (S.bgm = on)],
+  bgm: ['背景音樂', '遊戲裡會自動調細，每人可在自己手機隨時開關', bgmOn, (on) => (S.bgm = on)],
   sfx: ['音效', '擲骰、派彩、起樓', () => !S.mute, (on) => (S.mute = !on)],
   say: ['粵語朗讀', '玩法介紹及麻雀報牌', () => S.say, (on) => (S.say = on)],
 };
+const SND_IC_ON =
+  '<svg class="snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const SND_IC_OFF =
+  '<svg class="snd-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m15.5 9.5 5 5m0-5-5 5"/></svg>';
 const soundKeys = () => (window.LB_ALONE ? ['sfx'] : Object.keys(SOUNDS));
-const soundB = () => `<button class="ghost mt" data-a="sound">${soundKeys().some((k) => SOUNDS[k][2]()) ? '聲音' : '聲音：關'}</button>`;
+const soundAny = () => soundKeys().some((k) => SOUNDS[k][2]());
+const soundB = (mode = '') => {
+  const on = soundAny();
+  const lbl = mode === 'home' ? (on ? '聲音：開' : '聲音：關') : on ? '聲音' : '靜音';
+  return `<button class="ghost mt sndb ${on ? 'on' : 'off'}" data-a="sound" aria-label="${on ? '聲音設定（目前開啟）' : '聲音設定（目前靜音）'}">${on ? SND_IC_ON : SND_IC_OFF}<span>${lbl}</span></button>`;
+};
 function soundOpen() {
   const e = openPop(
     'snds',
     '聲音',
-    `<h2>聲音</h2>${soundKeys()
+    `<div class="snd-hd"><h2>聲音</h2><button type="button" class="snd-all" data-v="all"></button></div>${soundKeys()
       .map(
         (k) =>
-          `<section class="snc" data-k="${k}"><button class="snr" role="switch" data-v="${k}"><span class="x"><b>${SOUNDS[k][0]}</b><small>${SOUNDS[k][1]}</small></span><i></i></button><label class="snv"><span>細聲</span><input type="range" min="5" max="100" step="5" value="${S.vol[k]}" aria-label="${SOUNDS[k][0]}音量"><span>大聲</span></label></section>`,
+          `<section class="snc" data-k="${k}"><button class="snr" role="switch" data-v="${k}"><span class="x"><b>${SOUNDS[k][0]}</b><small>${SOUNDS[k][1]}</small></span><i></i></button><label class="snv"><span>細聲</span><input type="range" min="5" max="100" step="5" value="${S.vol[k]}" aria-label="${SOUNDS[k][0]}音量"><span>大聲</span><b class="snv-pct num">${S.vol[k]}%</b></label></section>`,
       )
       .join('')}<button class="go" data-v="x">完成</button>`,
     {
@@ -238,10 +247,19 @@ function soundOpen() {
   // 只改文字，不重畫，否則拖到一半的音量條會脫手
   const paint = () => {
     for (const c of e.querySelectorAll('.snc')) {
-      const on = SOUNDS[c.dataset.k][2]();
+      const k = c.dataset.k;
+      const on = SOUNDS[k][2]();
       c.classList.toggle('off', !on);
       c.querySelector('.snr').setAttribute('aria-checked', on);
       c.querySelector('i').textContent = on ? '開' : '關';
+      const pct = c.querySelector('.snv-pct');
+      if (pct) pct.textContent = `${S.vol[k]}%`;
+    }
+    const allB = e.querySelector('.snd-all');
+    if (allB) {
+      const any = soundAny();
+      allB.className = `snd-all ${any ? 'to-off' : 'to-on'}`;
+      allB.innerHTML = any ? `${SND_IC_OFF}<span>全部靜音</span>` : `${SND_IC_ON}<span>全部開啟</span>`;
     }
   };
   // 試聽：讓人知道現時有多大聲
@@ -251,7 +269,10 @@ function soundOpen() {
   };
   const turn = (k, on) => {
     SOUNDS[k][3](on);
-    if (k === 'say' && !on) voice.stop();
+    if (k === 'say' && !on) {
+      voice.stop();
+      if (typeof mpSpeak === 'object') mpSpeak.stop();
+    }
     keep();
     music.sync();
     paint();
@@ -259,19 +280,38 @@ function soundOpen() {
   e.addEventListener('click', (v) => {
     const k = v.target.closest('[data-v]')?.dataset.v;
     if (v.target === e || k === 'x') return e.close();
+    if (k === 'all') {
+      const next = !soundAny();
+      for (const key of soundKeys()) SOUNDS[key][3](next);
+      if (!next) {
+        voice.stop();
+        if (typeof mpSpeak === 'object') mpSpeak.stop();
+      }
+      keep();
+      music.sync();
+      paint();
+      if (next) snd('lucky');
+      return;
+    }
     if (!SOUNDS[k]) return;
     turn(k, !SOUNDS[k][2]());
     if (SOUNDS[k][2]()) taste(k);
   });
   e.addEventListener('input', (v) => {
-    const k = v.target.closest('.snc').dataset.k;
+    const c = v.target.closest('.snc');
+    if (!c) return;
+    const k = c.dataset.k;
     S.vol = { ...S.vol, [k]: +v.target.value };
     if (!SOUNDS[k][2]()) turn(k, true); // 關了的時候拉音量條，就是想開
+    const pct = c.querySelector('.snv-pct');
+    if (pct) pct.textContent = `${S.vol[k]}%`;
     volSet(k, k === 'bgm' && voice.on ? LOW : 1);
   });
   e.addEventListener('change', (v) => {
+    const c = v.target.closest('.snc');
+    if (!c) return;
     keep();
-    taste(v.target.closest('.snc').dataset.k);
+    taste(c.dataset.k);
   });
   paint();
   e.showModal();

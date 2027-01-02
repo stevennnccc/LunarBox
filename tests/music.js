@@ -1,4 +1,4 @@
-// 背景音樂：要按過畫面才播、朗讀時調低、離開畫面時停、房間內只有開房的人預設播、三種聲音分開開關
+// 背景音樂：要按過畫面才播、朗讀時調低、離開畫面時停、房間內所有玩家預設播、三種聲音分開開關及一鍵全部靜音
 const ROOT = process.env.ROOT || 'http://127.0.0.1:8123';
 const { chromium } = require('playwright');
 (async () => {
@@ -229,13 +229,24 @@ const { chromium } = require('playwright');
       if (JSON.stringify(vol[0]) !== '{"bgm":100,"sfx":20,"say":40}' || vol[1] > 0.3 || vol[2] > 0.5)
         e.push(`${t} 音量不對 ${JSON.stringify(vol)}`);
       await p.screenshot({ path: `mu_${t}_vol.png` });
+      await p.click('#snds [data-v=all]');
+      await is(false, '一鍵全部靜音後音樂仍然播');
+      const mutedAll = await p.evaluate(() => [S.bgm, S.mute, S.say]);
+      if (String(mutedAll) !== 'false,true,false') e.push(`${t} 全部靜音狀態不對 ${mutedAll}`);
+      await p.click('#snds [data-v=x]');
+      if (!(await p.locator('[data-a=sound].off').count())) e.push(t + ' 全部靜音後聲音按鈕沒有顯示關閉樣式');
+      await p.click('[data-a=sound]');
+      await p.click('#snds [data-v=all]');
+      await is(true, '一鍵全部開啟後沒有恢復音樂');
+      const onAll = await p.evaluate(() => [S.bgm, S.mute, S.say]);
+      if (String(onAll) !== 'true,false,true') e.push(`${t} 全部開啟狀態不對 ${onAll}`);
       await p.click('#snds [data-v=bgm]');
       await p.click('#snds [data-v=x]');
       await p.reload();
       await p.click('h1');
       await p.waitForTimeout(400);
       if (await on()) e.push(t + ' 重新整理後忘記已關');
-      // 預設：開房的人播，加入的人和掃碼的人不播
+      // 預設：房主、非房主成員和加入頁都播
       const def = await p.evaluate(() => {
         S.bgm = null;
         const o = { ...NET };
@@ -246,7 +257,7 @@ const { chromium } = require('playwright');
         location.hash = 'join';
         return [...r, bgmOn()];
       });
-      if (String(def) !== 'true,false,false') e.push(`${t} 預設不對 ${def}`);
+      if (String(def) !== 'true,true,true') e.push(`${t} 預設不對 ${def}`);
     }),
   );
   console.log('errs', e);
